@@ -1640,7 +1640,7 @@ async function startBSJPProcess() {
 		
 		bsjpCooldownTimer = setInterval(() => {
 			cooldown--;
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-orange-400"></i> Pending (${cooldown}s)`;
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Pending (${cooldown}s)`;
 			if (window.lucide) lucide.createIcons();
 			
 			if (cooldown <= 0) {
@@ -7106,7 +7106,7 @@ function renderFilteredForeignFlow() {
 					</div>
 				</div>
 
-				<button onclick="selectTickerFromRadar('${stock.ticker}')" class="w-full bg-slate-800/80 hover:bg-sky-600 text-slate-300 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2 rounded-xl border border-slate-700 hover:border-sky-500 transition-all duration-300 flex items-center justify-center gap-2 group shadow-sm">
+				<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 					<span>Buka Chart &amp; Detail AI</span>
 					<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -7183,8 +7183,8 @@ async function loadForeignFlowData(forceRefresh = true) {
 
 	if (btn) {
 		btn.disabled = true;
-		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-sky-300"></i> Memindai Flow...`;
+		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memindai Flow...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -7606,7 +7606,7 @@ async function runBacktestEngine() {
 						<div id="backtestWinBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-1000 ease-out" style="width: 0%;"></div>
 					</div>
 					<p class="text-[11px] text-slate-300 leading-relaxed pt-1">
-						💡 <strong>Kesimpulan Backtest:</strong> Strategi <span class="text-amber-400 font-bold">${strategyTitle}</span> pada periode <strong>${period} hari bursa</strong> menghasilkan <strong>${totalSignals} sinyal emiten</strong> dengan tingkat akurasi <strong>${winRate}</strong>${bestStock ? ` dan performa tertinggi dicetak oleh <strong class="text-emerald-400">&dollar;${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(2)}%)</strong>` : ''}.
+						💡 <strong>Kesimpulan Backtest:</strong> Strategi <span class="text-blue-400 font-bold">${strategyTitle}</span> pada periode <strong>${period} hari bursa</strong> menghasilkan <strong>${totalSignals} sinyal emiten</strong> dengan tingkat akurasi <strong>${winRate}</strong>${bestStock ? ` dan performa tertinggi dicetak oleh <strong class="text-emerald-400">&dollar;${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(2)}%)</strong>` : ''}.
 					</p>
 				</div>
 
@@ -7832,7 +7832,7 @@ function renderFilteredValuation() {
 				💡 ${stock.insightText}
 			</p>
 
-			<button onclick="selectTickerFromRadar('${stock.ticker}')" class="w-full bg-slate-800/80 hover:bg-emerald-600 text-slate-300 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2 rounded-xl border border-slate-700 hover:border-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 group shadow-sm">
+			<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 				<span>Buka Chart &amp; Detail AI</span>
 				<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 			</button>
