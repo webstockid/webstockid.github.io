@@ -3935,7 +3935,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-300"></i> Memuat Peer...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memuat Peer...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -6669,7 +6669,7 @@ let foreignFlowCooldownTimer = null;
 let valuationCooldownTimer = null;
 
 // Helper untuk menjalankan interval cooldown 15 detik dengan animasi loading pada tombol
-function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClass = 'text-sky-400', seconds = 10) {
+function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClass = 'text-blue-400', seconds = 5) {
 	if (!btn) return;
 
 	if (timerType === 'foreign' && foreignFlowCooldownTimer) {
@@ -6682,7 +6682,7 @@ function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClas
 	let remaining = seconds;
 	btn.disabled = true;
 	btn.classList.add('cursor-not-allowed', 'opacity-75');
-	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Sedang di Proses (${remaining}d)`;
+	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending (${remaining}d)`;
 	if (window.lucide) lucide.createIcons();
 
 	const intervalId = setInterval(() => {
@@ -6697,7 +6697,7 @@ function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClas
 			btn.innerHTML = defaultHtml;
 			if (window.lucide) lucide.createIcons();
 		} else {
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Sedang di Proses (${remaining}d)`;
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending (${remaining}d)`;
 			if (window.lucide) lucide.createIcons();
 		}
 	}, 1000);
@@ -7184,7 +7184,7 @@ async function loadForeignFlowData(forceRefresh = true) {
 	if (btn) {
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-300"></i> Memindai Flow...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memindai Flow...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -7273,13 +7273,13 @@ async function loadForeignFlowData(forceRefresh = true) {
 			let remaining = 10;
 			btn.disabled = true;
 			btn.classList.add('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Sedang di Proses ${remaining}d`;
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending ${remaining}d`;
 			if (window.lucide) lucide.createIcons();
 
 			foreignFlowCooldownTimer = setInterval(() => {
 				remaining -= 1;
 				if (remaining > 0) {
-					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Sedang di Proses ${remaining}d`;
+					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending ${remaining}d`;
 					if (window.lucide) lucide.createIcons();
 				} else {
 					clearInterval(foreignFlowCooldownTimer);
@@ -7563,7 +7563,7 @@ async function runBacktestEngine() {
 
 					<div class="flex items-center justify-between gap-2 text-[10px] text-slate-400 bg-slate-900/50 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
 						<span class="truncate"><i data-lucide="activity" class="w-3 h-3 inline text-amber-400 mr-1"></i>${item.triggerNote}</span>
-						<button onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1 transition">
+						<button onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 text-blue-400 hover:text-blue-400 font-bold flex items-center gap-1 transition">
 							<span>Cek Chart</span>
 							<i data-lucide="arrow-right" class="w-3 h-3"></i>
 						</button>
@@ -7871,13 +7871,12 @@ async function runValuationScreener() {
 	}
 
 	isValuationLoading = true;
-	btn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
-	const defaultBtnHtml = `<i data-lucide="filter" class="w-4 h-4"></i> Filter Valuasi Ideal`;
+	const defaultBtnHtml = `<i data-lucide="filter" class="w-4 h-4"></i> <button class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0"> Filter Valuasi Ideal</button>`;
 
 	if (btn) {
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-300"></i> Memfilter Valuasi...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memfilter Valuasi...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
