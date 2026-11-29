@@ -7866,9 +7866,80 @@ window.initForeignFlowCustomDropdowns = initForeignFlowCustomDropdowns;
 // ==========================================
 // 2. BACKTESTING ENGINE & DROPDOWN KOSTUM
 // ==========================================
+const BACKTEST_OPTION_ICONS = {
+	golden_cross: 'fa-solid fa-code-branch text-amber-400',
+	volume_spike: 'fa-solid fa-bolt text-blue-400',
+	breakout: 'fa-solid fa-rocket text-emerald-400',
+	volume_accumulation: 'fa-solid fa-layer-group text-cyan-400',
+	curi_start: 'fa-solid fa-user-secret text-fuchsia-400',
+	'7': 'fa-solid fa-calendar-day text-sky-400',
+	'14': 'fa-solid fa-calendar-week text-cyan-400',
+	'30': 'fa-solid fa-calendar-days text-emerald-400',
+	'60': 'fa-solid fa-calendar text-amber-400',
+	'90': 'fa-solid fa-clock-rotate-left text-fuchsia-400'
+};
+
+function getBacktestOptionIconClass(value, dropdownId = '') {
+	const key = String(value || '').trim();
+	if (BACKTEST_OPTION_ICONS[key]) {
+		return BACKTEST_OPTION_ICONS[key];
+	}
+	if (dropdownId.includes('Period') || /^\d+$/.test(key)) {
+		return 'fa-solid fa-calendar-check text-blue-400';
+	}
+	return 'fa-solid fa-filter text-amber-400';
+}
+
+function initBacktestDropdownIcons() {
+	const dropdownConfigs = [
+		{ dropdownId: 'dropdownBacktestStrategy', inputId: 'backtestStrategy' },
+		{ dropdownId: 'dropdownBacktestPeriod', inputId: 'backtestPeriod' }
+	];
+
+	dropdownConfigs.forEach(({ dropdownId, inputId }) => {
+		const dropdown = document.getElementById(dropdownId);
+		if (!dropdown) return;
+
+		const options = dropdown.querySelectorAll('button, [onclick*="selectBacktestOption"]');
+		options.forEach(opt => {
+			if (opt.dataset.btIconInjected === 'true') return;
+
+			const onclickAttr = opt.getAttribute('onclick') || '';
+			const valMatch = onclickAttr.match(/selectBacktestOption\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]+)['"]/);
+			const optValue = opt.dataset.value || (valMatch ? valMatch[1] : '');
+			const iconClass = getBacktestOptionIconClass(optValue, dropdownId);
+			const rawLabel = opt.textContent.trim();
+
+			opt.dataset.btIconInjected = 'true';
+			opt.classList.add('flex', 'items-center', 'gap-2.5');
+			opt.innerHTML = `
+				<i class="${iconClass} w-4 text-center shrink-0"></i>
+				<span class="truncate">${rawLabel}</span>
+			`;
+		});
+
+		const inputEl = document.getElementById(inputId);
+		const labelEl = document.getElementById(`${inputId}_Label`) || document.getElementById(`${inputId}Label`);
+		if (inputEl && labelEl && labelEl.dataset.btLabelInit !== 'true') {
+			const activeVal = inputEl.value;
+			const activeText = labelEl.textContent.trim();
+			const activeIcon = getBacktestOptionIconClass(activeVal, dropdownId);
+			labelEl.dataset.btLabelInit = 'true';
+			labelEl.innerHTML = `
+				<span class="inline-flex items-center gap-2 min-w-0">
+					<i class="${activeIcon} w-4 text-center shrink-0"></i>
+					<span class="truncate">${activeText}</span>
+				</span>
+			`;
+		}
+	});
+}
+
 function toggleBacktestDropdown(dropdownId, evt) {
 	const ev = evt || window.event;
 	if (ev) ev.stopPropagation();
+
+	initBacktestDropdownIcons();
 
 	const dropdown = document.getElementById(dropdownId);
 	if (!dropdown) return;
@@ -7894,19 +7965,35 @@ function selectBacktestOption(inputId, value, label, dropdownId, evt) {
 	const inputEl = document.getElementById(inputId);
 	const labelEl = document.getElementById(`${inputId}_Label`) || document.getElementById(`${inputId}Label`);
 	const dropdownEl = document.getElementById(dropdownId);
+	const iconClass = getBacktestOptionIconClass(value, dropdownId);
 
 	if (inputEl) inputEl.value = value;
-	if (labelEl) labelEl.innerText = label;
+	if (labelEl) {
+		labelEl.dataset.btLabelInit = 'true';
+		labelEl.innerHTML = `
+			<span class="inline-flex items-center gap-2 min-w-0">
+				<i class="${iconClass} w-4 text-center shrink-0"></i>
+				<span class="truncate">${label}</span>
+			</span>
+		`;
+	}
 	if (dropdownEl) dropdownEl.classList.add('hidden');
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 }
 
+window.initBacktestDropdownIcons = initBacktestDropdownIcons;
 window.toggleBacktestDropdown = toggleBacktestDropdown;
 window.selectBacktestOption = selectBacktestOption;
 
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initBacktestDropdownIcons);
+} else {
+	initBacktestDropdownIcons();
+}
+
 document.addEventListener('click', (e) => {
 	if (!e.target.closest('.custom-dropdown-wrapper')) {
-		const dropdowns = ['dropdownBacktestStrategy', 'dropdownBacktestPeriod']; //'dropdownMA', 'dropdownVol', 'dropdownPrice', 'dropdownRSI', 
+		const dropdowns = ['dropdownBacktestStrategy', 'dropdownBacktestPeriod'];
 		dropdowns.forEach((id) => {
 			const menu = document.getElementById(id);
 			if (menu && !menu.classList.contains('hidden')) {
@@ -7924,6 +8011,13 @@ async function runBacktestEngine() {
 	if (!container || !strategyEl || !periodEl) return;
 
 	if (btn && btn.disabled) return;
+
+	if (btn && !btn.dataset.defaultHtml) {
+		btn.dataset.defaultHtml = btn.innerHTML;
+	}
+	const defaultBtnHtml = (btn && btn.dataset.defaultHtml)
+		? btn.dataset.defaultHtml
+		: `<i class="fa-solid fa-play text-xs"></i> Jalankan Backtest`;
 
 	const strategy = strategyEl.value;
 	const period = parseInt(periodEl.value, 10) || 30;
@@ -8078,59 +8172,67 @@ async function runBacktestEngine() {
 		const signalsCardsHtml = matchedList.map(item => {
 			const isWin = item.returnPct > 0;
 			const statusBadge = isWin
-				? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">WIN (PROFIT)</span>`
-				: `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">LOSS (SL)</span>`;
+				? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">WIN (PROFIT)</span>`
+				: `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">LOSS (SL)</span>`;
+
+			const currentPriceBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 tabular-nums whitespace-nowrap" title="Harga Terkini">Rp ${item.exitPrice.toLocaleString('id-ID')}</span>`;
 
 			return `
 				<div class="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-amber-500/40 transition-all duration-200 flex flex-col justify-between gap-3 shadow-sm">
-					<div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+					<div class="flex items-start justify-between gap-2.5 border-b border-slate-800/80 pb-2.5">
 						<div class="flex items-center gap-2.5 min-w-0">
 							<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
 								<img 
 									src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
 									alt="${item.ticker}" 
 									class="w-full h-full object-contain drop-shadow-sm" 
-									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0, 3)}</span>';};"
 								>
 							</div>
 							<div class="min-w-0">
-								<div class="flex items-center gap-2 flex-wrap">
-									<span class="font-extrabold text-slate-300 text-sm">&dollar;${item.ticker}</span>
-									${statusBadge}
+								<div class="flex items-center gap-1.5 flex-wrap">
+									<span class="font-extrabold text-slate-200 text-sm tracking-tight">&dollar;${item.ticker}</span>
+									${currentPriceBadge}
 								</div>
-								<div class="text-[10px] text-slate-400 mt-0.5 truncate">
-									Sinyal: <span class="text-slate-300">${item.signalDate}</span> (H-${item.daysAgo})
+								<div class="text-[10px] text-slate-400 mt-1 truncate">
+									Sinyal: <span class="text-slate-300 font-medium">${item.signalDate}</span> (H-${item.daysAgo})
 								</div>
 							</div>
 						</div>
-						<div class="text-right shrink-0">
-							<div class="text-xs lg:text-sm font-extrabold ${isWin ? 'text-emerald-400' : 'text-rose-400'}">
-								${item.returnPct >= 0 ? '+' : ''}${item.returnPct.toFixed(2)}%
+						<div class="flex flex-col items-end shrink-0 gap-1">
+							${statusBadge}
+							<div class="text-[10px] text-slate-400">
+								Peak: <span class="text-slate-300 font-semibold">+${Math.max(0, item.peakPct).toFixed(1)}%</span>
 							</div>
-							<div class="text-[10px] text-slate-500">Peak: +${Math.max(0, item.peakPct).toFixed(1)}%</div>
 						</div>
 					</div>
 
 					<div class="grid grid-cols-3 gap-2 text-center text-[10px] lg:text-[11px]">
 						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase">Harga Sinyal</span>
-							<strong class="text-amber-400">Rp ${item.entryPrice.toLocaleString('id-ID')}</strong>
+							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Harga Sinyal</span>
+							<strong class="text-amber-400 tabular-nums">Rp ${item.entryPrice.toLocaleString('id-ID')}</strong>
 						</div>
 						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase">Harga Terkini</span>
-							<strong class="text-slate-300">Rp ${item.exitPrice.toLocaleString('id-ID')}</strong>
+							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Kenaikan</span>
+							<strong class="${isWin ? 'text-emerald-400' : 'text-rose-400'} tabular-nums">
+								${item.returnPct >= 0 ? '+' : ''}${item.returnPct.toFixed(2)}%
+							</strong>
 						</div>
 						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase">Drawdown</span>
-							<strong class="text-rose-400">${item.drawdownPct.toFixed(2)}%</strong>
+							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Max Drawdown</span>
+							<strong class="text-rose-400 tabular-nums">${item.drawdownPct.toFixed(2)}%</strong>
 						</div>
 					</div>
 
-					<div class="flex items-center justify-between gap-2 text-[10px] text-slate-400 bg-slate-900/50 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
-						<span class="truncate"><i data-lucide="activity" class="w-3 h-3 inline text-amber-400 mr-1"></i>${item.triggerNote}</span>
-						<button onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 text-blue-400 hover:text-blue-400 font-bold flex items-center gap-1 transition">
+					<div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+						<span class="text-[10px] text-slate-400 truncate flex items-center gap-1.5" title="${item.triggerNote}">
+							<i class="fa-solid fa-circle-info text-slate-500 shrink-0"></i>
+							<span class="truncate">${item.triggerNote}</span>
+						</span>
+						<button type="button" onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-amber-500/15 text-slate-200 hover:text-amber-400 border border-slate-700/80 hover:border-amber-500/40 text-[10px] lg:text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm group">
+							<i class="fa-solid fa-chart-line text-amber-400 text-[10px]"></i>
 							<span>Cek Chart</span>
-							<i data-lucide="arrow-right" class="w-3 h-3"></i>
+							<i class="fa-solid fa-arrow-right text-[9px] text-slate-400 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
 						</button>
 					</div>
 				</div>
@@ -8139,71 +8241,50 @@ async function runBacktestEngine() {
 
 		container.innerHTML = `
 			<div class="space-y-4">
-				<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-					<div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-						<div class="text-[10px] text-slate-400 uppercase font-bold">Total Sinyal</div>
-						<div class="text-lg font-extrabold text-slate-300 mt-1">${totalSignals} Emiten</div>
-						<div class="text-[10px] text-slate-400 mt-0.5">${winSignals.length} Win · ${lossSignals.length} Loss</div>
+				<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-center">
+					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase block">Total Sinyal</span>
+						<strong class="text-sm lg:text-base text-slate-200">${totalSignals} Emiten</strong>
 					</div>
-					<div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-						<div class="text-[10px] text-slate-400 uppercase font-bold">Win Rate</div>
-						<div class="text-lg font-extrabold text-emerald-400 mt-1">${winRate}</div>
-						<div class="text-[10px] text-slate-400 mt-0.5">Profit Factor: ${profitFactor}x</div>
+					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase block">Win Rate</span>
+						<strong class="text-sm lg:text-base ${winRateNum >= 50 ? 'text-emerald-400' : 'text-amber-400'}">${winRate}</strong>
 					</div>
-					<div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-						<div class="text-[10px] text-slate-400 uppercase font-bold">Rata-rata Profit</div>
-						<div class="text-lg font-extrabold ${avgProfitNum >= 0 ? 'text-emerald-400' : 'text-rose-400'} mt-1">${avgProfit}</div>
-						<div class="text-[10px] text-slate-400 mt-0.5">Top: ${bestStock ? '$' + bestStock.ticker : '-'}</div>
+					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase block">Rata-Rata Return</span>
+						<strong class="text-sm lg:text-base ${avgProfitNum >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${avgProfit}</strong>
 					</div>
-					<div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-						<div class="text-[10px] text-slate-400 uppercase font-bold">Max Drawdown</div>
-						<div class="text-lg font-extrabold text-rose-400 mt-1">${maxDrawdown}</div>
-						<div class="text-[10px] text-slate-400 mt-0.5">Rentang ${period} Hari</div>
+					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase block">Profit Factor</span>
+						<strong class="text-sm lg:text-base text-sky-400">${profitFactor}x</strong>
+					</div>
+					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 col-span-2 sm:col-span-1">
+						<span class="text-[10px] text-slate-400 uppercase block">Top Performer</span>
+						<strong class="text-sm lg:text-base text-amber-400">${bestStock ? `$${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(1)}%)` : '-'}</strong>
 					</div>
 				</div>
 
-				<div class="bg-slate-950/50 p-3.5 rounded-xl border border-slate-800 space-y-2">
-					<div class="flex justify-between items-center text-[10px] lg:text-xs font-bold">
-						<span class="text-emerald-400">Distribusi Win: ${winSignals.length} Emiten (${winRate})</span>
-						<span class="text-rose-400">Loss: ${lossSignals.length} Emiten (${(100 - winRateNum).toFixed(1)}%)</span>
-					</div>
-					<div class="w-full h-2.5 bg-rose-500/30 rounded-full overflow-hidden border border-slate-800 flex">
-						<div id="backtestWinBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-1000 ease-out" style="width: 0%;"></div>
-					</div>
-					<p class="text-[11px] text-slate-300 leading-relaxed pt-1">
-						💡 <strong>Kesimpulan Backtest:</strong> Strategi <span class="text-blue-400 font-bold">${strategyTitle}</span> pada periode <strong>${period} hari bursa</strong> menghasilkan <strong>${totalSignals} sinyal emiten</strong> dengan tingkat akurasi <strong>${winRate}</strong>${bestStock ? ` dan performa tertinggi dicetak oleh <strong class="text-emerald-400">&dollar;${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(2)}%)</strong>` : ''}.
-					</p>
-				</div>
-
-				<div class="space-y-3 pt-1">
-					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2">
-						<span class="text-xs lg:text-sm font-extrabold text-slate-300 flex items-center gap-2">
-							<i data-lucide="list-checks" class="w-4 h-4 text-amber-400"></i> Histori Emiten dari Total Sinyal (${totalSignals} Saham)
-						</span>
-						<span class="text-[10px] text-slate-400">Klik "Cek Chart" pada emiten untuk melihat ulang histori grafik &amp; AI</span>
-					</div>
-					<div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[650px] overflow-y-auto pr-1 scrollbar-thin">
-						${signalsCardsHtml}
-					</div>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+					${signalsCardsHtml}
 				</div>
 			</div>
 		`;
 
-		setTimeout(() => {
-			const winBar = document.getElementById('backtestWinBar');
-			if (winBar) winBar.style.width = `${winRateNum.toFixed(1)}%`;
-		}, 80);
-
 		if (window.lucide) lucide.createIcons();
 		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-	} catch (err) {
-		console.error('Error runBacktestEngine:', err);
-		container.innerHTML = `<div class="p-6 text-center text-rose-400 text-xs">Gagal menjalankan simulasi backtest. Silakan coba kembali.</div>`;
+	} catch (error) {
+		console.error('Backtest Error:', error);
+		container.innerHTML = `
+			<div class="p-6 text-center text-rose-400 text-xs bg-rose-500/10 border border-rose-500/30 rounded-xl">
+				Terjadi kesalahan saat menjalankan simulasi backtest. Silakan coba kembali.
+			</div>
+		`;
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 	} finally {
 		if (btn) {
 			btn.disabled = false;
 			btn.classList.remove('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Jalankan Backtest`;
+			btn.innerHTML = defaultBtnHtml;
 			if (window.lucide) lucide.createIcons();
 		}
 	}
