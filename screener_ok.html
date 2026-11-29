@@ -820,7 +820,7 @@
 								<input type="hidden" id="backtestStrategy" value="golden_cross">
 								<button type="button" onclick="toggleBacktestDropdown('dropdownBacktestStrategy')" class="w-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-blue-500/50 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 font-bold flex items-center justify-between transition shadow-inner">
 									<span id="backtestStrategy_Label" class="truncate">Golden Cross MA5/MA20</span>
-									<i data-lucide="chevron-down" class="w-4 h-4 text-amber-400 shrink-0 ml-2"></i>
+									<i data-lucide="chevron-down" class="w-4 h-4 text-blue-400 shrink-0 ml-2"></i>
 								</button>
 								<div id="dropdownBacktestStrategy" class="hidden absolute left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 overflow-hidden divide-y divide-slate-800/80">
 									<button type="button" onclick="selectBacktestOption('backtestStrategy', 'golden_cross', 'Golden Cross MA5/MA20', 'dropdownBacktestStrategy')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-amber-500/15 hover:text-amber-400 transition flex items-center justify-between">
@@ -851,7 +851,7 @@
 								<input type="hidden" id="backtestPeriod" value="30">
 								<button type="button" onclick="toggleBacktestDropdown('dropdownBacktestPeriod')" class="w-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-amber-500/50 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 font-bold flex items-center justify-between transition shadow-inner">
 									<span id="backtestPeriod_Label" class="truncate">30 Hari Bursa</span>
-									<i data-lucide="chevron-down" class="w-4 h-4 text-amber-400 shrink-0 ml-2"></i>
+									<i data-lucide="chevron-down" class="w-4 h-4 text-blue-400 shrink-0 ml-2"></i>
 								</button>
 								<div id="dropdownBacktestPeriod" class="hidden absolute left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 overflow-hidden divide-y divide-slate-800/80">
 									<button type="button" onclick="selectBacktestOption('backtestPeriod', '7', '7 Hari Bursa', 'dropdownBacktestPeriod')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-amber-500/15 hover:text-amber-400 transition flex items-center justify-between">
@@ -860,11 +860,11 @@
 									</button>
 									<button type="button" onclick="selectBacktestOption('backtestPeriod', '15', '15 Hari Bursa', 'dropdownBacktestPeriod')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-amber-500/15 hover:text-amber-400 transition flex items-center justify-between">
 										<span>15 Hari Bursa</span>
-										<span class="text-[9px] text-blue-400">Swing Pendek</span>
+										<span class="text-[9px] text-sky-400">Swing Pendek</span>
 									</button>
 									<button type="button" onclick="selectBacktestOption('backtestPeriod', '30', '30 Hari Bursa', 'dropdownBacktestPeriod')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-amber-500/15 hover:text-amber-400 transition flex items-center justify-between">
 										<span>30 Hari Bursa</span>
-										<span class="text-[9px] text-teal-500">Mid Term</span>
+										<span class="text-[9px] text-blue-400">Mid Term</span>
 									</button>
 									<button type="button" onclick="selectBacktestOption('backtestPeriod', '60', '60 Hari Bursa', 'dropdownBacktestPeriod')" class="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-amber-500/15 hover:text-amber-400 transition flex items-center justify-between">
 										<span>60 Hari Bursa</span>
@@ -891,15 +891,15 @@
 					<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
 						<div>
 							<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
-								<i data-lucide="pie-chart" class="w-5 h-5 text-emerald-400"></i> Valuation Matrix & 52-Week Range Screener
+								<i data-lucide="pie-chart" class="w-5 h-5 text-blue-400"></i> Valuation Matrix & 52-Week Range Screener
 							</h3>
 							<p class="text-xs text-slate-400 mt-1">Saring emiten berdasarkan posisi harga relatif terhadap rentang 52 minggu (Undervalued, Fair Value, Premium).</p>
 						</div>
-						<button onclick="runValuationScreener()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-300 font-bold rounded-lg shadow transition flex items-center gap-2">
+						<button onclick="runValuationScreener()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0">
 							<i data-lucide="filter" class="w-4 h-4"></i> Filter Valuasi Ideal </button>
 					</div>
 					<div id="valuation-matrix-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[800px] overflow-y-auto pr-1 scrollbar-thin">
-						<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800"> Klik tombol <strong class="text-emerald-400">"Filter Valuasi Ideal"</strong> untuk memindai posisi harga emiten. </div>
+						<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800"> Klik tombol <strong class="text-blue-400">"Filter Valuasi Ideal"</strong> untuk memindai posisi harga emiten. </div>
 					</div>
 				</div>
 				<!-- Konten Tab 5: Warrant & Structured Warrant Tracker -->
@@ -1212,11 +1212,11 @@
 					<div class="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-950/10 p-4 rounded-xl border border-slate-800 gap-3">
 						<div class="space-y-1">
 							<span class="text-slate-200 font-bold flex items-center gap-2 text-xs lg:text-sm">
-								<i data-lucide="git-compare" class="w-4 h-4 text-emerald-400"></i> Komparasi Saham Harga Serupa ( <strong id="peerTickerLabel" class="text-emerald-400">MDIA</strong>) </span>
+								<i data-lucide="git-compare" class="w-4 h-4 text-blue-400"></i> Komparasi Saham Harga Serupa ( <strong id="peerTickerLabel" class="text-blue-400">MDIA</strong>) </span>
 							<p class="text-[10px] lg:text-xs text-slate-400 leading-relaxed">Membandingkan saham pilihan Kamu dengan saham-saham yang berada di range harga yang sama.</p>
 						</div>
-						<button id="btnRefreshPeer" onclick="loadPeerAnalysisByPrice(currentTicker, true)" class="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-500 text-slate-300 font-bold px-6 py-2.5 rounded-lg border border-emerald-700 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0">
-							<i data-lucide="play" class="w-4 h-4"></i> Bandingkan </button>
+						<button id="btnRefreshPeer" onclick="loadPeerAnalysisByPrice(currentTicker, true)" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0">
+							<i data-lucide="play" class="w-4 h-4"></i> Mulai Bandingkan </button>
 					</div>
 					<div class="overflow-x-auto rounded-xl border border-slate-800 scrollbar-thin shadow-inner">
 						<table class="w-full text-left text-xs text-slate-200 whitespace-nowrap min-w-[700px]">
@@ -1232,7 +1232,7 @@
 							</thead>
 							<tbody id="peerTableBody" class="divide-y divide-slate-800/80 bg-slate-900/60">
 								<tr>
-									<td colspan="6" class="p-6 text-center text-slate-400">Klik tombol <strong class="text-emerald-400">"Bandingkan"</strong> di atas untuk memuat data komparasi saham. </td>
+									<td colspan="6" class="p-6 text-center text-slate-400">Klik tombol <strong class="text-blue-400">"Mulai Bandingkan"</strong> di atas untuk memuat data komparasi saham. </td>
 								</tr>
 							</tbody>
 						</table>

@@ -3935,7 +3935,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Memuat Peer...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memuat Peer...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -3945,7 +3945,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 		const refLabel = document.getElementById('peerTickerRef');
 		if (refLabel) refLabel.innerText = targetTicker;
 
-		body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto mb-1 text-emerald-400"></i> Mengekstrak rekomendasi saham serupa dari algoritma bursa...</td></tr>`;
+		body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto mb-1 text-blue-400"></i> Mengekstrak rekomendasi saham serupa dari algoritma bursa...</td></tr>`;
 		if (window.lucide) lucide.createIcons();
 
 		let peerTickers = [];
@@ -4020,7 +4020,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 			const isPlus = data.changePct >= 0;
 			
 			const rowClass = isCurrent 
-				? "bg-emerald-500/10 font-bold border-l-[3px] border-emerald-400 shadow-sm" 
+				? "bg-blue-500/10 font-bold border-l-[3px] border-blue-400 shadow-sm" 
 				: "hover:bg-slate-800/50 transition-colors duration-200 border-l-[3px] border-transparent";
 
 			rowsHTML += `
@@ -4037,7 +4037,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 							</div>
 							<div class="flex flex-col">
 								<strong class="text-slate-300 text-sm tracking-wide">&dollar;${data.ticker}</strong>
-								${isCurrent ? '<span class="text-[9px] text-emerald-400/80 font-medium tracking-wide">Sedang Dipantau</span>' : '<span class="text-[9px] text-slate-500 font-medium tracking-wide">Saham Serupa</span>'}
+								${isCurrent ? '<span class="text-[9px] text-blue-400/80 font-medium tracking-wide">Sedang Dipantau</span>' : '<span class="text-[9px] text-slate-500 font-medium tracking-wide">Saham Serupa</span>'}
 							</div>
 						</div>
 					</td>
@@ -4065,7 +4065,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 						</span>
 					</td>
 					<td class="p-4 align-middle text-center">
-						<button onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="text-[10px] bg-slate-800 hover:bg-emerald-600 text-slate-300 hover:text-slate-300 px-3 py-2 rounded-lg border border-slate-700 hover:border-emerald-500 transition-all duration-200 font-bold shadow-sm flex items-center justify-center gap-1.5 mx-auto group-hover:bg-emerald-500/20 group-hover:text-emerald-400 group-hover:border-emerald-500/40 whitespace-nowrap">
+						<button onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="text-[10px] bg-blue-600 hover:bg-blue-500 text-slate-300 hover:text-slate-300 px-3 py-2 rounded-lg border border-slate-700 hover:border-blue-600 transition-all duration-200 font-bold shadow-sm flex items-center justify-center gap-1.5 mx-auto group-hover:bg-blue-500/20 group-hover:text-blue-400 group-hover:border-blue-500/40 whitespace-nowrap">
 							Buka Chart <i class="fa-solid fa-chevron-right text-[9px] opacity-80"></i>
 						</button>
 					</td>
@@ -7875,7 +7875,7 @@ async function runValuationScreener() {
 
 	if (btn) {
 		btn.disabled = true;
-		btn.classList.add('cursor-not-allowed', 'opacity-75');
+		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-200"></i> Memfilter Valuasi...`;
 		if (window.lucide) lucide.createIcons();
 	}
