@@ -7955,6 +7955,7 @@ const BACKTEST_PERIOD_META = {
 let backtestCooldownTimer = null;
 let isBacktestCooldown = false;
 
+// Komentar: Mengambil metadata ikon, badge, dan deskripsi untuk setiap opsi dropdown Backtest.
 function getBacktestOptionMeta(inputId, value, label = '') {
 	const key = String(value || '').trim();
 	const isPeriod = inputId === 'backtestPeriod';
@@ -7983,25 +7984,26 @@ function getBacktestOptionMeta(inputId, value, label = '') {
 		};
 }
 
+// Komentar: Menyusun daftar tombol opsi HTML untuk menu dropdown kostum Backtest.
 function buildBacktestDropdownMenuHTML(inputId, dropdownId, options, activeValue) {
 	return options.map(opt => {
 		const meta = getBacktestOptionMeta(inputId, opt.value, opt.label);
 		const isSelected = String(opt.value) === String(activeValue);
-		const safeValue = escapeHtml(String(opt.value));
+		const safeVal = escapeHtml(String(opt.value));
 		const safeLabel = escapeHtml(String(opt.label));
 
 		return `
-			<button type="button" data-bt-value="${safeValue}" data-bt-label="${safeLabel}" onclick="selectBacktestOption('${inputId}', '${safeValue}', '${safeLabel}', '${dropdownId}', event)" class="bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}">
+			<button type="button" data-bt-value="${safeVal}" data-bt-label="${safeLabel}" onclick="selectBacktestOption('${inputId}', '${safeVal}', '${safeLabel}', '${dropdownId}', event)" class="bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}">
 				<div class="flex items-center gap-2.5 min-w-0">
-					<i class="${meta.icon} w-4 text-center shrink-0"></i>
+					<i class="${meta.icon} text-xs w-4 text-center shrink-0"></i>
 					<div class="min-w-0">
 						<div class="text-xs font-bold truncate">${safeLabel}</div>
 						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
 					</div>
 				</div>
 				<div class="flex items-center gap-2 shrink-0">
-					<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">${meta.badge}</span>
-					<i class="bt-check-icon fa-solid fa-check text-xs ${meta.checkClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+					<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${meta.badgeClass}">${meta.badge}</span>
+					<i class="bt-check-icon fa-solid fa-check text-[11px] ${meta.checkClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
 				</div>
 			</button>
 		`;
@@ -8043,60 +8045,59 @@ function updateBacktestDropdownUI(inputId, dropdownId, value, label) {
 	}
 }
 
+// Komentar: Menginisialisasi dan menyinkronkan dropdown kostum STRATEGI FILTER dan PERIODE UJI pada Backtest.
 function initBacktestCustomDropdowns() {
 	const configs = [
-		{ inputId: 'backtestStrategy', dropdownId: 'dropdownBacktestStrategy', chevronId: 'iconBacktestStrategyDropdown', hoverBorder: 'hover:border-amber-500/50' },
-		{ inputId: 'backtestPeriod', dropdownId: 'dropdownBacktestPeriod', chevronId: 'iconBacktestPeriodDropdown', hoverBorder: 'hover:border-blue-500/50' }
+		{ inputId: 'backtestStrategy', dropdownId: 'dropdownBacktestStrategy' },
+		{ inputId: 'backtestPeriod', dropdownId: 'dropdownBacktestPeriod' }
 	];
 
-	configs.forEach(({ inputId, dropdownId, chevronId, hoverBorder }) => {
+	configs.forEach(({ inputId, dropdownId }) => {
 		const fieldEl = document.getElementById(inputId);
 		if (!fieldEl) return;
 
 		if (fieldEl.tagName === 'SELECT') {
-			const options = Array.from(fieldEl.options).map(opt => ({
-				value: opt.value,
-				label: opt.textContent.trim(),
-				selected: opt.selected
-			}));
+			const options = Array.from(fieldEl.options)
+				.map(opt => ({ value: opt.value, label: opt.textContent.trim() }))
+				.filter(o => o.value !== '');
+
 			if (options.length === 0) return;
 
-			const activeOpt = options.find(o => o.selected) || options[0];
+			const activeValue = fieldEl.value || options[0].value;
+			const activeOpt = options.find(o => String(o.value) === String(activeValue)) || options[0];
 			const activeMeta = getBacktestOptionMeta(inputId, activeOpt.value, activeOpt.label);
 			const menuHtml = buildBacktestDropdownMenuHTML(inputId, dropdownId, options, activeOpt.value);
 
-			const wrapperHtml = `
+			fieldEl.outerHTML = `
 				<div class="custom-dropdown-wrapper relative w-full">
 					<input type="hidden" id="${inputId}" value="${escapeHtml(String(activeOpt.value))}">
-					<button type="button" onclick="toggleBacktestDropdown('${dropdownId}', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 ${hoverBorder} rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
-						<span id="${inputId}_Label" class="flex items-center gap-2.5 min-w-0">
-							<i class="${activeMeta.icon} w-4 text-center shrink-0"></i>
-							<span class="truncate">${escapeHtml(String(activeOpt.label))}</span>
+					<button type="button" onclick="toggleBacktestDropdown('${dropdownId}', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-emerald-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
+						<span id="${inputId}_Label" data-bt-rich-label="true" class="flex items-center gap-2 min-w-0 truncate">
+							<i class="${activeMeta.icon} text-xs shrink-0"></i>
+							<span class="truncate">${escapeHtml(activeOpt.label)}</span>
 						</span>
 						<span class="flex items-center gap-2 shrink-0">
-							<span id="${inputId}_Badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeMeta.badgeClass}">${activeMeta.badge}</span>
-							<i id="${chevronId}" class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200"></i>
+							<span id="${inputId}_Badge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${activeMeta.badgeClass}">${activeMeta.badge}</span>
+							<i id="icon_${dropdownId}" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
 						</span>
 					</button>
-					<div id="${dropdownId}" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
+					<div id="${dropdownId}" data-bt-custom-ready="true" class="hidden absolute left-0 mt-1.5 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-xl shadow-2xl overflow-hidden z-50 py-1 divide-y divide-slate-800/60 max-h-64 overflow-y-auto">
 						${menuHtml}
 					</div>
 				</div>
 			`;
-
-			fieldEl.outerHTML = wrapperHtml;
 			return;
 		}
 
 		const dropdownEl = document.getElementById(dropdownId);
 		if (!dropdownEl || dropdownEl.dataset.btCustomReady === 'true') return;
 
-		const rawOptionEls = Array.from(dropdownEl.querySelectorAll('button, [onclick*="selectBacktestOption"]'));
+		const rawOptionEls = Array.from(dropdownEl.querySelectorAll('button, [data-bt-value], [data-value], [onclick*="selectBacktestOption"]'));
 		const options = rawOptionEls.map(opt => {
 			const onclickAttr = opt.getAttribute('onclick') || '';
-			const valMatch = onclickAttr.match(/selectBacktestOption\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]+)['"]/);
-			const value = opt.dataset.btValue || opt.dataset.value || (valMatch ? valMatch[1] : '');
-			const label = opt.dataset.btLabel || opt.textContent.trim();
+			const argMatch = onclickAttr.match(/selectBacktestOption\(\s*['"][^'"]*['"]\s*,\s*['"]([^'"]*)['"](?:\s*,\s*['"]([^'"]*)['"])?/);
+			const value = opt.dataset.btValue || opt.dataset.value || (argMatch ? argMatch[1] : '');
+			const label = opt.dataset.btLabel || opt.dataset.label || (argMatch && argMatch[2] ? argMatch[2] : opt.textContent.trim().replace(/\s+/g, ' '));
 			return { value, label };
 		}).filter(o => o.value !== '');
 
@@ -8105,59 +8106,62 @@ function initBacktestCustomDropdowns() {
 		const activeValue = fieldEl.value || options[0].value;
 		const activeOpt = options.find(o => String(o.value) === String(activeValue)) || options[0];
 		const activeMeta = getBacktestOptionMeta(inputId, activeOpt.value, activeOpt.label);
+		fieldEl.value = activeOpt.value;
 
 		const wrapper = dropdownEl.closest('.custom-dropdown-wrapper') || dropdownEl.parentElement;
-		if (wrapper) wrapper.classList.add('custom-dropdown-wrapper', 'relative');
+		if (wrapper) {
+			wrapper.classList.add('custom-dropdown-wrapper', 'relative');
+			const triggerBtn = wrapper.querySelector('button[onclick*="toggleBacktestDropdown"]');
+			if (triggerBtn) {
+				triggerBtn.setAttribute('onclick', `toggleBacktestDropdown('${dropdownId}', event)`);
+				const existingLabel = document.getElementById(`${inputId}_Label`) || document.getElementById(`${inputId}Label`) || triggerBtn.querySelector('span');
+				if (existingLabel) {
+					existingLabel.id = `${inputId}_Label`;
+					existingLabel.dataset.btRichLabel = 'true';
+					existingLabel.className = 'flex items-center gap-2 min-w-0 truncate';
+					existingLabel.innerHTML = `
+						<i class="${activeMeta.icon} text-xs shrink-0"></i>
+						<span class="truncate">${escapeHtml(activeOpt.label)}</span>
+					`;
+				}
 
-		const triggerBtn = wrapper ? wrapper.querySelector(`button[onclick*="${dropdownId}"]`) : null;
-		if (triggerBtn) {
-			triggerBtn.className = `w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 ${hoverBorder} rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm`;
-			triggerBtn.innerHTML = `
-				<span id="${inputId}_Label" class="flex items-center gap-2.5 min-w-0">
-					<i class="${activeMeta.icon} w-4 text-center shrink-0"></i>
-					<span class="truncate">${escapeHtml(String(activeOpt.label))}</span>
-				</span>
-				<span class="flex items-center gap-2 shrink-0">
-					<span id="${inputId}_Badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeMeta.badgeClass}">${activeMeta.badge}</span>
-					<i id="${chevronId}" class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200"></i>
-				</span>
-			`;
+				const chevronIcon = document.getElementById(`icon_${dropdownId}`) || triggerBtn.querySelector('i.fa-chevron-down, svg');
+				if (chevronIcon) {
+					chevronIcon.id = `icon_${dropdownId}`;
+				}
+			}
 		}
 
-		dropdownEl.dataset.btCustomReady = 'true';
-		dropdownEl.className = 'hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60';
 		dropdownEl.innerHTML = buildBacktestDropdownMenuHTML(inputId, dropdownId, options, activeOpt.value);
+		dropdownEl.dataset.btCustomReady = 'true';
 	});
 }
 
+// Komentar: Membuka atau menutup menu dropdown kostum pada fitur Backtest.
 function toggleBacktestDropdown(dropdownId, evt) {
 	const ev = evt || window.event;
-	if (ev) ev.stopPropagation();
+	if (ev) {
+		ev.stopPropagation();
+		ev.preventDefault();
+	}
 
-	initBacktestCustomDropdowns();
+	const targetMenu = document.getElementById(dropdownId);
+	if (!targetMenu) return;
 
-	const dropdown = document.getElementById(dropdownId);
-	if (!dropdown) return;
-	const isHidden = dropdown.classList.contains('hidden');
+	const isHidden = targetMenu.classList.contains('hidden');
+	const allBacktestDropdowns = ['dropdownBacktestStrategy', 'dropdownBacktestPeriod'];
 
-	const mapItems = [
-		{ menuId: 'dropdownBacktestStrategy', chevronId: 'iconBacktestStrategyDropdown' },
-		{ menuId: 'dropdownBacktestPeriod', chevronId: 'iconBacktestPeriodDropdown' }
-	];
-
-	mapItems.forEach(({ menuId, chevronId }) => {
-		const el = document.getElementById(menuId);
-		const icon = document.getElementById(chevronId);
-		if (el) el.classList.add('hidden');
+	allBacktestDropdowns.forEach(id => {
+		const menu = document.getElementById(id);
+		const icon = document.getElementById(`icon_${id}`);
+		if (menu) menu.classList.add('hidden');
 		if (icon) icon.classList.remove('rotate-180');
 	});
 
 	if (isHidden) {
-		dropdown.classList.remove('hidden');
-		dropdown.style.display = '';
-		const activeItem = mapItems.find(item => item.menuId === dropdownId);
-		const activeChevron = activeItem ? document.getElementById(activeItem.chevronId) : null;
-		if (activeChevron) activeChevron.classList.add('rotate-180');
+		targetMenu.classList.remove('hidden');
+		const targetIcon = document.getElementById(`icon_${dropdownId}`);
+		if (targetIcon) targetIcon.classList.add('rotate-180');
 	}
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
@@ -8166,21 +8170,67 @@ function toggleBacktestDropdown(dropdownId, evt) {
 	}
 }
 
+// Komentar: Menyimpan opsi STRATEGI FILTER atau PERIODE UJI yang dipilih dan memperbarui tampilan tombol.
 function selectBacktestOption(inputId, value, label, dropdownId, evt) {
 	const ev = evt || window.event;
-	if (ev) ev.stopPropagation();
+	if (ev) {
+		ev.stopPropagation();
+		ev.preventDefault();
+	}
 
+	const resolvedDropdownId = dropdownId || (inputId === 'backtestPeriod' ? 'dropdownBacktestPeriod' : 'dropdownBacktestStrategy');
 	const inputEl = document.getElementById(inputId);
-	const dropdownEl = document.getElementById(dropdownId);
+	const dropdownEl = document.getElementById(resolvedDropdownId);
+	const labelEl = document.getElementById(`${inputId}_Label`) || document.getElementById(`${inputId}Label`);
+	const badgeEl = document.getElementById(`${inputId}_Badge`);
+	const chevronEl = document.getElementById(`icon_${resolvedDropdownId}`);
+	const meta = getBacktestOptionMeta(inputId, value, label);
 
-	if (inputEl) inputEl.value = value;
-	updateBacktestDropdownUI(inputId, dropdownId, value, label);
+	if (inputEl) {
+		inputEl.value = value;
+		inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+	}
 
-	if (dropdownEl) dropdownEl.classList.add('hidden');
-	['iconBacktestStrategyDropdown', 'iconBacktestPeriodDropdown'].forEach(id => {
-		const icon = document.getElementById(id);
-		if (icon) icon.classList.remove('rotate-180');
-	});
+	if (labelEl) {
+		if (labelEl.dataset.btRichLabel === 'true') {
+			labelEl.innerHTML = `
+				<i class="${meta.icon} text-xs shrink-0"></i>
+				<span class="truncate">${escapeHtml(String(label))}</span>
+			`;
+		} else {
+			labelEl.textContent = label;
+		}
+	}
+
+	if (badgeEl) {
+		badgeEl.textContent = meta.badge;
+		badgeEl.className = `text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${meta.badgeClass}`;
+	}
+
+	if (dropdownEl) {
+		const optionBtns = dropdownEl.querySelectorAll('.bt-dropdown-option, button, [data-bt-value]');
+		optionBtns.forEach(btn => {
+			const optVal = btn.dataset.btValue || btn.dataset.value || '';
+			const optLabel = btn.dataset.btLabel || btn.textContent.trim();
+			const optMeta = getBacktestOptionMeta(inputId, optVal, optLabel);
+			const isSelected = String(optVal) === String(value);
+			const checkIcon = btn.querySelector('.bt-check-icon');
+
+			if (btn.classList.contains('bt-dropdown-option')) {
+				btn.className = `bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${optMeta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}`;
+			}
+			if (checkIcon) {
+				checkIcon.classList.toggle('opacity-100', isSelected);
+				checkIcon.classList.toggle('opacity-0', !isSelected);
+			}
+		});
+
+		dropdownEl.classList.add('hidden');
+	}
+
+	if (chevronEl) {
+		chevronEl.classList.remove('rotate-180');
+	}
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
@@ -8256,7 +8306,6 @@ function bindBacktestCooldownWrapper() {
 }
 
 window.initBacktestCustomDropdowns = initBacktestCustomDropdowns;
-window.initBacktestDropdownIcons = initBacktestCustomDropdowns;
 window.toggleBacktestDropdown = toggleBacktestDropdown;
 window.selectBacktestOption = selectBacktestOption;
 
@@ -8270,20 +8319,26 @@ if (document.readyState === 'loading') {
 	bindBacktestCooldownWrapper();
 }
 
-document.addEventListener('click', (e) => {
-	if (!e.target.closest('.custom-dropdown-wrapper')) {
-		['dropdownBacktestStrategy', 'dropdownBacktestPeriod'].forEach((id) => {
-			const menu = document.getElementById(id);
-			if (menu && !menu.classList.contains('hidden')) {
+document.addEventListener('click', function(e) {
+	['dropdownBacktestStrategy', 'dropdownBacktestPeriod'].forEach(id => {
+		const menu = document.getElementById(id);
+		const icon = document.getElementById(`icon_${id}`);
+		if (menu && !menu.classList.contains('hidden')) {
+			const clickedInsideMenu = e.target.closest(`#${id}`);
+			const clickedToggleBtn = e.target.closest(`button[onclick*="toggleBacktestDropdown('${id}'"]`);
+			if (!clickedInsideMenu && !clickedToggleBtn) {
 				menu.classList.add('hidden');
+				if (icon) icon.classList.remove('rotate-180');
 			}
-		});
-		['iconBacktestStrategyDropdown', 'iconBacktestPeriodDropdown'].forEach((id) => {
-			const icon = document.getElementById(id);
-			if (icon) icon.classList.remove('rotate-180');
-		});
-	}
+		}
+	});
 });
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initBacktestCustomDropdowns);
+} else {
+	initBacktestCustomDropdowns();
+}
 
 async function runBacktestEngine() {
 	const strategyEl = document.getElementById('backtestStrategy');
