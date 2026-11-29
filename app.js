@@ -7539,8 +7539,8 @@ async function loadForeignFlowData(forceRefresh = true) {
 
 	if (container) {
 		container.innerHTML = `
-			<div class="text-center py-10 text-sky-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
-				<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-sky-400"></i>
+			<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+				<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-blue-400"></i>
 				<span>Memindai estimasi arus dana asing acak...</span>
 			</div>
 		`;
@@ -8277,7 +8277,7 @@ function renderFilteredValuation() {
 					<div class="min-w-0">
 						<div class="flex items-center gap-2 flex-wrap">
 							<span class="font-extrabold text-slate-200 text-sm lg:text-base tracking-tight">&dollar;${stock.ticker}</span>
-							<span class="text-xs font-extrabold text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-md">Rp ${stock.price.toLocaleString('id-ID')}</span>
+							<span class="text-xs font-bold text-blue-400 bg-blue-500/10 border border-blue-500/25 px-2 py-0.5 rounded-md">Rp ${stock.price.toLocaleString('id-ID')}</span>
 						</div>
 						<div class="text-[10px] text-slate-400 mt-1">
 							Perubahan: <strong class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</strong>
