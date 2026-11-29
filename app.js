@@ -7866,194 +7866,399 @@ window.initForeignFlowCustomDropdowns = initForeignFlowCustomDropdowns;
 // ==========================================
 // 2. BACKTESTING ENGINE & DROPDOWN KOSTUM
 // ==========================================
-const BACKTEST_OPTION_ICONS = {
-	golden_cross: 'fa-solid fa-code-branch text-amber-400',
-	volume_spike: 'fa-solid fa-bolt text-blue-400',
-	breakout: 'fa-solid fa-rocket text-emerald-400',
-	volume_accumulation: 'fa-solid fa-layer-group text-cyan-400',
-	curi_start: 'fa-solid fa-user-secret text-fuchsia-400',
-	'7': 'fa-solid fa-calendar-day text-sky-400',
-	'14': 'fa-solid fa-calendar-week text-cyan-400',
-	'30': 'fa-solid fa-calendar-days text-emerald-400',
-	'60': 'fa-solid fa-calendar text-amber-400',
-	'90': 'fa-solid fa-clock-rotate-left text-fuchsia-400'
+let isBacktestRunning = false;
+let backtestCooldownTimer = null;
+
+const BACKTEST_DROPDOWN_CONFIG = {
+	strategy: {
+		inputId: 'backtestStrategy',
+		dropdownId: 'dropdownBacktestStrategy',
+		defaultValue: 'golden_cross',
+		defaultIcon: 'fa-solid fa-filter text-amber-400',
+		options: [
+			{
+				value: 'golden_cross',
+				label: 'Golden Cross MA5/MA20',
+				desc: 'Perpotongan bullish MA5 melintasi naik MA20',
+				icon: 'fa-solid fa-code-branch text-amber-400'
+			},
+			{
+				value: 'volume_spike',
+				label: 'Volume Spike > 2.5x',
+				desc: 'Lonjakan volume minimal 2.5x rerata harian',
+				icon: 'fa-solid fa-bolt text-blue-400'
+			},
+			{
+				value: 'breakout',
+				label: 'Breakout Resistance 20 Hari',
+				desc: 'Harga menembus atau menguji puncak 20 hari',
+				icon: 'fa-solid fa-rocket text-emerald-400'
+			},
+			{
+				value: 'volume_accumulation',
+				label: 'Volume Accumulation',
+				desc: 'Akumulasi volume stabil di atas garis MA10',
+				icon: 'fa-solid fa-layer-group text-cyan-400'
+			},
+			{
+				value: 'curi_start',
+				label: 'Curi Start (Whale Acc)',
+				desc: 'Deteksi akumulasi bandar sebelum harga melonjak',
+				icon: 'fa-solid fa-user-secret text-fuchsia-400'
+			}
+		]
+	},
+	period: {
+		inputId: 'backtestPeriod',
+		dropdownId: 'dropdownBacktestPeriod',
+		defaultValue: '30',
+		defaultIcon: 'fa-solid fa-calendar-check text-blue-400',
+		options: [
+			{
+				value: '7',
+				label: '7 Hari Terakhir',
+				desc: 'Evaluasi sinyal jangka sangat pendek (1 minggu)',
+				icon: 'fa-solid fa-calendar-day text-sky-400'
+			},
+			{
+				value: '14',
+				label: '14 Hari Terakhir',
+				desc: 'Evaluasi sinyal swing pendek (2 minggu)',
+				icon: 'fa-solid fa-calendar-week text-cyan-400'
+			},
+			{
+				value: '30',
+				label: '30 Hari Terakhir',
+				desc: 'Evaluasi standar 1 bulan penuh hari bursa',
+				icon: 'fa-solid fa-calendar-days text-emerald-400'
+			},
+			{
+				value: '60',
+				label: '60 Hari Terakhir',
+				desc: 'Evaluasi konsistensi sinyal menengah (2 bulan)',
+				icon: 'fa-solid fa-calendar text-amber-400'
+			},
+			{
+				value: '90',
+				label: '90 Hari Terakhir',
+				desc: 'Evaluasi ketahanan strategi kuartalan (3 bulan)',
+				icon: 'fa-solid fa-clock-rotate-left text-fuchsia-400'
+			}
+		]
+	}
 };
 
-function getBacktestOptionIconClass(value, dropdownId = '') {
-	const key = String(value || '').trim();
-	if (BACKTEST_OPTION_ICONS[key]) {
-		return BACKTEST_OPTION_ICONS[key];
+// Komentar: Mengambil metadata ikon dan deskripsi berdasarkan nilai opsi Backtest.
+function getBacktestOptionMeta(groupKey, value) {
+	const cfg = BACKTEST_DROPDOWN_CONFIG[groupKey];
+	const cleanVal = String(value || '').trim();
+	if (!cfg) {
+		return {
+			value: cleanVal,
+			label: cleanVal,
+			desc: '',
+			icon: 'fa-solid fa-filter text-amber-400'
+		};
 	}
-	if (dropdownId.includes('Period') || /^\d+$/.test(key)) {
-		return 'fa-solid fa-calendar-check text-blue-400';
-	}
-	return 'fa-solid fa-filter text-amber-400';
+	const found = cfg.options.find(opt => opt.value === cleanVal);
+	if (found) return found;
+	return {
+		value: cleanVal,
+		label: cleanVal,
+		desc: groupKey === 'period' ? 'Rentang pengujian historis' : 'Parameter strategi filter',
+		icon: cfg.defaultIcon
+	};
 }
 
-function initBacktestDropdownIcons() {
-	const dropdownConfigs = [
-		{ dropdownId: 'dropdownBacktestStrategy', inputId: 'backtestStrategy' },
-		{ dropdownId: 'dropdownBacktestPeriod', inputId: 'backtestPeriod' }
-	];
+// Komentar: Membangun daftar opsi terpadu dengan mempertahankan opsi bawaan HTML bila tersedia.
+function resolveBacktestOptions(groupKey, sourceEl) {
+	const cfg = BACKTEST_DROPDOWN_CONFIG[groupKey];
+	if (!cfg) return [];
 
-	dropdownConfigs.forEach(({ dropdownId, inputId }) => {
-		const dropdown = document.getElementById(dropdownId);
-		if (!dropdown) return;
-
-		const options = dropdown.querySelectorAll('button, [onclick*="selectBacktestOption"]');
-		options.forEach(opt => {
-			if (opt.dataset.btIconInjected === 'true') return;
-
-			const onclickAttr = opt.getAttribute('onclick') || '';
-			const valMatch = onclickAttr.match(/selectBacktestOption\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]+)['"]/);
-			const optValue = opt.dataset.value || (valMatch ? valMatch[1] : '');
-			const iconClass = getBacktestOptionIconClass(optValue, dropdownId);
-			const rawLabel = opt.textContent.trim();
-
-			opt.dataset.btIconInjected = 'true';
-			opt.classList.add('flex', 'items-center', 'gap-2.5');
-			opt.innerHTML = `
-				<i class="${iconClass} w-4 text-center shrink-0"></i>
-				<span class="truncate">${rawLabel}</span>
-			`;
+	const extracted = [];
+	if (sourceEl && sourceEl.tagName === 'SELECT') {
+		Array.from(sourceEl.options).forEach(opt => {
+			const meta = getBacktestOptionMeta(groupKey, opt.value);
+			extracted.push({
+				value: opt.value,
+				label: opt.textContent.trim() || meta.label,
+				desc: meta.desc,
+				icon: meta.icon
+			});
 		});
-
-		const inputEl = document.getElementById(inputId);
-		const labelEl = document.getElementById(`${inputId}_Label`) || document.getElementById(`${inputId}Label`);
-		if (inputEl && labelEl && labelEl.dataset.btLabelInit !== 'true') {
-			const activeVal = inputEl.value;
-			const activeText = labelEl.textContent.trim();
-			const activeIcon = getBacktestOptionIconClass(activeVal, dropdownId);
-			labelEl.dataset.btLabelInit = 'true';
-			labelEl.innerHTML = `
-				<span class="inline-flex items-center gap-2 min-w-0">
-					<i class="${activeIcon} w-4 text-center shrink-0"></i>
-					<span class="truncate">${activeText}</span>
-				</span>
-			`;
+	} else {
+		const existingMenu = document.getElementById(cfg.dropdownId);
+		if (existingMenu) {
+			const existingBtns = existingMenu.querySelectorAll('button, [onclick*="selectBacktestOption"]');
+			existingBtns.forEach(btn => {
+				const onclickAttr = btn.getAttribute('onclick') || '';
+				const valMatch = onclickAttr.match(/selectBacktestOption\(\s*['"][^'"]+['"]\s*,\s*['"]([^'"]+)['"]/);
+				const val = btn.dataset.btValue || btn.dataset.value || (valMatch ? valMatch[1] : '');
+				if (val) {
+					const meta = getBacktestOptionMeta(groupKey, val);
+					const titleSpan = btn.querySelector('.bt-option-title');
+					const rawLabel = titleSpan ? titleSpan.textContent.trim() : btn.textContent.trim();
+					extracted.push({
+						value: val,
+						label: rawLabel || meta.label,
+						desc: meta.desc,
+						icon: meta.icon
+					});
+				}
+			});
 		}
+	}
+
+	return extracted.length > 0 ? extracted : cfg.options;
+}
+
+// Komentar: Menginisialisasi dan memperbarui tampilan Custom Dropdown Strategi Filter & Periode Uji.
+function initBacktestCustomDropdowns() {
+	Object.keys(BACKTEST_DROPDOWN_CONFIG).forEach(groupKey => {
+		const cfg = BACKTEST_DROPDOWN_CONFIG[groupKey];
+		const targetEl = document.getElementById(cfg.inputId);
+		if (!targetEl) return;
+
+		const optionsList = resolveBacktestOptions(groupKey, targetEl);
+		const currentVal = targetEl.value || cfg.defaultValue;
+		const activeOpt = optionsList.find(o => o.value === currentVal) || optionsList[0];
+
+		if (targetEl.tagName === 'SELECT') {
+			const parentWrapper = targetEl.parentElement;
+			if (parentWrapper) {
+				parentWrapper.classList.add('custom-dropdown-wrapper', 'relative');
+			}
+
+			const customContainer = document.createElement('div');
+			customContainer.className = 'custom-dropdown-wrapper relative w-full';
+			customContainer.innerHTML = `
+				<input type="hidden" id="${cfg.inputId}" value="${activeOpt.value}">
+				<button type="button" id="btnToggle_${cfg.dropdownId}" onclick="toggleBacktestDropdown('${cfg.dropdownId}', event)" aria-haspopup="listbox" aria-expanded="false" class="w-full bg-gradient-to-r from-slate-900/95 to-slate-900/90 hover:from-slate-800/95 hover:to-slate-800/90 border border-slate-700/80 hover:border-amber-500/50 rounded-xl px-3.5 py-2.5 text-left transition-all duration-200 flex items-center justify-between gap-2.5 shadow-sm cursor-pointer">
+					<span id="${cfg.inputId}_Label" class="flex items-center gap-2.5 min-w-0"></span>
+					<i id="icon_${cfg.dropdownId}" class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200 shrink-0"></i>
+				</button>
+				<div id="${cfg.dropdownId}" role="listbox" class="hidden absolute left-0 right-0 mt-2 bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-50 py-1 divide-y divide-slate-800/60"></div>
+			`;
+			targetEl.replaceWith(customContainer);
+		} else {
+			const wrapper = targetEl.closest('.custom-dropdown-wrapper') || targetEl.parentElement;
+			if (wrapper) {
+				wrapper.classList.add('custom-dropdown-wrapper', 'relative');
+				const triggerBtn = wrapper.querySelector('button');
+				if (triggerBtn) {
+					triggerBtn.id = `btnToggle_${cfg.dropdownId}`;
+					triggerBtn.setAttribute('onclick', `toggleBacktestDropdown('${cfg.dropdownId}', event)`);
+					triggerBtn.setAttribute('aria-haspopup', 'listbox');
+					triggerBtn.setAttribute('aria-expanded', 'false');
+					triggerBtn.className = 'w-full bg-gradient-to-r from-slate-900/95 to-slate-900/90 hover:from-slate-800/95 hover:to-slate-800/90 border border-slate-700/80 hover:border-amber-500/50 rounded-xl px-3.5 py-2.5 text-left transition-all duration-200 flex items-center justify-between gap-2.5 shadow-sm cursor-pointer';
+					triggerBtn.innerHTML = `
+						<span id="${cfg.inputId}_Label" class="flex items-center gap-2.5 min-w-0"></span>
+						<i id="icon_${cfg.dropdownId}" class="fa-solid fa-chevron-down text-[11px] text-slate-400 transition-transform duration-200 shrink-0"></i>
+					`;
+				}
+			}
+			const existingMenu = document.getElementById(cfg.dropdownId);
+			if (existingMenu) {
+				existingMenu.setAttribute('role', 'listbox');
+				existingMenu.className = 'hidden absolute left-0 right-0 mt-2 bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-50 py-1 divide-y divide-slate-800/60';
+			}
+		}
+
+		renderBacktestDropdownMenu(groupKey, optionsList, activeOpt.value);
 	});
 }
 
+// Komentar: Merender isi daftar opsi dan memperbarui label terpilih pada Custom Dropdown Backtest.
+function renderBacktestDropdownMenu(groupKey, optionsList, selectedValue) {
+	const cfg = BACKTEST_DROPDOWN_CONFIG[groupKey];
+	if (!cfg) return;
+
+	const inputEl = document.getElementById(cfg.inputId);
+	const labelEl = document.getElementById(`${cfg.inputId}_Label`) || document.getElementById(`${cfg.inputId}Label`);
+	const menuEl = document.getElementById(cfg.dropdownId);
+
+	const activeOpt = optionsList.find(o => o.value === selectedValue) || optionsList[0];
+	if (inputEl) inputEl.value = activeOpt.value;
+
+	if (labelEl) {
+		labelEl.innerHTML = `
+			<span class="w-7 h-7 rounded-lg bg-slate-800/90 border border-slate-700/70 flex items-center justify-center shrink-0">
+				<i class="${activeOpt.icon} text-xs"></i>
+			</span>
+			<span class="min-w-0 flex flex-col">
+				<span class="text-xs font-bold text-slate-200 truncate leading-tight">${activeOpt.label}</span>
+				<span class="text-[10px] text-slate-400 truncate leading-tight mt-0.5">${activeOpt.desc}</span>
+			</span>
+		`;
+	}
+
+	if (menuEl) {
+		menuEl.innerHTML = optionsList.map(opt => {
+			const isSelected = opt.value === activeOpt.value;
+			const safeLabel = opt.label.replace(/'/g, "\\'");
+			const rowClass = isSelected
+				? 'bg-amber-500/10 text-amber-300 font-bold'
+				: 'text-slate-300 hover:bg-slate-800/80';
+
+			return `
+				<button type="button" role="option" aria-selected="${isSelected}" data-bt-value="${opt.value}" onclick="selectBacktestOption('${cfg.inputId}', '${opt.value}', '${safeLabel}', '${cfg.dropdownId}', event)" class="w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5 cursor-pointer ${rowClass}">
+					<span class="flex items-center gap-2.5 min-w-0">
+						<span class="w-7 h-7 rounded-lg bg-slate-800/90 border border-slate-700/70 flex items-center justify-center shrink-0">
+							<i class="${opt.icon} text-xs"></i>
+						</span>
+						<span class="min-w-0 flex flex-col">
+							<span class="bt-option-title text-xs truncate leading-tight">${opt.label}</span>
+							<span class="text-[10px] text-slate-400 font-normal truncate leading-tight mt-0.5">${opt.desc}</span>
+						</span>
+					</span>
+					<i class="fa-solid fa-check text-xs text-amber-400 shrink-0 ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+				</button>
+			`;
+		}).join('');
+	}
+}
+
+// Komentar: Menutup semua menu Custom Dropdown Backtest dan mereset ikon panah.
+function closeAllBacktestDropdowns() {
+	['dropdownBacktestStrategy', 'dropdownBacktestPeriod'].forEach(id => {
+		const menu = document.getElementById(id);
+		const icon = document.getElementById(`icon_${id}`);
+		const trigger = document.getElementById(`btnToggle_${id}`);
+		if (menu) menu.classList.add('hidden');
+		if (icon) icon.classList.remove('rotate-180');
+		if (trigger) trigger.setAttribute('aria-expanded', 'false');
+	});
+}
+
+// Komentar: Membuka atau menutup menu Custom Dropdown pada fitur Backtest.
 function toggleBacktestDropdown(dropdownId, evt) {
 	const ev = evt || window.event;
 	if (ev) ev.stopPropagation();
 
-	initBacktestDropdownIcons();
+	if (!document.getElementById(`btnToggle_${dropdownId}`)) {
+		initBacktestCustomDropdowns();
+	}
 
 	const dropdown = document.getElementById(dropdownId);
 	if (!dropdown) return;
-	const isHidden = dropdown.classList.contains('hidden');
 
-	['dropdownBacktestStrategy', 'dropdownBacktestPeriod'].forEach(id => {
-		const el = document.getElementById(id);
-		if (el) el.classList.add('hidden');
-	});
+	const isHidden = dropdown.classList.contains('hidden');
+	closeAllBacktestDropdowns();
 
 	if (isHidden) {
 		dropdown.classList.remove('hidden');
 		dropdown.style.display = '';
-		if (window.lucide) lucide.createIcons();
+		const icon = document.getElementById(`icon_${dropdownId}`);
+		const trigger = document.getElementById(`btnToggle_${dropdownId}`);
+		if (icon) icon.classList.add('rotate-180');
+		if (trigger) trigger.setAttribute('aria-expanded', 'true');
 		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+		if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+			navigator.vibrate(100);
+		}
 	}
 }
 
+// Komentar: Menyimpan nilai strategi atau periode uji yang dipilih dari Custom Dropdown Backtest.
 function selectBacktestOption(inputId, value, label, dropdownId, evt) {
 	const ev = evt || window.event;
 	if (ev) ev.stopPropagation();
 
-	const inputEl = document.getElementById(inputId);
-	const labelEl = document.getElementById(`${inputId}_Label`) || document.getElementById(`${inputId}Label`);
-	const dropdownEl = document.getElementById(dropdownId);
-	const iconClass = getBacktestOptionIconClass(value, dropdownId);
+	const groupKey = inputId === 'backtestPeriod' ? 'period' : 'strategy';
+	const optionsList = resolveBacktestOptions(groupKey, document.getElementById(inputId));
+	renderBacktestDropdownMenu(groupKey, optionsList, value);
+	closeAllBacktestDropdowns();
 
-	if (inputEl) inputEl.value = value;
-	if (labelEl) {
-		labelEl.dataset.btLabelInit = 'true';
-		labelEl.innerHTML = `
-			<span class="inline-flex items-center gap-2 min-w-0">
-				<i class="${iconClass} w-4 text-center shrink-0"></i>
-				<span class="truncate">${label}</span>
-			</span>
-		`;
-	}
-	if (dropdownEl) dropdownEl.classList.add('hidden');
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
 }
 
-window.initBacktestDropdownIcons = initBacktestDropdownIcons;
+window.initBacktestCustomDropdowns = initBacktestCustomDropdowns;
+window.initBacktestDropdownIcons = initBacktestCustomDropdowns;
 window.toggleBacktestDropdown = toggleBacktestDropdown;
 window.selectBacktestOption = selectBacktestOption;
 
 if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', initBacktestDropdownIcons);
+	document.addEventListener('DOMContentLoaded', initBacktestCustomDropdowns);
 } else {
-	initBacktestDropdownIcons();
+	initBacktestCustomDropdowns();
 }
 
 document.addEventListener('click', (e) => {
 	if (!e.target.closest('.custom-dropdown-wrapper')) {
-		const dropdowns = ['dropdownBacktestStrategy', 'dropdownBacktestPeriod'];
-		dropdowns.forEach((id) => {
-			const menu = document.getElementById(id);
-			if (menu && !menu.classList.contains('hidden')) {
-				menu.classList.add('hidden');
-			}
-		});
+		closeAllBacktestDropdowns();
 	}
 });
 
+document.addEventListener('keydown', (e) => {
+	if (e.key === 'Escape') {
+		closeAllBacktestDropdowns();
+	}
+});
+
+// Komentar: Menjalankan simulasi pengujian strategi historis dengan jeda 3 detik tiap klik.
 async function runBacktestEngine() {
+	initBacktestCustomDropdowns();
+
 	const strategyEl = document.getElementById('backtestStrategy');
 	const periodEl = document.getElementById('backtestPeriod');
 	const container = document.getElementById('backtestResultContainer');
-	const btn = document.querySelector("#tabContent-backtest button[onclick='runBacktestEngine()']");
+	const btn = document.getElementById('btnRunBacktest')
+		|| document.querySelector("#tabContent-backtest button[onclick*='runBacktestEngine']")
+		|| document.querySelector("button[onclick*='runBacktestEngine']");
+
 	if (!container || !strategyEl || !periodEl) return;
+	if (isBacktestRunning || (btn && btn.disabled)) return;
 
-	if (btn && btn.disabled) return;
-
-	if (btn && !btn.dataset.defaultHtml) {
-		btn.dataset.defaultHtml = btn.innerHTML;
+	if (btn) {
+		if (!btn.dataset.defaultHtml) btn.dataset.defaultHtml = btn.innerHTML;
+		if (!btn.dataset.defaultClass) btn.dataset.defaultClass = btn.className;
 	}
 	const defaultBtnHtml = (btn && btn.dataset.defaultHtml)
 		? btn.dataset.defaultHtml
 		: `<i class="fa-solid fa-play text-xs"></i> Jalankan Backtest`;
+	const defaultBtnClass = (btn && btn.dataset.defaultClass)
+		? btn.dataset.defaultClass
+		: 'w-full sm:w-auto bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-6 py-2.5 rounded-lg border border-amber-500 transition shadow-lg shadow-amber-700/20 flex items-center justify-center gap-2 shrink-0';
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
+
+	isBacktestRunning = true;
 
 	const strategy = strategyEl.value;
 	const period = parseInt(periodEl.value, 10) || 30;
-	const strategyLabels = {
-		golden_cross: 'Golden Cross MA5/MA20',
-		volume_spike: 'Volume Spike > 2.5x',
-		breakout: 'Breakout Resistance 20 Hari',
-		volume_accumulation: 'Volume Accumulation',
-		curi_start: 'Curi Start (Whale Acc)'
-	};
-	const strategyTitle = strategyLabels[strategy] || strategy.replace('_', ' ').toUpperCase();
+	const strategyMeta = getBacktestOptionMeta('strategy', strategy);
+	const strategyTitle = strategyMeta.label;
 
 	if (btn) {
 		btn.disabled = true;
 		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Menguji Historis...`;
-		if (window.lucide) lucide.createIcons();
+		btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-400"></i> Menguji Historis...`;
 	}
 
 	container.innerHTML = `
-		<div class="p-8 text-center text-amber-400 flex flex-col items-center justify-center gap-2">
-			<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-amber-400"></i>
-			<span>Menjalankan simulasi backtest <strong>${period} hari bursa</strong> untuk strategi <strong>${strategyTitle}</strong>...</span>
+		<div class="p-8 text-center text-amber-400 flex flex-col items-center justify-center gap-2 bg-slate-900/50 rounded-xl border border-slate-800">
+			<i class="fa-solid fa-spinner fa-spin text-xl text-amber-400"></i>
+			<span class="text-xs lg:text-sm">Menjalankan simulasi backtest <strong>${period} hari bursa</strong> untuk strategi <strong>${strategyTitle}</strong>...</span>
 		</div>
 	`;
-	if (window.lucide) lucide.createIcons();
 
 	try {
-		const watchlist = (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist))
-			? uniqueRadarWatchlist.filter(t => !/-W\d*$/i.test(t))
-			: ['BBCA', 'BBRI', 'BMRI', 'TLKM', 'ASII', 'MDIA', 'ANTM', 'BREN', 'CUAN', 'AMMN'];
+		const baseList = typeof getRegularStockTickers === 'function'
+			? getRegularStockTickers()
+			: ((typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist))
+				? uniqueRadarWatchlist.filter(t => !/-W\d*$/i.test(t))
+				: ['BBCA', 'BBRI', 'BMRI', 'TLKM', 'ASII', 'MDIA', 'ANTM', 'BREN', 'CUAN', 'AMMN']);
 
 		const pool = [];
 		const uncached = [];
 
-		for (const ticker of watchlist) {
+		for (const ticker of baseList) {
 			const cached = getCachedStockData(ticker);
 			if (cached) {
 				const norm = normalizeStockPayload(cached, ticker);
@@ -8159,133 +8364,135 @@ async function runBacktestEngine() {
 			: 0;
 		const avgProfit = `${avgProfitNum >= 0 ? '+' : ''}${avgProfitNum.toFixed(2)}%`;
 
-		const worstDrawdownNum = totalSignals > 0
-			? Math.min(...matchedList.map(s => s.drawdownPct), -1.2)
-			: -3.2;
-		const maxDrawdown = `${worstDrawdownNum.toFixed(2)}%`;
+		const bestReturn = totalSignals > 0 ? Math.max(...matchedList.map(s => s.returnPct)) : 0;
+		const maxDrawdown = totalSignals > 0 ? Math.min(...matchedList.map(s => s.drawdownPct)) : 0;
 
-		const grossWin = winSignals.reduce((sum, s) => sum + Math.max(0.5, s.returnPct), 0);
-		const grossLoss = Math.abs(lossSignals.reduce((sum, s) => sum + Math.min(-0.5, s.returnPct), 0)) || 1;
-		const profitFactor = (grossWin / grossLoss).toFixed(2);
-		const bestStock = matchedList[0];
+		const winRateColor = winRateNum >= 55 ? 'text-emerald-400' : (winRateNum >= 40 ? 'text-amber-400' : 'text-rose-400');
+		const avgColor = avgProfitNum >= 0 ? 'text-emerald-400' : 'text-rose-400';
 
-		const signalsCardsHtml = matchedList.map(item => {
-			const isWin = item.returnPct > 0;
-			const statusBadge = isWin
-				? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">WIN (PROFIT)</span>`
-				: `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">LOSS (SL)</span>`;
-
-			const currentPriceBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 tabular-nums whitespace-nowrap" title="Harga Terkini">Rp ${item.exitPrice.toLocaleString('id-ID')}</span>`;
+		const cardsHtml = matchedList.map(stock => {
+			const isWin = stock.returnPct > 0;
+			const retSign = stock.returnPct > 0 ? '+' : '';
+			const badgeClass = isWin
+				? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+				: 'bg-rose-500/15 text-rose-400 border-rose-500/30';
 
 			return `
-				<div class="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-amber-500/40 transition-all duration-200 flex flex-col justify-between gap-3 shadow-sm">
-					<div class="flex items-start justify-between gap-2.5 border-b border-slate-800/80 pb-2.5">
-						<div class="flex items-center gap-2.5 min-w-0">
+				<div class="p-4 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-amber-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3">
+					<div class="flex items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+						<div class="flex items-center gap-3 min-w-0">
 							<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
 								<img 
-									src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
-									alt="${item.ticker}" 
+									src="https://assets.stockbit.com/logos/companies/${stock.ticker}.png" 
+									alt="${stock.ticker}" 
 									class="w-full h-full object-contain drop-shadow-sm" 
-									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0, 3)}</span>';};"
+									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${stock.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${stock.ticker.substring(0, 3)}</span>';};"
 								>
 							</div>
 							<div class="min-w-0">
-								<div class="flex items-center gap-1.5 flex-wrap">
-									<span class="font-extrabold text-slate-200 text-sm tracking-tight">&dollar;${item.ticker}</span>
-									${currentPriceBadge}
+								<div class="flex items-center gap-2">
+									<span class="font-extrabold text-slate-200 text-sm lg:text-base">&dollar;${stock.ticker}</span>
+									<span class="text-[10px] text-slate-400 bg-slate-800/90 px-2 py-0.5 rounded border border-slate-700/70">${stock.signalDate}</span>
 								</div>
-								<div class="text-[10px] text-slate-400 mt-1 truncate">
-									Sinyal: <span class="text-slate-300 font-medium">${item.signalDate}</span> (H-${item.daysAgo})
-								</div>
+								<div class="text-[11px] text-slate-400 mt-1 truncate">${stock.triggerNote}</div>
 							</div>
 						</div>
-						<div class="flex flex-col items-end shrink-0 gap-1">
-							${statusBadge}
-							<div class="text-[10px] text-slate-400">
-								Peak: <span class="text-slate-300 font-semibold">+${Math.max(0, item.peakPct).toFixed(1)}%</span>
-							</div>
-						</div>
-					</div>
-
-					<div class="grid grid-cols-3 gap-2 text-center text-[10px] lg:text-[11px]">
-						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Harga Sinyal</span>
-							<strong class="text-amber-400 tabular-nums">Rp ${item.entryPrice.toLocaleString('id-ID')}</strong>
-						</div>
-						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Kenaikan</span>
-							<strong class="${isWin ? 'text-emerald-400' : 'text-rose-400'} tabular-nums">
-								${item.returnPct >= 0 ? '+' : ''}${item.returnPct.toFixed(2)}%
-							</strong>
-						</div>
-						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Max Drawdown</span>
-							<strong class="text-rose-400 tabular-nums">${item.drawdownPct.toFixed(2)}%</strong>
-						</div>
-					</div>
-
-					<div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
-						<span class="text-[10px] text-slate-400 truncate flex items-center gap-1.5" title="${item.triggerNote}">
-							<i class="fa-solid fa-circle-info text-slate-500 shrink-0"></i>
-							<span class="truncate">${item.triggerNote}</span>
+						<span class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg border shrink-0 ${badgeClass}">
+							${isWin ? 'PROFIT' : 'LOSS'} (${retSign}${stock.returnPct.toFixed(2)}%)
 						</span>
-						<button type="button" onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-amber-500/15 text-slate-200 hover:text-amber-400 border border-slate-700/80 hover:border-amber-500/40 text-[10px] lg:text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm group">
-							<i class="fa-solid fa-chart-line text-amber-400 text-[10px]"></i>
-							<span>Cek Chart</span>
-							<i class="fa-solid fa-arrow-right text-[9px] text-slate-400 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
-						</button>
 					</div>
+
+					<div class="grid grid-cols-3 gap-2 text-[10px] lg:text-xs">
+						<div class="bg-slate-950/50 p-2 rounded-lg border border-slate-800/80">
+							<span class="text-slate-400 block text-[9px] uppercase">Entry Uji</span>
+							<strong class="text-amber-400">Rp ${stock.entryPrice.toLocaleString('id-ID')}</strong>
+						</div>
+						<div class="bg-slate-950/50 p-2 rounded-lg border border-slate-800/80">
+							<span class="text-slate-400 block text-[9px] uppercase">Harga Kini</span>
+							<strong class="text-slate-200">Rp ${stock.exitPrice.toLocaleString('id-ID')}</strong>
+						</div>
+						<div class="bg-slate-950/50 p-2 rounded-lg border border-slate-800/80">
+							<span class="text-slate-400 block text-[9px] uppercase">Peak / DD</span>
+							<strong class="text-sky-400">+${Math.max(0, stock.peakPct).toFixed(1)}%</strong>
+							<span class="text-rose-400"> / ${stock.drawdownPct.toFixed(1)}%</span>
+						</div>
+					</div>
+
+					<button type="button" onclick="selectTickerFromRadar('${stock.ticker}')" class="w-full bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-slate-950 font-bold text-[10px] lg:text-xs py-2 rounded-xl border border-amber-500/30 hover:border-amber-400 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+						<span>Buka Chart &amp; Detail AI</span>
+						<i class="fa-solid fa-arrow-right text-[10px]"></i>
+					</button>
 				</div>
 			`;
 		}).join('');
 
 		container.innerHTML = `
 			<div class="space-y-4">
-				<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-center">
-					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Total Sinyal</span>
-						<strong class="text-sm lg:text-base text-slate-200">${totalSignals} Emiten</strong>
+				<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+					<div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase font-bold block">Total Sinyal (${period}H)</span>
+						<div class="text-base lg:text-lg font-extrabold text-slate-200 mt-1">${totalSignals} Emiten</div>
+						<span class="text-[10px] text-slate-400">${winSignals.length} Win · ${lossSignals.length} Loss</span>
 					</div>
-					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Win Rate</span>
-						<strong class="text-sm lg:text-base ${winRateNum >= 50 ? 'text-emerald-400' : 'text-amber-400'}">${winRate}</strong>
+					<div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase font-bold block">Win Rate Strategi</span>
+						<div class="text-base lg:text-lg font-extrabold ${winRateColor} mt-1">${winRate}</div>
+						<span class="text-[10px] text-slate-400">${strategyTitle}</span>
 					</div>
-					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Rata-Rata Return</span>
-						<strong class="text-sm lg:text-base ${avgProfitNum >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${avgProfit}</strong>
+					<div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase font-bold block">Rerata Return</span>
+						<div class="text-base lg:text-lg font-extrabold ${avgColor} mt-1">${avgProfit}</div>
+						<span class="text-[10px] text-slate-400">Per sinyal terdeteksi</span>
 					</div>
-					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Profit Factor</span>
-						<strong class="text-sm lg:text-base text-sky-400">${profitFactor}x</strong>
-					</div>
-					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 col-span-2 sm:col-span-1">
-						<span class="text-[10px] text-slate-400 uppercase block">Top Performer</span>
-						<strong class="text-sm lg:text-base text-amber-400">${bestStock ? `$${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(1)}%)` : '-'}</strong>
+					<div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+						<span class="text-[10px] text-slate-400 uppercase font-bold block">Best / Max DD</span>
+						<div class="text-base lg:text-lg font-extrabold text-sky-400 mt-1">+${bestReturn.toFixed(2)}%</div>
+						<span class="text-[10px] text-rose-400">Max DD: ${maxDrawdown.toFixed(2)}%</span>
 					</div>
 				</div>
 
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-					${signalsCardsHtml}
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+					${cardsHtml}
 				</div>
 			</div>
 		`;
 
-		if (window.lucide) lucide.createIcons();
 		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (error) {
-		console.error('Backtest Error:', error);
+		console.error('[Backtest Engine] Gagal menjalankan simulasi:', error);
 		container.innerHTML = `
-			<div class="p-6 text-center text-rose-400 text-xs bg-rose-500/10 border border-rose-500/30 rounded-xl">
-				Terjadi kesalahan saat menjalankan simulasi backtest. Silakan coba kembali.
+			<div class="p-6 text-center text-rose-400 text-xs lg:text-sm bg-rose-500/10 rounded-xl border border-rose-500/30">
+				Gagal menjalankan pengujian backtest saat ini. Silakan coba kembali beberapa saat lagi.
 			</div>
 		`;
 		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 	} finally {
+		isBacktestRunning = false;
+
 		if (btn) {
-			btn.disabled = false;
-			btn.classList.remove('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = defaultBtnHtml;
-			if (window.lucide) lucide.createIcons();
+			if (backtestCooldownTimer) {
+				clearInterval(backtestCooldownTimer);
+				backtestCooldownTimer = null;
+			}
+
+			let remaining = 3;
+			btn.disabled = true;
+			btn.classList.add('cursor-not-allowed', 'opacity-75');
+			btn.innerHTML = `<i class="fa-solid fa-hourglass-half animate-pulse text-amber-400"></i> Jeda (${remaining}d)`;
+
+			backtestCooldownTimer = setInterval(() => {
+				remaining -= 1;
+				if (remaining > 0) {
+					btn.innerHTML = `<i class="fa-solid fa-hourglass-half animate-pulse text-amber-400"></i> Jeda (${remaining}d)`;
+				} else {
+					clearInterval(backtestCooldownTimer);
+					backtestCooldownTimer = null;
+					btn.disabled = false;
+					btn.className = defaultBtnClass;
+					btn.innerHTML = defaultBtnHtml;
+					if (window.lucide) lucide.createIcons();
+				}
+			}, 1000);
 		}
 	}
 }
