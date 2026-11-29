@@ -3921,12 +3921,228 @@ async function analyzeAITimeframe(tfLabel) {
 // ==========================================
 // 13. PEER KOMPARASI SAHAM
 // ==========================================
+let peerComparisonList = [];
+let peerActiveTarget = '';
+let peerSortState = { key: null, dir: 'default' };
+
+// Komentar: Menyisipkan tombol filter sortir atas/bawah di sebelah kanan header kolom target.
+function initPeerTableSortHeaders() {
+	const body = document.getElementById('peerTableBody');
+	const table = body ? body.closest('table') : null;
+	const thead = table ? table.querySelector('thead') : null;
+	if (!thead) return;
+
+	const headers = thead.querySelectorAll('th');
+	const sortableMap = {
+		1: 'price',
+		2: 'changePct',
+		3: 'ma5Trend',
+		4: 'volRatio'
+	};
+
+	Object.entries(sortableMap).forEach(([indexStr, colKey]) => {
+		const th = headers[Number(indexStr)];
+		if (!th) return;
+
+		if (th.dataset.peerSortInit !== 'true') {
+			const originalLabel = th.textContent.trim();
+			th.dataset.peerSortInit = 'true';
+			th.innerHTML = `
+				<div class="inline-flex items-center gap-1.5 select-none">
+					<span onclick="togglePeerSortColumn('${colKey}')" class="cursor-pointer hover:text-slate-100 transition-colors">${originalLabel}</span>
+					<div class="inline-flex flex-col items-center justify-center -space-y-1 ml-0.5" role="group" aria-label="Sortir ${originalLabel}">
+						<button type="button" data-peer-sort-btn="${colKey}-asc" onclick="setPeerSort('${colKey}', 'asc', event)" title="Urutkan Terendah / Terkecil" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
+							<i class="fa-solid fa-caret-up text-[10px] block"></i>
+						</button>
+						<button type="button" data-peer-sort-btn="${colKey}-desc" onclick="setPeerSort('${colKey}', 'desc', event)" title="Urutkan Tertinggi / Terbesar" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
+							<i class="fa-solid fa-caret-down text-[10px] block"></i>
+						</button>
+					</div>
+				</div>
+			`;
+		}
+	});
+
+	updatePeerSortHeaderUI();
+}
+
+// Komentar: Memperbarui warna indikator aktif pada tombol sortir atas/bawah di header tabel.
+function updatePeerSortHeaderUI() {
+	const buttons = document.querySelectorAll('[data-peer-sort-btn]');
+	buttons.forEach(btn => {
+		const [btnKey, btnDir] = btn.getAttribute('data-peer-sort-btn').split('-');
+		const isActive = peerSortState.key === btnKey && peerSortState.dir === btnDir;
+		btn.classList.toggle('text-blue-400', isActive);
+		btn.classList.toggle('scale-110', isActive);
+		btn.classList.toggle('text-slate-500', !isActive);
+	});
+}
+
+// Komentar: Mengatur arah penyortiran kolom tabel Peer Komparasi (asc / desc / default).
+function setPeerSort(key, dir, evt) {
+	if (evt) evt.stopPropagation();
+
+	if (peerSortState.key === key && peerSortState.dir === dir) {
+		peerSortState = { key: null, dir: 'default' };
+	} else {
+		peerSortState = { key, dir };
+	}
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
+
+	updatePeerSortHeaderUI();
+	if (peerComparisonList.length > 0) {
+		renderPeerComparisonTable();
+	}
+}
+
+// Komentar: Mengubah urutan sortir saat teks judul kolom diklik langsung.
+function togglePeerSortColumn(key) {
+	if (peerSortState.key !== key) {
+		setPeerSort(key, 'asc');
+	} else if (peerSortState.dir === 'asc') {
+		setPeerSort(key, 'desc');
+	} else {
+		setPeerSort(key, 'default');
+	}
+}
+
+// Komentar: Mengembalikan daftar saham peer yang sudah diurutkan sesuai filter kolom aktif.
+function getSortedPeerList() {
+	const list = [...peerComparisonList];
+	if (!peerSortState.key || peerSortState.dir === 'default') {
+		return list;
+	}
+
+	const factor = peerSortState.dir === 'asc' ? 1 : -1;
+	const getMetricValue = (item) => {
+		if (peerSortState.key === 'price') {
+			return roundToBEITick(item.price || 0);
+		}
+		if (peerSortState.key === 'changePct') {
+			return Number(item.changePct || 0);
+		}
+		if (peerSortState.key === 'ma5Trend') {
+			const baseMa5 = Number(item.ma5 || item.price || 1);
+			return ((Number(item.price || 0) - baseMa5) / baseMa5) * 100;
+		}
+		if (peerSortState.key === 'volRatio') {
+			return Number(item.volRatio || 0);
+		}
+		return 0;
+	};
+
+	return list.sort((a, b) => {
+		const diff = getMetricValue(a) - getMetricValue(b);
+		if (diff !== 0) return diff * factor;
+		return a.ticker.localeCompare(b.ticker);
+	});
+}
+
+// Komentar: Merender daftar saham Peer Komparasi dalam tampilan tabel yang minimalis dan rapi.
+function renderPeerComparisonTable() {
+	const body = document.getElementById('peerTableBody');
+	if (!body) return;
+
+	initPeerTableSortHeaders();
+	const sortedData = getSortedPeerList();
+
+	if (sortedData.length === 0) {
+		body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-400">Tidak ditemukan saham peer yang aktif saat ini.</td></tr>`;
+		return;
+	}
+
+	let rowsHTML = '';
+	sortedData.forEach(data => {
+		const isCurrent = data.ticker === peerActiveTarget;
+		const changePct = Number(data.changePct || 0);
+		const isPlus = changePct > 0;
+		const isMinus = changePct < 0;
+		const isBullishMA5 = Number(data.price || 0) >= Number(data.ma5 || data.price || 0);
+		const volRatioVal = Number(data.volRatio || 0);
+
+		const rowClass = isCurrent
+			? 'bg-blue-500/[0.08] border-l-2 border-l-blue-400'
+			: 'hover:bg-slate-800/40 border-l-2 border-l-transparent transition-colors duration-150';
+
+		const changeBadgeClass = isPlus
+			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+			: (isMinus
+				? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
+				: 'text-slate-400 bg-slate-800/60 border-slate-700/50');
+
+		const ma5BadgeClass = isBullishMA5
+			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+			: 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+
+		const volTextClass = volRatioVal >= 1.5
+			? 'text-emerald-400 font-bold'
+			: (volRatioVal >= 1.0 ? 'text-cyan-400 font-semibold' : 'text-slate-400 font-medium');
+
+		rowsHTML += `
+			<tr class="${rowClass} border-b border-slate-800/50 last:border-b-0 group">
+				<td class="py-2.5 px-3.5 align-middle">
+					<div class="flex items-center gap-2.5">
+						<div class="w-7 h-7 rounded-lg bg-slate-800/90 border border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0 p-0.5">
+							<img 
+								src="https://assets.stockbit.com/logos/companies/${data.ticker}.png" 
+								alt="${data.ticker}" 
+								class="w-full h-full object-contain" 
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${data.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black text-slate-400\\'>${data.ticker.substring(0, 3)}</span>';};"
+							>
+						</div>
+						<div class="flex items-center gap-1.5 min-w-0">
+							<span class="font-bold text-slate-200 text-xs tracking-wide">&dollar;${data.ticker}</span>
+							${isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 leading-none">UTAMA</span>' : ''}
+						</div>
+					</div>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="text-slate-200 font-semibold text-xs tabular-nums whitespace-nowrap">
+						Rp ${roundToBEITick(data.price).toLocaleString('id-ID')}
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="${changeBadgeClass} inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold tabular-nums whitespace-nowrap">
+						${isPlus ? '+' : ''}${changePct.toFixed(2)}%
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="${ma5BadgeClass} inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap" title="MA5: Rp ${roundToBEITick(data.ma5 || data.price).toLocaleString('id-ID')}">
+						<span class="w-1.5 h-1.5 rounded-full ${isBullishMA5 ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+						${isBullishMA5 ? 'Bullish' : 'Bearish'}
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="${volTextClass} text-xs tabular-nums whitespace-nowrap">
+						${volRatioVal.toFixed(2)}x
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle text-center">
+					<button type="button" onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-blue-600 text-slate-300 hover:text-white border border-slate-700/80 hover:border-blue-500 transition-colors whitespace-nowrap cursor-pointer">
+						Chart <i class="fa-solid fa-chevron-right text-[9px] opacity-75"></i>
+					</button>
+				</td>
+			</tr>
+		`;
+	});
+
+	body.innerHTML = rowsHTML;
+}
+
+// Komentar: Memuat 20 hingga 30 saham pembanding (Peer Komparasi) secara real-time.
 async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 	const btn = document.getElementById('btnRefreshPeer');
-	
+	const MIN_PEERS = 20;
+	const MAX_PEERS = 30;
+	const cleanTarget = normalizeTickerSymbol(targetTicker || currentTicker);
+
 	if (isManualRefresh && btn) {
 		if (btn.disabled) return;
-		
+
 		if (!checkAndUpdateLimit('peer', false)) {
 			showToast("Limit harian Peer Komparasi Kamu telah habis (25x/hari).", "error");
 			if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
@@ -3941,15 +4157,34 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 
 	try {
 		const body = document.getElementById('peerTableBody');
-		document.getElementById('peerTickerLabel').innerText = targetTicker;
+		const peerLabel = document.getElementById('peerTickerLabel');
 		const refLabel = document.getElementById('peerTickerRef');
-		if (refLabel) refLabel.innerText = targetTicker;
+		if (peerLabel) peerLabel.innerText = cleanTarget;
+		if (refLabel) refLabel.innerText = cleanTarget;
 
-		body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto mb-1 text-blue-400"></i> Mengekstrak rekomendasi saham serupa dari algoritma bursa...</td></tr>`;
-		if (window.lucide) lucide.createIcons();
+		initPeerTableSortHeaders();
+		peerActiveTarget = cleanTarget;
+		peerSortState = { key: null, dir: 'default' };
+		updatePeerSortHeaderUI();
 
-		let peerTickers = [];
-		const targetYahoo = toYahooTickerSymbol(targetTicker);
+		if (body) {
+			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto mb-1.5 text-blue-400"></i> Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
+			if (window.lucide) lucide.createIcons();
+		}
+
+		let baseData = (globalStockData && normalizeTickerSymbol(globalStockData.ticker) === cleanTarget)
+			? globalStockData
+			: await fetchRealtimeStockData(cleanTarget);
+
+		const basePrice = baseData && baseData.price > 0 ? baseData.price : 500;
+		const collectedMap = new Map();
+		if (baseData && baseData.price > 0) {
+			collectedMap.set(cleanTarget, baseData);
+		}
+
+		// 1. Ambil rekomendasi simbol serupa dari Yahoo Finance
+		let recommendedTickers = [];
+		const targetYahoo = toYahooTickerSymbol(cleanTarget);
 		const recUrl = `https://query2.finance.yahoo.com/v6/finance/recommendationsbysymbol/${encodeURIComponent(targetYahoo)}`;
 		const proxies = [
 			`https://api.allorigins.win/get?url=${encodeURIComponent(recUrl)}`,
@@ -3957,136 +4192,108 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 			`https://corsproxy.io/?${encodeURIComponent(recUrl)}`
 		];
 
-		for (let p of proxies) {
+		for (const p of proxies) {
 			try {
-				const res = await fetch(p, { signal: AbortSignal.timeout(4000) });
+				const res = await fetch(p, { signal: AbortSignal.timeout(3500) });
 				if (res.ok) {
 					let data = await res.json();
 					if (p.includes('allorigins')) data = JSON.parse(data.contents);
 					const recs = data?.finance?.result?.[0]?.recommendedSymbols || [];
-					peerTickers = recs.map(r => r.symbol.replace('.JK', ''));
-					if (peerTickers.length > 0) break;
+					recommendedTickers = recs
+						.map(r => normalizeTickerSymbol(r.symbol))
+						.filter(t => t && t !== cleanTarget && !isWarrantTicker(t));
+					if (recommendedTickers.length > 0) break;
 				}
-			} catch(e) {}
+			} catch (e) {}
 		}
 
-		// Fallback
-		if (peerTickers.length === 0) {
-			let baseData = globalStockData;
-			if (!baseData || baseData.ticker !== targetTicker) {
-				baseData = await fetchRealtimeStockData(targetTicker);
-			}
-			if (baseData && baseData.price) {
-				const basePrice = baseData.price;
-				const minPrice = basePrice * 0.75;
-				const maxPrice = basePrice * 1.25;
-				const regPeers = getRegularStockTickers();
-				const watchlist = regPeers.length > 0 ? regPeers : (typeof uniqueRadarWatchlist !== 'undefined' ? uniqueRadarWatchlist : [targetTicker]);
-				const candidates = watchlist.filter(t => t !== targetTicker).sort(() => 0.5 - Math.random());
-				
-				// 1. Pindai LocalStorage Cache First (Eksekusi Instan)
-				let uncachedCandidates = [];
-				for (const ticker of candidates) {
-					const cached = getCachedStockData(ticker);
-					if (cached && cached.price >= minPrice && cached.price <= maxPrice) {
-						peerTickers.push(ticker);
-					} else if (!cached) {
-						uncachedCandidates.push(ticker);
-					}
-					if (peerTickers.length >= 8) break;
-				}
-				
-				// 2. Fetch API Terbatas (Max 10 Candidates) jika cache tidak mencukupi
-				if (peerTickers.length < 8 && uncachedCandidates.length > 0) {
-					const fetchCandidates = uncachedCandidates.slice(0, 10);
-					const fetchedBatch = await Promise.all(fetchCandidates.map(t => fetchRealtimeStockData(t)));
-					for (const item of fetchedBatch) {
-						if (item && item.price >= minPrice && item.price <= maxPrice && !peerTickers.includes(item.ticker)) {
-							peerTickers.push(item.ticker);
-						}
-						if (peerTickers.length >= 8) break;
-					}
-				}
-			}
-		}
-		
-		peerTickers = [...new Set([targetTicker, ...peerTickers])].slice(0, 8); 
-		const peerResults = await Promise.all(peerTickers.map(t => fetchRealtimeStockData(t)));
+		// 2. Kumpulkan kandidat dari cache lokal terlebih dahulu (eksekusi instan)
+		const regPeers = getRegularStockTickers();
+		const watchlist = regPeers.length > 0
+			? regPeers
+			: (typeof uniqueRadarWatchlist !== 'undefined' ? uniqueRadarWatchlist : [cleanTarget]);
 
-		let rowsHTML = '';
-		peerResults.forEach(data => {
-			if (!data || !data.price) return;
-			const isCurrent = data.ticker === targetTicker;
-			const isPlus = data.changePct >= 0;
-			
-			const rowClass = isCurrent 
-				? "bg-blue-500/10 font-bold border-l-[3px] border-blue-400 shadow-sm" 
-				: "hover:bg-slate-800/50 transition-colors duration-200 border-l-[3px] border-transparent";
+		const otherTickers = watchlist
+			.map(t => normalizeTickerSymbol(t))
+			.filter(t => t && t !== cleanTarget && !isWarrantTicker(t))
+			.sort(() => 0.5 - Math.random());
 
-			rowsHTML += `
-				<tr class="${rowClass} group">
-					<td class="p-4 align-middle">
-						<div class="flex items-center gap-3">
-							<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
-								<img 
-									src="https://assets.stockbit.com/logos/companies/${data.ticker}.png" 
-									alt="${data.ticker}" 
-									class="w-full h-full object-contain drop-shadow-sm" 
-									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${data.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${data.ticker.substring(0,3)}</span>';};"
-								>
-							</div>
-							<div class="flex flex-col">
-								<strong class="text-slate-300 text-sm tracking-wide">&dollar;${data.ticker}</strong>
-								${isCurrent ? '<span class="text-[9px] text-blue-400/80 font-medium tracking-wide">Sedang Dipantau</span>' : '<span class="text-[9px] text-slate-500 font-medium tracking-wide">Saham Serupa</span>'}
-							</div>
-						</div>
-					</td>
-					<td class="p-4 align-middle">
-						<span class="text-amber-400 font-bold bg-amber-500/10 px-2.5 py-1.5 rounded-lg border border-amber-500/20 whitespace-nowrap shadow-sm">
-							Rp ${roundToBEITick(data.price).toLocaleString('id-ID')}
-						</span>
-					</td>
-					<td class="p-4 align-middle">
-						<span class="${isPlus ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30'} font-bold px-2.5 py-1.5 rounded-lg border text-xs flex items-center w-max gap-1.5 whitespace-nowrap shadow-sm">
-							<i class="fa-solid ${isPlus ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i>
-							${isPlus ? '+' : ''}${data.changePct}%
-						</span>
-					</td>
-					<td class="p-4 align-middle">
-						<span class="${data.price >= data.ma5 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30'} font-medium px-2.5 py-1.5 rounded-lg text-xs border flex items-center w-max gap-1.5 whitespace-nowrap shadow-sm">
-							<span class="w-1.5 h-1.5 rounded-full ${data.price >= data.ma5 ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}"></span>
-							${data.price >= data.ma5 ? 'Bullish (Above MA5)' : 'Bearish (Below MA5)'}
-						</span>
-					</td>
-					<td class="p-4 align-middle">
-						<span class="${data.volRatio >= 1.2 ? 'text-emerald-400 font-bold bg-emerald-500/10 border-emerald-500/30' : 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'} px-2.5 py-1.5 rounded-lg text-xs border flex items-center w-max gap-1.5 whitespace-nowrap shadow-sm">
-							<i class="fa-solid fa-chart-simple"></i>
-							${data.volRatio}x Vol
-						</span>
-					</td>
-					<td class="p-4 align-middle text-center">
-						<button onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="text-[10px] bg-blue-600 hover:bg-blue-500 text-slate-300 hover:text-slate-300 px-3 py-2 rounded-lg border border-slate-700 hover:border-blue-600 transition-all duration-200 font-bold shadow-sm flex items-center justify-center gap-1.5 mx-auto group-hover:bg-blue-500/20 group-hover:text-blue-400 group-hover:border-blue-500/40 whitespace-nowrap">
-							Buka Chart <i class="fa-solid fa-chevron-right text-[9px] opacity-80"></i>
-						</button>
-					</td>
-				</tr>
-			`;
+		const uncachedTickers = [];
+		const nearCached = [];
+		const widerCached = [];
+		const fallbackCached = [];
+
+		otherTickers.forEach(t => {
+			const cached = getCachedStockData(t);
+			if (cached && cached.price > 0) {
+				if (cached.price >= basePrice * 0.65 && cached.price <= basePrice * 1.35) {
+					nearCached.push(cached);
+				} else if (cached.price >= basePrice * 0.35 && cached.price <= basePrice * 1.85) {
+					widerCached.push(cached);
+				} else {
+					fallbackCached.push(cached);
+				}
+			} else {
+				uncachedTickers.push(t);
+			}
 		});
 
-		body.innerHTML = rowsHTML || `<tr><td colspan="6" class="p-4 text-center text-slate-400">Tidak ditemukan saham peer yang aktif saat ini.</td></tr>`;
-		
-		if (rowsHTML) {
-			body.innerHTML = rowsHTML;
-			// Jika pakai tombol manual refresh dan hasil ditemukan, potong limit
-			if (isManualRefresh) deductFeatureLimit('peer');
-		} else {
-			body.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Tidak ditemukan saham peer yang aktif saat ini. (Limit tidak dikurangi)</td></tr>`;
+		[...nearCached, ...widerCached].forEach(item => {
+			if (collectedMap.size < MAX_PEERS && !collectedMap.has(item.ticker)) {
+				collectedMap.set(item.ticker, item);
+			}
+		});
+
+		// 3. Tarik data real-time secara batch sampai mencapai minimal 20 - 30 saham
+		const fetchQueue = [...new Set([...recommendedTickers, ...uncachedTickers])].filter(t => !collectedMap.has(t));
+		const BATCH_SIZE = 15;
+		let batchCount = 0;
+
+		for (let i = 0; i < fetchQueue.length; i += BATCH_SIZE) {
+			if (collectedMap.size >= MAX_PEERS || batchCount >= 4) break;
+			batchCount++;
+
+			const batch = fetchQueue.slice(i, i + BATCH_SIZE);
+			const results = await Promise.all(batch.map(t => fetchRealtimeStockData(t, false, true)));
+
+			results.forEach(item => {
+				if (!item || !item.price || item.price <= 0 || collectedMap.has(item.ticker)) return;
+				if (collectedMap.size < MAX_PEERS) {
+					const inReasonableBand = item.price >= basePrice * 0.30 && item.price <= basePrice * 2.00;
+					if (inReasonableBand || recommendedTickers.includes(item.ticker) || collectedMap.size < MIN_PEERS) {
+						collectedMap.set(item.ticker, item);
+					}
+				}
+			});
+
+			if (collectedMap.size >= 26) break;
 		}
 
+		// 4. Jaminan minimal 20 saham terisi dari sisa cache terdekat jika masih kurang
+		if (collectedMap.size < MIN_PEERS && fallbackCached.length > 0) {
+			fallbackCached
+				.sort((a, b) => Math.abs(a.price - basePrice) - Math.abs(b.price - basePrice))
+				.forEach(item => {
+					if (collectedMap.size < MIN_PEERS && !collectedMap.has(item.ticker)) {
+						collectedMap.set(item.ticker, item);
+					}
+				});
+		}
+
+		const finalPeers = Array.from(collectedMap.values()).slice(0, MAX_PEERS);
+		peerComparisonList = finalPeers;
+
+		if (finalPeers.length > 0) {
+			renderPeerComparisonTable();
+			if (isManualRefresh) deductFeatureLimit('peer');
+			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+		} else if (body) {
+			body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-400">Tidak ditemukan saham peer yang aktif saat ini. (Limit tidak dikurangi)</td></tr>`;
+		}
 	} catch (error) {
 		console.error("Error loading peers:", error);
 		const body = document.getElementById('peerTableBody');
-		if(body) body.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-400">Terjadi kesalahan saat memuat data peer.</td></tr>`;
+		if (body) body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-rose-400">Terjadi kesalahan saat memuat data peer.</td></tr>`;
 	} finally {
 		if (isManualRefresh && btn) {
 			btn.disabled = false;
@@ -7432,7 +7639,7 @@ function renderFilteredForeignFlow() {
 							<div class="flex items-center gap-2 flex-wrap">
 								<span class="font-extrabold text-slate-300 text-sm lg:text-base">&dollar;${stock.ticker}</span>
 								<span class="font-extrabold text-xs lg:text-sm ${isNetBuy ? 'text-emerald-400' : 'text-rose-400'}">
-									${prefixSign}${formattedNominal}
+									(${prefixSign}${formattedNominal})
 								</span>
 							</div>
 							<div class="text-[11px] text-slate-400 mt-1 truncate">
