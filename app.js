@@ -7654,6 +7654,60 @@ async function runBacktestEngine() {
 let valuationCacheItems = [];
 let valuationStatusFilter = 'ALL';
 
+const VALUATION_BTN_ACTIVE_CLASS = 'w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0 cursor-pointer';
+const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed opacity-75';
+const VALUATION_BTN_DEFAULT_HTML = '<i data-lucide="filter" class="w-4 h-4"></i><span>Filter Valuasi Ideal</span>';
+
+const VALUATION_FILTER_META = {
+	'ALL': {
+		label: 'Semua Kategori',
+		desc: 'Tampilkan seluruh status valuasi',
+		icon: 'layers',
+		iconClass: 'text-fuchsia-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
+	},
+	'UNDERVALUED': {
+		label: 'Undervalued',
+		desc: 'Zona diskon bawah rentang 52W',
+		icon: 'trending-down',
+		iconClass: 'text-emerald-400',
+		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+		activeRowClass: 'bg-emerald-500/10 text-emerald-300'
+	},
+	'FAIR VALUE': {
+		label: 'Fair Value',
+		desc: 'Zona moderat tengah rentang 52W',
+		icon: 'scale',
+		iconClass: 'text-sky-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300'
+	},
+	'PREMIUM': {
+		label: 'Premium',
+		desc: 'Mendekati puncak atas 52W',
+		icon: 'crown',
+		iconClass: 'text-amber-400',
+		badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+		activeRowClass: 'bg-amber-500/10 text-amber-300'
+	}
+};
+
+// Komentar: Menyeragamkan tampilan tombol utama "Filter Valuasi Ideal" sebelum diklik dan saat dikembalikan.
+function restoreValuationActionButton(targetBtn = null) {
+	const btn = targetBtn || document.querySelector("#tabContent-valuation button[onclick='runValuationScreener()']");
+	if (!btn) return;
+
+	btn.disabled = false;
+	btn.className = VALUATION_BTN_ACTIVE_CLASS;
+	btn.innerHTML = VALUATION_BTN_DEFAULT_HTML;
+
+	if (typeof applyGlobalButtonGradients === 'function') {
+		applyGlobalButtonGradients();
+	}
+	if (window.lucide) lucide.createIcons();
+}
+
 // Komentar: Menambahkan gaya animasi progress bar pada kartu Valuasi Matrix.
 function ensureValuationProgressStyles() {
 	if (document.getElementById('valuationProgressAnimStyle')) return;
@@ -7689,10 +7743,50 @@ function ensureValuationProgressStyles() {
 	document.head.appendChild(style);
 }
 
+// Komentar: Membuka atau menutup Custom Dropdown Filter Matriks Valuasi.
+function toggleValuationFilterDropdown(evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const menu = document.getElementById('dropdownValuationFilter');
+	const chevron = document.getElementById('iconValuationFilterDropdown');
+	if (!menu) return;
+
+	const isHidden = menu.classList.contains('hidden');
+	if (isHidden) {
+		menu.classList.remove('hidden');
+		if (chevron) chevron.classList.add('rotate-180');
+	} else {
+		menu.classList.add('hidden');
+		if (chevron) chevron.classList.remove('rotate-180');
+	}
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
+}
+
+// Komentar: Memilih opsi kategori pada Custom Dropdown Filter Matriks Valuasi.
+function selectValuationFilterOption(status, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const menu = document.getElementById('dropdownValuationFilter');
+	const chevron = document.getElementById('iconValuationFilterDropdown');
+	if (menu) menu.classList.add('hidden');
+	if (chevron) chevron.classList.remove('rotate-180');
+
+	setValuationFilter(status);
+}
+
 // Komentar: Mengatur filter status valuasi (ALL, UNDERVALUED, FAIR VALUE, PREMIUM) dan merender ulang daftar kartu.
 function setValuationFilter(status) {
-	valuationStatusFilter = status;
+	valuationStatusFilter = VALUATION_FILTER_META[status] ? status : 'ALL';
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
 	if (valuationCacheItems.length > 0) {
 		renderFilteredValuation();
 	}
@@ -7707,7 +7801,7 @@ function shuffleValuationList(arr) {
 	return copy;
 }
 
-// Komentar: Merender kartu Valuasi Matrix maksimal 75 saham (masing-masing 25 Undervalued, 25 Fair Value, 25 Premium).
+// Komentar: Merender kartu Valuasi Matrix maksimal 75 saham dengan Custom Dropdown filter yang rapi.
 function renderFilteredValuation() {
 	const container = document.getElementById('valuation-matrix-list') || document.getElementById('valuation-screener-container');
 	if (!container) return;
@@ -7738,30 +7832,68 @@ function renderFilteredValuation() {
 		].slice(0, MAX_TOTAL_ALL);
 	}
 
-	const getFilterBtnClass = (key, activeClasses) => {
-		return valuationStatusFilter === key
-			? `px-2.5 py-1 rounded-lg text-[10px] lg:text-xs font-extrabold border transition cursor-pointer shadow-sm ${activeClasses}`
-			: `px-2.5 py-1 rounded-lg text-[10px] lg:text-xs font-bold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-300 transition cursor-pointer`;
+	const totalShownAll = Math.min(MAX_TOTAL_ALL, undervaluedList.length + fairValueList.length + premiumList.length);
+	const countsMap = {
+		'ALL': `${totalShownAll}/75`,
+		'UNDERVALUED': `${undervaluedList.length}/25`,
+		'FAIR VALUE': `${fairValueList.length}/25`,
+		'PREMIUM': `${premiumList.length}/25`
 	};
 
-	const totalShownAll = Math.min(MAX_TOTAL_ALL, undervaluedList.length + fairValueList.length + premiumList.length);
+	const activeMeta = VALUATION_FILTER_META[valuationStatusFilter] || VALUATION_FILTER_META['ALL'];
+	const activeCountText = countsMap[valuationStatusFilter] || `${totalShownAll}/75`;
+
+	const dropdownOptionsHtml = Object.keys(VALUATION_FILTER_META).map(key => {
+		const meta = VALUATION_FILTER_META[key];
+		const isSelected = valuationStatusFilter === key;
+		const rowClass = isSelected
+			? `${meta.activeRowClass} font-bold`
+			: 'text-slate-300 hover:bg-slate-800/80';
+
+		return `
+			<button type="button" onclick="selectValuationFilterOption('${key}', event)" class="w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${rowClass}">
+				<div class="flex items-center gap-2.5 min-w-0">
+					<i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.iconClass} shrink-0"></i>
+					<div class="min-w-0">
+						<div class="text-xs font-bold truncate">${meta.label}</div>
+						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
+					</div>
+				</div>
+				<div class="flex items-center gap-2 shrink-0">
+					<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">${countsMap[key]}</span>
+					<i data-lucide="check" class="w-3.5 h-3.5 ${meta.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+				</div>
+			</button>
+		`;
+	}).join('');
 
 	const filterBarHtml = `
-		<div class="col-span-full flex flex-wrap items-center justify-between gap-2 bg-slate-950/50 px-4 py-3 rounded-xl border border-slate-800 text-[10px] lg:text-xs">
-			<span class="font-bold text-slate-200">Filter Matriks Valuasi (${displayItems.length} Ditampilkan • Maks. 75):</span>
-			<div class="flex flex-wrap items-center gap-2">
-				<button type="button" onclick="setValuationFilter('ALL')" class="${getFilterBtnClass('ALL', 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/40')}">
-					Semua (${totalShownAll}/75)
+		<div class="col-span-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/60 px-4 py-3.5 rounded-xl border border-slate-800">
+			<div class="flex items-center gap-2.5">
+				<div class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 shrink-0 shadow-inner">
+					<i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+				</div>
+				<div>
+					<span class="font-bold text-slate-200 text-xs lg:text-sm block leading-tight">Filter Matriks Valuasi</span>
+					<span class="text-[10px] lg:text-[11px] text-slate-400 block mt-0.5">${displayItems.length} Emiten Ditampilkan • Maks. 75</span>
+				</div>
+			</div>
+
+			<div id="valuationFilterDropdownWrapper" class="custom-dropdown-wrapper relative w-full sm:w-72">
+				<button type="button" onclick="toggleValuationFilterDropdown(event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-blue-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
+					<span class="flex items-center gap-2 min-w-0">
+						<i data-lucide="${activeMeta.icon}" class="w-4 h-4 ${activeMeta.iconClass} shrink-0"></i>
+						<span class="truncate">${activeMeta.label}</span>
+					</span>
+					<span class="flex items-center gap-2 shrink-0">
+						<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeMeta.badgeClass}">${activeCountText}</span>
+						<i id="iconValuationFilterDropdown" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200"></i>
+					</span>
 				</button>
-				<button type="button" onclick="setValuationFilter('UNDERVALUED')" class="${getFilterBtnClass('UNDERVALUED', 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40')}">
-					Undervalued (${undervaluedList.length}/25)
-				</button>
-				<button type="button" onclick="setValuationFilter('FAIR VALUE')" class="${getFilterBtnClass('FAIR VALUE', 'bg-sky-500/20 text-sky-400 border-sky-500/40')}">
-					Fair Value (${fairValueList.length}/25)
-				</button>
-				<button type="button" onclick="setValuationFilter('PREMIUM')" class="${getFilterBtnClass('PREMIUM', 'bg-amber-500/20 text-amber-400 border-amber-500/40')}">
-					Premium (${premiumList.length}/25)
-				</button>
+
+				<div id="dropdownValuationFilter" class="hidden absolute right-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
+					${dropdownOptionsHtml}
+				</div>
 			</div>
 		</div>
 	`;
@@ -7769,15 +7901,16 @@ function renderFilteredValuation() {
 	if (displayItems.length === 0) {
 		container.innerHTML = filterBarHtml + `
 			<div class="col-span-full text-center py-8 text-slate-400 text-xs lg:text-sm bg-slate-900/50 rounded-xl border border-slate-800">
-				Tidak ada emiten dengan status valuasi <strong>${valuationStatusFilter}</strong> pada hasil pemindaian saat ini.
+				Tidak ada emiten dengan status valuasi <strong>${activeMeta.label}</strong> pada hasil pemindaian saat ini.
 			</div>
 		`;
+		if (window.lucide) lucide.createIcons();
 		return;
 	}
 
 	container.innerHTML = filterBarHtml + displayItems.map(stock => `
-		<div class="p-4 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-emerald-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3">
-			<div class="flex items-center justify-between gap-2">
+		<div class="p-4 lg:p-5 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-blue-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3.5">
+			<div class="flex items-center justify-between gap-2.5">
 				<div class="flex items-center gap-3 min-w-0">
 					<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
 						<img 
@@ -7789,21 +7922,21 @@ function renderFilteredValuation() {
 					</div>
 					<div class="min-w-0">
 						<div class="flex items-center gap-2 flex-wrap">
-							<span class="font-extrabold text-slate-300 text-sm lg:text-base">&dollar;${stock.ticker}</span>
-							<span class="text-xs lg:text-sm font-extrabold text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-md">Rp ${stock.price.toLocaleString('id-ID')}</span>
+							<span class="font-extrabold text-slate-200 text-sm lg:text-base tracking-tight">&dollar;${stock.ticker}</span>
+							<span class="text-xs font-extrabold text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-md">Rp ${stock.price.toLocaleString('id-ID')}</span>
 						</div>
-						<div class="text-[10px] text-slate-400 mt-0.5">
+						<div class="text-[10px] text-slate-400 mt-1">
 							Perubahan: <strong class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</strong>
 						</div>
 					</div>
 				</div>
 				<div class="text-right shrink-0">
-					<span class="text-[10px] lg:text-xs font-extrabold px-2.5 py-1 rounded-lg border inline-block ${stock.badgeClass}">${stock.status}</span>
+					<span class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg border inline-block text-center min-w-[92px] ${stock.badgeClass}">${stock.status}</span>
 					<span class="text-[10px] text-slate-500 block mt-0.5">Status Valuasi</span>
 				</div>
 			</div>
 
-			<div class="space-y-1.5 bg-slate-950/40 p-2.5 rounded-lg border border-slate-800/80">
+			<div class="space-y-1.5 bg-slate-950/45 p-3 rounded-xl border border-slate-800/80">
 				<div class="flex justify-between items-center text-[10px]">
 					<span class="text-slate-400 font-bold uppercase tracking-wider">Posisi Rentang 52 Minggu</span>
 					<span class="font-extrabold ${stock.textClass}">${stock.positionPct.toFixed(1)}% dari Low</span>
@@ -7819,24 +7952,25 @@ function renderFilteredValuation() {
 				</div>
 			</div>
 
-			<div class="grid grid-cols-2 gap-2 text-[10px] lg:text-[11px]">
-				<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-					<span class="text-slate-400 block text-[9px] uppercase">Diskon dari Puncak</span>
-					<strong class="text-emerald-400">-${stock.discountFromHigh.toFixed(1)}%</strong>
-					<span class="text-[9px] text-slate-500 block">Jarak Low: +${stock.upsideFromLow.toFixed(1)}%</span>
+			<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-[11px]">
+				<div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+					<span class="text-slate-400 block text-[9px] uppercase font-medium">Diskon dari Puncak</span>
+					<strong class="text-emerald-400 text-xs mt-0.5">-${stock.discountFromHigh.toFixed(1)}%</strong>
+					<span class="text-[9px] text-slate-500 block mt-0.5">Jarak Low: +${stock.upsideFromLow.toFixed(1)}%</span>
 				</div>
-				<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-					<span class="text-slate-400 block text-[9px] uppercase">Tren MA20 &amp; Likuiditas</span>
-					<strong class="${stock.isAboveMA20 ? 'text-emerald-400' : 'text-amber-400'}">${stock.isAboveMA20 ? 'Above MA20' : 'Below MA20'}</strong>
-					<span class="text-[9px] text-slate-400 block truncate">${formatValuationIDR(stock.turnover)} (${stock.volRatio.toFixed(1)}x)</span>
+				<div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+					<span class="text-slate-400 block text-[9px] uppercase font-medium">Tren MA20 &amp; Likuiditas</span>
+					<strong class="${stock.isAboveMA20 ? 'text-emerald-400' : 'text-amber-400'} text-xs mt-0.5">${stock.isAboveMA20 ? 'Above MA20' : 'Below MA20'}</strong>
+					<span class="text-[9px] text-slate-400 block truncate mt-0.5">${formatValuationIDR(stock.turnover)} (${stock.volRatio.toFixed(1)}x)</span>
 				</div>
 			</div>
 
-			<p class="text-[10px] lg:text-[11px] text-slate-300 bg-slate-950/40 p-2.5 rounded-lg border border-slate-800/80 leading-relaxed">
-				💡 ${stock.insightText}
-			</p>
+			<div class="flex items-start gap-2 text-[10px] lg:text-[11px] text-slate-300 bg-slate-950/45 p-2.5 rounded-xl border border-slate-800/80 leading-relaxed">
+				<i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5"></i>
+				<span>${stock.insightText}</span>
+			</div>
 
-			<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+			<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-auto w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-100 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700/80 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm cursor-pointer">
 				<span>Buka Chart &amp; Detail AI</span>
 				<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 			</button>
@@ -7875,12 +8009,11 @@ async function runValuationScreener() {
 	}
 
 	isValuationLoading = true;
-	const defaultBtnHtml = `<i data-lucide="filter" class="w-4 h-4"></i> <button class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0"> Filter Valuasi Ideal</button>`;
 
 	if (btn) {
 		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memfilter Valuasi...`;
+		btn.className = VALUATION_BTN_LOADING_CLASS;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i><span>Memfilter Valuasi...</span>`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -7902,7 +8035,6 @@ async function runValuationScreener() {
 				isAboveMA20
 			};
 		});
-		// Acak urutan emiten setiap kali tombol diklik agar daftar berganti
 		valuationCacheItems = shuffleValuationList(mapped);
 		renderFilteredValuation();
 	};
@@ -7953,9 +8085,55 @@ async function runValuationScreener() {
 		container.innerHTML = `<div class="text-center py-6 text-rose-400 text-sm md:col-span-2">Gagal memuat Valuasi Matrix.</div>`;
 	} finally {
 		isValuationLoading = false;
-		startFeatureButtonCooldown(btn, 'valuation', defaultBtnHtml, 'text-emerald-400', 10);
+
+		if (btn) {
+			if (valuationCooldownTimer) {
+				clearInterval(valuationCooldownTimer);
+				valuationCooldownTimer = null;
+			}
+
+			let remaining = 10;
+			btn.disabled = true;
+			btn.className = VALUATION_BTN_LOADING_CLASS;
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i><span>Pending (${remaining}d)</span>`;
+			if (window.lucide) lucide.createIcons();
+
+			valuationCooldownTimer = setInterval(() => {
+				remaining -= 1;
+				if (remaining > 0) {
+					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i><span>Pending (${remaining}d)</span>`;
+					if (window.lucide) lucide.createIcons();
+				} else {
+					clearInterval(valuationCooldownTimer);
+					valuationCooldownTimer = null;
+					restoreValuationActionButton(btn);
+				}
+			}, 1000);
+		}
 	}
 }
+
+document.addEventListener('click', function(e) {
+	const menu = document.getElementById('dropdownValuationFilter');
+	const chevron = document.getElementById('iconValuationFilterDropdown');
+	if (menu && !menu.classList.contains('hidden')) {
+		if (!e.target.closest('#valuationFilterDropdownWrapper')) {
+			menu.classList.add('hidden');
+			if (chevron) chevron.classList.remove('rotate-180');
+		}
+	}
+});
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', () => restoreValuationActionButton());
+} else {
+	restoreValuationActionButton();
+}
+
+window.toggleValuationFilterDropdown = toggleValuationFilterDropdown;
+window.selectValuationFilterOption = selectValuationFilterOption;
+window.setValuationFilter = setValuationFilter;
+window.restoreValuationActionButton = restoreValuationActionButton;
 
 // ==========================================
 // 4. WARRANT TRACKER ENGINE (-W BEI) - ANTI-TIMEOUT & PRIORITAS WARAN AKTIF
