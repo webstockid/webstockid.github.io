@@ -2196,7 +2196,7 @@ async function runCustomScreener() {
 			else infoMA = `<li class="flex gap-2"><i data-lucide="info" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Tren:</strong> Bebas, posisi harga Rp ${price.toLocaleString('id-ID')}.</span></li>`;
 
 			let infoVol = '';
-			if (ruleVol === 'SPIKE_2.0') infoVol = `<li class="flex gap-2"><i data-lucide="zap" class="w-3.5 h-3.5 text-blue-500 mt-0.5 shrink-0"></i> <span><strong class="text-blue-500">Volume Spike:</strong> Akumulasi ${item.volRatio}x rerata.</span></li>`;
+			if (ruleVol === 'SPIKE_2.0') infoVol = `<li class="flex gap-2"><i data-lucide="zap" class="w-3.5 h-3.5 text-blue-400 mt-0.5 shrink-0"></i> <span><strong class="text-blue-400">Volume Spike:</strong> Akumulasi ${item.volRatio}x rerata.</span></li>`;
 			else if (ruleVol === 'SPIKE_5.0') infoVol = `<li class="flex gap-2"><i data-lucide="zap" class="w-3.5 h-3.5 text-fuchsia-400 mt-0.5 shrink-0"></i> <span><strong class="text-fuchsia-400">Volume Meledak:</strong> Akumulasi masif ${item.volRatio}x.</span></li>`;
 			else if (ruleVol === 'DRY') infoVol = `<li class="flex gap-2"><i data-lucide="droplet" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-400">Volume Kering:</strong> Sepi transaksi (${item.volRatio}x).</span></li>`;
 			else infoVol = `<li class="flex gap-2"><i data-lucide="activity" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Likuiditas:</strong> Normal (${item.volRatio}x).</span></li>`;
@@ -3935,7 +3935,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memuat Peer...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-300"></i> Memuat Peer...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -4090,8 +4090,8 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 	} finally {
 		if (isManualRefresh && btn) {
 			btn.disabled = false;
-			btn.className = "w-full sm:w-auto bg-emerald-700 hover:bg-emerald-500 text-slate-300 font-bold px-6 py-2.5 rounded-lg border border-emerald-700 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0";
-			btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Bandingkan`;
+			btn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
+			btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Mulai Bandingkan`;
 			if (window.lucide) lucide.createIcons();
 		}
 	}
@@ -7184,7 +7184,7 @@ async function loadForeignFlowData(forceRefresh = true) {
 	if (btn) {
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memindai Flow...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-300"></i> Memindai Flow...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -7563,7 +7563,7 @@ async function runBacktestEngine() {
 
 					<div class="flex items-center justify-between gap-2 text-[10px] text-slate-400 bg-slate-900/50 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
 						<span class="truncate"><i data-lucide="activity" class="w-3 h-3 inline text-amber-400 mr-1"></i>${item.triggerNote}</span>
-						<button onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 text-amber-400 hover:text-amber-300 font-bold flex items-center gap-1 transition">
+						<button onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1 transition">
 							<span>Cek Chart</span>
 							<i data-lucide="arrow-right" class="w-3 h-3"></i>
 						</button>
@@ -7871,12 +7871,13 @@ async function runValuationScreener() {
 	}
 
 	isValuationLoading = true;
+	btn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
 	const defaultBtnHtml = `<i data-lucide="filter" class="w-4 h-4"></i> Filter Valuasi Ideal`;
 
 	if (btn) {
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-200"></i> Memfilter Valuasi...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-300"></i> Memfilter Valuasi...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
