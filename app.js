@@ -6668,36 +6668,70 @@ let isWarrantLoading = false;
 let foreignFlowCooldownTimer = null;
 let valuationCooldownTimer = null;
 
-// Helper untuk menjalankan interval cooldown 15 detik dengan animasi loading pada tombol
-function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClass = 'text-blue-400', seconds = 5) {
+const FEATURE_BTN_ACTIVE_CLASS = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
+const FEATURE_BTN_LOADING_CLASS = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed opacity-75";
+
+// Komentar: Menyeragamkan tampilan tombol Asing Flow dan Valuasi Matrix baik sebelum maupun sesudah diklik.
+function syncFeatureActionButtons() {
+	const foreignBtn = document.getElementById('btnLoadForeignFlow')
+		|| document.getElementById('btnScanForeignFlow')
+		|| document.querySelector("#tabContent-foreign button[onclick*='loadForeignFlowData']");
+	const valuationBtn = document.getElementById('btnRunValuationScreener')
+		|| document.getElementById('btnValuationScreener')
+		|| document.querySelector("#tabContent-valuation button[onclick*='runValuationScreener']");
+
+	if (foreignBtn && !foreignFlowScanInProgress && !foreignFlowCooldownTimer) {
+		foreignBtn.disabled = false;
+		foreignBtn.className = FEATURE_BTN_ACTIVE_CLASS;
+		foreignBtn.innerHTML = `<i data-lucide="radar" class="w-4 h-4"></i> <span>Pindai Flow Asing</span>`;
+	}
+
+	if (valuationBtn && !isValuationLoading && !valuationCooldownTimer) {
+		valuationBtn.disabled = false;
+		valuationBtn.className = FEATURE_BTN_ACTIVE_CLASS;
+		valuationBtn.innerHTML = `<i data-lucide="filter" class="w-4 h-4"></i> <span>Filter Valuasi Ideal</span>`;
+	}
+
+	if (typeof applyGlobalButtonGradients === 'function') applyGlobalButtonGradients();
+	if (window.lucide) lucide.createIcons();
+}
+
+syncFeatureActionButtons();
+document.addEventListener('DOMContentLoaded', syncFeatureActionButtons);
+
+// Helper untuk menjalankan interval cooldown dengan animasi loading dan mengembalikan gaya tombol semula
+function startFeatureButtonCooldown(btn, timerType, defaultHtml, defaultClass = FEATURE_BTN_ACTIVE_CLASS, accentColorClass = 'text-blue-400', seconds = 10) {
 	if (!btn) return;
 
 	if (timerType === 'foreign' && foreignFlowCooldownTimer) {
 		clearInterval(foreignFlowCooldownTimer);
+		foreignFlowCooldownTimer = null;
 	}
 	if (timerType === 'valuation' && valuationCooldownTimer) {
 		clearInterval(valuationCooldownTimer);
+		valuationCooldownTimer = null;
 	}
 
 	let remaining = seconds;
 	btn.disabled = true;
-	btn.classList.add('cursor-not-allowed', 'opacity-75');
-	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending (${remaining}d)`;
+	btn.className = FEATURE_BTN_LOADING_CLASS;
+	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> <span>Pending (${remaining}d)</span>`;
 	if (window.lucide) lucide.createIcons();
 
 	const intervalId = setInterval(() => {
 		remaining--;
-		if (remaining <= 0) {
+		if (remaining > 0) {
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> <span>Pending (${remaining}d)</span>`;
+			if (window.lucide) lucide.createIcons();
+		} else {
 			clearInterval(intervalId);
 			if (timerType === 'foreign') foreignFlowCooldownTimer = null;
 			if (timerType === 'valuation') valuationCooldownTimer = null;
 
 			btn.disabled = false;
-			btn.classList.remove('cursor-not-allowed', 'opacity-75');
+			btn.className = defaultClass || FEATURE_BTN_ACTIVE_CLASS;
 			btn.innerHTML = defaultHtml;
-			if (window.lucide) lucide.createIcons();
-		} else {
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending (${remaining}d)`;
+			if (typeof applyGlobalButtonGradients === 'function') applyGlobalButtonGradients();
 			if (window.lucide) lucide.createIcons();
 		}
 	}, 1000);
@@ -7127,12 +7161,7 @@ async function loadForeignFlowData(forceRefresh = true) {
 
 	if (foreignFlowScanInProgress || (btn && btn.disabled)) return [];
 
-	if (btn && !btn.dataset.defaultHtml) {
-		btn.dataset.defaultHtml = btn.innerHTML;
-	}
-	const defaultBtnHtml = (btn && btn.dataset.defaultHtml)
-		? btn.dataset.defaultHtml
-		: `<i data-lucide="radar" class="w-4 h-4"></i> Pindai Flow Asing`;
+	const defaultBtnHtml = `<i data-lucide="radar" class="w-4 h-4"></i> <span>Pindai Flow Asing</span>`;
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
@@ -7183,8 +7212,8 @@ async function loadForeignFlowData(forceRefresh = true) {
 
 	if (btn) {
 		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memindai Flow...`;
+		btn.className = FEATURE_BTN_LOADING_CLASS;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> <span>Memindai Flow...</span>`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -7263,34 +7292,7 @@ async function loadForeignFlowData(forceRefresh = true) {
 	} finally {
 		foreignFlowScanInProgress = false;
 		isForeignFlowLoading = false;
-
-		if (btn) {
-			if (foreignFlowCooldownTimer) {
-				clearInterval(foreignFlowCooldownTimer);
-				foreignFlowCooldownTimer = null;
-			}
-
-			let remaining = 10;
-			btn.disabled = true;
-			btn.classList.add('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending ${remaining}d`;
-			if (window.lucide) lucide.createIcons();
-
-			foreignFlowCooldownTimer = setInterval(() => {
-				remaining -= 1;
-				if (remaining > 0) {
-					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin ${accentColorClass}"></i> Pending ${remaining}d`;
-					if (window.lucide) lucide.createIcons();
-				} else {
-					clearInterval(foreignFlowCooldownTimer);
-					foreignFlowCooldownTimer = null;
-					btn.disabled = false;
-					btn.classList.remove('cursor-not-allowed', 'opacity-75');
-					btn.innerHTML = defaultBtnHtml;
-					if (window.lucide) lucide.createIcons();
-				}
-			}, 1000);
-		}
+		startFeatureButtonCooldown(btn, 'foreign', defaultBtnHtml, FEATURE_BTN_ACTIVE_CLASS, 'text-blue-400', 10);
 	}
 }
 
@@ -7341,7 +7343,7 @@ window.selectBacktestOption = selectBacktestOption;
 
 document.addEventListener('click', (e) => {
 	if (!e.target.closest('.custom-dropdown-wrapper')) {
-		const dropdowns = ['dropdownBacktestStrategy', 'dropdownBacktestPeriod']; //'dropdownMA', 'dropdownVol', 'dropdownPrice', 'dropdownRSI', 
+		const dropdowns = ['dropdownBacktestStrategy', 'dropdownBacktestPeriod'];
 		dropdowns.forEach((id) => {
 			const menu = document.getElementById(id);
 			if (menu && !menu.classList.contains('hidden')) {
@@ -7853,7 +7855,9 @@ function renderFilteredValuation() {
 
 // Komentar: Memindai dan mengklasifikasikan emiten ke dalam kategori Valuasi Matrix.
 async function runValuationScreener() {
-	const btn = document.querySelector("#tabContent-valuation button[onclick='runValuationScreener()']");
+	const btn = document.getElementById('btnRunValuationScreener')
+		|| document.getElementById('btnValuationScreener')
+		|| document.querySelector("#tabContent-valuation button[onclick*='runValuationScreener']");
 	if (isValuationLoading || (btn && btn.disabled)) return;
 
 	const container = document.getElementById('valuation-matrix-list') || document.getElementById('valuation-screener-container');
@@ -7871,12 +7875,12 @@ async function runValuationScreener() {
 	}
 
 	isValuationLoading = true;
-	const defaultBtnHtml = `<i data-lucide="filter" class="w-4 h-4"></i> <button class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0"> Filter Valuasi Ideal</button>`;
+	const defaultBtnHtml = `<i data-lucide="filter" class="w-4 h-4"></i> <span>Filter Valuasi Ideal</span>`;
 
 	if (btn) {
 		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memfilter Valuasi...`;
+		btn.className = FEATURE_BTN_LOADING_CLASS;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> <span>Memfilter Valuasi...</span>`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -7949,7 +7953,7 @@ async function runValuationScreener() {
 		container.innerHTML = `<div class="text-center py-6 text-rose-400 text-sm md:col-span-2">Gagal memuat Valuasi Matrix.</div>`;
 	} finally {
 		isValuationLoading = false;
-		startFeatureButtonCooldown(btn, 'valuation', defaultBtnHtml, 'text-emerald-400', 10);
+		startFeatureButtonCooldown(btn, 'valuation', defaultBtnHtml, FEATURE_BTN_ACTIVE_CLASS, 'text-blue-400', 10);
 	}
 }
 
