@@ -8566,10 +8566,10 @@ async function runBacktestEngine() {
 							<i class="fa-solid fa-circle-info text-slate-500 shrink-0"></i>
 							<span class="truncate">${item.triggerNote}</span>
 						</span>
-						<button type="button" onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500/15 text-slate-200 hover:text-blue-400 border border-slate-700/80 hover:border-blue-500/40 text-[10px] lg:text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm group">
-							<i class="fa-solid fa-chart-line text-amber-400 text-[10px]"></i>
+						<button type="button" onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-blue-600 bg-blue-500/15 text-blue-400 hover:text-slate-200 border hover:border-slate-700/80 border-blue-500/40 text-[10px] lg:text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm group">
+							<i class="fa-solid fa-chart-line text-blue-400 text-[10px]"></i>
 							<span>Cek Chart</span>
-							<i class="fa-solid fa-arrow-right text-[9px] text-slate-400 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all"></i>
+							<i class="fa-solid fa-arrow-right text-[9px] text-blue-400 group-hover:text-slate-200 group-hover:translate-x-0.5 transition-all"></i>
 						</button>
 					</div>
 				</div>
@@ -8597,7 +8597,7 @@ async function runBacktestEngine() {
 					</div>
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 col-span-2 sm:col-span-1">
 						<span class="text-[10px] text-slate-400 uppercase block">Top Performer</span>
-						<strong class="text-sm lg:text-base text-blue-400">${bestStock ? `$${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(1)}%)` : '-'}</strong>
+						<strong class="text-sm lg:text-base text-blue-500">${bestStock ? `$${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(1)}%)` : '-'}</strong>
 					</div>
 				</div>
 
