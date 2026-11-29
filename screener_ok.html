@@ -809,10 +809,12 @@
 				<!-- Konten Tab 2: Backtesting Engine -->
 				<div id="tabContent-backtest" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg space-y-3">
-						<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
-							<i data-lucide="history" class="w-5 h-5 text-blue-400"></i> Custom Screener Backtesting Engine
-						</h3>
-						<p class="text-xs text-slate-400 mt-1">Uji performa historis strategi screening (Golden Cross, Volume Spike, & Breakout Resistance) terhadap pergerakan saham.</p>
+						<div>
+							<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
+								<i data-lucide="history" class="w-5 h-5 text-blue-400"></i> Custom Screener Backtesting Engine
+							</h3>
+							<p class="text-xs text-slate-400 mt-1">Uji performa historis strategi screening (Golden Cross, Volume Spike, & Breakout Resistance) terhadap pergerakan saham.</p>
+						</div>
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
 							<!-- Custom Dropdown: Strategi Filter -->
 							<div class="relative">
@@ -999,10 +1001,11 @@
 				<div id="tabContent-bsjp" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
 					<div class="bg-slate-950/10 p-4 lg:p-5 rounded-xl border border-slate-800 space-y-4 shadow-lg shadow-orange-500/5">
 						<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-							<div class="space-y-1">
-								<span class="text-slate-200 font-bold flex items-center gap-2 text-sm lg:text-base">
-									<i data-lucide="sunset" class="w-4 h-4 lg:w-5 lg:h-5 text-emerald-400"></i> Radar BSJP (Beli Sore Jual Pagi) </span>
-								<p class="text-[10px] lg:text-xs text-slate-400">Memfilter saham dengan momentum akumulasi kuat di sore hari untuk bisa digunakan dalam metode Beli Sore Jual Pagi</p>
+							<div>
+								<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
+									<i data-lucide="sunset" class="w-5 h-5 text-emerald-400"></i> Radar BSJP (Beli Sore Jual Pagi) </span>
+								</h3>
+								<p class="text-xs text-slate-400 mt-1">Memfilter saham dengan momentum akumulasi kuat di sore hari untuk bisa digunakan dalam metode Beli Sore Jual Pagi</p>
 							</div>
 							<button id="btnStartBSJP" onclick="startBSJPProcess()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0">
 								<i data-lucide="play" class="w-4 h-4"></i> Mulai Pindai BSJP </button>
