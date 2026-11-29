@@ -7374,7 +7374,7 @@ async function runBacktestEngine() {
 	if (btn) {
 		btn.disabled = true;
 		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-amber-200"></i> Menguji Historis...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Menguji Historis...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
