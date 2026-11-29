@@ -6845,6 +6845,76 @@ const FOREIGN_FLOW_CACHE_KEY = 'stockid_foreign_flow_cache_v4';
 const FOREIGN_FLOW_CACHE_TTL = 5 * 60 * 1000; // 5 menit
 const FOREIGN_FLOW_TARGET_PER_SIDE = 20; // 20 Net Buy + 20 Net Sell = 40 saham
 
+const FOREIGN_FLOW_TYPE_META = {
+	ALL: {
+		label: 'Semua Arah Flow',
+		desc: 'Tampilkan Net Buy & Net Sell',
+		icon: 'layers',
+		iconClass: 'text-sky-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300'
+	},
+	BUY: {
+		label: 'Net Buy',
+		desc: 'Hanya akumulasi beli asing',
+		icon: 'trending-up',
+		iconClass: 'text-emerald-400',
+		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+		activeRowClass: 'bg-emerald-500/10 text-emerald-300'
+	},
+	SELL: {
+		label: 'Net Sell',
+		desc: 'Hanya distribusi jual asing',
+		icon: 'trending-down',
+		iconClass: 'text-rose-400',
+		badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+		activeRowClass: 'bg-rose-500/10 text-rose-300'
+	}
+};
+
+const FOREIGN_FLOW_NOMINAL_META = {
+	ALL: {
+		label: 'Semua Nominal',
+		desc: 'Seluruh skala nilai transaksi',
+		icon: 'coins',
+		iconClass: 'text-sky-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300'
+	},
+	TRILIUN: {
+		label: 'Triliun (≥ 1 T)',
+		desc: 'Arus dana skala Triliun',
+		icon: 'gem',
+		iconClass: 'text-fuchsia-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
+	},
+	MILIAR: {
+		label: 'Miliar (≥ 1 M)',
+		desc: 'Arus dana skala Miliar',
+		icon: 'banknote',
+		iconClass: 'text-emerald-400',
+		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+		activeRowClass: 'bg-emerald-500/10 text-emerald-300'
+	},
+	JUTA: {
+		label: 'Juta (≥ 1 Jt)',
+		desc: 'Arus dana skala Juta',
+		icon: 'wallet',
+		iconClass: 'text-amber-400',
+		badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+		activeRowClass: 'bg-amber-500/10 text-amber-300'
+	},
+	RIBU: {
+		label: 'Ribu (< 1 Jt)',
+		desc: 'Arus dana skala Ribu',
+		icon: 'circle-dollar-sign',
+		iconClass: 'text-slate-400',
+		badgeClass: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+		activeRowClass: 'bg-slate-500/10 text-slate-200'
+	}
+};
+
 let foreignFlowCacheItems = [];
 let foreignFlowTypeFilter = 'ALL';
 let foreignFlowNominalFilter = 'ALL';
@@ -7003,37 +7073,306 @@ function buildBalancedForeignFlowList(items, targetPerSide = FOREIGN_FLOW_TARGET
 		.sort((a, b) => Math.abs(b.netFlowEstimate) - Math.abs(a.netFlowEstimate));
 }
 
-// Komentar: Mengatur filter arah transaksi (ALL/BUY/SELL) dan skala nominal (RIBU/JUTA/MILIAR/TRILIUN) pada tab Asing Flow.
-function setForeignFlowFilter(group, value) {
-	if (group === 'type') {
-		foreignFlowTypeFilter = value;
-		['ALL', 'BUY', 'SELL'].forEach(key => {
-			const el = document.getElementById(`ffTypeBtn-${key}`);
-			if (!el) return;
-			if (key === value) {
-				if (key === 'BUY') {
-					el.className = 'px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 transition';
-				} else if (key === 'SELL') {
-					el.className = 'px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40 transition';
-				} else {
-					el.className = 'px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold bg-sky-500/20 text-sky-400 border border-sky-500/40 transition';
-				}
-			} else {
-				el.className = 'px-3 py-1.5 rounded-lg text-[10px] lg:text-xs font-bold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-300 transition';
+// Komentar: Membangun markup HTML Custom Dropdown untuk filter ARAH FLOW dan NOMINAL.
+function buildForeignFlowFilterBarHTML() {
+	const typeOptionsHtml = Object.keys(FOREIGN_FLOW_TYPE_META).map(key => {
+		const meta = FOREIGN_FLOW_TYPE_META[key];
+		return `
+			<button type="button" data-ff-type="${key}" onclick="selectForeignFlowOption('type', '${key}', event)" class="ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-300 hover:bg-slate-800/80">
+				<div class="flex items-center gap-2.5 min-w-0">
+					<i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.iconClass} shrink-0"></i>
+					<div class="min-w-0">
+						<div class="text-xs font-bold truncate">${meta.label}</div>
+						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
+					</div>
+				</div>
+				<div class="flex items-center gap-2 shrink-0">
+					<span id="ffTypeCount-${key}" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">0</span>
+					<i data-lucide="check" class="ff-check-icon w-3.5 h-3.5 ${meta.iconClass} opacity-0"></i>
+				</div>
+			</button>
+		`;
+	}).join('');
+
+	const nominalOptionsHtml = Object.keys(FOREIGN_FLOW_NOMINAL_META).map(key => {
+		const meta = FOREIGN_FLOW_NOMINAL_META[key];
+		return `
+			<button type="button" data-ff-nominal="${key}" onclick="selectForeignFlowOption('nominal', '${key}', event)" class="ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-300 hover:bg-slate-800/80">
+				<div class="flex items-center gap-2.5 min-w-0">
+					<i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.iconClass} shrink-0"></i>
+					<div class="min-w-0">
+						<div class="text-xs font-bold truncate">${meta.label}</div>
+						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
+					</div>
+				</div>
+				<div class="flex items-center gap-2 shrink-0">
+					<span id="ffNominalCount-${key}" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">0</span>
+					<i data-lucide="check" class="ff-check-icon w-3.5 h-3.5 ${meta.iconClass} opacity-0"></i>
+				</div>
+			</button>
+		`;
+	}).join('');
+
+	return `
+		<div id="foreignFlowCustomFilterBar" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 mb-4">
+			<div class="custom-dropdown-wrapper relative">
+				<label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+					<i data-lucide="arrow-left-right" class="w-3 h-3 text-sky-400"></i>
+					<span>ARAH FLOW</span>
+				</label>
+				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfType', 'iconFfTypeDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
+					<span id="ffTypeSelectedLabel" class="flex items-center gap-2 min-w-0">
+						<i data-lucide="layers" class="w-4 h-4 text-sky-400 shrink-0"></i>
+						<span class="truncate">Semua Arah Flow</span>
+					</span>
+					<span class="flex items-center gap-2 shrink-0">
+						<span id="ffTypeSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
+						<i id="iconFfTypeDropdown" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200"></i>
+					</span>
+				</button>
+				<div id="dropdownFfType" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
+					${typeOptionsHtml}
+				</div>
+			</div>
+
+			<div class="custom-dropdown-wrapper relative">
+				<label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+					<i data-lucide="coins" class="w-3 h-3 text-emerald-400"></i>
+					<span>NOMINAL</span>
+				</label>
+				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfNominal', 'iconFfNominalDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
+					<span id="ffNominalSelectedLabel" class="flex items-center gap-2 min-w-0">
+						<i data-lucide="coins" class="w-4 h-4 text-sky-400 shrink-0"></i>
+						<span class="truncate">Semua Nominal</span>
+					</span>
+					<span class="flex items-center gap-2 shrink-0">
+						<span id="ffNominalSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
+						<i id="iconFfNominalDropdown" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200"></i>
+					</span>
+				</button>
+				<div id="dropdownFfNominal" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
+					${nominalOptionsHtml}
+				</div>
+			</div>
+		</div>
+	`;
+}
+
+// Komentar: Memperbarui label aktif, tanda centang, dan jumlah emiten pada Custom Dropdown Asing Flow.
+function updateForeignFlowDropdownUI() {
+	const typeCounts = {
+		ALL: foreignFlowCacheItems.length,
+		BUY: foreignFlowCacheItems.filter(s => s.netFlowEstimate >= 0).length,
+		SELL: foreignFlowCacheItems.filter(s => s.netFlowEstimate < 0).length
+	};
+
+	const typeFilteredPool = foreignFlowCacheItems.filter(s => {
+		if (foreignFlowTypeFilter === 'BUY') return s.netFlowEstimate >= 0;
+		if (foreignFlowTypeFilter === 'SELL') return s.netFlowEstimate < 0;
+		return true;
+	});
+
+	const nominalCounts = {
+		ALL: typeFilteredPool.length,
+		TRILIUN: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'TRILIUN').length,
+		MILIAR: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'MILIAR').length,
+		JUTA: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'JUTA').length,
+		RIBU: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'RIBU').length
+	};
+
+	const activeTypeMeta = FOREIGN_FLOW_TYPE_META[foreignFlowTypeFilter] || FOREIGN_FLOW_TYPE_META.ALL;
+	const typeLabelEl = document.getElementById('ffTypeSelectedLabel');
+	const typeBadgeEl = document.getElementById('ffTypeSelectedBadge');
+	if (typeLabelEl) {
+		typeLabelEl.innerHTML = `
+			<i data-lucide="${activeTypeMeta.icon}" class="w-4 h-4 ${activeTypeMeta.iconClass} shrink-0"></i>
+			<span class="truncate">${activeTypeMeta.label}</span>
+		`;
+	}
+	if (typeBadgeEl) {
+		typeBadgeEl.innerText = typeCounts[foreignFlowTypeFilter] ?? 0;
+		typeBadgeEl.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeTypeMeta.badgeClass}`;
+	}
+
+	const activeNominalMeta = FOREIGN_FLOW_NOMINAL_META[foreignFlowNominalFilter] || FOREIGN_FLOW_NOMINAL_META.ALL;
+	const nominalLabelEl = document.getElementById('ffNominalSelectedLabel');
+	const nominalBadgeEl = document.getElementById('ffNominalSelectedBadge');
+	if (nominalLabelEl) {
+		nominalLabelEl.innerHTML = `
+			<i data-lucide="${activeNominalMeta.icon}" class="w-4 h-4 ${activeNominalMeta.iconClass} shrink-0"></i>
+			<span class="truncate">${activeNominalMeta.label}</span>
+		`;
+	}
+	if (nominalBadgeEl) {
+		nominalBadgeEl.innerText = nominalCounts[foreignFlowNominalFilter] ?? 0;
+		nominalBadgeEl.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeNominalMeta.badgeClass}`;
+	}
+
+	document.querySelectorAll('.ff-type-option').forEach(btn => {
+		const key = btn.getAttribute('data-ff-type');
+		const meta = FOREIGN_FLOW_TYPE_META[key] || FOREIGN_FLOW_TYPE_META.ALL;
+		const isSelected = key === foreignFlowTypeFilter;
+		const checkIcon = btn.querySelector('.ff-check-icon');
+		const countEl = document.getElementById(`ffTypeCount-${key}`);
+
+		if (countEl) countEl.innerText = typeCounts[key] ?? 0;
+		btn.className = `ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}`;
+		if (checkIcon) {
+			checkIcon.classList.toggle('opacity-100', isSelected);
+			checkIcon.classList.toggle('opacity-0', !isSelected);
+		}
+	});
+
+	document.querySelectorAll('.ff-nominal-option').forEach(btn => {
+		const key = btn.getAttribute('data-ff-nominal');
+		const meta = FOREIGN_FLOW_NOMINAL_META[key] || FOREIGN_FLOW_NOMINAL_META.ALL;
+		const isSelected = key === foreignFlowNominalFilter;
+		const checkIcon = btn.querySelector('.ff-check-icon');
+		const countEl = document.getElementById(`ffNominalCount-${key}`);
+
+		if (countEl) countEl.innerText = nominalCounts[key] ?? 0;
+		btn.className = `ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}`;
+		if (checkIcon) {
+			checkIcon.classList.toggle('opacity-100', isSelected);
+			checkIcon.classList.toggle('opacity-0', !isSelected);
+		}
+	});
+
+	if (window.lucide) lucide.createIcons();
+}
+
+// Komentar: Mengganti kontrol filter tombol lama pada ARAH FLOW dan NOMINAL menjadi Custom Dropdown yang rapi.
+function initForeignFlowCustomDropdowns() {
+	if (document.getElementById('foreignFlowCustomFilterBar')) {
+		updateForeignFlowDropdownUI();
+		return;
+	}
+
+	const typeBtn = document.getElementById('ffTypeBtn-ALL');
+	const nomBtn = document.getElementById('ffNominalBtn-ALL');
+	const listContainer = document.getElementById('foreign-flow-list') || document.getElementById('asing-flow-container');
+
+	if (typeBtn && nomBtn) {
+		let commonParent = typeBtn.parentElement;
+		while (commonParent && !commonParent.contains(nomBtn)) {
+			commonParent = commonParent.parentElement;
+		}
+
+		if (
+			commonParent &&
+			commonParent.id !== 'tabContent-foreign' &&
+			!commonParent.querySelector('#foreign-flow-list, #asing-flow-container') &&
+			!commonParent.querySelector('button[onclick*="loadForeignFlowData"]')
+		) {
+			commonParent.outerHTML = buildForeignFlowFilterBarHTML();
+		} else if (commonParent) {
+			let typeGroup = typeBtn;
+			while (typeGroup && typeGroup.parentElement !== commonParent) {
+				typeGroup = typeGroup.parentElement;
 			}
-		});
-	} else if (group === 'nominal') {
-		foreignFlowNominalFilter = value;
-		['ALL', 'RIBU', 'JUTA', 'MILIAR', 'TRILIUN'].forEach(key => {
-			const el = document.getElementById(`ffNominalBtn-${key}`);
-			if (!el) return;
-			el.className = key === value
-				? 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/40 transition'
-				: 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-300 transition';
-		});
+			let nomGroup = nomBtn;
+			while (nomGroup && nomGroup.parentElement !== commonParent) {
+				nomGroup = nomGroup.parentElement;
+			}
+
+			if (
+				typeGroup &&
+				nomGroup &&
+				typeGroup !== nomGroup &&
+				!typeGroup.querySelector('#foreign-flow-list, #asing-flow-container') &&
+				!nomGroup.querySelector('#foreign-flow-list, #asing-flow-container')
+			) {
+				typeGroup.outerHTML = buildForeignFlowFilterBarHTML();
+				nomGroup.remove();
+			} else if (listContainer) {
+				listContainer.insertAdjacentHTML('beforebegin', buildForeignFlowFilterBarHTML());
+			}
+		}
+	} else if (listContainer) {
+		listContainer.insertAdjacentHTML('beforebegin', buildForeignFlowFilterBarHTML());
+	}
+
+	updateForeignFlowDropdownUI();
+}
+
+// Komentar: Membuka atau menutup menu Custom Dropdown pada fitur Asing Flow.
+function toggleForeignFlowDropdown(dropdownId, chevronId, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const targetMenu = document.getElementById(dropdownId);
+	const targetChevron = document.getElementById(chevronId);
+	if (!targetMenu) return;
+
+	const isHidden = targetMenu.classList.contains('hidden');
+
+	['dropdownFfType', 'dropdownFfNominal'].forEach(id => {
+		const menu = document.getElementById(id);
+		if (menu) menu.classList.add('hidden');
+	});
+	['iconFfTypeDropdown', 'iconFfNominalDropdown'].forEach(id => {
+		const icon = document.getElementById(id);
+		if (icon) icon.classList.remove('rotate-180');
+	});
+
+	if (isHidden) {
+		targetMenu.classList.remove('hidden');
+		if (targetChevron) targetChevron.classList.add('rotate-180');
 	}
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
+}
+
+// Komentar: Memilih opsi dari Custom Dropdown ARAH FLOW atau NOMINAL lalu menerapkan filter.
+function selectForeignFlowOption(group, value, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	['dropdownFfType', 'dropdownFfNominal'].forEach(id => {
+		const menu = document.getElementById(id);
+		if (menu) menu.classList.add('hidden');
+	});
+	['iconFfTypeDropdown', 'iconFfNominalDropdown'].forEach(id => {
+		const icon = document.getElementById(id);
+		if (icon) icon.classList.remove('rotate-180');
+	});
+
+	setForeignFlowFilter(group, value);
+}
+
+// Komentar: Menutup Custom Dropdown Asing Flow ketika pengguna mengklik di luar area dropdown.
+document.addEventListener('click', function(e) {
+	if (!e.target.closest('#foreignFlowCustomFilterBar .custom-dropdown-wrapper')) {
+		['dropdownFfType', 'dropdownFfNominal'].forEach(id => {
+			const menu = document.getElementById(id);
+			if (menu && !menu.classList.contains('hidden')) {
+				menu.classList.add('hidden');
+			}
+		});
+		['iconFfTypeDropdown', 'iconFfNominalDropdown'].forEach(id => {
+			const icon = document.getElementById(id);
+			if (icon) icon.classList.remove('rotate-180');
+		});
+	}
+});
+
+// Komentar: Mengatur filter arah transaksi (ALL/BUY/SELL) dan skala nominal (RIBU/JUTA/MILIAR/TRILIUN) pada tab Asing Flow.
+function setForeignFlowFilter(group, value) {
+	if (group === 'type') {
+		foreignFlowTypeFilter = FOREIGN_FLOW_TYPE_META[value] ? value : 'ALL';
+	} else if (group === 'nominal') {
+		foreignFlowNominalFilter = FOREIGN_FLOW_NOMINAL_META[value] ? value : 'ALL';
+	}
+
+	initForeignFlowCustomDropdowns();
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
 	if (foreignFlowCacheItems.length > 0) {
 		renderFilteredForeignFlow();
 	}
@@ -7041,6 +7380,8 @@ function setForeignFlowFilter(group, value) {
 
 // Komentar: Merender kartu hasil pemindaian Asing Flow ke antarmuka sesuai filter aktif.
 function renderFilteredForeignFlow() {
+	initForeignFlowCustomDropdowns();
+
 	const container = document.getElementById('foreign-flow-list') || document.getElementById('asing-flow-container');
 	if (!container) return;
 
@@ -7057,9 +7398,11 @@ function renderFilteredForeignFlow() {
 	});
 
 	if (filtered.length === 0) {
+		const activeTypeLabel = (FOREIGN_FLOW_TYPE_META[foreignFlowTypeFilter] || FOREIGN_FLOW_TYPE_META.ALL).label;
+		const activeNominalLabel = (FOREIGN_FLOW_NOMINAL_META[foreignFlowNominalFilter] || FOREIGN_FLOW_NOMINAL_META.ALL).label;
 		container.innerHTML = `
 			<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/50 rounded-xl border border-slate-800">
-				Tidak ada emiten yang sesuai dengan filter <strong>${foreignFlowTypeFilter === 'ALL' ? 'Semua Arah' : (foreignFlowTypeFilter === 'BUY' ? 'NET BUY' : 'NET SELL')}</strong> &amp; nominal <strong>${foreignFlowNominalFilter}</strong>.
+				Tidak ada emiten yang sesuai dengan filter <strong>${activeTypeLabel}</strong> &amp; nominal <strong>${activeNominalLabel}</strong>.
 			</div>
 		`;
 		return;
@@ -7088,8 +7431,8 @@ function renderFilteredForeignFlow() {
 						<div class="min-w-0">
 							<div class="flex items-center gap-2 flex-wrap">
 								<span class="font-extrabold text-slate-300 text-sm lg:text-base">&dollar;${stock.ticker}</span>
-								<span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}">
-									${isNetBuy ? 'NET BUY' : 'NET SELL'}
+								<span class="font-extrabold text-xs lg:text-sm ${isNetBuy ? 'text-emerald-400' : 'text-rose-400'}">
+									${prefixSign}${formattedNominal}
 								</span>
 							</div>
 							<div class="text-[11px] text-slate-400 mt-1 truncate">
@@ -7098,11 +7441,11 @@ function renderFilteredForeignFlow() {
 							</div>
 						</div>
 					</div>
-					<div class="text-right shrink-0">
-						<div class="font-extrabold text-xs lg:text-sm ${isNetBuy ? 'text-emerald-400' : 'text-rose-400'}">
-							${prefixSign}${formattedNominal}
-						</div>
-						<div class="text-[10px] text-slate-500">Est. Foreign Flow (${stock.foreignWeight}%)</div>
+					<div class="text-right shrink-0 flex flex-col items-end">
+						<span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}">
+							${isNetBuy ? 'NET BUY' : 'NET SELL'}
+						</span>
+						<div class="text-[10px] text-slate-500 mt-1">Est. Foreign Flow (${stock.foreignWeight}%)</div>
 					</div>
 				</div>
 
@@ -7119,6 +7462,8 @@ function renderFilteredForeignFlow() {
 
 // Komentar: Memindai estimasi arus dana asing (Foreign Net Flow) secara real-time acak A-Z dan memperbarui tampilan.
 async function loadForeignFlowData(forceRefresh = true) {
+	initForeignFlowCustomDropdowns();
+
 	const btn = document.getElementById('btnLoadForeignFlow')
 		|| document.getElementById('btnScanForeignFlow')
 		|| document.querySelector("#tabContent-foreign button[onclick*='loadForeignFlowData']");
@@ -7298,9 +7643,18 @@ async function loadForeignFlowData(forceRefresh = true) {
 	}
 }
 
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initForeignFlowCustomDropdowns);
+} else {
+	initForeignFlowCustomDropdowns();
+}
+
 window.loadForeignFlowData = loadForeignFlowData;
 window.setForeignFlowFilter = setForeignFlowFilter;
 window.renderFilteredForeignFlow = renderFilteredForeignFlow;
+window.toggleForeignFlowDropdown = toggleForeignFlowDropdown;
+window.selectForeignFlowOption = selectForeignFlowOption;
+window.initForeignFlowCustomDropdowns = initForeignFlowCustomDropdowns;
 
 // ==========================================
 // 2. BACKTESTING ENGINE & DROPDOWN KOSTUM
