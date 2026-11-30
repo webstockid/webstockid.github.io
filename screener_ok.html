@@ -808,7 +808,7 @@
 				</div>
 				<!-- Konten Tab 2: Backtesting Engine -->
 				<div id="tabContent-backtest" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
-					<div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg space-y-3">
+					<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
 						<div>
 							<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
 								<i data-lucide="history" class="w-5 h-5 text-blue-400"></i> Custom Screener Backtesting Engine
@@ -998,23 +998,20 @@
 					<p class="text-[10px] lg:text-[11px] text-slate-300 italic bg-slate-950/10 p-3 rounded-lg border border-slate-900 leading-normal"> 💡 <strong>Sumber Data FMP (13F):</strong> Data ini menampilkan kepemilikan institusional dari pasar global berdasarkan laporan wajib kuartalan kepada SEC (Form 13F). </p>
 				</div>
 				<!-- TAB: BSJP (Beli Sore Jual Pagi) -->
-				<div id="tabContent-bsjp" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
-					<div class="bg-slate-950/10 p-4 lg:p-5 rounded-xl border border-slate-800 space-y-4 shadow-lg shadow-orange-500/5">
-						<div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg space-y-3">
-							<div>
-								<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
-									<i data-lucide="sunset" class="w-5 h-5 text-emerald-400"></i> Radar BSJP (Beli Sore Jual Pagi) </span>
-								</h3>
-								<p class="text-xs text-slate-400 mt-1">Memfilter saham dengan momentum akumulasi kuat di sore hari untuk bisa digunakan dalam metode Beli Sore Jual Pagi</p>
-							</div>
-							<button id="btnStartBSJP" onclick="startBSJPProcess()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0">
-								<i data-lucide="play" class="w-4 h-4"></i> Mulai Pindai BSJP </button>
+				<div id="tabContent-bsjp" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
+					<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
+						<div>
+							<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
+								<i data-lucide="sunset" class="w-5 h-5 text-emerald-400"></i> Radar BSJP (Beli Sore Jual Pagi) </span>
+							</h3>
+							<p class="text-xs text-slate-400 mt-1">Memfilter saham dengan momentum akumulasi kuat di sore hari untuk bisa digunakan dalam metode Beli Sore Jual Pagi</p>
 						</div>
-						<div id="bsjpListContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4 max-h-[900px] overflow-y-auto pr-1.5 scrollbar-thin">
-							<div class="text-center text-slate-400 text-xs lg:text-sm py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30"> Klik tombol <strong class="text-emerald-400">"Mulai Pindai BSJP"</strong> di atas untuk mendapatkan rekomendasi BSJP secara real-time. </div>
-						</div>
+						<button id="btnStartBSJP" onclick="startBSJPProcess()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0">
+							<i data-lucide="play" class="w-4 h-4"></i> Mulai Pindai BSJP </button>
 					</div>
-					<p class="text-[10px] lg:text-[11px] text-slate-300 italic bg-slate-950/10 p-3 rounded-lg border border-slate-900 leading-normal"> 💡 <strong>Logika BSJP:</strong> Saham yang difilter wajib memiliki valuasi transaksi yang besar, bertahan di atas Moving Average 5 (Uptrend Pendek), volume akumulasi di atas rata-rata (>1.5x), dan berada di zona hijau (+). Cocok untuk <i>hold</i> semalam. </p>
+					<div id="bsjpListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[800px] overflow-y-auto pr-1 scrollbar-thin">
+						<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800"> Klik tombol <strong class="text-emerald-400">"Mulai Pindai BSJP"</strong> di atas untuk mendapatkan rekomendasi BSJP secara real-time. </div>
+					</div>
 				</div>
 				<!-- Tab 1: AI Signal -->
 				<div id="tabContent-ai" class="space-y-4 min-h-[300px] text-xs lg:text-sm">
@@ -1126,8 +1123,8 @@
 					<p class="text-[10px] lg:text-[11px] text-slate-300 italic bg-slate-950/50 p-3 rounded-lg border border-slate-900 leading-normal"> ⚠️ <strong>DISCLAIMER INVESTASI:</strong> Seluruh kalkulasi berasal dari data bursa harian. Pengambilan keputusan investasi sepenuhnya menjadi tanggung jawab independen Anda. </p>
 				</div>
 				<!-- Tab 2: Radar Saham -->
-				<div id="tabContent-bigmoney" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
-					<div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg space-y-3">
+				<div id="tabContent-bigmoney" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
+					<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
 						<div>
 							<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
 								<i data-lucide="zap" class="w-4 h-4 lg:w-5 lg:h-5 text-emerald-400"></i> Pemindaian Saham Secara Otomatis
@@ -1137,10 +1134,9 @@
 						<button id="btnStartRadar" onclick="startRadarProcess()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0">
 							<i data-lucide="play" class="w-4 h-4"></i> Mulai Pindai Pasar </button>
 					</div>
-					<div id="bigMoneyList" class="grid grid-cols-1 lg:grid-cols-2 gap-4 max-h-[1400px] overflow-y-auto pr-1.5 scrollbar-thin">
-						<div class="text-center text-slate-400 text-xs lg:text-sm py-12 lg:col-span-2"> Klik tombol <strong class="text-emerald-400">"Mulai Pindai Pasar"</strong> di atas untuk memindai pasar secara otomatis berdasarkan seluruh indikator teknikal. </div>
+					<div id="bigMoneyList" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[800px] overflow-y-auto pr-1 scrollbar-thin">
+						<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800"> Klik tombol <strong class="text-emerald-400">"Mulai Pindai Pasar"</strong> di atas untuk memindai pasar secara otomatis berdasarkan seluruh indikator teknikal. </div>
 					</div>
-					<p class="text-[10px] lg:text-[11px] text-slate-300 italic bg-slate-950/10 p-3 rounded-lg border border-slate-900 leading-normal"> 💡 <strong>Pemindaian Otomatis:</strong> Mencari saham berpotensi seperti: Momentum Breakout, Volume Accumulation, Golden Cross, Curi Start dan Pengujian Support dari bursa secara otomatis tanpa perlu memfilter manual. </p>
 				</div>
 				<!-- TAB 3: Custom Radar -->
 				<div id="tabContent-custom" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
@@ -1211,7 +1207,7 @@
 					<p class="text-[10px] lg:text-[11px] text-slate-300 italic bg-slate-950/10 p-3 rounded-lg border border-slate-900 leading-normal"> 💡 <strong>Pemindaian Manual:</strong> Mencari saham secara ketat dan presisi yang bisa didukung dengan beberapa filter sekaligus. </p>
 				</div>
 				<!-- Tab 4: Peer Komparasi -->
-				<div id="tabContent-peer" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
+				<div id="tabContent-peer" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
 						<div>
 							<h3 class="text-base font-extrabold text-slate-300 flex items-center gap-2">
