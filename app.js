@@ -377,7 +377,7 @@ function showConfirm(message) {
 			modal.id = 'customConfirmModal';
 			modal.className = 'fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm transition-opacity duration-300 opacity-0 hidden';
 			modal.innerHTML = `
-				<div id="customConfirmContent" class="transform scale-90 transition-all duration-300 bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-sm space-y-4 text-center">
+				<div id="customConfirmContent" class="transform scale-90 transition-all duration-300 bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
 					<div class="inline-flex p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-400 mb-1">
 						<i class="fa-solid fa-triangle-exclamation text-xl"></i>
 					</div>
@@ -385,7 +385,7 @@ function showConfirm(message) {
 					<p id="customConfirmMsg" class="text-xs text-slate-300 leading-relaxed"></p>
 					<div class="flex gap-3 pt-2">
 						<button id="customConfirmBtnCancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition">Batal</button>
-						<button id="customConfirmBtnOk" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-300 text-xs font-bold py-2.5 rounded-xl transition shadow-sm shadow-sm">Ya, Lanjutkan</button>
+						<button id="customConfirmBtnOk" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-300 text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-rose-500/20">Ya, Lanjutkan</button>
 					</div>
 				</div>
 			`;
@@ -440,10 +440,10 @@ function showToast(message, type = 'success', duration = 5000, onClickCallback =
 		iconClass = 'fa-circle-info';
 	}
 
-	const clickableClass = typeof onClickCallback === 'function' ? 'cursor-pointer hover:border-emerald-400/70' : '';
+	const clickableClass = typeof onClickCallback === 'function' ? 'cursor-pointer hover:border-cyan-400/70' : '';
 	const toast = document.createElement('div');
 	toast.id = toastId;
-	toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl ${bgColor} border ${borderColor} ${clickableClass} shadow-sm backdrop-blur-xl text-slate-200 text-xs sm:text-sm font-bold transform translate-y-4 opacity-0 transition-all duration-300 max-w-sm`;
+	toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl ${bgColor} border ${borderColor} ${clickableClass} shadow-2xl backdrop-blur-xl text-slate-200 text-xs sm:text-sm font-bold transform translate-y-4 opacity-0 transition-all duration-300 max-w-sm`;
 	toast.innerHTML = `
 		<i class="fa-solid ${iconClass} ${iconColor} text-base shrink-0"></i>
 		<div class="flex-1 leading-relaxed whitespace-pre-line">${message}</div>
@@ -1076,9 +1076,9 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			: "Pergerakan harga berada dalam zona konsolidasi dinamis antar garis rata-rata, mengisyaratkan perebutan momentum antara kubu *bulls* dan *bears*.";
 
 		descEl.innerHTML = `
-			<p class="leading-relaxed"><strong class="text-emerald-400">Mengapa?</strong> Saham <strong class="text-emerald-400 font-bold">${ticker}</strong> saat ini diperdagangkan pada level harga Rp ${price.toLocaleString('id-ID')} (${trendText}). ${maAlignText}</p>
-			<p class="leading-relaxed pt-1.5 border-t border-slate-900/60"><strong class="text-emerald-400">Analisis Likuiditas & Volume:</strong> Terdeteksi bahwa ${volText}. Tingkat aktivitas volume ini mengonfirmasi kekuatan partisipasi institusi atau pelaku pasar utama dalam mendukung pergerakan harga hari ini.</p>
-			<p class="leading-relaxed pt-1.5 border-t border-slate-900/60"><strong class="text-emerald-400">Rentang Volatilitas 20 Hari:</strong> Pergerakan saham ${ticker} bergerak dalam koridor rentang antara Rp ${stockData.low20.toLocaleString('id-ID')} <strong class="text-amber-400">(Low MA20)</strong> hingga Rp ${stockData.high20.toLocaleString('id-ID')} <strong class="text-emerald-400">(High MA20)</strong>.</p>
+			<p class="leading-relaxed"><strong class="text-fuchsia-400">Mengapa?</strong> Saham <strong class="text-emerald-400 font-bold">${ticker}</strong> saat ini diperdagangkan pada level harga Rp ${price.toLocaleString('id-ID')} (${trendText}). ${maAlignText}</p>
+			<p class="leading-relaxed pt-1.5 border-t border-slate-900/60"><strong class="text-fuchsia-400">Analisis Likuiditas & Volume:</strong> Terdeteksi bahwa ${volText}. Tingkat aktivitas volume ini mengonfirmasi kekuatan partisipasi institusi atau pelaku pasar utama dalam mendukung pergerakan harga hari ini.</p>
+			<p class="leading-relaxed pt-1.5 border-t border-slate-900/60"><strong class="text-fuchsia-400">Rentang Volatilitas 20 Hari:</strong> Pergerakan saham ${ticker} bergerak dalam koridor rentang antara Rp ${stockData.low20.toLocaleString('id-ID')} <strong class="text-amber-400">(Low MA20)</strong> hingga Rp ${stockData.high20.toLocaleString('id-ID')} <strong class="text-emerald-400">(High MA20)</strong>.</p>
 		`;
 
 		const turnoverAI = stockData.currentValuation || (price * (stockData.currentVolume || (stockData.currentLot || 0) * 100));
@@ -1092,8 +1092,8 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		const valEvalAI = typeof evaluateValuationStatus === 'function'
 			? evaluateValuationStatus(stockData)
 			: {
-				textClass: 'text-emerald-400',
-				badgeClass: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+				textClass: 'text-cyan-400',
+				badgeClass: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
 				status: 'FAIR',
 				positionPct: 50
 			};
@@ -1102,10 +1102,10 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
 					<i data-lucide="circle-dollar-sign" class="w-4 h-4"></i> Harga: 
-					<strong class="text-emerald-400 font-bold">Rp${price.toLocaleString('id-ID')}</strong> 
+					<strong class="text-fuchsia-400 font-bold">Rp${price.toLocaleString('id-ID')}</strong> 
 					(${stockData.changePct >= 0 ? '+' : ''}${stockData.changePct}%)
 				</span>
-				<span class="text-[10px] lg:text-[11px] text-emerald-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>
+				<span class="text-[10px] lg:text-[11px] text-fuchsia-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1123,7 +1123,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				<span class="flex items-center gap-1.5">
 					<i data-lucide="venetian-mask" class="w-4 h-4"></i> Estimasi AVG Bandar:
 				</span>
-				<span class="text-emerald-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
+				<span class="text-fuchsia-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1167,11 +1167,11 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			actionDesc = "Momentum Breakout kuat! Kenaikan harga signifikan didukung lonjakan volume masif.";
 		} else if (stockData.price > stockData.ma20 && stockData.changePct > 2) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i data-lucide='badge-dollar-sign' class='w-3 h-3'></i> TAKE PROFIT / HOLD</span>";
-			actionColor = "text-emerald-400 bg-emerald-500/10 border-emerald-500/30";
+			actionColor = "text-fuchsia-400 bg-fuchsia-500/10 border-fuchsia-500/30";
 			actionDesc = "Tren masih terjaga di atas garis MA menengah. Pertimbangkan untuk menahan posisi atau amankan profit.";
 		} else if (stockData.price > stockData.ma10 && stockData.volRatio >= 1 && stockData.changePct >= -2) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i data-lucide='sparkles' class='w-3 h-3'></i> ACCUMULATE</span>";
-			actionColor = "text-emerald-400 bg-emerald-500/10 border-emerald-500/30";
+			actionColor = "text-cyan-400 bg-cyan-500/10 border-cyan-500/30";
 			actionDesc = "Fase akumulasi atau koreksi wajar. Harga bertahan dekat area cicil MA10, cocok untuk cicil bertahap.";
 		} else if (stockData.price > stockData.ma5 && stockData.volRatio >= 0.5 && stockData.changePct >= -2) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i data-lucide='coffee' class='w-3 h-3'></i> WAIT & SEE</span>";
@@ -1189,53 +1189,53 @@ function renderAISignalUI(ticker, stockData, isCached) {
 
 		let bandarStatus = "<span class='inline-flex items-center gap-0.5'>NETRAL <i data-lucide='scale' class='w-3 h-3'></i></span>";
 		let bandarColor = "text-yellow-400";
-		let bandarBarColor = "from-yellow-600 via-yellow-400 to-amber-400 shadow-sm";
+		let bandarBarColor = "from-yellow-600 via-yellow-400 to-amber-400 shadow-[0_0_15px_rgba(148,163,184,0.4)]";
 		let bandarPct = 50;
 
 		if (stockData.changePct > 2 && stockData.volRatio > 3) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Masif Akumulasi <i data-lucide='rabbit' class='w-3 h-3'></i></span>";
 			bandarColor = "text-green-400";
-			bandarBarColor = "from-green-600 via-green-400 to-emerald-400 shadow-sm";
+			bandarBarColor = "from-green-600 via-green-400 to-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
 			bandarPct = 95; 
 		} else if (stockData.changePct > 2 && stockData.volRatio > 2) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Akumulasi <i data-lucide='radio' class='w-3 h-3'></i></span>";
 			bandarColor = "text-emerald-400";
-			bandarBarColor = "from-emerald-600 via-emerald-400 to-teal-400 shadow-sm";
+			bandarBarColor = "from-emerald-600 via-emerald-400 to-teal-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
 			bandarPct = 85; 
 		} else if (stockData.changePct > 1 && stockData.volRatio > 1.5) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Akumulasi <i data-lucide='radio' class='w-3 h-3'></i></span>";
 			bandarColor = "text-emerald-400";
-			bandarBarColor = "from-emerald-600 via-emerald-400 to-teal-400 shadow-sm";
+			bandarBarColor = "from-emerald-600 via-emerald-400 to-teal-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
 			bandarPct = 75; 
 		} else if (stockData.changePct >= -2 && stockData.volRatio > 1) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Resistance <i data-lucide='plane-takeoff' class='w-3 h-3'></i></span>";
 			bandarColor = "text-amber-400";
-			bandarBarColor = "from-amber-600 via-amber-400 to-yellow-400 shadow-sm";
+			bandarBarColor = "from-amber-600 via-amber-400 to-yellow-400 shadow-[0_0_15px_rgba(251,191,36,0.4)]";
 			bandarPct = 65; 
 		} else if (stockData.changePct >= -4 && stockData.volRatio > 1) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Support <i data-lucide='hand-fist' class='w-3 h-3'></i></span>";
-			bandarColor = "text-emerald-400";
-			bandarBarColor = "from-emerald-600 via-emerald-400 to-emerald-400 shadow-sm";
+			bandarColor = "text-cyan-400";
+			bandarBarColor = "from-cyan-600 via-cyan-400 to-blue-400 shadow-[0_0_15px_rgba(56,189,248,0.4)]";
 			bandarPct = 45; 
 		} else if (stockData.changePct >= -4 && stockData.volRatio > 0.5) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Resistance <i data-lucide='plane-takeoff' class='w-3 h-3'></i></span>";
 			bandarColor = "text-amber-400";
-			bandarBarColor = "from-amber-600 via-amber-400 to-yellow-400 shadow-sm";
+			bandarBarColor = "from-amber-600 via-amber-400 to-yellow-400 shadow-[0_0_15px_rgba(251,191,36,0.4)]";
 			bandarPct = 55; 
 		} else if (stockData.changePct >= -8 && stockData.volRatio > 0.5) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Support <i data-lucide='hand-fist' class='w-3 h-3'></i></span>";
-			bandarColor = "text-emerald-400";
-			bandarBarColor = "from-emerald-600 via-emerald-400 to-emerald-400 shadow-sm";
+			bandarColor = "text-cyan-400";
+			bandarBarColor = "from-cyan-600 via-cyan-400 to-blue-400 shadow-[0_0_15px_rgba(56,189,248,0.4)]";
 			bandarPct = 35; 
 		} else if (stockData.changePct < -4 && stockData.price < stockData.ma20) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Distribusi Kuat <i data-lucide='siren' class='w-4 h-4'></i></span>";
 			bandarColor = "text-rose-400";
-			bandarBarColor = "from-rose-600 via-rose-400 to-red-400 shadow-sm";
+			bandarBarColor = "from-rose-600 via-rose-400 to-red-400 shadow-[0_0_20px_rgba(244,63,94,0.5)]";
 			bandarPct = 25; 
 		} else if (stockData.changePct < -8 && stockData.price < stockData.ma20) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Distribusi Kuat <i data-lucide='siren' class='w-4 h-4'></i></span>";
 			bandarColor = "text-rose-400";
-			bandarBarColor = "from-rose-600 via-rose-400 to-red-400 shadow-sm";
+			bandarBarColor = "from-rose-600 via-rose-400 to-red-400 shadow-[0_0_20px_rgba(244,63,94,0.5)]";
 			bandarPct = 15; 
 		}
 
@@ -1260,7 +1260,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 					<div class="w-full bg-slate-950/10 rounded-full h-3 border border-slate-700/80 overflow-hidden relative p-0.5 shadow-inner">
 						<div id="bandarProgressBar" class="bg-gradient-to-r ${bandarBarColor} h-full rounded-full transition-all duration-1000 ease-out relative flex items-center justify-end" style="width: 0%">
 							<!-- Titik kelap-kelip di ujung -->
-							<div class="w-2 h-2 mr-0.5 bg-white rounded-full shadow-sm animate-ping"></div>
+							<div class="w-2 h-2 mr-0.5 bg-white rounded-full shadow-[0_0_10px_#ffffff] animate-ping"></div>
 						</div>
 					</div>
 					
@@ -1396,7 +1396,7 @@ async function startRadarProcess() {
 
 	isRadarScanning = false;
 	btn.disabled = false;
-	btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-sm shadow-sm flex items-center justify-center gap-2 shrink-0";
+	btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0";
 	btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Pindai Ulang Pasar`;
 	if (window.lucide) lucide.createIcons();
 
@@ -1446,7 +1446,7 @@ function renderRadarItems(dataList) {
 
 		if (changePct > 0 && changePct < 5 && item.volRatio >= (targetRasio * 2.0) && item.price >= item.ma5) {
 			statusSignal = '<i data-lucide="activity" class="w-3.5 h-3.5 inline"></i> Curi Start (Whale Acc)';
-			statusClass = "from-emerald-600/30 to-emerald-500/10 border-emerald-500/30 text-emerald-400";
+			statusClass = "from-fuchsia-600/30 to-fuchsia-500/10 border-fuchsia-500/30 text-fuchsia-400";
 			alasanTeknikal = `<strong>Anomali Volume Terdeteksi!</strong> Harga berada diatas MA5 dan saham baru naik tipis (<strong>+${changePct}%</strong>), tapi volume hari ini sudah mencapai <strong>${(item.volRatio * 100).toFixed(0)}%</strong> dari total volume seharian kemarin. Bandar terindikasi sedang kumpulin barang.`;
 		} else if (changePct > 0 && changePct < 10 && item.ma5 > item.ma10 && item.price >= item.ma5) {
 			statusSignal = '<i data-lucide="rocket" class="w-3.5 h-3.5 inline"></i> Golden Cross Setup';
@@ -1458,7 +1458,7 @@ function renderRadarItems(dataList) {
 			alasanTeknikal = `<strong>Waspada!</strong> Harga naik sangat tinggi (<strong>+${changePct}%</strong>) namun tidak didukung oleh volume yang kuat (Hanya <strong>${(item.volRatio * 100).toFixed(0)}%</strong> dari volume kemarin). Kenaikan ini rawan dibanting. Hati-hati FOMO!`;
 		} else if (changePct > 1 && item.volRatio >= (targetRasio * 1.5)) {
 			statusSignal = '<i data-lucide="zap" class="w-3.5 h-3.5 inline"></i> Volume Accumulation';
-			statusClass = "from-emerald-600/30 to-emerald-500/10 border-emerald-500/30 text-emerald-400";
+			statusClass = "from-blue-600/30 to-blue-500/10 border-blue-500/30 text-blue-400";
 			alasanTeknikal = `Terjadi akumulasi volume transaksi hingga <strong>${(item.volRatio * 100).toFixed(0)}% dari total volume kemarin</strong>. Mengindikasikan partisipasi modal besar di pasar.`;
 		} else if (changePct < 1 && item.price >= item.ma10) {
 			statusSignal = '<i data-lucide="shield" class="w-3.5 h-3.5 inline"></i> Support Retest';
@@ -1499,9 +1499,9 @@ function renderRadarItems(dataList) {
 						<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
-						<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i data-lucide="bar-chart-2" class="w-3 h-3 text-emerald-400"></i> Avg Bandar</span>
-						<span class="font-bold text-emerald-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
+						<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
+						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i data-lucide="bar-chart-2" class="w-3 h-3 text-blue-400"></i> Avg Bandar</span>
+						<span class="font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50"></div>
@@ -1647,7 +1647,7 @@ async function startBSJPProcess() {
 				clearInterval(bsjpCooldownTimer);
 				btn.disabled = false;
 				btn.classList.remove('cursor-not-allowed', 'opacity-70');
-				btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-sm shadow-sm flex items-center justify-center gap-2 shrink-0";
+				btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0";
 				btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Pindai Ulang BSJP`;
 				if (window.lucide) lucide.createIcons();
 			}
@@ -1682,7 +1682,7 @@ function renderBSJPItems(dataList) {
 		const rewardPct = tp1 > price ? (((tp1 - price) / price) * 100).toFixed(2) : 0;
 		
 		html += `
-			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-emerald-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
+			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-orange-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
 				<!-- Badge Potensi Profit (Absolute Top Right dengan z-index) -->
 				<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l from-emerald-600/30 to-emerald-500/10 border-b border-l border-emerald-500/30 rounded-bl-xl rounded-tr-xl text-[10px] font-bold text-emerald-400 flex items-center gap-1.5 shadow-sm">
 					<i data-lucide="trending-up" class="w-3 h-3"></i> Potensi TP Pagi: +${rewardPct}%
@@ -1722,9 +1722,9 @@ function renderBSJPItems(dataList) {
 						<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
-						<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i data-lucide="coins" class="w-3 h-3 text-emerald-400"></i> Valuasi (Transaksi)</span>
-						<span class="font-bold text-emerald-400">${formatValuationIDR(item.currentValuation)}</span>
+						<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
+						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i data-lucide="coins" class="w-3 h-3 text-blue-400"></i> Valuasi (Transaksi)</span>
+						<span class="font-bold text-blue-400">${formatValuationIDR(item.currentValuation)}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50"></div>
@@ -1740,16 +1740,16 @@ function renderBSJPItems(dataList) {
 					</span>
 					<ul class="space-y-1.5 mt-1 list-none">
 						<li class="flex gap-2">
-							<i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0"></i>
-							<span><strong class="text-emerald-400">Lonjakan Volume:</strong> Terjadi akumulasi sebesar <strong>${item.volRatio}x</strong> dari rata-rata harian yang menjamin ketersediaan likuiditas paginya.</span>
+							<i data-lucide="zap" class="w-3.5 h-3.5 text-blue-400 mt-0.5 shrink-0"></i>
+							<span><strong class="text-blue-400">Lonjakan Volume:</strong> Terjadi akumulasi sebesar <strong>${item.volRatio}x</strong> dari rata-rata harian yang menjamin ketersediaan likuiditas paginya.</span>
 						</li>
 						<li class="flex gap-2">
 							<i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0"></i>
 							<span><strong class="text-emerald-400">Posisi Tren:</strong> Harga ditutup di atas garis Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')}). Tren jangka menengah valid ke atas.</span>
 						</li>
 						<li class="flex gap-2">
-							<i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0"></i>
-							<span><strong class="text-emerald-400">Skema Eksekusi:</strong> Antre Beli sore hari di dekat harga <i>last</i>. Jika besok pagi terjadi <i>Gap Up</i>, langsung pasang <i>Trailing Stop</i> untuk mengunci profit.</span>
+							<i data-lucide="crosshair" class="w-3.5 h-3.5 text-orange-400 mt-0.5 shrink-0"></i>
+							<span><strong class="text-orange-400">Skema Eksekusi:</strong> Antre Beli sore hari di dekat harga <i>last</i>. Jika besok pagi terjadi <i>Gap Up</i>, langsung pasang <i>Trailing Stop</i> untuk mengunci profit.</span>
 						</li>
 					</ul>
 				</div>
@@ -1814,12 +1814,12 @@ async function scanWhalesData() {
 
 	btn.disabled = true;
 	btn.classList.add('cursor-not-allowed', 'opacity-70');
-	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Melacak Whales...`;
+	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-fuchsia-300"></i> Melacak Whales...`;
 	if (window.lucide) lucide.createIcons();
 
 	container.innerHTML = `
 		<div class="text-center text-slate-400 text-[11px] lg:text-xs py-12 col-span-full border border-slate-700 rounded-xl bg-slate-950/20">
-			<i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500"></i> 
+			<i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-fuchsia-500"></i> 
 			Menyisir saham untuk mencari anomali volume...
 		</div>
 	`;
@@ -1843,10 +1843,10 @@ async function scanWhalesData() {
 				if (vol > 2.0 && valuasi > 2000000000 && chg >= 0 && chg <= 5) {
 					if (price > ma20) {
 						tier = 3; tierName = "PAUS KUAT (STRONG WHALE)";
-						tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-sm";
+						tierClass = "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
 					} else if (price === ma20) { 
 						tier = 2; tierName = "PAUS AKUMULASI (MASSIVE WHALE)";
-						tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-sm";
+						tierClass = "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
 					} else { 
 						tier = 1; tierName = "PAUS SIGN (ACC WHALE)";
 						tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400";
@@ -1889,10 +1889,10 @@ async function scanWhalesData() {
 					if (vol > 2.0 && valuasi > 2000000000 && chg >= 0 && chg <= 5) {
 						if (price > ma20) {
 							tier = 3; tierName = "PAUS KUAT (STRONG WHALE)";
-							tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-sm";
+							tierClass = "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
 						} else if (price === ma20) { 
 							tier = 2; tierName = "PAUS AKUMULASI (MASSIVE WHALE)";
-							tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-sm";
+							tierClass = "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
 						} else { 
 							tier = 1; tierName = "PAUS SIGN (ACC WHALE)";
 							tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400";
@@ -1935,8 +1935,8 @@ async function scanWhalesData() {
 				let entryAman = fibo.entryLow;
 
 				html += `
-					<div class="bg-slate-950/40 p-5 rounded-2xl border border-slate-700/50 hover:border-emerald-500/50 transition-all duration-300 relative group shadow-sm flex flex-col justify-between overflow-hidden">
-						<div class="absolute -top-20 -right-20 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl group-hover:bg-emerald-500/20 transition-colors pointer-events-none"></div>
+					<div class="bg-slate-950/40 p-5 rounded-2xl border border-slate-700/50 hover:border-fuchsia-500/50 transition-all duration-300 relative group shadow-lg flex flex-col justify-between overflow-hidden">
+						<div class="absolute -top-20 -right-20 w-40 h-40 bg-fuchsia-500/10 rounded-full blur-3xl group-hover:bg-fuchsia-500/20 transition-colors pointer-events-none"></div>
 						<div class="absolute top-0 right-0 px-3 py-1.5 border-b border-l border-slate-700/60 rounded-bl-xl rounded-tr-2xl text-[9px] lg:text-[10px] font-extrabold uppercase tracking-wider ${item.whaleTierClass} shadow-sm backdrop-blur-sm z-10">
 							${item.whaleTierName}
 						</div>
@@ -1954,9 +1954,9 @@ async function scanWhalesData() {
 										</span>
 									</div>
 									<div class="flex items-center gap-2 mt-1.5 text-[10px] lg:text-xs">
-										<span class="text-slate-400">Harga: <strong class="text-emerald-400">Rp ${price.toLocaleString('id-ID')}</strong></span>
+										<span class="text-slate-400">Harga: <strong class="text-blue-400">Rp ${price.toLocaleString('id-ID')}</strong></span>
 										<span class="w-1 h-1 rounded-full bg-slate-600 shrink-0"></span>
-										<span class="text-slate-400">Vol: <strong class="text-emerald-400">${item.volRatio}x</strong></span>
+										<span class="text-slate-400">Vol: <strong class="text-fuchsia-400">${item.volRatio}x</strong></span>
 									</div>
 								</div>
 							</div>
@@ -1968,20 +1968,20 @@ async function scanWhalesData() {
 								<span class="font-bold text-amber-400 text-xs truncate">Rp ${entryAman.toLocaleString('id-ID')} - ${entryAgresif.toLocaleString('id-ID')}</span>
 							</div>
 							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
-								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i data-lucide="bar-chart-2" class="w-3 h-3 text-emerald-400"></i> AVG Bandar</span>
-								<span class="font-bold text-emerald-400 text-xs truncate">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
+								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i data-lucide="bar-chart-2" class="w-3 h-3 text-blue-400"></i> AVG Bandar</span>
+								<span class="font-bold text-blue-400 text-xs truncate">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 							</div>
 							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
-								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i data-lucide="activity" class="w-3 h-3 text-emerald-400"></i> Total Volume (Lot)</span>
-								<span class="font-bold text-emerald-400 text-xs truncate">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
+								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i data-lucide="activity" class="w-3 h-3 text-fuchsia-400"></i> Total Volume (Lot)</span>
+								<span class="font-bold text-fuchsia-400 text-xs truncate">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
 							</div>
 							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
-								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i data-lucide="coins" class="w-3 h-3 text-emerald-400"></i> Total Valuasi</span>
-								<span class="font-bold text-emerald-400 text-xs truncate">${formatValuationIDR(item.currentValuation)}</span>
+								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i data-lucide="coins" class="w-3 h-3 text-violet-400"></i> Total Valuasi</span>
+								<span class="font-bold text-violet-400 text-xs truncate">${formatValuationIDR(item.currentValuation)}</span>
 							</div>
 						</div>
 						
-						<button onclick="selectTickerFromRadar('${item.ticker}'); toggleWhaleModal();" class="mt-4 w-full bg-slate-800/80 hover:bg-emerald-600/90 text-slate-300 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-3 rounded-xl border border-slate-700 hover:border-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+						<button onclick="selectTickerFromRadar('${item.ticker}'); toggleWhaleModal();" class="mt-4 w-full bg-slate-800/80 hover:bg-fuchsia-600 text-slate-300 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-3 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 							<span>Buka Chart & Detail AI</span>
 							<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 						</button>
@@ -2022,16 +2022,6 @@ const CUSTOM_DROPDOWN_ICON_MAP = {
 	dropdownRSI: 'iconCsRuleRSI'
 };
 
-// Komentar: Membersihkan seluruh sisa state hover/focus/latar pada opsi dropdown Custom Radar.
-function clearDropdownOptionArtifacts(dropdownEl) {
-	if (!dropdownEl) return;
-	const options = dropdownEl.querySelectorAll('.cs-dropdown-option');
-	options.forEach(opt => {
-		opt.blur();
-		opt.classList.remove('is-hovered', 'is-clicked', 'bg-emerald-500/10', 'bg-sky-500/15', 'bg-slate-800/80', 'hover:bg-slate-800/80');
-	});
-}
-
 // Komentar: Mengatur buka-tutup menu dropdown filter pada Custom Screener beserta rotasi ikon chevron.
 function toggleCustomDropdown(dropdownId, evt) {
 	const ev = evt || window.event;
@@ -2044,15 +2034,11 @@ function toggleCustomDropdown(dropdownId, evt) {
 	Object.entries(CUSTOM_DROPDOWN_ICON_MAP).forEach(([id, iconId]) => {
 		const el = document.getElementById(id);
 		const chevron = document.getElementById(iconId);
-		if (el) {
-			clearDropdownOptionArtifacts(el);
-			el.classList.add('hidden');
-		}
+		if (el) el.classList.add('hidden');
 		if (chevron) chevron.classList.remove('rotate-180');
 	});
 
 	if (isHidden) {
-		clearDropdownOptionArtifacts(dropdown);
 		dropdown.classList.remove('hidden');
 		const activeChevron = document.getElementById(CUSTOM_DROPDOWN_ICON_MAP[dropdownId]);
 		if (activeChevron) activeChevron.classList.add('rotate-180');
@@ -2060,7 +2046,7 @@ function toggleCustomDropdown(dropdownId, evt) {
 	if (window.lucide) lucide.createIcons();
 }
 
-// Komentar: Menyimpan nilai parameter penyaringan tanpa menyisakan jejak latar pada pilihan dropdown.
+// Komentar: Menyimpan nilai parameter penyaringan dan memperbarui ikon serta indikator aktif pada Custom Screener.
 function selectCustomOption(inputId, value, label, dropdownId, evt) {
 	const ev = evt || window.event;
 	if (ev) ev.stopPropagation();
@@ -2072,10 +2058,9 @@ function selectCustomOption(inputId, value, label, dropdownId, evt) {
 	if (inputEl) inputEl.value = value;
 
 	if (dropdownEl) {
-		clearDropdownOptionArtifacts(dropdownEl);
 		const options = dropdownEl.querySelectorAll('.cs-dropdown-option');
 		let selectedIcon = 'sliders-vertical';
-		let selectedColor = 'text-sky-400';
+		let selectedColor = 'text-emerald-400';
 
 		options.forEach(opt => {
 			const optVal = opt.getAttribute('data-option-value');
@@ -2083,12 +2068,12 @@ function selectCustomOption(inputId, value, label, dropdownId, evt) {
 			if (optVal === value) {
 				selectedIcon = opt.getAttribute('data-option-icon') || selectedIcon;
 				selectedColor = opt.getAttribute('data-option-color') || selectedColor;
-				opt.classList.add('cs-option-active');
-				opt.classList.remove('text-slate-200');
+				opt.classList.add('bg-emerald-500/10', 'text-emerald-400');
+				opt.classList.remove('text-slate-200', 'hover:bg-slate-800/80');
 				if (checkIcon) checkIcon.classList.remove('hidden');
 			} else {
-				opt.classList.remove('cs-option-active', 'text-emerald-400', 'text-sky-300', 'text-sky-400');
-				opt.classList.add('text-slate-200');
+				opt.classList.remove('bg-emerald-500/10', 'text-emerald-400');
+				opt.classList.add('text-slate-200', 'hover:bg-slate-800/80');
 				if (checkIcon) checkIcon.classList.add('hidden');
 			}
 		});
@@ -2285,15 +2270,15 @@ async function runCustomScreener() {
 			else infoMA = `<li class="flex gap-2"><i data-lucide="info" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Tren:</strong> Bebas, posisi harga Rp ${price.toLocaleString('id-ID')}.</span></li>`;
 
 			let infoVol = '';
-			if (ruleVol === 'SPIKE_2.0') infoVol = `<li class="flex gap-2"><i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Volume Spike:</strong> Akumulasi ${item.volRatio}x rerata.</span></li>`;
-			else if (ruleVol === 'SPIKE_5.0') infoVol = `<li class="flex gap-2"><i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Volume Meledak:</strong> Akumulasi masif ${item.volRatio}x.</span></li>`;
+			if (ruleVol === 'SPIKE_2.0') infoVol = `<li class="flex gap-2"><i data-lucide="zap" class="w-3.5 h-3.5 text-blue-400 mt-0.5 shrink-0"></i> <span><strong class="text-blue-400">Volume Spike:</strong> Akumulasi ${item.volRatio}x rerata.</span></li>`;
+			else if (ruleVol === 'SPIKE_5.0') infoVol = `<li class="flex gap-2"><i data-lucide="zap" class="w-3.5 h-3.5 text-fuchsia-400 mt-0.5 shrink-0"></i> <span><strong class="text-fuchsia-400">Volume Meledak:</strong> Akumulasi masif ${item.volRatio}x.</span></li>`;
 			else if (ruleVol === 'DRY') infoVol = `<li class="flex gap-2"><i data-lucide="droplet" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-400">Volume Kering:</strong> Sepi transaksi (${item.volRatio}x).</span></li>`;
 			else infoVol = `<li class="flex gap-2"><i data-lucide="activity" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Likuiditas:</strong> Normal (${item.volRatio}x).</span></li>`;
 
 			let infoPrice = '';
 			if (rulePrice === 'GREEN') infoPrice = `<li class="flex gap-2"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Positif:</strong> Ditutup hijau (+${item.changePct}%).</span></li>`;
 			else if (rulePrice === 'RED') infoPrice = `<li class="flex gap-2"><i data-lucide="trending-down" class="w-3.5 h-3.5 text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Koreksi:</strong> Mengalami penurunan (${item.changePct}%).</span></li>`;
-			else if (rulePrice === 'BREAKOUT') infoPrice = `<li class="flex gap-2"><i data-lucide="rocket" class="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Breakout Kuat:</strong> Akselerasi (+${item.changePct}%).</span></li>`;
+			else if (rulePrice === 'BREAKOUT') infoPrice = `<li class="flex gap-2"><i data-lucide="rocket" class="w-3.5 h-3.5 text-cyan-400 mt-0.5 shrink-0"></i> <span><strong class="text-cyan-400">Breakout Kuat:</strong> Akselerasi (+${item.changePct}%).</span></li>`;
 			else infoPrice = `<li class="flex gap-2"><i data-lucide="hash" class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Harian:</strong> Pergerakan ${item.changePct >= 0 ? '+' : ''}${item.changePct}%.</span></li>`;
 			
 			let filterBadgeHtml = '';
@@ -2304,7 +2289,7 @@ async function runCustomScreener() {
 			else { filterBadgeHtml = '<i data-lucide="list-filter" class="w-3.5 h-3.5"></i> Filter Match'; }
 
 			html += `
-				<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-emerald-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
+				<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
 					<!-- Badge Filter Match -->
 					<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l from-emerald-600/30 to-emerald-500/10 border-b border-l border-emerald-500/30 rounded-bl-xl rounded-tr-xl text-[10px] font-bold text-emerald-400 flex items-center gap-1.5 shadow-sm">
 						${filterBadgeHtml}
@@ -2344,9 +2329,9 @@ async function runCustomScreener() {
 							<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
-							<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-							<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i data-lucide="bar-chart-2" class="w-3 h-3 text-emerald-400"></i> Avg Bandar</span>
-							<span class="font-bold text-emerald-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
+							<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
+							<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i data-lucide="bar-chart-2" class="w-3 h-3 text-blue-400"></i> Avg Bandar</span>
+							<span class="font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
 							<div class="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50"></div>
@@ -2379,7 +2364,7 @@ async function runCustomScreener() {
 	} finally {
 		if (btn) {
 			btn.disabled = false;
-			btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-sm shadow-sm flex items-center justify-center gap-2 shrink-0";
+			btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0";
 			btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Jalankan Filter`;
 			if (window.lucide) lucide.createIcons();
 		}
@@ -2402,8 +2387,8 @@ function ptSwitchSubTab(subTab) {
 	const contentForm = document.getElementById('ptSubContentForm');
 	const contentPorto = document.getElementById('ptSubContentPorto');
 
-	const activeClass = "flex-1 py-2 text-xs font-bold rounded-lg bg-emerald-600/90 text-slate-300 transition flex items-center justify-center gap-2 shadow-sm shadow-sm";
-	const inactiveClass = "flex-1 py-2 text-xs font-bold rounded-lg text-emerald-400 hover:text-slate-300 hover:bg-emerald-800/30 transition flex items-center justify-center gap-2";
+	const activeClass = "flex-1 py-2 text-xs font-bold rounded-lg bg-blue-600 text-slate-300 transition flex items-center justify-center gap-2 shadow-sm shadow-blue-600/20";
+	const inactiveClass = "flex-1 py-2 text-xs font-bold rounded-lg text-blue-400 hover:text-slate-300 hover:bg-blue-900/30 transition flex items-center justify-center gap-2";
 
 	if (subTab === 'form') {
 		if (btnForm) btnForm.className = activeClass;
@@ -2684,16 +2669,16 @@ function renderPaperTradingUI() {
 	document.getElementById('ptWinRate').innerHTML = `Win Rate: ${winRate}% (${totalWin}/${totalClosed})`;
 
 	let rankName = "NEWBIE TRADER 🥺";
-	let rankColor = "from-emerald-400 to-amber-400";
-	let badgeClass = "bg-emerald-500/10 border-emerald-500/30";
+	let rankColor = "from-blue-400 to-amber-400";
+	let badgeClass = "bg-blue-500/10 border-blue-500/30";
 	if (totalEquity >= 250000000 && winRate >= 70) {
 		rankName = "BANDAR 🐋";
 		rankColor = "from-emerald-400 to-teal-400";
 		badgeClass = "bg-emerald-500/10 border-emerald-500/30";
 	} else if (totalEquity >= 150000000 && winRate >= 60) {
 		rankName = "EXPERT TRADER ⚡";
-		rankColor = "from-emerald-400 to-emerald-400";
-		badgeClass = "bg-emerald-500/10 border-emerald-500/30";
+		rankColor = "from-cyan-400 to-blue-400";
+		badgeClass = "bg-cyan-500/10 border-cyan-500/30";
 	} else if (totalEquity >= 110000000 && winRate >= 60) {
 		rankName = "PRO TRADER 😎";
 		rankColor = "from-amber-400 to-yellow-500";
@@ -2716,7 +2701,7 @@ function renderPaperTradingUI() {
 
 	const portoBody = document.getElementById('ptPortoBody');
 	if (acc.portfolio.length === 0) {
-		portoBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-emerald-400 font-sans border-t border-slate-500/20">Belum ada posisi terbuka. Gunakan form di sebelah kiri untuk simulasi beli.</td></tr>`;
+		portoBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-blue-400 font-sans border-t border-slate-500/20">Belum ada posisi terbuka. Gunakan form di sebelah kiri untuk simulasi beli.</td></tr>`;
 	} else {
 		let html = '';
 		acc.portfolio.forEach(item => {
@@ -2735,7 +2720,7 @@ function renderPaperTradingUI() {
 
 			html += `
 			<tr class="hover:bg-slate-800/40">
-				<td class="p-3.5 font-bold text-emerald-400">
+				<td class="p-3.5 font-bold text-blue-400">
 					<div class="flex items-center gap-2">
 						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
 							<img 
@@ -2751,12 +2736,12 @@ function renderPaperTradingUI() {
 						</div>
 					</div>
 				</td>
-				<td class="p-3.5 text-emerald-400">${item.lots.toLocaleString('id-ID')} Lot</td>
+				<td class="p-3.5 text-blue-400">${item.lots.toLocaleString('id-ID')} Lot</td>
 				<td class="p-3.5 text-amber-400">
 					Rp ${item.avgPrice.toLocaleString('id-ID')}
 					${item.sl > 0 || item.tp > 0 ? `<div class="text-[9px] text-slate-500 mt-0.5 font-medium">SL: ${item.sl > 0 ? item.sl : '-'} | TP: ${item.tp > 0 ? item.tp : '-'}</div>` : ''}
 				</td>
-				<td class="p-3.5 text-emerald-400">Rp ${currentP.toLocaleString('id-ID')}</td>
+				<td class="p-3.5 text-sky-400">Rp ${currentP.toLocaleString('id-ID')}</td>
 					<td class="p-3.5 ${isPlus ? 'text-emerald-400' : 'text-rose-400'} font-bold">
 						${isPlus ? '+' : ''}Rp ${Math.round(pnl).toLocaleString('id-ID')} (${isPlus ? '+' : ''}${pnlPct}%)
 					</td>
@@ -2771,7 +2756,7 @@ function renderPaperTradingUI() {
 
 	const historyContainer = document.getElementById('ptHistoryContainer');
 	if (acc.history.length === 0) {
-		historyContainer.innerHTML = `<div class="text-emerald-400 text-xs text-center col-span-full py-4 border border-dashed border-slate-500/20 rounded-lg font-sans">Belum ada riwayat penjualan saham.</div>`;
+		historyContainer.innerHTML = `<div class="text-blue-400 text-xs text-center col-span-full py-4 border border-dashed border-slate-500/20 rounded-lg font-sans">Belum ada riwayat penjualan saham.</div>`;
 	} else {
 		let hHtml = '';
 		acc.history.slice(0, 6).forEach(h => {
@@ -2790,17 +2775,17 @@ function renderPaperTradingUI() {
 									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${h.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-400 tracking-wider\\'>${h.ticker.substring(0,3)}</span>';};"
 								>
 							</div>
-							<span class="font-bold text-slate-300">&dollar;${h.ticker} <strong class='text-emerald-400'>(${h.lots} Lot)</strong></span>
+							<span class="font-bold text-slate-300">&dollar;${h.ticker} <strong class='text-blue-400'>(${h.lots} Lot)</strong></span>
 						</div>
 						<span class="text-[9px] ${isWin ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border border-rose-500/30'} px-2 py-0.5 rounded font-bold">${h.status}</span>
 					</div>
 					<div class="flex justify-between text-[11px] text-slate-300 pb-1">
-						<span class="font-bold text-emerald-400">Beli: Rp ${h.buyPrice.toLocaleString('id-ID')}</span>
-						<span class="font-bold text-emerald-400">Jual: Rp ${h.sellPrice.toLocaleString('id-ID')}</span>
+						<span class="font-bold text-cyan-400">Beli: Rp ${h.buyPrice.toLocaleString('id-ID')}</span>
+						<span class="font-bold text-cyan-400">Jual: Rp ${h.sellPrice.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="flex justify-between items-center pt-1.5 border-t border-slate-800/80 mt-1">
 						<div class="flex flex-col">
-							<span class="text-[11px] text-emerald-400 uppercase font-bold">Modal Awal</span>
+							<span class="text-[11px] text-blue-400 uppercase font-bold">Modal Awal</span>
 							<span class="text-[11px] text-amber-400 font-bold">Rp ${Math.round(modal).toLocaleString('id-ID')}</span>
 						</div>
 						<div class="text-right font-bold ${isWin ? 'text-emerald-400' : 'text-rose-400'} text-xs">
@@ -3095,7 +3080,7 @@ function renderJournalTable() {
 				<td class="p-3.5 text-amber-400">Rp ${item.entry.toLocaleString('id-ID')}</td>
 				<td class="p-3.5 text-rose-400">Rp ${item.sl.toLocaleString('id-ID')}</td>
 				<td class="p-3.5 text-emerald-400">Rp ${item.tp.toLocaleString('id-ID')}</td>
-				<td class="p-3.5 text-emerald-400">${item.rrr}</td>
+				<td class="p-3.5 text-sky-400">${item.rrr}</td>
 				<td class="p-3.5">${statusBadge}</td>
 				<td class="p-3.5 text-center space-x-1">
 					<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[9px] bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 font-bold px-2 py-1 rounded-md border border-emerald-500/30 transition">WIN</button>
@@ -3152,7 +3137,7 @@ function renderKanbanBoard() {
 					<div class="text-emerald-400"><span class="text-[7px] text-emerald-400 block">TP</span>Rp ${item.tp.toLocaleString('id-ID')}</div>
 				</div>
 				<div class="flex items-center justify-between pt-1">
-					<span class="text-[9px] text-emerald-400 font-bold">RRR: ${item.rrr}</span>
+					<span class="text-[9px] text-sky-400 font-bold">RRR: ${item.rrr}</span>
 					<div class="flex items-center gap-1">
 						${item.status !== 'OPEN' ? `<button onclick="updateJournalStatus(${item.id}, 'OPEN')" class="text-[8px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded font-bold transition">Open</button>` : ''}
 						${item.status !== 'WIN' ? `<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[8px] bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold transition">WIN</button>` : ''}
@@ -3190,8 +3175,8 @@ function checkNotificationStatus() {
 		return;
 	}
 	if (Notification.permission === "granted") {
-		btn.innerHTML = `<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-400"></i> Notifikasi Push Aktif`;
-		btn.className = "text-[10px] lg:text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm cursor-default";
+		btn.innerHTML = `<i data-lucide="bell-ring" class="w-3.5 h-3.5 text-cyan-400"></i> Notifikasi Push Aktif`;
+		btn.className = "text-[10px] lg:text-xs bg-emerald-500/10 text-cyan-400 border border-emerald-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm cursor-default";
 	} else if (Notification.permission === "denied") {
 		btn.innerHTML = `<i data-lucide="bell-off" class="w-3.5 h-3.5 text-rose-400"></i> Izin Notifikasi Ditolak`;
 		btn.className = "text-[10px] lg:text-xs bg-rose-500/10 text-rose-400 border border-rose-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
@@ -3466,7 +3451,7 @@ function renderAllAlerts() {
 		const hiddenClass = isOpen ? '' : 'hidden';
 		const rotateStyle = isOpen ? 'transform: rotate(180deg);' : 'transform: rotate(0deg);';
 		const isCurrent = ticker === currentTicker;
-		const borderHighlight = isCurrent ? 'border-emerald-500/50 shadow-sm shadow-sm' : 'border-slate-800';
+		const borderHighlight = isCurrent ? 'border-emerald-500/50 shadow-sm shadow-emerald-500/10' : 'border-slate-800';
 
 		htmlContent += `
 			<div class="bg-slate-950/10 rounded-xl border ${borderHighlight} overflow-hidden transition-all duration-200 col-span-1 md:col-span-2 lg:col-span-3">
@@ -3483,15 +3468,15 @@ function renderAllAlerts() {
 						<div class="flex flex-col">
 							<div class="flex items-center gap-2">
 								<span class="font-bold text-slate-300 text-sm md:text-base tracking-wide">$${ticker}</span>
-								${isCurrent ? '<span class="bg-emerald-500/20 text-emerald-400 text-[9px] px-1.5 py-0.5 rounded border border-emerald-500/30 hidden sm:inline-block">DIBUKA</span>' : ''}
+								${isCurrent ? '<span class="bg-emerald-500/20 text-cyan-400 text-[9px] px-1.5 py-0.5 rounded border border-emerald-500/30 hidden sm:inline-block">DIBUKA</span>' : ''}
 							</div>
-							<span class="font-bold ${activeCount > 0 ? 'text-emerald-400' : 'text-slate-500'} text-[10px] md:text-xs mt-0.5">${activeCount} Alert Aktif</span>
+							<span class="font-bold ${activeCount > 0 ? 'text-cyan-400' : 'text-slate-500'} text-[10px] md:text-xs mt-0.5">${activeCount} Alert Aktif</span>
 						</div>
 					</div>
 					<div class="flex items-center gap-3 md:gap-4 text-right">
 						<div class="flex flex-col items-end">
 							<span class="text-[9px] md:text-[10px] text-slate-400">Tgl Dibuat</span>
-							<span class="text-emerald-400 text-[10px] md:text-xs font-bold">${alertDate}</span>
+							<span class="text-cyan-400 text-[10px] md:text-xs font-bold">${alertDate}</span>
 						</div>
 						<div class="bg-slate-900 p-1.5 rounded-md border border-slate-800 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/30 transition">
 							<i id="alert-icon-${ticker}" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-300" style="${rotateStyle}"></i>
@@ -3507,7 +3492,7 @@ function renderAllAlerts() {
 			const isTriggered = alertObj.triggered || false;
 			const labelText = alertObj.label || 'Target Price';
 
-			let badgeColor = 'text-emerald-400';
+			let badgeColor = 'text-cyan-400';
 			if (labelText.toLowerCase().includes('stop loss')) badgeColor = 'text-rose-400';
 			if (labelText.toLowerCase().includes('take profit')) badgeColor = 'text-emerald-400';
 			if (labelText.toLowerCase().includes('entry') || labelText.toLowerCase().includes('support')) badgeColor = 'text-amber-400';
@@ -3991,7 +3976,7 @@ async function analyzeAITimeframe(tfLabel) {
 				</div>
 				<div class="flex justify-between items-center">
 					<span class="text-slate-400">Momentum Volume:</span>
-					<span class="font-bold ${currentVol > avgVol ? 'text-emerald-400' : 'text-slate-400'}">${momentum}</span>
+					<span class="font-bold ${currentVol > avgVol ? 'text-blue-400' : 'text-slate-400'}">${momentum}</span>
 				</div>
 			</div>
 		`;
@@ -4040,10 +4025,10 @@ function initPeerTableSortHeaders() {
 				<div class="inline-flex items-center gap-1.5 select-none">
 					<span onclick="togglePeerSortColumn('${colKey}')" class="cursor-pointer hover:text-slate-100 transition-colors">${originalLabel}</span>
 					<div class="inline-flex flex-col items-center justify-center -space-y-1 ml-0.5" role="group" aria-label="Sortir ${originalLabel}">
-						<button type="button" data-peer-sort-btn="${colKey}-asc" onclick="setPeerSort('${colKey}', 'asc', event)" title="Urutkan Terendah / Terkecil" class="px-0.5 text-slate-500 hover:text-emerald-400 transition-colors leading-none cursor-pointer">
+						<button type="button" data-peer-sort-btn="${colKey}-asc" onclick="setPeerSort('${colKey}', 'asc', event)" title="Urutkan Terendah / Terkecil" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
 							<i class="fa-solid fa-caret-up text-[10px] block"></i>
 						</button>
-						<button type="button" data-peer-sort-btn="${colKey}-desc" onclick="setPeerSort('${colKey}', 'desc', event)" title="Urutkan Tertinggi / Terbesar" class="px-0.5 text-slate-500 hover:text-emerald-400 transition-colors leading-none cursor-pointer">
+						<button type="button" data-peer-sort-btn="${colKey}-desc" onclick="setPeerSort('${colKey}', 'desc', event)" title="Urutkan Tertinggi / Terbesar" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
 							<i class="fa-solid fa-caret-down text-[10px] block"></i>
 						</button>
 					</div>
@@ -4061,7 +4046,7 @@ function updatePeerSortHeaderUI() {
 	buttons.forEach(btn => {
 		const [btnKey, btnDir] = btn.getAttribute('data-peer-sort-btn').split('-');
 		const isActive = peerSortState.key === btnKey && peerSortState.dir === btnDir;
-		btn.classList.toggle('text-emerald-400', isActive);
+		btn.classList.toggle('text-blue-400', isActive);
 		btn.classList.toggle('scale-110', isActive);
 		btn.classList.toggle('text-slate-500', !isActive);
 	});
@@ -4154,7 +4139,7 @@ function renderPeerComparisonTable() {
 		const volRatioVal = Number(data.volRatio || 0);
 
 		const rowClass = isCurrent
-			? 'bg-emerald-500/[0.08] border-l-2 border-l-blue-400'
+			? 'bg-blue-500/[0.08] border-l-2 border-l-blue-400'
 			: 'hover:bg-slate-800/40 border-l-2 border-l-transparent transition-colors duration-150';
 
 		const changeBadgeClass = isPlus
@@ -4169,7 +4154,7 @@ function renderPeerComparisonTable() {
 
 		const volTextClass = volRatioVal >= 1.5
 			? 'text-emerald-400 font-bold'
-			: (volRatioVal >= 1.0 ? 'text-emerald-400 font-semibold' : 'text-slate-400 font-medium');
+			: (volRatioVal >= 1.0 ? 'text-cyan-400 font-semibold' : 'text-slate-400 font-medium');
 
 		rowsHTML += `
 			<tr class="${rowClass} border-b border-slate-800/50 last:border-b-0 group">
@@ -4185,7 +4170,7 @@ function renderPeerComparisonTable() {
 						</div>
 						<div class="flex items-center gap-1.5 min-w-0">
 							<span class="font-bold text-slate-200 text-xs tracking-wide">&dollar;${data.ticker}</span>
-							${isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 leading-none">UTAMA</span>' : ''}
+							${isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 leading-none">UTAMA</span>' : ''}
 						</div>
 					</div>
 				</td>
@@ -4211,7 +4196,7 @@ function renderPeerComparisonTable() {
 					</span>
 				</td>
 				<td class="py-2.5 px-3.5 align-middle text-center">
-					<button type="button" onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-emerald-600/90 text-slate-300 hover:text-white border border-slate-700/80 hover:border-emerald-500 transition-colors whitespace-nowrap cursor-pointer">
+					<button type="button" onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-blue-600 text-slate-300 hover:text-white border border-slate-700/80 hover:border-blue-500 transition-colors whitespace-nowrap cursor-pointer">
 						Chart <i class="fa-solid fa-chevron-right text-[9px] opacity-75"></i>
 					</button>
 				</td>
@@ -4240,7 +4225,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Memuat Peer...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memuat Peer...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -4257,7 +4242,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 		updatePeerSortHeaderUI();
 
 		if (body) {
-			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto mb-1.5 text-emerald-400"></i> Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
+			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto mb-1.5 text-blue-400"></i> Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
 			if (window.lucide) lucide.createIcons();
 		}
 
@@ -4386,7 +4371,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 	} finally {
 		if (isManualRefresh && btn) {
 			btn.disabled = false;
-			btn.className = "w-full sm:w-auto bg-emerald-600/90 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-sm shadow-sm flex items-center justify-center gap-2 shrink-0";
+			btn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
 			btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Mulai Bandingkan`;
 			if (window.lucide) lucide.createIcons();
 		}
@@ -4414,7 +4399,7 @@ async function handleInsiderSearch() {
 
 	resultContainer.classList.add('hidden');
 	statusMessage.classList.remove('hidden');
-	statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-emerald-400"></i> Menghubungkan ke SEC EDGAR via Worker untuk <b>${institutionName}</b>...</div>`;
+	statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-indigo-400"></i> Menghubungkan ke SEC EDGAR via Worker untuk <b>${institutionName}</b>...</div>`;
 	if (window.lucide) lucide.createIcons();
 	tableBody.innerHTML = '';
 
@@ -4463,7 +4448,7 @@ async function handleInsiderSearch() {
 		const cleanAccession = accessionNumber.replace(/-/g, '');
 		const cikTrimmed = parseInt(cikNumber, 10).toString();
 
-		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-emerald-400"></i> Memindai dokumen Arsip 13F (${reportDate})...</div>`;
+		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-indigo-400"></i> Memindai dokumen Arsip 13F (${reportDate})...</div>`;
 		if (window.lucide) lucide.createIcons();
 
 		const archiveIndexUrl = `https://www.sec.gov/Archives/edgar/data/${cikTrimmed}/${cleanAccession}/index.json`;
@@ -4482,7 +4467,7 @@ async function handleInsiderSearch() {
 			return;
 		}
 
-		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-emerald-400"></i> Mengekstrak struktur XML...</div>`;
+		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-indigo-400"></i> Mengekstrak struktur XML...</div>`;
 		if (window.lucide) lucide.createIcons();
 
 		const xmlUrl = `https://www.sec.gov/Archives/edgar/data/${cikTrimmed}/${cleanAccession}/${infoTableFileName}`;
@@ -4547,7 +4532,7 @@ function renderFMPTable(portfolioData) {
 		html += `
 			<tr class="hover:bg-slate-800/40 transition-colors border-b border-slate-800/50 last:border-0">
 				<th scope="row" class="p-3.5 font-medium text-slate-300 whitespace-nowrap">
-					<span class="bg-emerald-500/20 text-emerald-400 text-[10px] font-bold px-2.5 py-1 rounded border border-emerald-500/30">${item.tickcusip || '-'}</span>
+					<span class="bg-indigo-500/20 text-indigo-400 text-[10px] font-bold px-2.5 py-1 rounded border border-indigo-500/30">${item.tickcusip || '-'}</span>
 				</th>
 				<td class="p-3.5 text-slate-300 font-medium truncate max-w-[200px]" title="${item.nameOfIssuer || '-'}">${item.nameOfIssuer || '-'}</td>
 				<td class="p-3.5 text-amber-400 font-bold text-right">${sharesFormatted}</td>
@@ -5159,7 +5144,7 @@ async function fetchCorporateAction(ticker) {
 	if (!container) return;
 
 	container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
-	container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-10 lg:col-span-3 flex flex-col items-center gap-2"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto text-emerald-400"></i><span class="text-xs text-slate-400">Menyisir Aksi Korporasi $${ticker}...</span></div>`;
+	container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-10 lg:col-span-3 flex flex-col items-center gap-2"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto text-fuchsia-400"></i><span class="text-xs text-slate-400">Menyisir Aksi Korporasi $${ticker}...</span></div>`;
 	if (window.lucide) lucide.createIcons();
 
 	try {
@@ -5170,13 +5155,13 @@ async function fetchCorporateAction(ticker) {
 			let html = '';
 			corpItems.slice(0, 6).forEach(item => {
 				html += `
-					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-3.5 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/40 rounded-xl transition duration-150 shadow-sm col-span-1 flex flex-col justify-between group">
+					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-3.5 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800 hover:border-fuchsia-500/40 rounded-xl transition duration-150 shadow-sm col-span-1 flex flex-col justify-between group">
 						<div>
 							<div class="flex items-center justify-between gap-1.5 mb-2">
-								<span class="text-[9px] lg:text-[10px] bg-emerald-500/10 text-emerald-400 font-bold px-2 py-0.5 rounded border border-emerald-500/20 truncate max-w-[150px]">${item.source}</span>
+								<span class="text-[9px] lg:text-[10px] bg-fuchsia-500/10 text-fuchsia-400 font-bold px-2 py-0.5 rounded border border-fuchsia-500/20 truncate max-w-[150px]">${item.source}</span>
 								<span class="text-[10px] lg:text-xs text-slate-400 shrink-0 font-medium">${item.date}</span>
 							</div>
-							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-emerald-400 transition-colors line-clamp-3 leading-relaxed">${item.title}</h4>
+							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-fuchsia-400 transition-colors line-clamp-3 leading-relaxed">${item.title}</h4>
 						</div>
 					</a>
 				`;
@@ -5191,7 +5176,7 @@ async function fetchCorporateAction(ticker) {
 		container.innerHTML = `
 			<div class="text-center py-8 lg:col-span-3 space-y-3">
 				<p class="text-rose-400 text-xs lg:text-sm font-semibold">${e.message}</p>
-				<button onclick="fetchCorporateAction('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
+				<button onclick="fetchCorporateAction('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-fuchsia-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
 					<i data-lucide="rotate-cw" class="w-3.5 h-3.5 inline mr-1"></i> Coba Cek Ulang
 				</button>
 			</div>
@@ -5242,7 +5227,7 @@ async function loadLiveMacro() {
 	if (!container) return;
 
 	container.innerHTML = `
-		<div class="col-span-full flex justify-center items-center py-6 text-emerald-400 text-xs animate-pulse">
+		<div class="col-span-full flex justify-center items-center py-6 text-cyan-400 text-xs animate-pulse">
 			<i data-lucide="loader-2" class="w-4 h-4 animate-spin mr-2"></i> Menghubungkan ke Worker Live Macro...
 		</div>`;
 	if (window.lucide) lucide.createIcons();
@@ -5476,7 +5461,7 @@ function generateAIResponse(prompt) {
 	}
 
 	if (!data) {
-		return `Untuk menganalisa <strong class="text-emerald-400">$${targetTicker}</strong> lebih presisi, silakan cari saham tersebut di kolom pencarian atas terlebih dahulu agar Aku bisa menarik data bursa terbarunya.`;
+		return `Untuk menganalisa <strong class="text-cyan-400">$${targetTicker}</strong> lebih presisi, silakan cari saham tersebut di kolom pencarian atas terlebih dahulu agar Aku bisa menarik data bursa terbarunya.`;
 	}
 
 	let price = data ? roundToBEITick(data.price) : 100;
@@ -5502,8 +5487,8 @@ function generateAIResponse(prompt) {
 
 	if (lower.includes('resist') || lower.includes('target') || lower.includes('profit') || lower.includes('jual')) {
 		return `
-			<strong class="text-emerald-400 flex items-center gap-1.5"><i data-lucide="target" class="w-3.5 h-3.5"></i> Target Profit & Resistance $${targetTicker}:</strong>
-			Resistance terdekat untuk <i>take profit</i> ada di kisaran <strong class="text-emerald-400">${formatRp(res1)} - ${formatRp(res2)}</strong>.<br>
+			<strong class="text-cyan-400 flex items-center gap-1.5"><i data-lucide="target" class="w-3.5 h-3.5"></i> Target Profit & Resistance $${targetTicker}:</strong>
+			Resistance terdekat untuk <i>take profit</i> ada di kisaran <strong class="text-cyan-400">${formatRp(res1)} - ${formatRp(res2)}</strong>.<br>
 			Jika berhasil <i>breakout</i> dengan volume tinggi, kamu bisa set TP1 di <strong class="text-emerald-400">${formatRp(tp1)}</strong> dan TP2 di <strong class="text-emerald-400">${formatRp(tp2)}</strong>. Jangan lupa gunakan <i>trailing stop</i>!
 		`;
 	}
@@ -5519,7 +5504,7 @@ function generateAIResponse(prompt) {
 	if (lower.includes('ma5') || lower.includes('ma10') || lower.includes('ma20') || lower.includes('ma') || lower.includes('tren')) {
 		const trendText = price >= data.ma5 ? '<span class="text-emerald-400 font-bold">di atas MA5 (Fase Bullish / Menguat)</span>' : '<span class="text-rose-400 font-bold">di bawah MA5 (Fase Koreksi / Lemah)</span>';
 		return `
-			<strong class="text-emerald-400 flex items-center gap-1.5"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Posisi Moving Average $${targetTicker}:</strong>
+			<strong class="text-fuchsia-400 flex items-center gap-1.5"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Posisi Moving Average $${targetTicker}:</strong>
 			<ul class="space-y-0.5 mt-1 list-inside">
 				<li>• MA5 : <span class="text-slate-300">${formatRp(data.ma5)}</span></li>
 				<li>• MA10: <span class="text-slate-300">${formatRp(data.ma10)}</span></li>
@@ -5549,13 +5534,13 @@ function generateAIResponse(prompt) {
 		return `
 			<strong class="text-emerald-400 flex items-center gap-1.5"><i data-lucide="cpu" class="w-3.5 h-3.5"></i> Ringkasan Teknis AI untuk $${targetTicker}:</strong>
 			Harga terkini <strong class="text-slate-300">${formatRp(price)}</strong> (<span class="${data.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${data.changePct >= 0 ? '+' : ''}${data.changePct}%</span>).<br>
-			Secara umum, ruang pergerakan terdekat berada di antara support <strong class="text-amber-400">${formatRp(sup2)}</strong> dan resistance <strong class="text-emerald-400">${formatRp(res1)}</strong>.<br><br>
+			Secara umum, ruang pergerakan terdekat berada di antara support <strong class="text-amber-400">${formatRp(sup2)}</strong> dan resistance <strong class="text-cyan-400">${formatRp(res1)}</strong>.<br><br>
 			<span class="text-slate-300">💡 <b>Saran:</b> ${saran}</span>
 		`;
 	}
 
 	return `
-		Poin yang sangat detail! Untuk <strong class="text-emerald-400">$${targetTicker}</strong> (Posisi: <strong class="text-emerald-400">${formatRp(price)}</strong>), fokus utamanya ada di ketahanan <b>Support <strong class="text-amber-400">${formatRp(sup2)}</strong></b> dan uji <b>Resist <strong class="text-emerald-400">${formatRp(res1)}</strong></b>.<br><br>
+		Poin yang sangat detail! Untuk <strong class="text-emerald-400">$${targetTicker}</strong> (Posisi: <strong class="text-emerald-400">${formatRp(price)}</strong>), fokus utamanya ada di ketahanan <b>Support <strong class="text-amber-400">${formatRp(sup2)}</strong></b> dan uji <b>Resist <strong class="text-sky-400">${formatRp(res1)}</strong></b>.<br><br>
 		Adakah metrik khusus yang ingin kamu gali seperti kalkulasi <i>Moving Average (MA)</i>, status <i>Volume</i> harian, atau butuh titik <i>Stop Loss</i>?
 	`;
 }
@@ -5844,7 +5829,7 @@ function updateGlobalAudioVibrateUI() {
 		settingVibrateBtn.innerText = isVibrateMuted ? 'Mati' : 'Menyala';
 		settingVibrateBtn.className = isVibrateMuted 
 			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition" 
-			: "px-4 py-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[10px] font-bold transition";
+			: "px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-[10px] font-bold transition";
 	}
 }
 
@@ -6054,13 +6039,13 @@ function updateDashboardLimitsUI() {
 	}
 
 	// 2. Helper function untuk menyuntikkan badge lingkaran di pojok kanan atas elemen
-		const applyBadgeToElement = (element, count) => {
+	const applyBadgeToElement = (element, count) => {
 		if (!element) return;
 
-		element.classList.add('relative', 'has-limit-badge');
-
-		const legacyPlaceholder = element.querySelector('#badgeLimitSearch');
-		if (legacyPlaceholder) legacyPlaceholder.remove();
+		// Pastikan elemen memiliki positioning relative agar badge terikat di pojok kanan atas
+		if (!element.classList.contains('relative')) {
+			element.classList.add('relative');
+		}
 
 		let badge = element.querySelector('.limit-circle-badge');
 		if (!badge) {
@@ -6070,19 +6055,19 @@ function updateDashboardLimitsUI() {
 
 		if (isUnlimited) {
 			badge.innerText = '∞';
-			badge.className = 'limit-circle-badge absolute -top-2 -right-2 w-5 h-5 min-w-[20px] min-h-[20px] aspect-square rounded-full text-[10px] font-extrabold inline-flex items-center justify-center bg-sky-500 text-slate-950 border border-slate-900 z-20 pointer-events-none transition-all duration-300';
+			badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center bg-fuchsia-500 text-slate-300 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
 			badge.title = 'Akses Tanpa Batas';
 		} else {
 			const val = count !== undefined && count !== null ? count : 0;
 			badge.innerText = val;
 			if (val > 0) {
-				badge.className = 'limit-circle-badge absolute -top-2 -right-2 w-5 h-5 min-w-[20px] min-h-[20px] aspect-square rounded-full text-[9px] font-extrabold inline-flex items-center justify-center bg-sky-400 text-slate-950 border border-slate-900 z-20 pointer-events-none transition-all duration-300';
+				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-emerald-500 text-slate-950 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
 			} else {
-				badge.className = 'limit-circle-badge absolute -top-2 -right-2 w-5 h-5 min-w-[20px] min-h-[20px] aspect-square rounded-full text-[9px] font-extrabold inline-flex items-center justify-center bg-rose-500 text-slate-100 border border-slate-900 z-20 pointer-events-none transition-all duration-300 animate-pulse';
+				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-rose-500 text-slate-300 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300 animate-pulse';
 			}
 			badge.title = `Sisa Token / Limit: ${val}`;
 		}
-	};	
+	};
 
 	// 3. Injeksi Badge ke Tombol & Tab Target
 	// A. Pencarian (Cari)
@@ -6246,10 +6231,10 @@ const NOTIF_CATEGORY_META = {
 	whales: {
 		label: 'Hanya Whale Radar (Akumulasi Bandar)',
 		icon: 'radar',
-		iconClass: 'text-emerald-400',
-		activeOptionClass: 'bg-emerald-500/10 text-emerald-400',
+		iconClass: 'text-fuchsia-400',
+		activeOptionClass: 'bg-fuchsia-500/10 text-fuchsia-400',
 		badgeText: 'Whale Radar',
-		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-fuchsia-500/10 text-fuchsia-400 border border-fuchsia-500/30'
 	}
 };
 
@@ -6556,31 +6541,28 @@ document.addEventListener("click", function(event) {
 	}
 });
 
-// Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna tanpa memotong teks tab.
+// Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna.
 function switchTab(tabName) {
 	const tabs = ['ai','bigmoney','custom','bsjp','peer','news','fundamental','paper','rrr','journal','alert','corporate','insider','heatmap','setting','foreign','backtest','valuation','warrant'];
 	tabs.forEach(tab => {
 		const btn = document.getElementById(`tabBtn-${tab}`);
 		const content = document.getElementById(`tabContent-${tab}`);
 		if (tab === tabName) {
-			if (btn) {
-				btn.className = "inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300 transition relative lg:px-4 lg:py-2.5 lg:text-sm";
-				btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-			}
+			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-emerald-400 bg-slate-800 border border-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
 			if (content) content.classList.remove('hidden');
 		} else {
-			if (btn) {
-				btn.className = "inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 relative lg:px-4 lg:py-2.5 lg:text-sm";
-			}
+			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-slate-300 hover:text-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
 			if (content) content.classList.add('hidden');
 		}
 	});
 
+	// Re-apply badge setelah perpindahan tab
 	updateDashboardLimitsUI();
 
 	if (tabName === 'journal') renderJournalTable();
 	if (tabName === 'alert') renderAllAlerts();
 	if (tabName === 'paper') renderPaperTradingUI();
+	// 2 & 3. Di dalam switchTab(tabName)
 	if (tabName === 'heatmap') {
 		renderSectorHeatmap();
 		loadLiveMacro();
@@ -6588,6 +6570,9 @@ function switchTab(tabName) {
 	if (tabName === 'fundamental') {
 		fetchRealtimeFundamentals(currentTicker);
 	}
+	//if (tabName === 'foreign') loadForeignFlowData();
+	//if (tabName === 'valuation') runValuationScreener();
+	//if (tabName === 'warrant') loadWarrantData();
 }
 
 // ==========================================
@@ -6965,7 +6950,7 @@ let foreignFlowCooldownTimer = null;
 let valuationCooldownTimer = null;
 
 // Helper untuk menjalankan interval cooldown 15 detik dengan animasi loading pada tombol
-function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClass = 'text-emerald-400', seconds = 5) {
+function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClass = 'text-blue-400', seconds = 5) {
 	if (!btn) return;
 
 	if (timerType === 'foreign' && foreignFlowCooldownTimer) {
@@ -7127,9 +7112,9 @@ function evaluateValuationStatus(stock) {
 		low52,
 		discountFromHigh,
 		upsideFromLow,
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		textClass: 'text-emerald-400',
-		barGradient: 'from-emerald-600 via-emerald-400 to-emerald-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		textClass: 'text-sky-400',
+		barGradient: 'from-sky-600 via-sky-400 to-cyan-300',
 		insightText: `Berada di zona tengah 52W (${positionPct.toFixed(0)}%). Potensi swing ke puncak masih terbuka sebesar +${discountFromHigh.toFixed(1)}%.`
 	};
 }
@@ -7146,9 +7131,9 @@ const FOREIGN_FLOW_TYPE_META = {
 		label: 'Semua Arah Flow',
 		desc: 'Tampilkan Net Buy & Net Sell',
 		icon: 'layers',
-		iconClass: 'text-emerald-400',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400'
+		iconClass: 'text-sky-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300'
 	},
 	BUY: {
 		label: 'Net Buy',
@@ -7173,17 +7158,17 @@ const FOREIGN_FLOW_NOMINAL_META = {
 		label: 'Semua Nominal',
 		desc: 'Seluruh skala nilai transaksi',
 		icon: 'coins',
-		iconClass: 'text-emerald-400',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400'
+		iconClass: 'text-sky-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300'
 	},
 	TRILIUN: {
 		label: 'Triliun (≥ 1 T)',
 		desc: 'Arus dana skala Triliun',
 		icon: 'gem',
-		iconClass: 'text-emerald-400',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400'
+		iconClass: 'text-fuchsia-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
 	},
 	MILIAR: {
 		label: 'Miliar (≥ 1 M)',
@@ -7413,20 +7398,20 @@ function buildForeignFlowFilterBarHTML() {
 		<div id="foreignFlowCustomFilterBar" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 mb-4">
 			<div class="custom-dropdown-wrapper relative">
 				<label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-					<i data-lucide="arrow-left-right" class="w-3 h-3 text-emerald-400"></i>
+					<i data-lucide="arrow-left-right" class="w-3 h-3 text-sky-400"></i>
 					<span>ARAH FLOW</span>
 				</label>
-				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfType', 'iconFfTypeDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-emerald-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
+				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfType', 'iconFfTypeDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
 					<span id="ffTypeSelectedLabel" class="flex items-center gap-2 min-w-0">
-						<i data-lucide="layers" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+						<i data-lucide="layers" class="w-4 h-4 text-sky-400 shrink-0"></i>
 						<span class="truncate">Semua Arah Flow</span>
 					</span>
 					<span class="flex items-center gap-2 shrink-0">
-						<span id="ffTypeSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-emerald-500/15 text-emerald-400 border-emerald-500/30">0</span>
+						<span id="ffTypeSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
 						<i id="iconFfTypeDropdown" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200"></i>
 					</span>
 				</button>
-				<div id="dropdownFfType" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-sm overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
+				<div id="dropdownFfType" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
 					${typeOptionsHtml}
 				</div>
 			</div>
@@ -7436,17 +7421,17 @@ function buildForeignFlowFilterBarHTML() {
 					<i data-lucide="coins" class="w-3 h-3 text-emerald-400"></i>
 					<span>NOMINAL</span>
 				</label>
-				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfNominal', 'iconFfNominalDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-emerald-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
+				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfNominal', 'iconFfNominalDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
 					<span id="ffNominalSelectedLabel" class="flex items-center gap-2 min-w-0">
-						<i data-lucide="coins" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+						<i data-lucide="coins" class="w-4 h-4 text-sky-400 shrink-0"></i>
 						<span class="truncate">Semua Nominal</span>
 					</span>
 					<span class="flex items-center gap-2 shrink-0">
-						<span id="ffNominalSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-emerald-500/15 text-emerald-400 border-emerald-500/30">0</span>
+						<span id="ffNominalSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
 						<i id="iconFfNominalDropdown" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200"></i>
 					</span>
 				</button>
-				<div id="dropdownFfNominal" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-sm overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
+				<div id="dropdownFfNominal" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
 					${nominalOptionsHtml}
 				</div>
 			</div>
@@ -7713,7 +7698,7 @@ function renderFilteredForeignFlow() {
 			: 'bg-rose-500/15 text-rose-400 border-rose-500/30';
 
 		return `
-			<div class="p-4 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-emerald-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3">
+			<div class="p-4 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-sky-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3">
 				<div class="flex items-center justify-between gap-3">
 					<div class="flex items-center gap-3 min-w-0">
 						<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
@@ -7733,7 +7718,7 @@ function renderFilteredForeignFlow() {
 							</div>
 							<div class="text-[11px] text-slate-400 mt-1 truncate">
 								Harga: <strong class="text-slate-200">Rp ${stock.price.toLocaleString('id-ID')}</strong> 
-								(<span class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</span>) · Vol: <strong class="text-emerald-400">${stock.volRatio.toFixed(1)}x</strong>
+								(<span class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</span>) · Vol: <strong class="text-sky-400">${stock.volRatio.toFixed(1)}x</strong>
 							</div>
 						</div>
 					</div>
@@ -7745,7 +7730,7 @@ function renderFilteredForeignFlow() {
 					</div>
 				</div>
 
-				<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-emerald-500/20 hover:bg-emerald-600/90 text-emerald-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-emerald-600 hover:border-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+				<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 					<span>Buka Chart &amp; Detail AI</span>
 					<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -7777,7 +7762,7 @@ async function loadForeignFlowData(forceRefresh = true) {
 		: `<i data-lucide="radar" class="w-4 h-4"></i> Pindai Flow Asing`;
 	const defaultBtnClass = (btn && btn.dataset.defaultClass)
 		? btn.dataset.defaultClass
-		: "w-full sm:w-auto bg-emerald-600/90 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-sm shadow-sm flex items-center justify-center gap-2 shrink-0";
+		: "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
@@ -7829,14 +7814,14 @@ async function loadForeignFlowData(forceRefresh = true) {
 	if (btn) {
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Memindai Flow...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memindai Flow...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
 	if (container) {
 		container.innerHTML = `
 			<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
-				<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-emerald-400"></i>
+				<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-blue-400"></i>
 				<span>Memindai estimasi arus dana asing acak...</span>
 			</div>
 		`;
@@ -7918,13 +7903,13 @@ async function loadForeignFlowData(forceRefresh = true) {
 			let remaining = 10;
 			btn.disabled = true;
 			btn.classList.add('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Pending ${remaining}d`;
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Pending ${remaining}d`;
 			if (window.lucide) lucide.createIcons();
 
 			foreignFlowCooldownTimer = setInterval(() => {
 				remaining -= 1;
 				if (remaining > 0) {
-					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Pending ${remaining}d`;
+					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Pending ${remaining}d`;
 					if (window.lucide) lucide.createIcons();
 				} else {
 					clearInterval(foreignFlowCooldownTimer);
@@ -7965,11 +7950,11 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Perpotongan garis MA5 melintasi ke atas MA20'
 	},
 	volume_spike: {
-		icon: 'fa-solid fa-bolt text-emerald-400',
+		icon: 'fa-solid fa-bolt text-blue-400',
 		badge: 'VOLUME',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400',
-		checkClass: 'text-emerald-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300',
+		checkClass: 'text-blue-400',
 		desc: 'Lonjakan volume transaksi ≥ 2.5x rerata harian'
 	},
 	breakout: {
@@ -7981,38 +7966,38 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Harga menembus area resistance 20 hari bursa'
 	},
 	volume_accumulation: {
-		icon: 'fa-solid fa-layer-group text-emerald-400',
+		icon: 'fa-solid fa-layer-group text-cyan-400',
 		badge: 'AKUMULASI',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400',
-		checkClass: 'text-emerald-400',
+		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+		activeRowClass: 'bg-cyan-500/10 text-cyan-300',
+		checkClass: 'text-cyan-400',
 		desc: 'Akumulasi volume bertahap di atas garis MA10'
 	},
 	curi_start: {
-		icon: 'fa-solid fa-user-secret text-emerald-400',
+		icon: 'fa-solid fa-user-secret text-fuchsia-400',
 		badge: 'WHALE',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400',
-		checkClass: 'text-emerald-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300',
+		checkClass: 'text-fuchsia-400',
 		desc: 'Anomali volume besar saat harga baru mulai naik'
 	}
 };
 
 const BACKTEST_PERIOD_META = {
 	'7': {
-		icon: 'fa-solid fa-calendar-day text-emerald-400',
+		icon: 'fa-solid fa-calendar-day text-sky-400',
 		badge: '7H',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400',
-		checkClass: 'text-emerald-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300',
+		checkClass: 'text-sky-400',
 		desc: 'Evaluasi momentum jangka sangat pendek'
 	},
 	'14': {
-		icon: 'fa-solid fa-calendar-week text-emerald-400',
+		icon: 'fa-solid fa-calendar-week text-cyan-400',
 		badge: '14H',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400',
-		checkClass: 'text-emerald-400',
+		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+		activeRowClass: 'bg-cyan-500/10 text-cyan-300',
+		checkClass: 'text-cyan-400',
 		desc: 'Evaluasi swing jangka pendek 2 minggu bursa'
 	},
 	'30': {
@@ -8032,11 +8017,11 @@ const BACKTEST_PERIOD_META = {
 		desc: 'Evaluasi konsistensi tren menengah 2 bulan'
 	},
 	'90': {
-		icon: 'fa-solid fa-clock-rotate-left text-emerald-400',
+		icon: 'fa-solid fa-clock-rotate-left text-fuchsia-400',
 		badge: '90H',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400',
-		checkClass: 'text-emerald-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300',
+		checkClass: 'text-fuchsia-400',
 		desc: 'Evaluasi ketahanan strategi 1 kuartal bursa'
 	}
 };
@@ -8056,11 +8041,11 @@ function getBacktestOptionMeta(inputId, value, label = '') {
 
 	return isPeriod
 		? {
-			icon: 'fa-solid fa-calendar-check text-emerald-400',
+			icon: 'fa-solid fa-calendar-check text-blue-400',
 			badge: `${key || '-'}H`,
-			badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-			activeRowClass: 'bg-emerald-500/10 text-emerald-400',
-			checkClass: 'text-emerald-400',
+			badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+			activeRowClass: 'bg-blue-500/10 text-blue-300',
+			checkClass: 'text-blue-400',
 			desc: `Rentang pengujian historis ${label || key}`
 		}
 		: {
@@ -8170,7 +8155,7 @@ function initBacktestCustomDropdowns() {
 							<i id="icon_${dropdownId}" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
 						</span>
 					</button>
-					<div id="${dropdownId}" data-bt-custom-ready="true" class="hidden absolute left-0 mt-1.5 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-xl shadow-sm overflow-hidden z-50 py-1 divide-y divide-slate-800/60 max-h-64 overflow-y-auto">
+					<div id="${dropdownId}" data-bt-custom-ready="true" class="hidden absolute left-0 mt-1.5 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-xl shadow-2xl overflow-hidden z-50 py-1 divide-y divide-slate-800/60 max-h-64 overflow-y-auto">
 						${menuHtml}
 					</div>
 				</div>
@@ -8339,7 +8324,7 @@ function startBacktestCooldown(btn, defaultBtnHtml, seconds = 3) {
 	if (btn) {
 		btn.disabled = true;
 		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Pending (${remaining}d)`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Pending (${remaining}d)`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -8347,7 +8332,7 @@ function startBacktestCooldown(btn, defaultBtnHtml, seconds = 3) {
 		remaining -= 1;
 		if (remaining > 0) {
 			if (btn) {
-				btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Pending (${remaining}d)`;
+				btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Pending (${remaining}d)`;
 				if (window.lucide) lucide.createIcons();
 			}
 		} else {
@@ -8459,7 +8444,7 @@ async function runBacktestEngine() {
 	if (btn) {
 		btn.disabled = true;
 		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Menguji Historis...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Menguji Historis...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -8601,7 +8586,7 @@ async function runBacktestEngine() {
 				? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">WIN (PROFIT)</span>`
 				: `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">LOSS (SL)</span>`;
 
-			const currentPriceBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 tabular-nums whitespace-nowrap" title="Harga Terkini">Rp ${item.exitPrice.toLocaleString('id-ID')}</span>`;
+			const currentPriceBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 tabular-nums whitespace-nowrap" title="Harga Terkini">Rp ${item.exitPrice.toLocaleString('id-ID')}</span>`;
 
 			return `
 				<div class="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-amber-500/40 transition-all duration-200 flex flex-col justify-between gap-3 shadow-sm">
@@ -8655,10 +8640,10 @@ async function runBacktestEngine() {
 							<i class="fa-solid fa-circle-info text-slate-500 shrink-0"></i>
 							<span class="truncate">${item.triggerNote}</span>
 						</span>
-						<button type="button" onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-emerald-600/90 bg-emerald-500/15 text-emerald-400 hover:text-slate-200 border hover:border-slate-700/80 border-emerald-500/40 text-[10px] lg:text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm group">
-							<i class="fa-solid fa-chart-line text-emerald-400 text-[10px]"></i>
+						<button type="button" onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-blue-600 bg-blue-500/15 text-blue-400 hover:text-slate-200 border hover:border-slate-700/80 border-blue-500/40 text-[10px] lg:text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm group">
+							<i class="fa-solid fa-chart-line text-blue-400 text-[10px]"></i>
 							<span>Cek Chart</span>
-							<i class="fa-solid fa-arrow-right text-[9px] text-emerald-400 group-hover:text-slate-200 group-hover:translate-x-0.5 transition-all"></i>
+							<i class="fa-solid fa-arrow-right text-[9px] text-blue-400 group-hover:text-slate-200 group-hover:translate-x-0.5 transition-all"></i>
 						</button>
 					</div>
 				</div>
@@ -8682,11 +8667,11 @@ async function runBacktestEngine() {
 					</div>
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
 						<span class="text-[10px] text-slate-400 uppercase block">Profit Factor</span>
-						<strong class="text-sm lg:text-base text-emerald-400">${profitFactor}x</strong>
+						<strong class="text-sm lg:text-base text-sky-400">${profitFactor}x</strong>
 					</div>
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 col-span-2 sm:col-span-1">
 						<span class="text-[10px] text-slate-400 uppercase block">Top Performer</span>
-						<strong class="text-sm lg:text-base text-emerald-500">${bestStock ? `$${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(1)}%)` : '-'}</strong>
+						<strong class="text-sm lg:text-base text-blue-500">${bestStock ? `$${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(1)}%)` : '-'}</strong>
 					</div>
 				</div>
 
@@ -8722,7 +8707,7 @@ async function runBacktestEngine() {
 let valuationCacheItems = [];
 let valuationStatusFilter = 'ALL';
 
-const VALUATION_BTN_ACTIVE_CLASS = 'w-full sm:w-auto bg-emerald-600/90 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-sm shadow-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer';
+const VALUATION_BTN_ACTIVE_CLASS = 'w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0 cursor-pointer';
 const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed opacity-75';
 const VALUATION_BTN_DEFAULT_HTML = '<i data-lucide="filter" class="w-4 h-4"></i><span>Filter Valuasi Ideal</span>';
 
@@ -8731,9 +8716,9 @@ const VALUATION_FILTER_META = {
 		label: 'Semua Kategori',
 		desc: 'Tampilkan seluruh status valuasi',
 		icon: 'layers',
-		iconClass: 'text-emerald-400',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400'
+		iconClass: 'text-fuchsia-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
 	},
 	'UNDERVALUED': {
 		label: 'Undervalued',
@@ -8747,9 +8732,9 @@ const VALUATION_FILTER_META = {
 		label: 'Fair Value',
 		desc: 'Zona moderat tengah rentang 52W',
 		icon: 'scale',
-		iconClass: 'text-emerald-400',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-400'
+		iconClass: 'text-sky-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300'
 	},
 	'PREMIUM': {
 		label: 'Premium',
@@ -8938,7 +8923,7 @@ function renderFilteredValuation() {
 	const filterBarHtml = `
 		<div class="col-span-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/60 px-4 py-3.5 rounded-xl border border-slate-800">
 			<div class="flex items-center gap-2.5">
-				<div class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
+				<div class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 shrink-0 shadow-inner">
 					<i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
 				</div>
 				<div>
@@ -8948,7 +8933,7 @@ function renderFilteredValuation() {
 			</div>
 
 			<div id="valuationFilterDropdownWrapper" class="custom-dropdown-wrapper relative w-full sm:w-72">
-				<button type="button" onclick="toggleValuationFilterDropdown(event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-emerald-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
+				<button type="button" onclick="toggleValuationFilterDropdown(event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-blue-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
 					<span class="flex items-center gap-2 min-w-0">
 						<i data-lucide="${activeMeta.icon}" class="w-4 h-4 ${activeMeta.iconClass} shrink-0"></i>
 						<span class="truncate">${activeMeta.label}</span>
@@ -8959,7 +8944,7 @@ function renderFilteredValuation() {
 					</span>
 				</button>
 
-				<div id="dropdownValuationFilter" class="hidden absolute right-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-sm overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
+				<div id="dropdownValuationFilter" class="hidden absolute right-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
 					${dropdownOptionsHtml}
 				</div>
 			</div>
@@ -8977,7 +8962,7 @@ function renderFilteredValuation() {
 	}
 
 	container.innerHTML = filterBarHtml + displayItems.map(stock => `
-		<div class="p-4 lg:p-5 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-emerald-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3.5">
+		<div class="p-4 lg:p-5 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-blue-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3.5">
 			<div class="flex items-center justify-between gap-2.5">
 				<div class="flex items-center gap-3 min-w-0">
 					<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
@@ -8991,7 +8976,7 @@ function renderFilteredValuation() {
 					<div class="min-w-0">
 						<div class="flex items-center gap-2 flex-wrap">
 							<span class="font-extrabold text-slate-200 text-sm lg:text-base tracking-tight">&dollar;${stock.ticker}</span>
-							<span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md">Rp ${stock.price.toLocaleString('id-ID')}</span>
+							<span class="text-xs font-bold text-blue-400 bg-blue-500/10 border border-blue-500/25 px-2 py-0.5 rounded-md">Rp ${stock.price.toLocaleString('id-ID')}</span>
 						</div>
 						<div class="text-[10px] text-slate-400 mt-1">
 							Perubahan: <strong class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</strong>
@@ -9011,7 +8996,7 @@ function renderFilteredValuation() {
 				</div>
 				<div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-slate-800 p-0.5 shadow-inner">
 					<div class="valuation-progress-fill valuation-bar-animated bg-gradient-to-r ${stock.barGradient} h-full rounded-full transition-all duration-1000 ease-out flex items-center justify-end" data-target-width="${Math.max(4, stock.positionPct).toFixed(1)}%" style="width: 0%;">
-						<div class="w-1.5 h-1.5 mr-0.5 bg-white rounded-full shadow-sm animate-ping relative z-10"></div>
+						<div class="w-1.5 h-1.5 mr-0.5 bg-white rounded-full shadow-[0_0_8px_#ffffff] animate-ping relative z-10"></div>
 					</div>
 				</div>
 				<div class="flex justify-between text-[10px] text-slate-400 pt-0.5">
@@ -9038,7 +9023,7 @@ function renderFilteredValuation() {
 				<span>${stock.insightText}</span>
 			</div>
 
-			<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-auto w-full bg-emerald-500/20 hover:bg-emerald-600/90 text-emerald-400 hover:text-slate-100 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-emerald-600/80 hover:border-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm cursor-pointer">
+			<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-auto w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-100 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700/80 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm cursor-pointer">
 				<span>Buka Chart &amp; Detail AI</span>
 				<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 			</button>
@@ -9081,7 +9066,7 @@ async function runValuationScreener() {
 	if (btn) {
 		btn.disabled = true;
 		btn.className = VALUATION_BTN_LOADING_CLASS;
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i><span>Memfilter Valuasi...</span>`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i><span>Memfilter Valuasi...</span>`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -9163,13 +9148,13 @@ async function runValuationScreener() {
 			let remaining = 10;
 			btn.disabled = true;
 			btn.className = VALUATION_BTN_LOADING_CLASS;
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i><span>Pending (${remaining}d)</span>`;
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i><span>Pending (${remaining}d)</span>`;
 			if (window.lucide) lucide.createIcons();
 
 			valuationCooldownTimer = setInterval(() => {
 				remaining -= 1;
 				if (remaining > 0) {
-					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i><span>Pending (${remaining}d)</span>`;
+					btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i><span>Pending (${remaining}d)</span>`;
 					if (window.lucide) lucide.createIcons();
 				} else {
 					clearInterval(valuationCooldownTimer);
@@ -9383,8 +9368,8 @@ async function loadWarrantData() {
 	}
 
 	container.innerHTML = `
-		<div class="text-center py-10 text-emerald-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
-			<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-emerald-400"></i>
+		<div class="text-center py-10 text-fuchsia-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+			<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-fuchsia-400"></i>
 			<span>Mengambil harga live saham induk &amp; seri waran BEI (-W / -W2)...</span>
 		</div>
 	`;
@@ -9469,10 +9454,10 @@ async function enrichAndRenderWarrants(warrantList, container) {
 	await Promise.all(Array.from({ length: Math.min(5, parentTickers.length) }, () => fetchParentWorker()));
 
 	let html = `
-		<div class="col-span-full flex flex-wrap items-center justify-between gap-2 bg-slate-950/50 px-4 py-2.5 rounded-xl border border-emerald-500/20 text-[11px] lg:text-xs">
+		<div class="col-span-full flex flex-wrap items-center justify-between gap-2 bg-slate-950/50 px-4 py-2.5 rounded-xl border border-fuchsia-500/20 text-[11px] lg:text-xs">
 			<span class="font-bold text-slate-200 flex items-center gap-2">
-				<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-				Menampilkan <strong class="text-emerald-400">${topList.length}</strong> Saham Waran Aktif (<strong class="text-slate-300">-W</strong>)
+				<span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
+				Menampilkan <strong class="text-fuchsia-400">${topList.length}</strong> Saham Waran Aktif (<strong class="text-slate-300">-W</strong>)
 			</span>
 			<span class="text-[10px] text-slate-400">Diurutkan berdasarkan Likuiditas & Momentum</span>
 		</div>
@@ -9495,7 +9480,7 @@ async function enrichAndRenderWarrants(warrantList, container) {
 		let badgeStyle = 'from-slate-700/40 to-slate-800/20 border-slate-600/40 text-slate-300';
 		if (wChange >= 5 && (item.volRatio || 0) >= 1.5) {
 			badgeLabel = 'HOT MOMENTUM';
-			badgeStyle = 'from-emerald-600/30 to-emerald-500/10 border-emerald-500/40 text-emerald-400';
+			badgeStyle = 'from-fuchsia-600/30 to-purple-500/10 border-fuchsia-500/40 text-fuchsia-300';
 		} else if (wChange > 0) {
 			badgeLabel = 'ZONA HIJAU';
 			badgeStyle = 'from-emerald-600/25 to-teal-500/10 border-emerald-500/30 text-emerald-400';
@@ -9507,7 +9492,7 @@ async function enrichAndRenderWarrants(warrantList, container) {
 		const animDelay = Math.min(index * 55, 600);
 
 		html += `
-			<div style="animation-delay: ${animDelay}ms;" class="animate-warrant-card bg-slate-950/40 p-4 rounded-2xl border border-slate-800 hover:border-emerald-500/50 transition-all duration-300 relative shadow-md flex flex-col justify-between group">
+			<div style="animation-delay: ${animDelay}ms;" class="animate-warrant-card bg-slate-950/40 p-4 rounded-2xl border border-slate-800 hover:border-fuchsia-500/50 transition-all duration-300 relative shadow-md flex flex-col justify-between group">
 				<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l ${badgeStyle} border-b border-l rounded-bl-xl rounded-tr-2xl text-[9px] font-extrabold tracking-wider uppercase">
 					${badgeLabel}
 				</div>
@@ -9519,7 +9504,7 @@ async function enrichAndRenderWarrants(warrantList, container) {
 							src="https://assets.stockbit.com/logos/companies/${parentTicker}.png"
 							alt="${wTicker}"
 							class="w-full h-full object-contain drop-shadow-sm"
-							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${parentTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-emerald-400 tracking-wider\\'>${parentTicker.substring(0, 3)}</span>';};"
+							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${parentTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-fuchsia-400 tracking-wider\\'>${parentTicker.substring(0, 3)}</span>';};"
 						>
 					</div>
 					<div class="min-w-0">
@@ -9540,11 +9525,11 @@ async function enrichAndRenderWarrants(warrantList, container) {
 				<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-xs my-3">
 					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
 						<span class="text-[9px] text-slate-400 uppercase tracking-wider block mb-0.5">Harga Waran</span>
-						<span class="font-extrabold text-emerald-400 text-xs lg:text-sm tabular-nums">Rp ${wPrice.toLocaleString('id-ID')}</span>
+						<span class="font-extrabold text-fuchsia-400 text-xs lg:text-sm tabular-nums">Rp ${wPrice.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
 						<span class="text-[9px] text-slate-400 uppercase tracking-wider block mb-0.5">Harga Induk</span>
-						<span class="font-extrabold text-emerald-400 text-xs lg:text-sm tabular-nums">${pPrice > 0 ? `Rp ${pPrice.toLocaleString('id-ID')}` : 'N/A'}</span>
+						<span class="font-extrabold text-sky-400 text-xs lg:text-sm tabular-nums">${pPrice > 0 ? `Rp ${pPrice.toLocaleString('id-ID')}` : 'N/A'}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
 						<span class="text-[9px] text-slate-400 uppercase tracking-wider block mb-0.5">Rasio Waran / Induk</span>
@@ -9558,7 +9543,7 @@ async function enrichAndRenderWarrants(warrantList, container) {
 				</div>
 
 				<!-- Tombol Aksi -->
-				<button onclick="selectTickerFromRadar('${wTicker}')" class="w-full bg-slate-800/90 hover:bg-emerald-600/90 active:scale-[0.98] text-slate-200 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-slate-700 hover:border-emerald-500 transition-all duration-200 flex items-center justify-center gap-2 shadow-sm">
+				<button onclick="selectTickerFromRadar('${wTicker}')" class="w-full bg-slate-800/90 hover:bg-fuchsia-600 active:scale-[0.98] text-slate-200 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-200 flex items-center justify-center gap-2 shadow-sm">
 					<span>Buka Chart & Analisa AI</span>
 					<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -9686,7 +9671,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^GSPC',
 		name: 'S&P 500',
 		region: 'US',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_us'
@@ -9695,7 +9680,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^IXIC',
 		name: 'NASDAQ',
 		region: 'US',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_us'
@@ -9704,7 +9689,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^DJI',
 		name: 'DOW JONES',
 		region: 'US',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_us'
@@ -9714,7 +9699,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^KS11',
 		name: 'KOSPI',
 		region: 'KOREA',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_kr'
@@ -9753,7 +9738,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^FTSE',
 		name: 'FTSE 100',
 		region: 'EROPA',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_uk'
@@ -9762,7 +9747,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^GDAXI',
 		name: 'DAX',
 		region: 'EROPA',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_de'
@@ -9771,7 +9756,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^FCHI',
 		name: 'CAC 40',
 		region: 'EROPA',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_fr'
@@ -9781,7 +9766,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: 'BTC-USD',
 		name: 'BITCOIN',
 		region: 'KRIPTO',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-orange-400 bg-orange-500/10 border-orange-500/30',
 		prefix: '$',
 		decimals: 2,
 		logoKey: 'crypto_btc'
@@ -9790,7 +9775,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: 'ETH-USD',
 		name: 'ETHEREUM',
 		region: 'KRIPTO',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
 		prefix: '$',
 		decimals: 2,
 		logoKey: 'crypto_eth'
@@ -9845,7 +9830,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: 'NG=F',
 		name: 'NATURAL GAS',
 		region: 'KOMODITAS',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		regionColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
 		prefix: '$',
 		decimals: 2,
 		logoKey: 'comm_gas'
@@ -10056,7 +10041,7 @@ function mountGlobalMarketMarqueeContainer() {
 
 	const wrapper = document.createElement('div');
 	wrapper.id = 'globalMarketMarquee';
-	wrapper.className = 'global-marquee-wrapper w-full bg-slate-900/90 border border-slate-800/90 rounded-xl shadow-sm backdrop-blur-md overflow-hidden my-3 relative select-none';
+	wrapper.className = 'global-marquee-wrapper w-full bg-slate-900/90 border border-slate-800/90 rounded-xl shadow-lg backdrop-blur-md overflow-hidden my-3 relative select-none';
 	wrapper.innerHTML = `
 		<div class="flex items-center">
 			<div class="shrink-0 z-20 bg-slate-950/95 border-r border-slate-800 px-3 py-2.5 flex items-center gap-2 shadow-md">
@@ -10398,344 +10383,6 @@ function initMainApp() {
 	setInterval(() => {
 		ptRefreshPortoPrices(true);
 	}, 300000);
-}
-
-
-// ==========================================
-// 31. PENYELARASAN TEMA CALM EMERALD & ANIMASI INTERAKTIF
-// ==========================================
-// Komentar: Menyelaraskan palet aksen seluruh fitur ke nuansa Emerald kalem dan mereduksi bayangan berlebih.
-function applyEmeraldThemeHarmony(root = document) {
-	if (!root || !root.querySelectorAll) return;
-
-	const colorMap = [
-		// Latar tombol & badge utama -> Emerald kalem
-		[/\bbg-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange)-(600|700)\b/g, 'bg-emerald-600/90'],
-		[/\bbg-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange)-500\/(10|15|20|30)\b/g, 'bg-emerald-500/$2'],
-		[/\bhover:bg-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange)-(500|600)\b/g, 'hover:bg-emerald-500/90'],
-		[/\bfrom-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange)-(500|600)(\/\d+)?\b/g, 'from-emerald-$2$3'],
-		[/\bto-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange|teal|yellow)-(400|500)(\/\d+)?\b/g, 'to-emerald-500$3'],
-
-		// Teks & border aksen -> Emerald kalem (tetap mempertahankan rose/red untuk Stop Loss & Net Sell)
-		[/\btext-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange)-(300|400|500)\b/g, 'text-emerald-400'],
-		[/\bborder-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange)-(400|500|700)(\/\d+)?\b/g, 'border-emerald-500$3'],
-		[/\bhover:border-(blue|sky|cyan|indigo|fuchsia|purple|violet|orange)-(400|500)(\/\d+)?\b/g, 'hover:border-emerald-500/40'],
-
-		// Reduksi shadow tebal menjadi bayangan halus
-		[/\bshadow-(lg|xl|2xl)\b/g, 'shadow-sm'],
-		[/\bshadow-(blue|fuchsia|indigo|emerald|rose)-\d+\/\d+\b/g, 'shadow-sm']
-	];
-
-	const elements = root.querySelectorAll('*');
-	elements.forEach(el => {
-		if (!el.className || typeof el.className !== 'string') return;
-		let updatedClass = el.className;
-
-		colorMap.forEach(([regex, replacement]) => {
-			updatedClass = updatedClass.replace(regex, replacement);
-		});
-
-		if (updatedClass !== el.className) {
-			el.className = updatedClass;
-		}
-	});
-}
-
-// Komentar: Memasang animasi hover, onmouse (pelacakan kursor), dan efek klik pada setiap tombol.
-function bindInteractiveButtonAnimations(root = document) {
-	if (!root || !root.querySelectorAll) return;
-
-	const buttons = root.querySelectorAll('button, a[role="button"]');
-	buttons.forEach(btn => {
-		if (btn.dataset.emeraldAnimBound === 'true') return;
-		btn.dataset.emeraldAnimBound = 'true';
-
-		// Sisipkan layer kilau halus mengikuti posisi mouse
-		if (!btn.querySelector('.btn-mouse-sheen')) {
-			const sheen = document.createElement('span');
-			sheen.className = 'btn-mouse-sheen';
-			btn.appendChild(sheen);
-		}
-
-		btn.addEventListener('mouseenter', function() {
-			if (!this.disabled) {
-				this.classList.add('is-hovered');
-			}
-		});
-
-		btn.addEventListener('mousemove', function(e) {
-			if (this.disabled) return;
-			const rect = this.getBoundingClientRect();
-			const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
-			const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
-			this.style.setProperty('--mouse-x', `${x.toFixed(1)}%`);
-			this.style.setProperty('--mouse-y', `${y.toFixed(1)}%`);
-		});
-
-		btn.addEventListener('mouseleave', function() {
-			this.classList.remove('is-hovered', 'is-clicked');
-		});
-
-		btn.addEventListener('mousedown', function() {
-			if (!this.disabled) {
-				this.classList.add('is-clicked');
-			}
-		});
-
-		btn.addEventListener('mouseup', function() {
-			this.classList.remove('is-clicked');
-		});
-
-		btn.addEventListener('click', function() {
-			if (this.disabled) return;
-			this.classList.remove('is-clicked');
-			void this.offsetWidth;
-			this.classList.add('is-clicked');
-			setTimeout(() => {
-				this.classList.remove('is-clicked');
-			}, 180);
-		});
-	});
-}
-
-// Komentar: Mengamati perubahan DOM dinamis (hasil scan radar, kartu baru, dan modal yang dibuka).
-function initCalmEmeraldThemeObserver() {
-	applyEmeraldThemeHarmony(document);
-	bindInteractiveButtonAnimations(document);
-
-	const observer = new MutationObserver((mutations) => {
-		mutations.forEach(mutation => {
-			if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-				mutation.addedNodes.forEach(node => {
-					if (node.nodeType === 1) {
-						applyEmeraldThemeHarmony(node);
-						bindInteractiveButtonAnimations(node);
-					}
-				});
-			}
-
-			// Picu ulang animasi masuk setiap kali modal dibuka (class hidden dihapus)
-			if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-				const target = mutation.target;
-				if (
-					target.id &&
-					/(Modal|ChatWindow)$/i.test(target.id) &&
-					!target.classList.contains('hidden')
-				) {
-					const card = target.querySelector('[id$="Content"], #vipModalCard') || target.firstElementChild;
-					if (card) {
-						card.style.animation = 'none';
-						void card.offsetWidth;
-						card.style.animation = '';
-					}
-				}
-			}
-		});
-	});
-
-	if (document.body) {
-		observer.observe(document.body, {
-			childList: true,
-			subtree: true,
-			attributes: true,
-			attributeFilter: ['class']
-		});
-	}
-}
-
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', initCalmEmeraldThemeObserver);
-} else {
-	initCalmEmeraldThemeObserver();
-}
-
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', initMainApp, { once: true });
-} else {
-	initMainApp();
-}
-
-// ==========================================
-// 31. PENYELARASAN TEMA CALM BLUE & ANIMASI MODAL MULUS
-// ==========================================
-// Komentar: Membuka modal atau popup dengan transisi GPU 60fps tanpa stutter.
-function openCalmModal(modalId, contentId = null) {
-	const modal = document.getElementById(modalId);
-	if (!modal) return;
-	const content = contentId ? document.getElementById(contentId) : modal.firstElementChild;
-
-	modal.classList.add('calm-modal-backdrop');
-	if (content) content.classList.add('calm-modal-panel');
-
-	modal.classList.remove('hidden', 'opacity-0');
-	if (content) {
-		content.classList.remove('scale-50', 'scale-90', 'scale-95');
-	}
-
-	requestAnimationFrame(() => {
-		requestAnimationFrame(() => {
-			modal.classList.add('is-open');
-			if (content) content.classList.add('is-open');
-		});
-	});
-}
-
-// Komentar: Menutup modal atau popup dengan animasi fade-out halus sebelum disembunyikan.
-function closeCalmModal(modalId, contentId = null, onAfterClose = null) {
-	const modal = document.getElementById(modalId);
-	if (!modal || modal.classList.contains('hidden')) return;
-	const content = contentId ? document.getElementById(contentId) : modal.firstElementChild;
-
-	modal.classList.remove('is-open', 'opacity-100');
-	if (content) content.classList.remove('is-open', 'scale-100');
-
-	setTimeout(() => {
-		modal.classList.add('hidden');
-		if (typeof onAfterClose === 'function') onAfterClose();
-	}, 280);
-}
-
-// Komentar: Menyelaraskan palet aksen seluruh fitur ke nuansa Biru kalem yang sejuk di mata.
-function applyCalmBlueThemeHarmony(root = document) {
-	if (!root || !root.querySelectorAll) return;
-
-	const colorMap = [
-		[/\bbg-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(600|700)\b/g, 'bg-sky-600/85'],
-		[/\bbg-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-500\/(10|15|20|30)\b/g, 'bg-sky-500/$2'],
-		[/\bbg-(emerald|teal|lime|green)-500\b/g, 'bg-sky-500'],
-		[/\bhover:bg-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(400|500|600)\b/g, 'hover:bg-sky-500/90'],
-		[/\bfrom-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(400|500|600)(\/\d+)?\b/g, 'from-sky-$2$3'],
-		[/\bto-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange|yellow)-(400|500|600)(\/\d+)?\b/g, 'to-blue-500$3'],
-		[/\btext-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(300|400|500)\b/g, 'text-sky-400'],
-		[/\bhover:text-(emerald|teal|lime|green)-(300|400)\b/g, 'hover:text-sky-300'],
-		[/\bborder-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(300|400|500|600|700)(\/\d+)?\b/g, 'border-sky-500$3'],
-		[/\bhover:border-(emerald|teal|lime|green)-(400|500|600)(\/\d+)?\b/g, 'hover:border-sky-400/50'],
-		[/\bfocus:border-(emerald|teal|lime|green)-(400|500)\b/g, 'focus:border-sky-400'],
-		[/\baccent-(emerald|teal|lime|green)-500\b/g, 'accent-sky-500'],
-		[/\bpeer-checked:bg-(emerald|teal)-500\/20\b/g, 'peer-checked:bg-sky-500/20'],
-		[/\bpeer-checked:border-(emerald|teal)-500\/50\b/g, 'peer-checked:border-sky-500/50'],
-		[/\bpeer-checked:text-(emerald|teal)-400\b/g, 'peer-checked:text-sky-300'],
-		[/\bshadow-(lg|xl|2xl)\b/g, 'shadow-sm'],
-		[/\bshadow-(blue|fuchsia|indigo|emerald|teal|rose)-\d+\/\d+\b/g, 'shadow-sm']
-	];
-
-	const elements = root.querySelectorAll('*');
-	elements.forEach(el => {
-		if (!el.className || typeof el.className !== 'string') return;
-		let updatedClass = el.className;
-
-		colorMap.forEach(([regex, replacement]) => {
-			updatedClass = updatedClass.replace(regex, replacement);
-		});
-
-		if (updatedClass !== el.className) {
-			el.className = updatedClass;
-		}
-	});
-}
-
-// Komentar: Memasang animasi hover, pelacakan kursor, dan klik pada tombol (kecuali opsi dropdown).
-function bindInteractiveButtonAnimations(root = document) {
-	if (!root || !root.querySelectorAll) return;
-
-	const buttons = root.querySelectorAll('button, a[role="button"]');
-	buttons.forEach(btn => {
-		if (btn.classList.contains('cs-dropdown-option') || btn.classList.contains('notif-dropdown-option')) return;
-		if (btn.dataset.calmAnimBound === 'true') return;
-		btn.dataset.calmAnimBound = 'true';
-
-		if (!btn.querySelector('.btn-mouse-sheen')) {
-			const sheen = document.createElement('span');
-			sheen.className = 'btn-mouse-sheen';
-			btn.appendChild(sheen);
-		}
-
-		btn.addEventListener('mouseenter', function() {
-			if (!this.disabled) this.classList.add('is-hovered');
-		});
-
-		btn.addEventListener('mousemove', function(e) {
-			if (this.disabled) return;
-			const rect = this.getBoundingClientRect();
-			const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
-			const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
-			this.style.setProperty('--mouse-x', `${x.toFixed(1)}%`);
-			this.style.setProperty('--mouse-y', `${y.toFixed(1)}%`);
-		});
-
-		btn.addEventListener('mouseleave', function() {
-			this.classList.remove('is-hovered', 'is-clicked');
-		});
-
-		btn.addEventListener('mousedown', function() {
-			if (!this.disabled) this.classList.add('is-clicked');
-		});
-
-		btn.addEventListener('mouseup', function() {
-			this.classList.remove('is-clicked');
-		});
-
-		btn.addEventListener('click', function() {
-			if (this.disabled) return;
-			this.classList.remove('is-clicked');
-			void this.offsetWidth;
-			this.classList.add('is-clicked');
-			setTimeout(() => this.classList.remove('is-clicked'), 180);
-		});
-	});
-}
-
-// Komentar: Mengaktifkan scroll horizontal mulus dengan roda mouse pada bar 19 tab fitur.
-function initFeatureTabsHorizontalScroll() {
-	const tabBar = document.getElementById('featureTabsNav');
-	if (!tabBar || tabBar.dataset.wheelBound === 'true') return;
-	tabBar.dataset.wheelBound = 'true';
-
-	tabBar.addEventListener('wheel', (e) => {
-		if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-			e.preventDefault();
-			tabBar.scrollLeft += e.deltaY;
-		}
-	}, { passive: false });
-}
-
-// Komentar: Mengamati perubahan DOM dinamis dan menyelaraskan tema Biru kalem secara otomatis.
-function initCalmBlueThemeObserver() {
-	applyCalmBlueThemeHarmony(document);
-	bindInteractiveButtonAnimations(document);
-	initFeatureTabsHorizontalScroll();
-
-	const observer = new MutationObserver((mutations) => {
-		mutations.forEach(mutation => {
-			if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-				mutation.addedNodes.forEach(node => {
-					if (node.nodeType === 1) {
-						applyCalmBlueThemeHarmony(node);
-						bindInteractiveButtonAnimations(node);
-					}
-				});
-			}
-		});
-	});
-
-	if (document.body) {
-		observer.observe(document.body, {
-			childList: true,
-			subtree: true
-		});
-	}
-}
-
-document.addEventListener('keydown', (e) => {
-	if (e.key === 'Escape') {
-		closeEditAlertModal();
-	}
-});
-
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', initCalmBlueThemeObserver);
-} else {
-	initCalmBlueThemeObserver();
 }
 
 if (document.readyState === 'loading') {
