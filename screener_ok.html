@@ -766,7 +766,7 @@
 						<span>Backtest</span>
 					</button>
 					<button id="tabBtn-warrant" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('warrant')">
-						<i class="h-4 w-4 text-fuchsia-400" data-lucide="zap"></i>
+						<i class="h-4 w-4 text-pink-400" data-lucide="zap"></i>
 						<span>Waran Tracker</span>
 					</button>
 					<button id="tabBtn-journal" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('journal')">
@@ -774,11 +774,11 @@
 						<span>Journal Trading</span>
 					</button>
 					<button id="tabBtn-rrr" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('rrr')">
-						<i class="h-4 w-4 text-cyan-400" data-lucide="calculator"></i>
+						<i class="h-4 w-4 text-pink-400" data-lucide="calculator"></i>
 						<span>Smart RRR</span>
 					</button>
 					<button id="tabBtn-alert" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('alert')">
-						<i class="h-4 w-4 text-teal-400" data-lucide="bell"></i>
+						<i class="h-4 w-4 text-pink-400" data-lucide="bell"></i>
 						<span>Smart Alert</span>
 					</button>
 					<button id="tabBtn-paper" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('paper')">
@@ -1500,14 +1500,14 @@
 					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
 						<div class="space-y-1">
 							<span class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
-								<i class="h-4 w-4 text-teal-400" data-lucide="bell-ring"></i>
+								<i class="h-4 w-4 text-pink-400" data-lucide="bell-ring"></i>
 								<span>Smart Alert &amp; Push Notification System</span>
 							</span>
 							<p class="text-[10px] leading-relaxed text-slate-400 lg:text-xs">Sistem mendeteksi secara otomatis saat harga pasar menyentuh target pada seluruh saham yang Kamu pantau.</p>
 						</div>
 						<div class="flex shrink-0 items-center gap-2 self-start sm:self-auto">
-							<button id="btnToggleNotification" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-teal-700 bg-teal-800 px-3.5 py-2 text-[10px] font-bold text-teal-400 shadow-sm transition hover:bg-teal-700 lg:text-xs" onclick="requestNotificationPermission()">
-								<i class="h-3.5 w-3.5" data-lucide="bell-off"></i>
+							<button id="btnToggleNotification" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-pink-400 bg-pink-400 px-3.5 py-2 text-[10px] font-bold text-slate-950 shadow-lg shadow-pink-400/20 transition hover:bg-pink-300 lg:text-xs" onclick="requestNotificationPermission()">
+								<i class="h-3.5 w-3.5 text-slate-950" data-lucide="bell-off"></i>
 								<span>Aktifkan Notifikasi Browser</span>
 							</button>
 						</div>
@@ -1516,29 +1516,29 @@
 					<div class="space-y-3.5 rounded-xl border border-slate-800 bg-slate-950/10 p-4 shadow-sm">
 						<div class="space-y-1">
 							<span class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-200 lg:text-xs">
-								<i class="h-3.5 w-3.5" data-lucide="send"></i>
+								<i class="h-3.5 w-3.5 text-pink-400" data-lucide="send"></i>
 								<span>Integrasi Bot Telegram</span>
 							</span>
-							<p class="text-[10px] leading-relaxed text-slate-400 lg:text-xs">Buat bot melalui <strong class="text-sky-300">BotFather</strong>, kirim pesan ke bot tersebut, lalu dapatkan Chat ID menggunakan <strong class="text-sky-300">userinfobot</strong> untuk menerima notifikasi.</p>
+							<p class="text-[10px] leading-relaxed text-slate-400 lg:text-xs">Buat bot melalui <strong class="text-pink-400">BotFather</strong>, kirim pesan ke bot tersebut, lalu dapatkan Chat ID menggunakan <strong class="text-pink-400">userinfobot</strong> untuk menerima notifikasi.</p>
 						</div>
 						<!-- Bagian Input Form Telegram -->
 						<div class="space-y-3">
 							<div>
 								<label for="inputTeleToken" class="mb-1 block text-xs font-semibold text-slate-400">Telegram Bot Token</label>
-								<input id="inputTeleToken" type="text" placeholder="Contoh: 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 focus:border-sky-500 focus:outline-none">
+								<input id="inputTeleToken" type="text" placeholder="Contoh: 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 focus:border-pink-400 focus:outline-none">
 							</div>
 							<div>
 								<label for="inputTeleChat" class="mb-1 block text-xs font-semibold text-slate-400">Telegram Chat ID</label>
-								<input id="inputTeleChat" type="text" placeholder="Contoh: -100123456789 atau ID pribadi" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 focus:border-sky-500 focus:outline-none">
+								<input id="inputTeleChat" type="text" placeholder="Contoh: -100123456789 atau ID pribadi" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 focus:border-pink-400 focus:outline-none">
 							</div>
 							<!-- Tombol Simpan -->
 							<div class="flex flex-col items-stretch gap-2.5 pt-1 sm:flex-row sm:items-center">
-								<button type="button" class="flex items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-bold text-slate-100 shadow-md transition hover:bg-sky-500" onclick="saveTelegramConfig()">
-									<i class="h-3.5 w-3.5" data-lucide="save"></i>
+								<button type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-pink-400 bg-pink-400 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-pink-400/20 transition hover:bg-pink-300" onclick="saveTelegramConfig()">
+									<i class="h-3.5 w-3.5 text-slate-950" data-lucide="save"></i>
 									<span>Simpan &amp; Tes Koneksi</span>
 								</button>
-								<button id="btnSnoozeTelegram" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700 sm:w-auto" onclick="toggleTelegramSnooze()">
-									<i class="h-4 w-4" data-lucide="bell-off"></i>
+								<button id="btnSnoozeTelegram" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-pink-400/40 bg-pink-400/10 px-4 py-2.5 text-xs font-bold text-pink-400 transition hover:bg-pink-400/20 sm:w-auto" onclick="toggleTelegramSnooze()">
+									<i class="h-4 w-4 text-pink-400" data-lucide="bell-off"></i>
 									<span>Tunda Notif 1 Jam</span>
 								</button>
 							</div>
@@ -1547,20 +1547,20 @@
 					<div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
 						<div>
 							<span class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-200 lg:text-xs">
-								<i class="h-3.5 w-3.5" data-lucide="wand-2"></i>
-								<span>Sync Alert Untuk: <span id="alertTickerLabel" class="text-teal-400">MDIA</span></span>
+								<i class="h-3.5 w-3.5 text-pink-400" data-lucide="wand-2"></i>
+								<span>Sync Alert Untuk: <span id="alertTickerLabel" class="text-pink-400">MDIA</span></span>
 							</span>
 							<p class="mt-0.5 text-[10px] text-slate-400 lg:text-xs">Ambil data Entry, Resistance, Take Profit, dan Stop Loss dari AI lalu tambahkan ke riwayat pantauan.</p>
 						</div>
-						<button type="button" class="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-teal-700 bg-teal-800 px-5 py-2.5 font-bold text-slate-300 shadow-md transition hover:bg-teal-500 hover:text-slate-300" onclick="openEditAlertModal()">
-							<i class="h-3.5 w-3.5" data-lucide="plus-circle"></i>
+						<button type="button" class="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-pink-400 bg-pink-400 px-5 py-2.5 font-bold text-slate-950 shadow-lg shadow-pink-400/20 transition hover:bg-pink-300" onclick="openEditAlertModal()">
+							<i class="h-3.5 w-3.5 text-slate-950" data-lucide="plus-circle"></i>
 							<span>Tambahkan ke Alert</span>
 						</button>
 					</div>
 					<div class="space-y-2.5 pt-1">
 						<div class="flex items-center justify-between">
 							<span class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200 lg:text-xs">
-								<i class="h-3.5 w-3.5 text-cyan-400" data-lucide="list-checks"></i>
+								<i class="h-3.5 w-3.5 text-pink-400" data-lucide="list-checks"></i>
 								<span>Riwayat &amp; Daftar Alert Semua Saham:</span>
 							</span>
 							<button type="button" class="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[9px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-300 lg:text-[10px]" onclick="clearAllAlerts()">Bersihkan Semua</button>
@@ -1578,10 +1578,10 @@
 						<!-- Header Modal -->
 						<div class="flex items-center justify-between border-b border-slate-700 bg-slate-900/60 px-5 py-4">
 							<h3 class="flex items-center gap-2 text-sm font-semibold text-slate-300">
-								<i class="fa-solid fa-bell text-emerald-400"></i>
+								<i class="fa-solid fa-bell text-pink-400"></i>
 								<span>Konfigurasi Smart Alert</span>
 							</h3>
-							<button type="button" class="text-slate-400 transition hover:text-slate-300" onclick="closeEditAlertModal()">
+							<button type="button" class="text-slate-400 transition hover:text-pink-400" onclick="closeEditAlertModal()">
 								<i class="fa-solid fa-xmark"></i>
 							</button>
 						</div>
@@ -1591,7 +1591,7 @@
 							<!-- Simbol Saham (Read-only) -->
 							<div>
 								<label for="alertModalTicker" class="mb-1 block text-[11px] font-medium text-slate-400">Simbol Saham</label>
-								<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed rounded-lg border border-teal-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-teal-500 focus:outline-none" readonly>
+								<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed rounded-lg border border-pink-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-pink-400 focus:outline-none" readonly>
 							</div>
 							<div class="grid grid-cols-2 gap-4">
 								<!-- Target Entry -->
@@ -1619,8 +1619,8 @@
 						<!-- Footer Modal -->
 						<div class="flex justify-end gap-3 border-t border-slate-700 bg-slate-900/60 px-5 py-4">
 							<button type="button" class="rounded-lg px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700" onclick="closeEditAlertModal()">Batal</button>
-							<button type="button" class="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-slate-300 transition hover:bg-emerald-500" onclick="saveFinalEditedAlert()">
-								<i class="fa-solid fa-floppy-disk"></i>
+							<button type="button" class="flex items-center gap-2 rounded-lg border border-pink-400 bg-pink-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-md shadow-pink-400/20 transition hover:bg-pink-300" onclick="saveFinalEditedAlert()">
+								<i class="fa-solid fa-floppy-disk text-slate-950"></i>
 								<span>Simpan ke Daftar</span>
 							</button>
 						</div>
@@ -1773,24 +1773,18 @@
 
 				<!-- Tab 9: Smart RRR -->
 				<div id="tabContent-rrr" class="hidden min-h-[250px] space-y-4 text-xs lg:text-sm">
-					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
+					<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4">
 						<div class="space-y-1">
 							<span class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
-								<i class="h-4 w-4 text-cyan-400 lg:h-5 lg:w-5" data-lucide="calculator"></i>
-								<span>Smart RRR &amp; Position Sizing (<strong id="rrrTickerLabel" class="text-cyan-400">MDIA</strong>)</span>
+								<i class="h-4 w-4 text-pink-400 lg:h-5 lg:w-5" data-lucide="calculator"></i>
+								<span>Smart RRR &amp; Position Sizing (<strong id="rrrTickerLabel" class="text-pink-400">MDIA</strong>)</span>
 							</span>
-							<p class="mt-0.5 text-[10px] text-slate-400">Kalkulasi ukuran lot &amp; rasio risiko sebelum mengeksekusi order.</p>
+							<p class="mt-0.5 text-[10px] text-slate-400 lg:text-xs">Kalkulasi ukuran lot &amp; rasio risiko sebelum mengeksekusi order.</p>
 						</div>
-						<div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-							<button type="button" class="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-cyan-700 bg-cyan-800 px-3.5 py-2 text-[10px] font-bold text-slate-300 shadow-sm transition hover:bg-cyan-500 hover:text-slate-300 sm:flex-initial lg:text-xs" onclick="saveTradingPlanToJournal()">
-								<i class="h-3.5 w-3.5" data-lucide="bookmark-plus"></i>
-								<span>Simpan ke Journal</span>
-							</button>
-							<button type="button" class="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-blue-700 bg-blue-800 px-3.5 py-2 text-[10px] font-bold text-slate-300 transition hover:bg-blue-500 hover:text-slate-300 sm:flex-initial lg:text-xs" onclick="autoFillRRRFromAI()">
-								<i class="h-3.5 w-3.5" data-lucide="wand-2"></i>
-								<span>Sync AI Signal</span>
-							</button>
-						</div>
+						<button type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-pink-400 bg-pink-400 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-pink-400/20 transition hover:bg-pink-300 lg:text-sm" onclick="saveTradingPlanToJournal()">
+							<i class="h-4 w-4" data-lucide="bookmark-plus"></i>
+							<span>Simpan ke Journal</span>
+						</button>
 					</div>
 					<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
 						<div class="space-y-4">
@@ -1799,11 +1793,11 @@
 								<div class="grid grid-cols-2 gap-2.5">
 									<div>
 										<label for="rrrTotalCapital" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Total Modal Trading (Rp)</label>
-										<input id="rrrTotalCapital" type="number" value="25000000" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-300 focus:border-emerald-500 focus:outline-none lg:text-sm" oninput="calculateSmartRRR()">
+										<input id="rrrTotalCapital" type="number" value="25000000" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-300 focus:border-pink-400 focus:outline-none lg:text-sm" oninput="calculateSmartRRR()">
 									</div>
 									<div>
 										<label for="rrrRiskPercent" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Max Risk per Trade (%)</label>
-										<input id="rrrRiskPercent" type="number" value="10" step="0.5" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-300 focus:border-amber-500 focus:outline-none lg:text-sm" oninput="calculateSmartRRR()">
+										<input id="rrrRiskPercent" type="number" value="10" step="0.5" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-xs text-slate-300 focus:border-pink-400 focus:outline-none lg:text-sm" oninput="calculateSmartRRR()">
 									</div>
 								</div>
 							</div>
@@ -1829,7 +1823,7 @@
 							<div>
 								<div class="mb-3 flex items-center justify-between border-b border-slate-800 pb-2.5">
 									<span class="text-xs text-slate-200 lg:text-sm">Rasio Risk / Reward:</span>
-									<span id="rrrResult" class="text-base font-bold text-cyan-400 lg:text-lg">1 : -</span>
+									<span id="rrrResult" class="text-base font-bold text-pink-400 lg:text-lg">1 : -</span>
 								</div>
 								<div class="grid grid-cols-2 gap-2.5 text-[11px] lg:text-xs">
 									<div class="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5">
@@ -1838,7 +1832,7 @@
 									</div>
 									<div class="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5">
 										<span class="block text-[9px] text-slate-300 lg:text-[10px]">Maksimal Alokasi Lot</span>
-										<span id="rrrMaxLots" class="font-bold text-sky-400">0 Lot</span>
+										<span id="rrrMaxLots" class="font-bold text-pink-400">0 Lot</span>
 									</div>
 									<div class="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5">
 										<span class="block text-[9px] text-slate-300 lg:text-[10px]">Total Modal Terpakai</span>
@@ -1858,7 +1852,7 @@
 					<!-- 2. KALKULATOR AVERAGING DOWN / UP -->
 					<div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/10 p-4 shadow-xl lg:p-5">
 						<span class="mb-4 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-200 lg:text-xs">
-							<i class="h-4 w-4 text-cyan-400" data-lucide="layers"></i>
+							<i class="h-4 w-4 text-pink-400" data-lucide="layers"></i>
 							<span>Kalkulator Averaging Down / Up</span>
 						</span>
 						<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
@@ -1882,11 +1876,11 @@
 								<div class="grid grid-cols-2 gap-3">
 									<div>
 										<label for="avg-new-price" class="mb-1 block text-[10px] text-slate-400 lg:text-[11px]">Harga Beli Baru</label>
-										<input id="avg-new-price" type="number" placeholder="Contoh: 1350" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
+										<input id="avg-new-price" type="number" placeholder="Contoh: 1350" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-pink-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
 									</div>
 									<div>
 										<label for="avg-new-lot" class="mb-1 block text-[10px] text-slate-400 lg:text-[11px]">Jumlah Lot Baru</label>
-										<input id="avg-new-lot" type="number" placeholder="Contoh: 200" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
+										<input id="avg-new-lot" type="number" placeholder="Contoh: 200" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-pink-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
 									</div>
 								</div>
 							</div>
@@ -1900,7 +1894,7 @@
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-400">Total Lot Akhir</span>
-									<span id="avg-result-lot" class="text-sm font-bold text-sky-400 lg:text-base">0 Lot</span>
+									<span id="avg-result-lot" class="text-sm font-bold text-pink-400 lg:text-base">0 Lot</span>
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-400">Total Dana Diperlukan</span>
@@ -1912,7 +1906,7 @@
 					<!-- 3. KALKULATOR TRAILING STOP & PARSIAL PROFIT -->
 					<div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/10 p-4 shadow-xl lg:p-5">
 						<span class="mb-4 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-200 lg:text-xs">
-							<i class="h-4 w-4 text-cyan-400" data-lucide="shield-check"></i>
+							<i class="h-4 w-4 text-pink-400" data-lucide="shield-check"></i>
 							<span>Kalkulator Trailing Stop &amp; Jual Parsial</span>
 						</span>
 						<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
@@ -1936,11 +1930,11 @@
 								<div class="grid grid-cols-2 gap-3">
 									<div>
 										<label for="ts-tp1-price" class="mb-1 block text-[10px] text-slate-400 lg:text-[11px]">Target TP 1 (Jual 50%)</label>
-										<input id="ts-tp1-price" type="number" placeholder="Contoh: 1100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
+										<input id="ts-tp1-price" type="number" placeholder="Contoh: 1100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-pink-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
 									</div>
 									<div>
 										<label for="ts-tp2-price" class="mb-1 block text-[10px] text-slate-400 lg:text-[11px]">Target TP 2 (Jual 50%)</label>
-										<input id="ts-tp2-price" type="number" placeholder="Contoh: 1250" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-cyan-500 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
+										<input id="ts-tp2-price" type="number" placeholder="Contoh: 1250" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-300 focus:border-pink-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
 									</div>
 								</div>
 							</div>
@@ -1958,7 +1952,7 @@
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-400">Trailing Stop (BEP)</span>
-									<span id="ts-result-new-sl" class="text-sm font-bold text-cyan-400 lg:text-base">Rp 0</span>
+									<span id="ts-result-new-sl" class="text-sm font-bold text-pink-400 lg:text-base">Rp 0</span>
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-400">Max Profit (Kena TP2)</span>
@@ -1971,7 +1965,7 @@
 					<div class="mt-4 rounded-xl border border-slate-700 bg-slate-800/50 p-4 shadow-sm">
 						<!-- Header -->
 						<div class="mb-4 flex items-center gap-2 border-b border-slate-700/80 pb-2">
-							<i class="h-4 w-4 text-purple-400" data-lucide="calculator"></i>
+							<i class="h-4 w-4 text-pink-400" data-lucide="calculator"></i>
 							<h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 lg:text-sm">Kalkulator Dividen &amp; Trap Detector</h3>
 						</div>
 						<!-- Form Input Grid (Sama seperti Smart RRR) -->
@@ -1983,7 +1977,7 @@
 									<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
 										<span class="text-xs text-slate-500">Rp</span>
 									</div>
-									<input id="divInputPrice" type="number" placeholder="0" min="1" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-300 placeholder-slate-600 transition-all focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+									<input id="divInputPrice" type="number" placeholder="0" min="1" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-300 placeholder-slate-600 transition-all focus:border-pink-400 focus:outline-none focus:ring-1 focus:ring-pink-400">
 								</div>
 							</div>
 							<!-- Input DPS -->
@@ -1993,7 +1987,7 @@
 									<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
 										<span class="text-xs text-slate-500">Rp</span>
 									</div>
-									<input id="divInputDPS" type="number" placeholder="0" min="0" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-300 placeholder-slate-600 transition-all focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+									<input id="divInputDPS" type="number" placeholder="0" min="0" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-300 placeholder-slate-600 transition-all focus:border-pink-400 focus:outline-none focus:ring-1 focus:ring-pink-400">
 								</div>
 							</div>
 						</div>
@@ -2002,7 +1996,7 @@
 							<!-- Gross Yield -->
 							<div class="border-r border-slate-700/50 pr-2">
 								<span class="mb-1 block text-[10px] text-slate-400">Yield (Bruto)</span>
-								<span id="divYieldGross" class="text-sm font-bold text-blue-400">0.00%</span>
+								<span id="divYieldGross" class="text-sm font-bold text-pink-400">0.00%</span>
 							</div>
 							<!-- Pajak Final 10% -->
 							<div class="border-r border-slate-700/50 px-2">
