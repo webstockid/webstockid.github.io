@@ -1248,7 +1248,6 @@
 						<!-- Dropdown 1: Tren & MA -->
 						<div class="custom-dropdown-wrapper relative">
 							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<i class="h-3.5 w-3.5 text-emerald-400" data-lucide="chart-no-axes-combined"></i>
 								<span>1. Tren Harga &amp; MA</span>
 							</label>
 							<input id="csRuleMA" type="hidden" value="ALL">
@@ -1316,7 +1315,6 @@
 						<!-- Dropdown 2: Volume -->
 						<div class="custom-dropdown-wrapper relative">
 							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<i class="h-3.5 w-3.5 text-blue-400" data-lucide="bar-chart-2"></i>
 								<span>2. Syarat Volume (Likuiditas)</span>
 							</label>
 							<input id="csRuleVol" type="hidden" value="ALL">
@@ -1374,7 +1372,6 @@
 						<!-- Dropdown 3: Harga Harian -->
 						<div class="custom-dropdown-wrapper relative">
 							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<i class="h-3.5 w-3.5 text-cyan-400" data-lucide="activity"></i>
 								<span>3. Pergerakan Harian (%)</span>
 							</label>
 							<input id="csRulePrice" type="hidden" value="ALL">
@@ -1533,8 +1530,8 @@
 							</div>
 							<!-- Tombol Simpan -->
 							<div class="flex flex-col items-stretch gap-2.5 pt-1 sm:flex-row sm:items-center">
-								<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-500 bg-fuchsia-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveTelegramConfig()">
-									<i class="h-3.5 w-3.5 text-slate-950" data-lucide="save"></i>
+								<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-600 bg-fuchsia-700 px-6 py-2.5 font-bold text-slate-300 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveTelegramConfig()">
+									<i class="h-3.5 w-3.5 text-slate-100" data-lucide="save"></i>
 									<span>Simpan &amp; Tes Koneksi</span>
 								</button>
 								<button id="btnSnoozeTelegram" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-fuchsia-400/40 bg-fuchsia-400/10 px-4 py-2.5 text-xs font-bold text-fuchsia-400 transition hover:bg-fuchsia-400/20 sm:w-auto" onclick="toggleTelegramSnooze()">
@@ -1552,8 +1549,8 @@
 							</span>
 							<p class="mt-0.5 text-[10px] text-slate-400 lg:text-xs">Ambil data Entry, Resistance, Take Profit, dan Stop Loss dari AI lalu tambahkan ke riwayat pantauan.</p>
 						</div>
-						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-500 bg-fuchsia-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="openEditAlertModal()">
-							<i class="h-3.5 w-3.5 text-slate-950" data-lucide="plus-circle"></i>
+						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-600 bg-fuchsia-700 px-6 py-2.5 font-bold text-slate-300 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="openEditAlertModal()">
+							<i class="h-3.5 w-3.5 text-slate-100" data-lucide="plus-circle"></i>
 							<span>Tambahkan ke Alert</span>
 						</button>
 					</div>
@@ -1619,8 +1616,8 @@
 						<!-- Footer Modal -->
 						<div class="flex justify-end gap-3 border-t border-slate-700 bg-slate-900/60 px-5 py-4">
 							<button type="button" class="rounded-lg px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700" onclick="closeEditAlertModal()">Batal</button>
-							<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-500 bg-fuchsia-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveFinalEditedAlert()">
-								<i class="fa-solid fa-floppy-disk text-slate-950"></i>
+							<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-600 bg-fuchsia-700 px-6 py-2.5 font-bold text-slate-300 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveFinalEditedAlert()">
+								<i class="fa-solid fa-floppy-disk text-slate-100"></i>
 								<span>Simpan ke Daftar</span>
 							</button>
 						</div>
@@ -1781,7 +1778,7 @@
 							</span>
 							<p class="mt-0.5 text-[10px] text-slate-400 lg:text-xs">Kalkulasi ukuran lot &amp; rasio risiko sebelum mengeksekusi order.</p>
 						</div>
-						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-500 bg-fuchsia-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveTradingPlanToJournal()">
+						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-600 bg-fuchsia-700 px-6 py-2.5 font-bold text-slate-300 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveTradingPlanToJournal()">
 							<i class="h-4 w-4" data-lucide="bookmark-plus"></i>
 							<span>Simpan ke Journal</span>
 						</button>
