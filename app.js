@@ -2022,6 +2022,16 @@ const CUSTOM_DROPDOWN_ICON_MAP = {
 	dropdownRSI: 'iconCsRuleRSI'
 };
 
+// Komentar: Membersihkan seluruh sisa state hover/focus/latar pada opsi dropdown Custom Radar.
+function clearDropdownOptionArtifacts(dropdownEl) {
+	if (!dropdownEl) return;
+	const options = dropdownEl.querySelectorAll('.cs-dropdown-option');
+	options.forEach(opt => {
+		opt.blur();
+		opt.classList.remove('is-hovered', 'is-clicked', 'bg-emerald-500/10', 'bg-sky-500/15', 'bg-slate-800/80', 'hover:bg-slate-800/80');
+	});
+}
+
 // Komentar: Mengatur buka-tutup menu dropdown filter pada Custom Screener beserta rotasi ikon chevron.
 function toggleCustomDropdown(dropdownId, evt) {
 	const ev = evt || window.event;
@@ -2034,11 +2044,15 @@ function toggleCustomDropdown(dropdownId, evt) {
 	Object.entries(CUSTOM_DROPDOWN_ICON_MAP).forEach(([id, iconId]) => {
 		const el = document.getElementById(id);
 		const chevron = document.getElementById(iconId);
-		if (el) el.classList.add('hidden');
+		if (el) {
+			clearDropdownOptionArtifacts(el);
+			el.classList.add('hidden');
+		}
 		if (chevron) chevron.classList.remove('rotate-180');
 	});
 
 	if (isHidden) {
+		clearDropdownOptionArtifacts(dropdown);
 		dropdown.classList.remove('hidden');
 		const activeChevron = document.getElementById(CUSTOM_DROPDOWN_ICON_MAP[dropdownId]);
 		if (activeChevron) activeChevron.classList.add('rotate-180');
@@ -2046,7 +2060,7 @@ function toggleCustomDropdown(dropdownId, evt) {
 	if (window.lucide) lucide.createIcons();
 }
 
-// Komentar: Menyimpan nilai parameter penyaringan dan memperbarui ikon serta indikator aktif pada Custom Screener.
+// Komentar: Menyimpan nilai parameter penyaringan tanpa menyisakan jejak latar pada pilihan dropdown.
 function selectCustomOption(inputId, value, label, dropdownId, evt) {
 	const ev = evt || window.event;
 	if (ev) ev.stopPropagation();
@@ -2058,9 +2072,10 @@ function selectCustomOption(inputId, value, label, dropdownId, evt) {
 	if (inputEl) inputEl.value = value;
 
 	if (dropdownEl) {
+		clearDropdownOptionArtifacts(dropdownEl);
 		const options = dropdownEl.querySelectorAll('.cs-dropdown-option');
 		let selectedIcon = 'sliders-vertical';
-		let selectedColor = 'text-emerald-400';
+		let selectedColor = 'text-sky-400';
 
 		options.forEach(opt => {
 			const optVal = opt.getAttribute('data-option-value');
@@ -2068,12 +2083,12 @@ function selectCustomOption(inputId, value, label, dropdownId, evt) {
 			if (optVal === value) {
 				selectedIcon = opt.getAttribute('data-option-icon') || selectedIcon;
 				selectedColor = opt.getAttribute('data-option-color') || selectedColor;
-				opt.classList.add('bg-emerald-500/10', 'text-emerald-400');
-				opt.classList.remove('text-slate-200', 'hover:bg-slate-800/80');
+				opt.classList.add('cs-option-active');
+				opt.classList.remove('text-slate-200');
 				if (checkIcon) checkIcon.classList.remove('hidden');
 			} else {
-				opt.classList.remove('bg-emerald-500/10', 'text-emerald-400');
-				opt.classList.add('text-slate-200', 'hover:bg-slate-800/80');
+				opt.classList.remove('cs-option-active', 'text-emerald-400', 'text-sky-300', 'text-sky-400');
+				opt.classList.add('text-slate-200');
 				if (checkIcon) checkIcon.classList.add('hidden');
 			}
 		});
@@ -6039,13 +6054,13 @@ function updateDashboardLimitsUI() {
 	}
 
 	// 2. Helper function untuk menyuntikkan badge lingkaran di pojok kanan atas elemen
-	const applyBadgeToElement = (element, count) => {
+		const applyBadgeToElement = (element, count) => {
 		if (!element) return;
 
-		// Pastikan elemen memiliki positioning relative agar badge terikat di pojok kanan atas
-		if (!element.classList.contains('relative')) {
-			element.classList.add('relative');
-		}
+		element.classList.add('relative', 'has-limit-badge');
+
+		const legacyPlaceholder = element.querySelector('#badgeLimitSearch');
+		if (legacyPlaceholder) legacyPlaceholder.remove();
 
 		let badge = element.querySelector('.limit-circle-badge');
 		if (!badge) {
@@ -6055,19 +6070,19 @@ function updateDashboardLimitsUI() {
 
 		if (isUnlimited) {
 			badge.innerText = '∞';
-			badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center bg-emerald-500 text-slate-300 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
+			badge.className = 'limit-circle-badge absolute -top-2 -right-2 w-5 h-5 min-w-[20px] min-h-[20px] aspect-square rounded-full text-[10px] font-extrabold inline-flex items-center justify-center bg-sky-500 text-slate-950 border border-slate-900 z-20 pointer-events-none transition-all duration-300';
 			badge.title = 'Akses Tanpa Batas';
 		} else {
 			const val = count !== undefined && count !== null ? count : 0;
 			badge.innerText = val;
 			if (val > 0) {
-				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-emerald-500 text-slate-950 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
+				badge.className = 'limit-circle-badge absolute -top-2 -right-2 w-5 h-5 min-w-[20px] min-h-[20px] aspect-square rounded-full text-[9px] font-extrabold inline-flex items-center justify-center bg-sky-400 text-slate-950 border border-slate-900 z-20 pointer-events-none transition-all duration-300';
 			} else {
-				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-rose-500 text-slate-300 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300 animate-pulse';
+				badge.className = 'limit-circle-badge absolute -top-2 -right-2 w-5 h-5 min-w-[20px] min-h-[20px] aspect-square rounded-full text-[9px] font-extrabold inline-flex items-center justify-center bg-rose-500 text-slate-100 border border-slate-900 z-20 pointer-events-none transition-all duration-300 animate-pulse';
 			}
 			badge.title = `Sisa Token / Limit: ${val}`;
 		}
-	};
+	};	
 
 	// 3. Injeksi Badge ke Tombol & Tab Target
 	// A. Pencarian (Cari)
@@ -6541,28 +6556,31 @@ document.addEventListener("click", function(event) {
 	}
 });
 
-// Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna.
+// Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna tanpa memotong teks tab.
 function switchTab(tabName) {
 	const tabs = ['ai','bigmoney','custom','bsjp','peer','news','fundamental','paper','rrr','journal','alert','corporate','insider','heatmap','setting','foreign','backtest','valuation','warrant'];
 	tabs.forEach(tab => {
 		const btn = document.getElementById(`tabBtn-${tab}`);
 		const content = document.getElementById(`tabContent-${tab}`);
 		if (tab === tabName) {
-			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-emerald-400 bg-slate-800 border border-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
+			if (btn) {
+				btn.className = "inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300 transition relative lg:px-4 lg:py-2.5 lg:text-sm";
+				btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+			}
 			if (content) content.classList.remove('hidden');
 		} else {
-			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-slate-300 hover:text-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
+			if (btn) {
+				btn.className = "inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 relative lg:px-4 lg:py-2.5 lg:text-sm";
+			}
 			if (content) content.classList.add('hidden');
 		}
 	});
 
-	// Re-apply badge setelah perpindahan tab
 	updateDashboardLimitsUI();
 
 	if (tabName === 'journal') renderJournalTable();
 	if (tabName === 'alert') renderAllAlerts();
 	if (tabName === 'paper') renderPaperTradingUI();
-	// 2 & 3. Di dalam switchTab(tabName)
 	if (tabName === 'heatmap') {
 		renderSectorHeatmap();
 		loadLiveMacro();
@@ -6570,9 +6588,6 @@ function switchTab(tabName) {
 	if (tabName === 'fundamental') {
 		fetchRealtimeFundamentals(currentTicker);
 	}
-	//if (tabName === 'foreign') loadForeignFlowData();
-	//if (tabName === 'valuation') runValuationScreener();
-	//if (tabName === 'warrant') loadWarrantData();
 }
 
 // ==========================================
@@ -10532,6 +10547,195 @@ if (document.readyState === 'loading') {
 	document.addEventListener('DOMContentLoaded', initCalmEmeraldThemeObserver);
 } else {
 	initCalmEmeraldThemeObserver();
+}
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initMainApp, { once: true });
+} else {
+	initMainApp();
+}
+
+// ==========================================
+// 31. PENYELARASAN TEMA CALM BLUE & ANIMASI MODAL MULUS
+// ==========================================
+// Komentar: Membuka modal atau popup dengan transisi GPU 60fps tanpa stutter.
+function openCalmModal(modalId, contentId = null) {
+	const modal = document.getElementById(modalId);
+	if (!modal) return;
+	const content = contentId ? document.getElementById(contentId) : modal.firstElementChild;
+
+	modal.classList.add('calm-modal-backdrop');
+	if (content) content.classList.add('calm-modal-panel');
+
+	modal.classList.remove('hidden', 'opacity-0');
+	if (content) {
+		content.classList.remove('scale-50', 'scale-90', 'scale-95');
+	}
+
+	requestAnimationFrame(() => {
+		requestAnimationFrame(() => {
+			modal.classList.add('is-open');
+			if (content) content.classList.add('is-open');
+		});
+	});
+}
+
+// Komentar: Menutup modal atau popup dengan animasi fade-out halus sebelum disembunyikan.
+function closeCalmModal(modalId, contentId = null, onAfterClose = null) {
+	const modal = document.getElementById(modalId);
+	if (!modal || modal.classList.contains('hidden')) return;
+	const content = contentId ? document.getElementById(contentId) : modal.firstElementChild;
+
+	modal.classList.remove('is-open', 'opacity-100');
+	if (content) content.classList.remove('is-open', 'scale-100');
+
+	setTimeout(() => {
+		modal.classList.add('hidden');
+		if (typeof onAfterClose === 'function') onAfterClose();
+	}, 280);
+}
+
+// Komentar: Menyelaraskan palet aksen seluruh fitur ke nuansa Biru kalem yang sejuk di mata.
+function applyCalmBlueThemeHarmony(root = document) {
+	if (!root || !root.querySelectorAll) return;
+
+	const colorMap = [
+		[/\bbg-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(600|700)\b/g, 'bg-sky-600/85'],
+		[/\bbg-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-500\/(10|15|20|30)\b/g, 'bg-sky-500/$2'],
+		[/\bbg-(emerald|teal|lime|green)-500\b/g, 'bg-sky-500'],
+		[/\bhover:bg-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(400|500|600)\b/g, 'hover:bg-sky-500/90'],
+		[/\bfrom-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(400|500|600)(\/\d+)?\b/g, 'from-sky-$2$3'],
+		[/\bto-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange|yellow)-(400|500|600)(\/\d+)?\b/g, 'to-blue-500$3'],
+		[/\btext-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(300|400|500)\b/g, 'text-sky-400'],
+		[/\bhover:text-(emerald|teal|lime|green)-(300|400)\b/g, 'hover:text-sky-300'],
+		[/\bborder-(emerald|teal|lime|green|indigo|fuchsia|purple|violet|orange)-(300|400|500|600|700)(\/\d+)?\b/g, 'border-sky-500$3'],
+		[/\bhover:border-(emerald|teal|lime|green)-(400|500|600)(\/\d+)?\b/g, 'hover:border-sky-400/50'],
+		[/\bfocus:border-(emerald|teal|lime|green)-(400|500)\b/g, 'focus:border-sky-400'],
+		[/\baccent-(emerald|teal|lime|green)-500\b/g, 'accent-sky-500'],
+		[/\bpeer-checked:bg-(emerald|teal)-500\/20\b/g, 'peer-checked:bg-sky-500/20'],
+		[/\bpeer-checked:border-(emerald|teal)-500\/50\b/g, 'peer-checked:border-sky-500/50'],
+		[/\bpeer-checked:text-(emerald|teal)-400\b/g, 'peer-checked:text-sky-300'],
+		[/\bshadow-(lg|xl|2xl)\b/g, 'shadow-sm'],
+		[/\bshadow-(blue|fuchsia|indigo|emerald|teal|rose)-\d+\/\d+\b/g, 'shadow-sm']
+	];
+
+	const elements = root.querySelectorAll('*');
+	elements.forEach(el => {
+		if (!el.className || typeof el.className !== 'string') return;
+		let updatedClass = el.className;
+
+		colorMap.forEach(([regex, replacement]) => {
+			updatedClass = updatedClass.replace(regex, replacement);
+		});
+
+		if (updatedClass !== el.className) {
+			el.className = updatedClass;
+		}
+	});
+}
+
+// Komentar: Memasang animasi hover, pelacakan kursor, dan klik pada tombol (kecuali opsi dropdown).
+function bindInteractiveButtonAnimations(root = document) {
+	if (!root || !root.querySelectorAll) return;
+
+	const buttons = root.querySelectorAll('button, a[role="button"]');
+	buttons.forEach(btn => {
+		if (btn.classList.contains('cs-dropdown-option') || btn.classList.contains('notif-dropdown-option')) return;
+		if (btn.dataset.calmAnimBound === 'true') return;
+		btn.dataset.calmAnimBound = 'true';
+
+		if (!btn.querySelector('.btn-mouse-sheen')) {
+			const sheen = document.createElement('span');
+			sheen.className = 'btn-mouse-sheen';
+			btn.appendChild(sheen);
+		}
+
+		btn.addEventListener('mouseenter', function() {
+			if (!this.disabled) this.classList.add('is-hovered');
+		});
+
+		btn.addEventListener('mousemove', function(e) {
+			if (this.disabled) return;
+			const rect = this.getBoundingClientRect();
+			const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+			const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+			this.style.setProperty('--mouse-x', `${x.toFixed(1)}%`);
+			this.style.setProperty('--mouse-y', `${y.toFixed(1)}%`);
+		});
+
+		btn.addEventListener('mouseleave', function() {
+			this.classList.remove('is-hovered', 'is-clicked');
+		});
+
+		btn.addEventListener('mousedown', function() {
+			if (!this.disabled) this.classList.add('is-clicked');
+		});
+
+		btn.addEventListener('mouseup', function() {
+			this.classList.remove('is-clicked');
+		});
+
+		btn.addEventListener('click', function() {
+			if (this.disabled) return;
+			this.classList.remove('is-clicked');
+			void this.offsetWidth;
+			this.classList.add('is-clicked');
+			setTimeout(() => this.classList.remove('is-clicked'), 180);
+		});
+	});
+}
+
+// Komentar: Mengaktifkan scroll horizontal mulus dengan roda mouse pada bar 19 tab fitur.
+function initFeatureTabsHorizontalScroll() {
+	const tabBar = document.getElementById('featureTabsNav');
+	if (!tabBar || tabBar.dataset.wheelBound === 'true') return;
+	tabBar.dataset.wheelBound = 'true';
+
+	tabBar.addEventListener('wheel', (e) => {
+		if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+			e.preventDefault();
+			tabBar.scrollLeft += e.deltaY;
+		}
+	}, { passive: false });
+}
+
+// Komentar: Mengamati perubahan DOM dinamis dan menyelaraskan tema Biru kalem secara otomatis.
+function initCalmBlueThemeObserver() {
+	applyCalmBlueThemeHarmony(document);
+	bindInteractiveButtonAnimations(document);
+	initFeatureTabsHorizontalScroll();
+
+	const observer = new MutationObserver((mutations) => {
+		mutations.forEach(mutation => {
+			if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+				mutation.addedNodes.forEach(node => {
+					if (node.nodeType === 1) {
+						applyCalmBlueThemeHarmony(node);
+						bindInteractiveButtonAnimations(node);
+					}
+				});
+			}
+		});
+	});
+
+	if (document.body) {
+		observer.observe(document.body, {
+			childList: true,
+			subtree: true
+		});
+	}
+}
+
+document.addEventListener('keydown', (e) => {
+	if (e.key === 'Escape') {
+		closeEditAlertModal();
+	}
+});
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initCalmBlueThemeObserver);
+} else {
+	initCalmBlueThemeObserver();
 }
 
 if (document.readyState === 'loading') {

@@ -25,25 +25,25 @@
 		<link rel="icon" type="image/x-icon" href="stockid_gambar/stockidscreener.jpeg">
 		<link rel="icon" type="image/png" href="stockid_gambar/stockidscreener.jpeg" sizes="60x60">
 		<link rel="apple-touch-icon" href="stockid_gambar/stockidscreener.jpeg" sizes="180x180">
-		<style>
+				<style>
 			:root {
 				--app-font-family: "Plus Jakarta Sans", sans-serif;
 				--app-font-weight: 700;
-				--emerald-primary: #10b981;
-				--emerald-soft: #34d399;
-				--emerald-muted: rgba(16, 185, 129, 0.12);
-				--emerald-border: rgba(16, 185, 129, 0.28);
-				--calm-shadow-sm: 0 1px 3px rgba(2, 6, 23, 0.22);
-				--calm-shadow-md: 0 4px 12px rgba(2, 6, 23, 0.26);
+				--blue-primary: #38bdf8;
+				--blue-soft: #7dd3fc;
+				--blue-deep: #0284c7;
+				--blue-muted: rgba(56, 189, 248, 0.12);
+				--blue-border: rgba(56, 189, 248, 0.28);
+				--calm-shadow-sm: 0 2px 6px rgba(2, 6, 23, 0.24);
+				--calm-shadow-md: 0 10px 28px rgba(2, 6, 23, 0.36);
 			}
 
 			body {
 				font-family: var(--app-font-family);
 				font-weight: var(--app-font-weight);
-				background-color: #0b0f19;
+				background-color: #0b1120;
 			}
 
-			/* Reduksi Shadow Berlebih agar Tampilan Lebih Kalem */
 			.shadow,
 			.shadow-sm,
 			.shadow-md,
@@ -82,47 +82,27 @@
 			}
 
 			.glassmorphism {
-				background: rgba(17, 24, 39, 0.75);
+				background: rgba(15, 23, 42, 0.78);
 				backdrop-filter: blur(12px);
 				-webkit-backdrop-filter: blur(12px);
-				border: 1px solid rgba(255, 255, 255, 0.08);
-			}
-
-			@keyframes progress-bar-stripes {
-				0% {
-					background-position: 0 0;
-				}
-
-				100% {
-					background-position: 16px 0;
-				}
-			}
-
-			@keyframes barberShopMove {
-				0% {
-					background-position: 0 0;
-				}
-
-				100% {
-					background-position: 40px 0;
-				}
+				border: 1px solid rgba(148, 163, 184, 0.1);
 			}
 
 			@keyframes pulse-glow {
 				0%,
 				100% {
-					opacity: 0.8;
+					opacity: 0.85;
 					transform: scale(1);
 				}
 
 				50% {
 					opacity: 1;
-					transform: scale(1.03);
+					transform: scale(1.02);
 				}
 			}
 
 			.animate-pulse-glow {
-				animation: pulse-glow 2s infinite ease-in-out;
+				animation: pulse-glow 2.4s infinite ease-in-out;
 			}
 
 			@keyframes shimmer {
@@ -136,7 +116,7 @@
 			}
 
 			.skeleton {
-				background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 25%, rgba(51, 65, 85, 0.8) 50%, rgba(30, 41, 59, 0.6) 75%);
+				background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 25%, rgba(51, 65, 85, 0.75) 50%, rgba(30, 41, 59, 0.6) 75%);
 				background-size: 200% 100%;
 				animation: shimmer 1.5s infinite;
 			}
@@ -168,82 +148,228 @@
 				}
 
 				50% {
-					transform: translateY(-10px);
+					transform: translateY(-6px);
 				}
 			}
 
 			.animate-float {
-				animation: float-bounce 2s infinite ease-in-out;
+				animation: float-bounce 2.6s infinite ease-in-out;
 			}
 
-			@keyframes rainbowScroll {
-				0% {
-					background-position: 0% 50%;
-				}
-
-				50% {
-					background-position: 100% 50%;
-				}
-
-				100% {
-					background-position: 0% 50%;
-				}
-			}
 			::-webkit-scrollbar {
-				width: 3px;
-				height: 3px;
+				width: 4px;
+				height: 4px;
 			}
 
 			::-webkit-scrollbar-track {
-				background: #0b0f19;
-				border-radius: 6px;
+				background: #0b1120;
+				border-radius: 9999px;
 			}
 
 			::-webkit-scrollbar-thumb {
-				background: linear-gradient(180deg, rgba(16, 185, 129, 0.55), rgba(5, 150, 105, 0.75));
-				border-radius: 6px;
+				background: linear-gradient(180deg, rgba(56, 189, 248, 0.45), rgba(2, 132, 199, 0.7));
+				border-radius: 9999px;
 			}
 
 			::-webkit-scrollbar-thumb:hover {
-				background: rgba(52, 211, 153, 0.85);
+				background: rgba(125, 211, 252, 0.85);
 			}
 
-			body,
-			.heading-font,
-			a,
-			p,
-			b,
+			/* Bar 19 Tab Fitur: Anti-terpotong & jarak proporsional */
+			.feature-tabs-bar {
+				display: flex;
+				flex-wrap: nowrap;
+				align-items: center;
+				gap: 0.5rem;
+				overflow-x: auto;
+				overflow-y: hidden;
+				scroll-behavior: smooth;
+				-webkit-overflow-scrolling: touch;
+				scrollbar-width: thin;
+			}
+
+			.feature-tabs-bar::-webkit-scrollbar {
+				height: 5px;
+			}
+
+			.feature-tabs-bar > button {
+				flex: 0 0 auto !important;
+				width: max-content !important;
+				min-width: max-content !important;
+				white-space: nowrap !important;
+			}
+
+			/* Badge Sisa Token: Bulat Sempurna (100% Full Circle) */
+			.limit-circle-badge,
+			.limit-badge-circle {
+				display: inline-flex !important;
+				align-items: center !important;
+				justify-content: center !important;
+				width: 20px !important;
+				height: 20px !important;
+				min-width: 20px !important;
+				min-height: 20px !important;
+				aspect-ratio: 1 / 1 !important;
+				padding: 0 !important;
+				line-height: 1 !important;
+				border-radius: 9999px !important;
+				box-shadow: 0 2px 6px rgba(2, 6, 23, 0.55) !important;
+				user-select: none;
+				overflow: visible !important;
+			}
+
+			.limit-badge-circle:empty {
+				display: none !important;
+			}
+
+			.has-limit-badge {
+				overflow: visible !important;
+			}
+
+			/* Animasi Tombol Interaktif tanpa Memotong Badge */
 			button,
-			nav,
-			ul,
-			li,
-			ol,
-			option,
-			select,
-			strong,
-			div,
-			span,
-			label,
-			input {
-				font-family: var(--app-font-family) !important;
+			a[role="button"],
+			.btn-blue-interactive {
+				position: relative;
+				overflow: visible;
+				transition:
+					transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+					background-color 0.22s ease,
+					border-color 0.22s ease,
+					color 0.22s ease,
+					box-shadow 0.22s ease;
+				will-change: transform;
+			}
+
+			button:not(:disabled):hover,
+			button.is-hovered,
+			.btn-blue-interactive:not(:disabled):hover {
+				transform: translateY(-1px);
+				box-shadow: 0 4px 12px rgba(56, 189, 248, 0.14) !important;
+			}
+
+			button:not(:disabled):active,
+			button.is-clicked,
+			.btn-blue-interactive:not(:disabled):active {
+				transform: translateY(0.5px) scale(0.98);
+				transition-duration: 0.09s;
+			}
+
+			.btn-mouse-sheen {
+				position: absolute;
+				inset: 0;
+				border-radius: inherit;
+				overflow: hidden;
+				pointer-events: none;
+				background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(125, 211, 252, 0.16), transparent 65%);
+				opacity: 0;
+				transition: opacity 0.25s ease;
+			}
+
+			button:hover .btn-mouse-sheen,
+			button.is-hovered .btn-mouse-sheen {
+				opacity: 1;
+			}
+
+			/* Dropdown Custom Radar: Tanpa Jejak/Bekas Latar */
+			.cs-dropdown-option {
+				background-color: transparent;
+				outline: none !important;
+				box-shadow: none !important;
+			}
+
+			.cs-dropdown-option .btn-mouse-sheen {
+				display: none !important;
+			}
+
+			.cs-dropdown-option:hover:not(.cs-option-active) {
+				background-color: rgba(30, 41, 59, 0.72) !important;
+			}
+
+			.cs-dropdown-option.cs-option-active {
+				background-color: rgba(56, 189, 248, 0.14) !important;
+				color: #7dd3fc !important;
+			}
+
+			/* Transisi Modal & Popup Super Mulus */
+			.calm-modal-backdrop {
+				opacity: 0;
+				transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+				will-change: opacity;
+			}
+
+			.calm-modal-backdrop.is-open {
+				opacity: 1;
+			}
+
+			.calm-modal-panel {
+				opacity: 0;
+				transform: translate3d(0, 14px, 0) scale(0.97);
+				transition:
+					transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+					opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+				will-change: transform, opacity;
+				box-shadow: var(--calm-shadow-md) !important;
+			}
+
+			.calm-modal-backdrop.is-open .calm-modal-panel,
+			.calm-modal-panel.is-open {
+				opacity: 1;
+				transform: translate3d(0, 0, 0) scale(1);
+			}
+
+			@keyframes vipInputShake {
+				0%,
+				100% {
+					transform: translateX(0);
+				}
+
+				20%,
+				60% {
+					transform: translateX(-5px);
+				}
+
+				40%,
+				80% {
+					transform: translateX(5px);
+				}
+			}
+
+			.vip-input-error {
+				border-color: rgb(244 63 94 / 0.55) !important;
+				box-shadow: 0 0 0 2px rgb(244 63 94 / 0.12) !important;
+				color: rgb(253 164 175) !important;
+				animation: vipInputShake 0.35s ease-in-out both;
+			}
+
+			.vip-input-expired {
+				border-color: rgb(245 158 11 / 0.55) !important;
+				box-shadow: 0 0 0 2px rgb(245 158 11 / 0.12) !important;
+				color: rgb(253 230 138) !important;
+			}
+
+			.vip-input-success {
+				border-color: rgb(56 189 248 / 0.6) !important;
+				box-shadow: 0 0 0 2px rgb(56 189 248 / 0.16) !important;
+				color: rgb(186 230 253) !important;
 			}
 
 			body.light-mode {
-				background-color: #fafafa !important;
+				background-color: #f8fafc !important;
 				color: #0f172a !important;
 			}
 
 			body.light-mode ul,
 			body.light-mode li {
-				color: #111 !important;
+				color: #0f172a !important;
 			}
 
 			body.light-mode .bg-slate-950,
 			body.light-mode .bg-slate-900,
 			body.light-mode .bg-slate-800,
 			body.light-mode .bg-slate-700 {
-				background-color: #fafafa !important;
-				border-color: #e2e8f0 !important;
+				background-color: #f8fafc !important;
+				border-color: #cbd5e1 !important;
 				color: #0f172a !important;
 			}
 
@@ -251,7 +377,7 @@
 			body.light-mode [class*="bg-slate-900/"],
 			body.light-mode [class*="bg-slate-800/"],
 			body.light-mode [class*="bg-slate-700/"] {
-				background-color: #efefef !important;
+				background-color: #f1f5f9 !important;
 				border-color: #cbd5e1 !important;
 			}
 
@@ -271,204 +397,17 @@
 			}
 
 			body.light-mode .glassmorphism {
-				background-color: #fafafa !important;
-				border-color: rgba(0, 0, 0, 0.1) !important;
+				background-color: rgba(248, 250, 252, 0.9) !important;
+				border-color: rgba(15, 23, 42, 0.1) !important;
 			}
 
 			body.light-mode input {
-				background-color: #fafafa !important;
+				background-color: #ffffff !important;
 				color: #0f172a !important;
 				border-color: #cbd5e1 !important;
 			}
-
-			body.light-mode button.bg-slate-800,
-			body.light-mode button.bg-slate-900,
-			body.light-mode button.bg-slate-700 {
-				color: #0f172a !important;
-			}
-
-			.limit-circle-badge,
-			.limit-badge-circle {
-				box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
-				user-select: none;
-			}
-
-			@keyframes vipModalEntrance {
-				0% {
-					opacity: 0;
-					transform: translateY(10px) scale(0.98);
-				}
-
-				100% {
-					opacity: 1;
-					transform: translateY(0) scale(1);
-				}
-			}
-
-			@keyframes vipModalSuccessExit {
-				0% {
-					opacity: 1;
-					transform: translateY(0) scale(1);
-				}
-
-				100% {
-					opacity: 0;
-					transform: translateY(-8px) scale(0.99);
-				}
-			}
-
-			/* Animasi Input: Token Salah (Shake Halus) */
-			@keyframes vipInputShake {
-				0%,
-				100% {
-					transform: translateX(0);
-				}
-
-				20%,
-				60% {
-					transform: translateX(-5px);
-				}
-
-				40%,
-				80% {
-					transform: translateX(5px);
-				}
-			}
-
-			/* Animasi Pesan Notifikasi & Ikon Status */
-			@keyframes vipStatusPop {
-				0% {
-					opacity: 0;
-					transform: translateY(-4px);
-				}
-
-				100% {
-					opacity: 1;
-					transform: translateY(0);
-				}
-			}
-
-			.vip-modal-card {
-				animation: vipModalEntrance 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-			}
-
-			.vip-modal-exit {
-				animation: vipModalSuccessExit 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-			}
-
-			/* Class State Input Dinamis (Kalem & Halus) */
-			.vip-input-error {
-				border-color: rgb(244 63 94 / 0.55) !important;
-				box-shadow: 0 0 0 2px rgb(244 63 94 / 0.12) !important;
-				color: rgb(253 164 175) !important;
-				animation: vipInputShake 0.35s ease-in-out both;
-			}
-
-			.vip-input-expired {
-				border-color: rgb(245 158 11 / 0.55) !important;
-				box-shadow: 0 0 0 2px rgb(245 158 11 / 0.12) !important;
-				color: rgb(253 230 138) !important;
-			}
-
-			.vip-input-success {
-				border-color: rgb(16 185 129 / 0.6) !important;
-				box-shadow: 0 0 0 2px rgb(16 185 129 / 0.15) !important;
-				color: rgb(167 243 208) !important;
-			}
-
-			.vip-msg-animate {
-				animation: vipStatusPop 0.25s ease-out forwards;
-			}
-
-			/* Animasi Tombol (Hover, Click / Active, dan OnMouse) */
-			button,
-			a[role="button"],
-			.btn-emerald-interactive {
-				position: relative;
-				overflow: hidden;
-				transition:
-					transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-					background-color 0.22s ease,
-					border-color 0.22s ease,
-					color 0.22s ease,
-					box-shadow 0.22s ease;
-				will-change: transform;
-			}
-
-			button:not(:disabled):hover,
-			button.is-hovered,
-			.btn-emerald-interactive:not(:disabled):hover {
-				transform: translateY(-1.5px);
-				box-shadow: 0 4px 12px rgba(16, 185, 129, 0.14) !important;
-			}
-
-			button:not(:disabled):active,
-			button.is-clicked,
-			.btn-emerald-interactive:not(:disabled):active {
-				transform: translateY(0.5px) scale(0.97);
-				transition-duration: 0.09s;
-			}
-
-			/* Efek Kilau Halus Saat Kursor Melintas (onmouseenter / onmousemove) */
-			.btn-mouse-sheen {
-				position: absolute;
-				inset: 0;
-				pointer-events: none;
-				background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(52, 211, 153, 0.18), transparent 65%);
-				opacity: 0;
-				transition: opacity 0.25s ease;
-			}
-
-			button:hover .btn-mouse-sheen,
-			button.is-hovered .btn-mouse-sheen {
-				opacity: 1;
-			}
-
-			/* Animasi Popup & Modal Ketika Dibuka */
-			@keyframes calmModalBackdropIn {
-				0% {
-					opacity: 0;
-				}
-				100% {
-					opacity: 1;
-				}
-			}
-
-			@keyframes calmModalCardIn {
-				0% {
-					opacity: 0;
-					transform: translateY(14px) scale(0.96);
-				}
-				100% {
-					opacity: 1;
-					transform: translateY(0) scale(1);
-				}
-			}
-
-			#welcomeModal:not(.hidden),
-			#vipGatewayModal:not(.hidden),
-			#whaleModal:not(.hidden),
-			#tvScreenerModal:not(.hidden),
-			#editAlertModal:not(.hidden),
-			#customConfirmModal:not(.hidden),
-			#cuanModal:not(.hidden),
-			#lossModal:not(.hidden) {
-				animation: calmModalBackdropIn 0.24s ease-out forwards;
-			}
-
-			#welcomeModal:not(.hidden) > div,
-			#vipModalCard,
-			#whaleModalContent,
-			#tvScreenerModalContent,
-			#editAlertModal:not(.hidden) > div,
-			#customConfirmContent,
-			#cuanModalContent,
-			#lossModalContent,
-			#aiChatWindow:not(.hidden) {
-				animation: calmModalCardIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-				box-shadow: var(--calm-shadow-md) !important;
-			}
 		</style>
+
 	</head>
 	<body class="overflow-x-hidden text-slate-200 antialiased">
 		<!-- Modal Pop-up Welcome -->
@@ -838,84 +777,84 @@
 
 			<!-- Baris Bawah: Tab Navigasi & Konten -->
 			<section class="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-sm lg:p-6">
-				<div class="scrollbar-thin sticky top-[133px] z-20 mb-6 flex gap-1.5 overflow-x-auto rounded-xl border border-slate-800 glassmorphism p-2 shadow-sm lg:top-[140px] lg:gap-3 lg:p-2.5">
-					<button id="tabBtn-ai" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-emerald-400 transition lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('ai')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="sparkles"></i>
+								<div id="featureTabsNav" class="feature-tabs-bar sticky top-[133px] z-20 mb-6 rounded-xl border border-slate-800 glassmorphism p-2.5 shadow-sm lg:top-[140px] lg:p-3">
+					<button id="tabBtn-ai" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300 transition lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('ai')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="sparkles"></i>
 						<span>AI Signal</span>
 					</button>
-					<button id="tabBtn-bigmoney" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bigmoney')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="zap"></i>
+					<button id="tabBtn-bigmoney" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bigmoney')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="zap"></i>
 						<span>Radar Saham</span>
 					</button>
-					<button id="tabBtn-custom" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('custom')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="settings-2"></i>
+					<button id="tabBtn-custom" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('custom')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="settings-2"></i>
 						<span>Custom Radar</span>
 					</button>
-					<button id="tabBtn-bsjp" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bsjp')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="sunset"></i>
+					<button id="tabBtn-bsjp" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bsjp')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="sunset"></i>
 						<span>BSJP Radar</span>
 					</button>
-					<button id="tabBtn-foreign" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('foreign')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="globe-2"></i>
+					<button id="tabBtn-foreign" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('foreign')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="globe-2"></i>
 						<span>Asing Flow</span>
 					</button>
-					<button id="tabBtn-valuation" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('valuation')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="pie-chart"></i>
+					<button id="tabBtn-valuation" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('valuation')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="pie-chart"></i>
 						<span>Valuasi Matrix</span>
 					</button>
-					<button id="tabBtn-peer" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('peer')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="git-compare"></i>
+					<button id="tabBtn-peer" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('peer')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="git-compare"></i>
 						<span>Peer Komparasi</span>
 					</button>
-					<button id="tabBtn-backtest" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('backtest')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="history"></i>
+					<button id="tabBtn-backtest" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('backtest')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="history"></i>
 						<span>Backtest</span>
 					</button>
-					<button id="tabBtn-warrant" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('warrant')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="zap"></i>
+					<button id="tabBtn-warrant" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('warrant')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="zap"></i>
 						<span>Waran Tracker</span>
 					</button>
-					<button id="tabBtn-journal" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('journal')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="book-open"></i>
+					<button id="tabBtn-journal" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('journal')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="book-open"></i>
 						<span>Journal Trading</span>
 					</button>
-					<button id="tabBtn-rrr" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('rrr')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="calculator"></i>
+					<button id="tabBtn-rrr" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('rrr')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="calculator"></i>
 						<span>Smart RRR</span>
 					</button>
-					<button id="tabBtn-alert" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('alert')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="bell"></i>
+					<button id="tabBtn-alert" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('alert')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="bell"></i>
 						<span>Smart Alert</span>
 					</button>
-					<button id="tabBtn-paper" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('paper')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="gamepad-2"></i>
+					<button id="tabBtn-paper" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('paper')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="gamepad-2"></i>
 						<span>Paper Trade</span>
 					</button>
-					<button id="tabBtn-news" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('news')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="newspaper"></i>
+					<button id="tabBtn-news" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('news')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="newspaper"></i>
 						<span>Berita</span>
 					</button>
-					<button id="tabBtn-corporate" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('corporate')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="calendar"></i>
+					<button id="tabBtn-corporate" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('corporate')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="calendar"></i>
 						<span>Korporasi</span>
 					</button>
-					<button id="tabBtn-fundamental" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('fundamental')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="pie-chart"></i>
+					<button id="tabBtn-fundamental" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('fundamental')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="bar-chart-3"></i>
 						<span>Fundamental</span>
 					</button>
-					<button id="tabBtn-insider" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('insider')">
-						<i class="h-4 w-4 text-emerald-400" data-lucide="pie-chart"></i>
+					<button id="tabBtn-insider" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('insider')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="building-2"></i>
 						<span>Insider</span>
 					</button>
-					<button id="tabBtn-heatmap" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('heatmap')">
-						<i class="h-4 w-4 text-lime-400" data-lucide="globe-2"></i>
+					<button id="tabBtn-heatmap" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('heatmap')">
+						<i class="h-4 w-4 shrink-0 text-sky-400" data-lucide="layout-grid"></i>
 						<span>Sektor Heatmap</span>
 					</button>
-					<button id="tabBtn-setting" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('setting')">
-						<i class="h-4 w-4 text-slate-400" data-lucide="settings"></i>
+					<button id="tabBtn-setting" type="button" class="inline-flex shrink-0 min-w-max items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800/70 hover:text-sky-300 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('setting')">
+						<i class="h-4 w-4 shrink-0 text-slate-400" data-lucide="settings"></i>
 						<span>Pengaturan</span>
 					</button>
-				</div>
+				</div>				
 
 				<!-- Konten Tab 1: Foreign Net Flow Tracker -->
 				<div id="tabContent-foreign" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
@@ -1675,60 +1614,70 @@
 					<p class="rounded-lg border border-slate-900 bg-slate-950/10 p-3 text-[10px] italic leading-normal text-slate-400 lg:text-[11px]">💡 <strong>Informasi Push Notification:</strong> Notifikasi browser akan dikirimkan secara otomatis bahkan saat Kamu sedang membuka tab browser lain selama web Stock ID Screener tetap terbuka.</p>
 				</div>
 
-				<!-- Modal Konfigurasi Smart Alert -->
-				<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm transition-opacity">
-					<div class="w-11/12 max-w-md overflow-hidden rounded-xl border border-slate-600 bg-slate-800 shadow-sm">
-						<!-- Header Modal -->
-						<div class="flex items-center justify-between border-b border-slate-700 bg-slate-900/60 px-5 py-4">
-							<h3 class="flex items-center gap-2 text-sm font-semibold text-slate-300">
-								<i class="fa-solid fa-bell text-emerald-400"></i>
-								<span>Konfigurasi Smart Alert</span>
-							</h3>
-							<button type="button" class="text-slate-400 transition hover:text-emerald-400" onclick="closeEditAlertModal()">
-								<i class="fa-solid fa-xmark"></i>
-							</button>
+						<!-- Modal Konfigurasi Smart Alert -->
+		<div id="editAlertModal" class="calm-modal-backdrop fixed inset-0 z-[85] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md" onclick="if (event.target === this) closeEditAlertModal()">
+			<div id="editAlertModalContent" class="calm-modal-panel w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-sm">
+				<!-- Header Modal -->
+				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-4">
+					<div class="flex items-center gap-2.5">
+						<div class="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/15 text-sky-400">
+							<i class="fa-solid fa-bell text-xs"></i>
 						</div>
-						<!-- Body Modal (Form Edit) -->
-						<div class="space-y-4 p-5">
-							<p class="mb-2 text-xs text-slate-400">Data di bawah ini diisi secara otomatis oleh AI. Anda dapat mengubah nilainya sesuai dengan rencana trading sebelum menyimpannya ke daftar pantauan.</p>
-							<!-- Simbol Saham (Read-only) -->
-							<div>
-								<label for="alertModalTicker" class="mb-1 block text-[11px] font-medium text-slate-400">Simbol Saham</label>
-								<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed rounded-lg border border-emerald-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-emerald-400 focus:outline-none" readonly>
-							</div>
-							<div class="grid grid-cols-2 gap-4">
-								<!-- Target Entry -->
-								<div>
-									<label for="alertModalEntry" class="mb-1 block text-[11px] font-medium text-slate-400">Target Entry</label>
-									<input id="alertModalEntry" type="number" class="w-full rounded-lg border border-amber-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-300 transition-colors focus:border-amber-500 focus:outline-none">
-								</div>
-								<!-- Resistance -->
-								<div>
-									<label for="alertModalResistance" class="mb-1 block text-[11px] font-medium text-slate-400">Resistance</label>
-									<input id="alertModalResistance" type="number" class="w-full rounded-lg border border-emerald-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-300 transition-colors focus:border-emerald-500 focus:outline-none">
-								</div>
-								<!-- Take Profit -->
-								<div>
-									<label for="alertModalTP" class="mb-1 block text-[11px] font-medium text-slate-400">Take Profit (TP)</label>
-									<input id="alertModalTP" type="number" class="w-full rounded-lg border border-emerald-400/50 bg-slate-900 px-3 py-2 text-sm font-semibold text-emerald-400 transition-colors focus:border-emerald-500 focus:outline-none">
-								</div>
-								<!-- Stop Loss -->
-								<div>
-									<label for="alertModalSL" class="mb-1 block text-[11px] font-medium text-slate-400">Stop Loss (SL)</label>
-									<input id="alertModalSL" type="number" class="w-full rounded-lg border border-rose-400/50 bg-slate-900 px-3 py-2 text-sm font-semibold text-rose-400 transition-colors focus:border-rose-500 focus:outline-none">
-								</div>
-							</div>
+						<div>
+							<h3 class="text-sm font-bold text-slate-100">Konfigurasi Smart Alert</h3>
+							<p id="alertModalMarketPriceInfo" class="text-[10px] font-semibold text-sky-400">Harga Pasar: Memuat...</p>
 						</div>
-						<!-- Footer Modal -->
-						<div class="flex justify-end gap-3 border-t border-slate-700 bg-slate-900/60 px-5 py-4">
-							<button type="button" class="rounded-lg px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700" onclick="closeEditAlertModal()">Batal</button>
-							<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-600/90 px-6 py-2.5 font-bold text-slate-300 shadow-sm shadow-sm transition hover:bg-emerald-500 sm:w-auto" onclick="saveFinalEditedAlert()">
-								<i class="fa-solid fa-floppy-disk text-slate-100"></i>
-								<span>Simpan ke Daftar</span>
-							</button>
+					</div>
+					<button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-slate-400 transition hover:border-slate-700 hover:bg-slate-800 hover:text-sky-300" onclick="closeEditAlertModal()">
+						<i class="fa-solid fa-xmark"></i>
+					</button>
+				</div>
+				<!-- Body Modal -->
+				<div class="space-y-4 p-5">
+					<div class="flex items-start justify-between gap-2 rounded-xl border border-sky-500/20 bg-sky-500/10 p-3">
+						<p class="text-[11px] leading-relaxed text-slate-300">Target harga terisi otomatis dari analisa Fibonacci AI. Sesuaikan nominal di bawah sebelum menyimpan.</p>
+						<button type="button" class="shrink-0 rounded-lg border border-sky-500/40 bg-sky-500/20 px-2.5 py-1.5 text-[10px] font-bold text-sky-300 transition hover:bg-sky-500 hover:text-slate-950" onclick="fillEditAlertFromAI(true)">
+							<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Reset AI
+						</button>
+					</div>
+					<!-- Simbol Saham -->
+					<div>
+						<label for="alertModalTicker" class="mb-1 block text-[11px] font-semibold text-slate-400">Kode Emiten</label>
+						<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed rounded-xl border border-sky-500/35 bg-slate-950/70 px-3.5 py-2.5 text-sm font-bold uppercase tracking-wider text-sky-300 focus:outline-none" readonly>
+					</div>
+					<div class="grid grid-cols-2 gap-3.5">
+						<!-- Target Entry -->
+						<div>
+							<label for="alertModalEntry" class="mb-1 block text-[11px] font-semibold text-slate-400">Target Entry (Rp)</label>
+							<input id="alertModalEntry" type="number" min="1" step="1" placeholder="0" class="w-full rounded-xl border border-amber-400/40 bg-slate-950/70 px-3 py-2.5 text-sm font-bold text-amber-300 transition-colors focus:border-amber-400 focus:outline-none">
+						</div>
+						<!-- Resistance -->
+						<div>
+							<label for="alertModalResistance" class="mb-1 block text-[11px] font-semibold text-slate-400">Resistance (Rp)</label>
+							<input id="alertModalResistance" type="number" min="1" step="1" placeholder="0" class="w-full rounded-xl border border-sky-400/40 bg-slate-950/70 px-3 py-2.5 text-sm font-bold text-sky-300 transition-colors focus:border-sky-400 focus:outline-none">
+						</div>
+						<!-- Take Profit -->
+						<div>
+							<label for="alertModalTP" class="mb-1 block text-[11px] font-semibold text-slate-400">Take Profit (TP)</label>
+							<input id="alertModalTP" type="number" min="1" step="1" placeholder="0" class="w-full rounded-xl border border-sky-400/50 bg-slate-950/70 px-3 py-2.5 text-sm font-bold text-sky-400 transition-colors focus:border-sky-400 focus:outline-none">
+						</div>
+						<!-- Stop Loss -->
+						<div>
+							<label for="alertModalSL" class="mb-1 block text-[11px] font-semibold text-slate-400">Stop Loss (SL)</label>
+							<input id="alertModalSL" type="number" min="1" step="1" placeholder="0" class="w-full rounded-xl border border-rose-400/45 bg-slate-950/70 px-3 py-2.5 text-sm font-bold text-rose-400 transition-colors focus:border-rose-400 focus:outline-none">
 						</div>
 					</div>
 				</div>
+				<!-- Footer Modal -->
+				<div class="grid grid-cols-2 gap-3 border-t border-slate-800 bg-slate-950/60 px-5 py-4">
+					<button type="button" class="flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-slate-700" onclick="closeEditAlertModal()">Batal</button>
+					<button type="button" class="flex items-center justify-center gap-2 rounded-xl border border-sky-500/60 bg-sky-600/90 px-4 py-2.5 text-xs font-bold text-slate-100 transition hover:bg-sky-500" onclick="saveFinalEditedAlert()">
+						<i class="fa-solid fa-floppy-disk"></i>
+						<span>Simpan Alert</span>
+					</button>
+				</div>
+			</div>
+		</div>
 
 				<!-- TAB 8: Paper Trade -->
 				<div id="tabContent-paper" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
