@@ -1,4 +1,4 @@
-<!DOCTYPE HTML>
+﻿<!DOCTYPE HTML>
 <html lang="id" class="scroll-smooth">
 	<head>
 		<meta charset="UTF-8">
@@ -29,326 +29,326 @@
 			:root {
 				--app-font-family: "Plus Jakarta Sans", sans-serif;
 				--app-font-weight: 700;
-			}
-
-			body {
-				font-family: var(--app-font-family);
-				font-weight: var(--app-font-weight);
-				background-color: #0b0f19;
-			}
-
-			body,
-			.heading-font,
-			a,
-			p,
-			b,
-			button,
-			nav,
-			ul,
-			li,
-			ol,
-			tr,
-			td,
-			option,
-			select,
-			strong,
-			div,
-			span,
-			table,
-			label,
-			input {
-				font-family: var(--app-font-family) !important;
-				font-weight: var(--app-font-weight) !important;
-			}
-
-			.glassmorphism {
-				background: rgba(17, 24, 39, 0.75);
-				backdrop-filter: blur(12px);
-				-webkit-backdrop-filter: blur(12px);
-				border: 1px solid rgba(255, 255, 255, 0.08);
-			}
-
-			@keyframes progress-bar-stripes {
-				0% {
-					background-position: 0 0;
 				}
 
-				100% {
-					background-position: 16px 0;
-				}
-			}
-
-			@keyframes barberShopMove {
-				0% {
-					background-position: 0 0;
+				body {
+					font-family: var(--app-font-family);
+					font-weight: var(--app-font-weight);
+					background-color: #0b0f19;
 				}
 
-				100% {
-					background-position: 40px 0;
-				}
-			}
-
-			@keyframes pulse-glow {
-
-				0%,
-				100% {
-					opacity: 0.8;
-					transform: scale(1);
-				}
-
-				50% {
-					opacity: 1;
-					transform: scale(1.03);
-				}
-			}
-
-			.animate-pulse-glow {
-				animation: pulse-glow 2s infinite ease-in-out;
-			}
-
-			@keyframes shimmer {
-				0% {
-					background-position: -200% 0;
+				body,
+				.heading-font,
+				a,
+				p,
+				b,
+				button,
+				nav,
+				ul,
+				li,
+				ol,
+				tr,
+				td,
+				option,
+				select,
+				strong,
+				div,
+				span,
+				table,
+				label,
+				input {
+					font-family: var(--app-font-family) !important;
+					font-weight: var(--app-font-weight) !important;
 				}
 
-				100% {
-					background-position: 200% 0;
-				}
-			}
-
-			.skeleton {
-				background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 25%, rgba(51, 65, 85, 0.8) 50%, rgba(30, 41, 59, 0.6) 75%);
-				background-size: 200% 100%;
-				animation: shimmer 1.5s infinite;
-			}
-
-			@keyframes marquee {
-				0% {
-					transform: translateX(0%);
+				.glassmorphism {
+					background: rgba(17, 24, 39, 0.75);
+					backdrop-filter: blur(12px);
+					-webkit-backdrop-filter: blur(12px);
+					border: 1px solid rgba(255, 255, 255, 0.08);
 				}
 
-				100% {
-					transform: translateX(-50%);
-				}
-			}
+				@keyframes progress-bar-stripes {
+					0% {
+						background-position: 0 0;
+					}
 
-			.animate-marquee {
-				display: inline-flex;
-				width: max-content;
-				animation: marquee 35s linear infinite;
-			}
-
-			.animate-marquee:hover {
-				animation-play-state: paused;
-			}
-
-			@keyframes float-bounce {
-
-				0%,
-				100% {
-					transform: translateY(0);
+					100% {
+						background-position: 16px 0;
+					}
 				}
 
-				50% {
-					transform: translateY(-10px);
-				}
-			}
+				@keyframes barberShopMove {
+					0% {
+						background-position: 0 0;
+					}
 
-			.animate-float {
-				animation: float-bounce 2s infinite ease-in-out;
-			}
-
-			@keyframes rainbowScroll {
-				0% {
-					background-position: 0% 50%;
+					100% {
+						background-position: 40px 0;
+					}
 				}
 
-				50% {
-					background-position: 100% 50%;
+				@keyframes pulse-glow {
+
+					0%,
+					100% {
+						opacity: 0.8;
+						transform: scale(1);
+					}
+
+					50% {
+						opacity: 1;
+						transform: scale(1.03);
+					}
 				}
 
-				100% {
-					background-position: 0% 50%;
+				.animate-pulse-glow {
+					animation: pulse-glow 2s infinite ease-in-out;
 				}
-			}
 
-			::-webkit-scrollbar {
-				width: 2px;
-				height: 2px;
-			}
+				@keyframes shimmer {
+					0% {
+						background-position: -200% 0;
+					}
 
-			::-webkit-scrollbar-track {
-				background: #0b0f19;
-				border-radius: 6px;
-			}
-
-			::-webkit-scrollbar-thumb {
-				background: linear-gradient(270deg, #10b981, #3b82f6, #8b5cf6, #ec4899, #f59e0b);
-				background-size: 400% 400%;
-				animation: rainbowScroll 6s ease infinite;
-				border-radius: 6px;
-			}
-
-			::-webkit-scrollbar-thumb:hover {
-				filter: brightness(1.2);
-			}
-
-			body,
-			.heading-font,
-			a,
-			p,
-			b,
-			button,
-			nav,
-			ul,
-			li,
-			ol,
-			option,
-			select,
-			strong,
-			div,
-			span,
-			label,
-			input {
-				font-family: var(--app-font-family) !important;
-			}
-
-			body.light-mode {
-				background-color: #fafafa !important;
-				color: #0f172a !important;
-			}
-
-			body.light-mode ul,
-			body.light-mode li {
-				color: #111 !important;
-			}
-
-			body.light-mode .bg-slate-950,
-			body.light-mode .bg-slate-900,
-			body.light-mode .bg-slate-800,
-			body.light-mode .bg-slate-700 {
-				background-color: #fafafa !important;
-				border-color: #e2e8f0 !important;
-				color: #0f172a !important;
-			}
-
-			body.light-mode [class*="bg-slate-950/"],
-			body.light-mode [class*="bg-slate-900/"],
-			body.light-mode [class*="bg-slate-800/"],
-			body.light-mode [class*="bg-slate-700/"] {
-				background-color: #efefef !important;
-				border-color: #cbd5e1 !important;
-			}
-
-			body.light-mode .text-slate-200,
-			body.light-mode .text-slate-300 {
-				color: #0f172a !important;
-			}
-
-			body.light-mode .text-slate-400,
-			body.light-mode .text-slate-500 {
-				color: #475569 !important;
-			}
-
-			body.light-mode .border-slate-800,
-			body.light-mode .border-slate-700 {
-				border-color: #cbd5e1 !important;
-			}
-
-			body.light-mode .glassmorphism {
-				background-color: #fafafa !important;
-				border-color: rgba(0, 0, 0, 0.1) !important;
-			}
-
-			body.light-mode input {
-				background-color: #fafafa !important;
-				color: #0f172a !important;
-				border-color: #cbd5e1 !important;
-			}
-
-			body.light-mode button.bg-slate-800,
-			body.light-mode button.bg-slate-900,
-			body.light-mode button.bg-slate-700 {
-				color: #0f172a !important;
-			}
-
-			.limit-circle-badge,
-			.limit-badge-circle {
-				box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
-				user-select: none;
-			}
-			@keyframes vipModalEntrance {
-				0% {
-					opacity: 0;
-					transform: translateY(10px) scale(0.98);
+					100% {
+						background-position: 200% 0;
+					}
 				}
-				100% {
-					opacity: 1;
-					transform: translateY(0) scale(1);
+
+				.skeleton {
+					background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 25%, rgba(51, 65, 85, 0.8) 50%, rgba(30, 41, 59, 0.6) 75%);
+					background-size: 200% 100%;
+					animation: shimmer 1.5s infinite;
 				}
-			}
 
-			@keyframes vipModalSuccessExit {
-				0% {
-					opacity: 1;
-					transform: translateY(0) scale(1);
+				@keyframes marquee {
+					0% {
+						transform: translateX(0%);
+					}
+
+					100% {
+						transform: translateX(-50%);
+					}
 				}
-				100% {
-					opacity: 0;
-					transform: translateY(-8px) scale(0.99);
+
+				.animate-marquee {
+					display: inline-flex;
+					width: max-content;
+					animation: marquee 35s linear infinite;
 				}
-			}
 
-			/* Animasi Input: Token Salah (Shake Halus) */
-			@keyframes vipInputShake {
-				0%, 100% { transform: translateX(0); }
-				20%, 60% { transform: translateX(-5px); }
-				40%, 80% { transform: translateX(5px); }
-			}
-
-			/* Animasi Pesan Notifikasi & Ikon Status */
-			@keyframes vipStatusPop {
-				0% {
-					opacity: 0;
-					transform: translateY(-4px);
+				.animate-marquee:hover {
+					animation-play-state: paused;
 				}
-				100% {
-					opacity: 1;
-					transform: translateY(0);
+
+				@keyframes float-bounce {
+
+					0%,
+					100% {
+						transform: translateY(0);
+					}
+
+					50% {
+						transform: translateY(-10px);
+					}
 				}
-			}
 
-			.vip-modal-card {
-				animation: vipModalEntrance 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-			}
+				.animate-float {
+					animation: float-bounce 2s infinite ease-in-out;
+				}
 
-			.vip-modal-exit {
-				animation: vipModalSuccessExit 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-			}
+				@keyframes rainbowScroll {
+					0% {
+						background-position: 0% 50%;
+					}
 
-			/* Class State Input Dinamis (Kalem & Halus) */
-			.vip-input-error {
-				border-color: rgb(244 63 94 / 0.55) !important;
-				box-shadow: 0 0 0 2px rgb(244 63 94 / 0.12) !important;
-				color: rgb(253 164 175) !important;
-				animation: vipInputShake 0.35s ease-in-out both;
-			}
+					50% {
+						background-position: 100% 50%;
+					}
 
-			.vip-input-expired {
-				border-color: rgb(245 158 11 / 0.55) !important;
-				box-shadow: 0 0 0 2px rgb(245 158 11 / 0.12) !important;
-				color: rgb(253 230 138) !important;
-			}
+					100% {
+						background-position: 0% 50%;
+					}
+				}
 
-			.vip-input-success {
-				border-color: rgb(16 185 129 / 0.6) !important;
-				box-shadow: 0 0 0 2px rgb(16 185 129 / 0.15) !important;
-				color: rgb(167 243 208) !important;
-			}
+				::-webkit-scrollbar {
+					width: 2px;
+					height: 2px;
+				}
 
-			.vip-msg-animate {
-				animation: vipStatusPop 0.25s ease-out forwards;
-			}
+				::-webkit-scrollbar-track {
+					background: #0b0f19;
+					border-radius: 6px;
+				}
+
+				::-webkit-scrollbar-thumb {
+					background: linear-gradient(270deg, #10b981, #3b82f6, #8b5cf6, #ec4899, #f59e0b);
+					background-size: 400% 400%;
+					animation: rainbowScroll 6s ease infinite;
+					border-radius: 6px;
+				}
+
+				::-webkit-scrollbar-thumb:hover {
+					filter: brightness(1.2);
+				}
+
+				body,
+				.heading-font,
+				a,
+				p,
+				b,
+				button,
+				nav,
+				ul,
+				li,
+				ol,
+				option,
+				select,
+				strong,
+				div,
+				span,
+				label,
+				input {
+					font-family: var(--app-font-family) !important;
+				}
+
+				body.light-mode {
+					background-color: #fafafa !important;
+					color: #0f172a !important;
+				}
+
+				body.light-mode ul,
+				body.light-mode li {
+					color: #111 !important;
+				}
+
+				body.light-mode .bg-slate-950,
+				body.light-mode .bg-slate-900,
+				body.light-mode .bg-slate-800,
+				body.light-mode .bg-slate-700 {
+					background-color: #fafafa !important;
+					border-color: #e2e8f0 !important;
+					color: #0f172a !important;
+				}
+
+				body.light-mode [class*="bg-slate-950/"],
+				body.light-mode [class*="bg-slate-900/"],
+				body.light-mode [class*="bg-slate-800/"],
+				body.light-mode [class*="bg-slate-700/"] {
+					background-color: #efefef !important;
+					border-color: #cbd5e1 !important;
+				}
+
+				body.light-mode .text-slate-200,
+				body.light-mode .text-slate-300 {
+					color: #0f172a !important;
+				}
+
+				body.light-mode .text-slate-400,
+				body.light-mode .text-slate-500 {
+					color: #475569 !important;
+				}
+
+				body.light-mode .border-slate-800,
+				body.light-mode .border-slate-700 {
+					border-color: #cbd5e1 !important;
+				}
+
+				body.light-mode .glassmorphism {
+					background-color: #fafafa !important;
+					border-color: rgba(0, 0, 0, 0.1) !important;
+				}
+
+				body.light-mode input {
+					background-color: #fafafa !important;
+					color: #0f172a !important;
+					border-color: #cbd5e1 !important;
+				}
+
+				body.light-mode button.bg-slate-800,
+				body.light-mode button.bg-slate-900,
+				body.light-mode button.bg-slate-700 {
+					color: #0f172a !important;
+				}
+
+				.limit-circle-badge,
+				.limit-badge-circle {
+					box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+					user-select: none;
+				}
+				@keyframes vipModalEntrance {
+					0% {
+						opacity: 0;
+						transform: translateY(10px) scale(0.98);
+					}
+					100% {
+						opacity: 1;
+						transform: translateY(0) scale(1);
+					}
+				}
+
+				@keyframes vipModalSuccessExit {
+					0% {
+						opacity: 1;
+						transform: translateY(0) scale(1);
+					}
+					100% {
+						opacity: 0;
+						transform: translateY(-8px) scale(0.99);
+					}
+				}
+
+				/* Animasi Input: Token Salah (Shake Halus) */
+				@keyframes vipInputShake {
+					0%, 100% { transform: translateX(0); }
+					20%, 60% { transform: translateX(-5px); }
+					40%, 80% { transform: translateX(5px); }
+				}
+
+				/* Animasi Pesan Notifikasi & Ikon Status */
+				@keyframes vipStatusPop {
+					0% {
+						opacity: 0;
+						transform: translateY(-4px);
+					}
+					100% {
+						opacity: 1;
+						transform: translateY(0);
+					}
+				}
+
+				.vip-modal-card {
+					animation: vipModalEntrance 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+				}
+
+				.vip-modal-exit {
+					animation: vipModalSuccessExit 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+				}
+
+				/* Class State Input Dinamis (Kalem & Halus) */
+				.vip-input-error {
+					border-color: rgb(244 63 94 / 0.55) !important;
+					box-shadow: 0 0 0 2px rgb(244 63 94 / 0.12) !important;
+					color: rgb(253 164 175) !important;
+					animation: vipInputShake 0.35s ease-in-out both;
+				}
+
+				.vip-input-expired {
+					border-color: rgb(245 158 11 / 0.55) !important;
+					box-shadow: 0 0 0 2px rgb(245 158 11 / 0.12) !important;
+					color: rgb(253 230 138) !important;
+				}
+
+				.vip-input-success {
+					border-color: rgb(16 185 129 / 0.6) !important;
+					box-shadow: 0 0 0 2px rgb(16 185 129 / 0.15) !important;
+					color: rgb(167 243 208) !important;
+				}
+
+				.vip-msg-animate {
+					animation: vipStatusPop 0.25s ease-out forwards;
+				}
 		</style>
 	</head>
 	<body class="text-slate-200 antialiased overflow-x-hidden">
@@ -463,7 +463,7 @@
 		</div>
 		<!-- Running Tape TradingView -->
 		<div class="bg-slate-950/10 border-b border-slate-800/80 overflow-hidden relative z-30 select-none">
-		
+
 		</div>
 		<!-- Fixed Search Bar Melayang -->
 		<div class="sticky top-20 left-0 w-full z-30 glassmorphism border-b border-slate-800/80 py-3 px-4">
@@ -1936,10 +1936,10 @@
 						</div>
 					</div>
 					<!-- PENGATURAN NOTIFIKASI (Tambahan Baru) -->
-						<div class="bg-slate-950/10 p-4 lg:p-5 rounded-xl border border-slate-800 space-y-4 md:col-span-2">
-							<span class="font-bold text-teal-400 flex items-center gap-1.5 text-[11px] lg:text-xs border-b border-slate-800/80 pb-2">
-								<i data-lucide="bell" class="w-4 h-4"></i> PREFERENSI NOTIFIKASI TINGKAT LANJUT </span>
-							<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					<div class="bg-slate-950/10 p-4 lg:p-5 rounded-xl border border-slate-800 space-y-4 md:col-span-2">
+						<span class="font-bold text-teal-400 flex items-center gap-1.5 text-[11px] lg:text-xs border-b border-slate-800/80 pb-2">
+							<i data-lucide="bell" class="w-4 h-4"></i> PREFERENSI NOTIFIKASI TINGKAT LANJUT </span>
+						<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 							<!-- 1. Tunda Notifikasi (Range) -->
 							<div class="bg-slate-900/60 p-3 lg:p-4 rounded-lg border border-slate-800 md:col-span-2">
 								<div class="flex justify-between items-center mb-2">
@@ -1969,90 +1969,89 @@
 								</label>
 							</div>
 							<!-- 3. Filter Kategori Notifikasi (Dropdown Kostum) -->
-<div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2.5">
-	<div class="flex items-center justify-between gap-2">
-		<label class="text-xs lg:text-sm font-bold text-slate-200 flex items-center gap-2">
-			<i data-lucide="filter" class="w-5 h-5 text-emerald-400"></i>
-			<span>3. Filter Kategori Notifikasi</span>
-		</label>
-		<span id="notifCategoryBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-			Semua Aktif
-		</span>
-	</div>
-	<p class="text-[10px] lg:text-[11px] text-slate-400 leading-relaxed">
-		Pilih jenis peringatan yang diizinkan muncul pada notifikasi aplikasi, Push Browser, dan Telegram.
-	</p>
-
-	<div class="relative custom-dropdown-wrapper w-full pt-0.5">
-		<input type="hidden" id="settingNotifType" value="both">
-
-		<button type="button" id="btnSettingNotifType" onclick="toggleSettingNotifDropdown('dropdownSettingNotifType', event)" class="w-full bg-slate-950/80 hover:bg-slate-900 border border-slate-700/80 hover:border-emerald-500/50 text-slate-200 text-xs font-bold rounded-xl px-3.5 py-3 flex items-center justify-between gap-2 transition-all duration-200 shadow-inner cursor-pointer">
-			<span id="settingNotifType_Label" class="flex items-center gap-2.5 truncate">
-				<i data-lucide="bell-ring" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-				<span class="truncate">Keduanya (Smart Alert &amp; Whale Radar)</span>
-			</span>
-			<i id="iconSettingNotifType" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0"></i>
-		</button>
-
-		<div id="dropdownSettingNotifType" class="hidden absolute left-0 right-0 mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-xl shadow-2xl z-50 overflow-hidden divide-y divide-slate-800/70">
-			<button type="button" onclick="selectSettingNotifOption('both', 'Keduanya (Smart Alert & Whale Radar)', 'dropdownSettingNotifType', event)" data-notif-value="both" class="notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5 bg-emerald-500/10 text-emerald-400">
-				<div class="flex items-start gap-2.5 min-w-0">
-					<i data-lucide="bell-ring" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
-					<div class="min-w-0">
-						<div class="text-xs font-bold truncate">Keduanya (Smart Alert &amp; Whale Radar)</div>
-						<div class="text-[10px] text-slate-400 font-normal truncate">Terima sinyal target harga &amp; deteksi akumulasi bandar</div>
-					</div>
-				</div>
-				<i data-lucide="check" class="w-4 h-4 text-emerald-400 notif-check-icon shrink-0"></i>
-			</button>
-
-			<button type="button" onclick="selectSettingNotifOption('smart_alert', 'Hanya Smart Alert (Target Harga)', 'dropdownSettingNotifType', event)" data-notif-value="smart_alert" class="notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5 text-slate-200 hover:bg-slate-800/80">
-				<div class="flex items-start gap-2.5 min-w-0">
-					<i data-lucide="crosshair" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
-					<div class="min-w-0">
-						<div class="text-xs font-bold truncate">Hanya Smart Alert (Target Harga)</div>
-						<div class="text-[10px] text-slate-400 font-normal truncate">Khusus notifikasi Entry, Resistance, Stop Loss &amp; Take Profit</div>
-					</div>
-				</div>
-				<i data-lucide="check" class="w-4 h-4 text-amber-400 notif-check-icon hidden shrink-0"></i>
-			</button>
-
-			<button type="button" onclick="selectSettingNotifOption('whales', 'Hanya Whale Radar (Akumulasi Bandar)', 'dropdownSettingNotifType', event)" data-notif-value="whales" class="notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5 text-slate-200 hover:bg-slate-800/80">
-				<div class="flex items-start gap-2.5 min-w-0">
-					<i data-lucide="radar" class="w-4 h-4 text-fuchsia-400 shrink-0 mt-0.5"></i>
-					<div class="min-w-0">
-						<div class="text-xs font-bold truncate">Hanya Whale Radar (Akumulasi Bandar)</div>
-						<div class="text-[10px] text-slate-400 font-normal truncate">Khusus deteksi lonjakan volume &amp; pergerakan Whale</div>
-					</div>
-				</div>
-				<i data-lucide="check" class="w-4 h-4 text-fuchsia-400 notif-check-icon hidden shrink-0"></i>
-			</button>
-		</div>
-	</div>
-</div>
-						</div>
-					</div>
-					<!-- Preferensi Audio & Getar -->
-						<div class="bg-slate-950/10 p-4 lg:p-5 rounded-xl border border-slate-800 space-y-4">
-							<span class="font-bold text-fuchsia-400 flex items-center gap-1.5 text-[11px] lg:text-xs border-b border-slate-800/80 pb-2">
-								<i data-lucide="volume-2" class="w-4 h-4"></i> SISTEM AUDIO & HAPTIC </span>
-							<div class="space-y-3">
-								<div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-lg border border-slate-800">
-									<div>
-										<span class="block text-slate-200 text-[11px] lg:text-xs font-bold mb-0.5">1. Seluruh Efek Suara (Sound)</span>
-										<span class="block text-[9px] text-slate-400">Matikan notifikasi suara klik, profit, dan error.</span>
-									</div>
-									<button id="settingBtnSound" onclick="toggleGlobalSound()" class="px-4 py-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[10px] font-bold transition"> Menyala </button>
+							<div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2.5">
+								<div class="flex items-center justify-between gap-2">
+									<label class="text-xs lg:text-sm font-bold text-slate-200 flex items-center gap-2">
+										<span>3. Filter Kategori Notifikasi</span>
+									</label>
+									<span id="notifCategoryBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+										Semua Aktif
+									</span>
 								</div>
-								<div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-lg border border-slate-800">
-									<div>
-										<span class="block text-slate-200 text-[11px] lg:text-xs font-bold mb-0.5">2. Haptic & Getaran Ponsel</span>
-										<span class="block text-[9px] text-slate-400">Matikan umpan balik getaran saat klik tombol.</span>
+								<p class="text-[10px] lg:text-[11px] text-slate-400 leading-relaxed">
+									Pilih jenis peringatan yang diizinkan muncul pada notifikasi aplikasi, Push Browser, dan Telegram.
+								</p>
+
+								<div class="relative custom-dropdown-wrapper w-full pt-0.5">
+									<input type="hidden" id="settingNotifType" value="both">
+
+									<button type="button" id="btnSettingNotifType" onclick="toggleSettingNotifDropdown('dropdownSettingNotifType', event)" class="w-full bg-slate-950/80 hover:bg-slate-900 border border-slate-700/80 hover:border-emerald-500/50 text-slate-200 text-xs font-bold rounded-xl px-3.5 py-3 flex items-center justify-between gap-2 transition-all duration-200 shadow-inner cursor-pointer">
+										<span id="settingNotifType_Label" class="flex items-center gap-2.5 truncate">
+											<i data-lucide="bell-ring" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+											<span class="truncate">Keduanya (Smart Alert &amp; Whale Radar)</span>
+										</span>
+										<i id="iconSettingNotifType" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0"></i>
+									</button>
+
+									<div id="dropdownSettingNotifType" class="hidden absolute left-0 right-0 mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-xl shadow-2xl z-50 overflow-hidden divide-y divide-slate-800/70">
+										<button type="button" onclick="selectSettingNotifOption('both', 'Keduanya (Smart Alert & Whale Radar)', 'dropdownSettingNotifType', event)" data-notif-value="both" class="notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5 bg-emerald-500/10 text-emerald-400">
+											<div class="flex items-start gap-2.5 min-w-0">
+												<i data-lucide="bell-ring" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+												<div class="min-w-0">
+													<div class="text-xs font-bold truncate">Keduanya (Smart Alert &amp; Whale Radar)</div>
+													<div class="text-[10px] text-slate-400 font-normal truncate">Terima sinyal target harga &amp; deteksi akumulasi bandar</div>
+												</div>
+											</div>
+											<i data-lucide="check" class="w-4 h-4 text-emerald-400 notif-check-icon shrink-0"></i>
+										</button>
+
+										<button type="button" onclick="selectSettingNotifOption('smart_alert', 'Hanya Smart Alert (Target Harga)', 'dropdownSettingNotifType', event)" data-notif-value="smart_alert" class="notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5 text-slate-200 hover:bg-slate-800/80">
+											<div class="flex items-start gap-2.5 min-w-0">
+												<i data-lucide="crosshair" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+												<div class="min-w-0">
+													<div class="text-xs font-bold truncate">Hanya Smart Alert (Target Harga)</div>
+													<div class="text-[10px] text-slate-400 font-normal truncate">Khusus notifikasi Entry, Resistance, Stop Loss &amp; Take Profit</div>
+												</div>
+											</div>
+											<i data-lucide="check" class="w-4 h-4 text-amber-400 notif-check-icon hidden shrink-0"></i>
+										</button>
+
+										<button type="button" onclick="selectSettingNotifOption('whales', 'Hanya Whale Radar (Akumulasi Bandar)', 'dropdownSettingNotifType', event)" data-notif-value="whales" class="notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5 text-slate-200 hover:bg-slate-800/80">
+											<div class="flex items-start gap-2.5 min-w-0">
+												<i data-lucide="radar" class="w-4 h-4 text-fuchsia-400 shrink-0 mt-0.5"></i>
+												<div class="min-w-0">
+													<div class="text-xs font-bold truncate">Hanya Whale Radar (Akumulasi Bandar)</div>
+													<div class="text-[10px] text-slate-400 font-normal truncate">Khusus deteksi lonjakan volume &amp; pergerakan Whale</div>
+												</div>
+											</div>
+											<i data-lucide="check" class="w-4 h-4 text-fuchsia-400 notif-check-icon hidden shrink-0"></i>
+										</button>
 									</div>
-									<button id="settingBtnVibrate" onclick="toggleGlobalVibrate()" class="px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-[10px] font-bold transition"> Menyala </button>
 								</div>
 							</div>
 						</div>
+					</div>
+					<!-- Preferensi Audio & Getar -->
+					<div class="bg-slate-950/10 p-4 lg:p-5 rounded-xl border border-slate-800 space-y-4">
+						<span class="font-bold text-fuchsia-400 flex items-center gap-1.5 text-[11px] lg:text-xs border-b border-slate-800/80 pb-2">
+							<i data-lucide="volume-2" class="w-4 h-4"></i> SISTEM AUDIO & HAPTIC </span>
+						<div class="space-y-3">
+							<div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+								<div>
+									<span class="block text-slate-200 text-[11px] lg:text-xs font-bold mb-0.5">1. Seluruh Efek Suara (Sound)</span>
+									<span class="block text-[9px] text-slate-400">Matikan notifikasi suara klik, profit, dan error.</span>
+								</div>
+								<button id="settingBtnSound" onclick="toggleGlobalSound()" class="px-4 py-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[10px] font-bold transition"> Menyala </button>
+							</div>
+							<div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+								<div>
+									<span class="block text-slate-200 text-[11px] lg:text-xs font-bold mb-0.5">2. Haptic & Getaran Ponsel</span>
+									<span class="block text-[9px] text-slate-400">Matikan umpan balik getaran saat klik tombol.</span>
+								</div>
+								<button id="settingBtnVibrate" onclick="toggleGlobalVibrate()" class="px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-[10px] font-bold transition"> Menyala </button>
+							</div>
+						</div>
+					</div>
 					<!-- TENTANG APLIKASI -->
 					<div class="bg-slate-950/10 p-4 lg:p-5 rounded-xl border border-slate-800 space-y-4 md:col-span-2">
 						<span class="font-bold text-emerald-400 flex items-center gap-1.5 text-[11px] lg:text-xs border-b border-slate-800/80 pb-2">
@@ -2336,7 +2335,7 @@
 						console.log('SW registration failed:', error);
 					});
 				});
-			}
+				}
 		</script>
 	</body>
 </html>
