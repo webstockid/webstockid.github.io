@@ -821,25 +821,27 @@
 							</h3>
 							<p class="mt-1 text-xs text-slate-400">Pemantauan estimasi akumulasi dan distribusi aliran dana harian berdasarkan turnover &amp; lonjakan volume.</p>
 						</div>
-						<button id="btnStartForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="document.getElementById('foreignFlowFilterContainer')?.classList.remove('hidden'); loadForeignFlowData();">
+						<button id="btnStartForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="document.getElementById('foreignFlowFilterWrapper')?.classList.remove('hidden'); document.getElementById('foreignFlowFilterContainer')?.classList.remove('hidden'); loadForeignFlowData();">
 							<i class="h-4 w-4" data-lucide="play"></i>
 							<span>Mulai Pindai Flow</span>
 						</button>
 					</div>
-					<div id="foreignFlowFilterContainer" class="hidden grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 sm:grid-cols-2 lg:p-4">
-						<div class="custom-dropdown-wrapper relative flex flex-wrap items-center gap-1.5">
-							<span class="mr-1 text-[10px] uppercase tracking-wider text-slate-400">Arah Flow:</span>
-							<button id="ffTypeBtn-ALL" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3 py-1.5 text-[10px] font-bold text-sky-400 transition lg:text-xs" onclick="setForeignFlowFilter('type', 'ALL')">Semua</button>
-							<button id="ffTypeBtn-BUY" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-400 transition hover:text-emerald-400 lg:text-xs" onclick="setForeignFlowFilter('type', 'BUY')">NET BUY</button>
-							<button id="ffTypeBtn-SELL" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-400 transition hover:text-rose-400 lg:text-xs" onclick="setForeignFlowFilter('type', 'SELL')">NET SELL</button>
-						</div>
-						<div class="custom-dropdown-wrapper relative flex flex-wrap items-center gap-1.5">
-							<span class="mr-1 text-[10px] uppercase tracking-wider text-slate-400">Nominal:</span>
-							<button id="ffNominalBtn-ALL" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/20 px-2.5 py-1 text-[10px] font-bold text-sky-400 transition" onclick="setForeignFlowFilter('nominal', 'ALL')">Semua</button>
-							<button id="ffNominalBtn-RIBU" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'RIBU')">Ribu</button>
-							<button id="ffNominalBtn-JUTA" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'JUTA')">Juta</button>
-							<button id="ffNominalBtn-MILIAR" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'MILIAR')">Miliar</button>
-							<button id="ffNominalBtn-TRILIUN" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'TRILIUN')">Triliun</button>
+					<div id="foreignFlowFilterWrapper" class="hidden">
+						<div id="foreignFlowFilterContainer" class="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 sm:grid-cols-2 lg:p-4">
+							<div class="custom-dropdown-wrapper relative flex flex-wrap items-center gap-1.5">
+								<span class="mr-1 text-[10px] uppercase tracking-wider text-slate-400">Arah Flow:</span>
+								<button id="ffTypeBtn-ALL" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3 py-1.5 text-[10px] font-bold text-sky-400 transition lg:text-xs" onclick="setForeignFlowFilter('type', 'ALL')">Semua</button>
+								<button id="ffTypeBtn-BUY" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-400 transition hover:text-emerald-400 lg:text-xs" onclick="setForeignFlowFilter('type', 'BUY')">NET BUY</button>
+								<button id="ffTypeBtn-SELL" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-400 transition hover:text-rose-400 lg:text-xs" onclick="setForeignFlowFilter('type', 'SELL')">NET SELL</button>
+							</div>
+							<div class="custom-dropdown-wrapper relative flex flex-wrap items-center gap-1.5">
+								<span class="mr-1 text-[10px] uppercase tracking-wider text-slate-400">Nominal:</span>
+								<button id="ffNominalBtn-ALL" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/20 px-2.5 py-1 text-[10px] font-bold text-sky-400 transition" onclick="setForeignFlowFilter('nominal', 'ALL')">Semua</button>
+								<button id="ffNominalBtn-RIBU" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'RIBU')">Ribu</button>
+								<button id="ffNominalBtn-JUTA" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'JUTA')">Juta</button>
+								<button id="ffNominalBtn-MILIAR" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'MILIAR')">Miliar</button>
+								<button id="ffNominalBtn-TRILIUN" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-400 transition hover:text-slate-300" onclick="setForeignFlowFilter('nominal', 'TRILIUN')">Triliun</button>
+							</div>
 						</div>
 					</div>
 					<div id="foreign-flow-list" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
