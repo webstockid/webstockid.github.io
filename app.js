@@ -2015,7 +2015,14 @@ async function scanWhalesData() {
 // ==========================================
 // 18. CUSTOM SCREENER BUILDER
 // ==========================================
-// Komentar: Mengatur buka-tutup menu dropdown filter pada Custom Screener dengan aman.
+const CUSTOM_DROPDOWN_ICON_MAP = {
+	dropdownMA: 'iconCsRuleMA',
+	dropdownVol: 'iconCsRuleVol',
+	dropdownPrice: 'iconCsRulePrice',
+	dropdownRSI: 'iconCsRuleRSI'
+};
+
+// Komentar: Mengatur buka-tutup menu dropdown filter pada Custom Screener beserta rotasi ikon chevron.
 function toggleCustomDropdown(dropdownId, evt) {
 	const ev = evt || window.event;
 	if (ev) ev.stopPropagation();
@@ -2024,18 +2031,22 @@ function toggleCustomDropdown(dropdownId, evt) {
 	if (!dropdown) return;
 	const isHidden = dropdown.classList.contains('hidden');
 
-	['dropdownMA', 'dropdownVol', 'dropdownPrice', 'dropdownRSI'].forEach(id => {
+	Object.entries(CUSTOM_DROPDOWN_ICON_MAP).forEach(([id, iconId]) => {
 		const el = document.getElementById(id);
+		const chevron = document.getElementById(iconId);
 		if (el) el.classList.add('hidden');
+		if (chevron) chevron.classList.remove('rotate-180');
 	});
 
 	if (isHidden) {
 		dropdown.classList.remove('hidden');
+		const activeChevron = document.getElementById(CUSTOM_DROPDOWN_ICON_MAP[dropdownId]);
+		if (activeChevron) activeChevron.classList.add('rotate-180');
 	}
 	if (window.lucide) lucide.createIcons();
 }
 
-// Komentar: Menyimpan nilai parameter penyaringan spesifik yang dipilih pengguna di Custom Screener.
+// Komentar: Menyimpan nilai parameter penyaringan dan memperbarui ikon serta indikator aktif pada Custom Screener.
 function selectCustomOption(inputId, value, label, dropdownId, evt) {
 	const ev = evt || window.event;
 	if (ev) ev.stopPropagation();
@@ -2045,13 +2056,76 @@ function selectCustomOption(inputId, value, label, dropdownId, evt) {
 	const dropdownEl = document.getElementById(dropdownId);
 
 	if (inputEl) inputEl.value = value;
-	if (labelEl) labelEl.innerText = label;
-	if (dropdownEl) dropdownEl.classList.add('hidden');
+
+	if (dropdownEl) {
+		const options = dropdownEl.querySelectorAll('.cs-dropdown-option');
+		let selectedIcon = 'sliders-vertical';
+		let selectedColor = 'text-emerald-400';
+
+		options.forEach(opt => {
+			const optVal = opt.getAttribute('data-option-value');
+			const checkIcon = opt.querySelector('.cs-check-icon');
+			if (optVal === value) {
+				selectedIcon = opt.getAttribute('data-option-icon') || selectedIcon;
+				selectedColor = opt.getAttribute('data-option-color') || selectedColor;
+				opt.classList.add('bg-emerald-500/10', 'text-emerald-400');
+				opt.classList.remove('text-slate-200', 'hover:bg-slate-800/80');
+				if (checkIcon) checkIcon.classList.remove('hidden');
+			} else {
+				opt.classList.remove('bg-emerald-500/10', 'text-emerald-400');
+				opt.classList.add('text-slate-200', 'hover:bg-slate-800/80');
+				if (checkIcon) checkIcon.classList.add('hidden');
+			}
+		});
+
+		if (labelEl) {
+			labelEl.innerHTML = `
+				<i class="h-4 w-4 shrink-0 ${selectedColor}" data-lucide="${selectedIcon}"></i>
+				<span class="truncate">${label}</span>
+			`;
+		}
+
+		dropdownEl.classList.add('hidden');
+	} else if (labelEl) {
+		labelEl.innerText = label;
+	}
+
+	const chevron = document.getElementById(CUSTOM_DROPDOWN_ICON_MAP[dropdownId]);
+	if (chevron) chevron.classList.remove('rotate-180');
+
+	if (window.lucide) lucide.createIcons();
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 }
 
 window.toggleCustomDropdown = toggleCustomDropdown;
 window.selectCustomOption = selectCustomOption;
+
+// Komentar: Menutup seluruh menu dropdown Custom Screener & Backtest saat pengguna mengklik di luar area kontrol.
+document.addEventListener('click', function(e) {
+	const customDropdowns = ['dropdownMA', 'dropdownVol', 'dropdownPrice', 'dropdownRSI'];
+	customDropdowns.forEach(id => {
+		const menu = document.getElementById(id);
+		if (menu && !menu.classList.contains('hidden')) {
+			const wrapper = menu.closest('.custom-dropdown-wrapper');
+			if (!wrapper || !wrapper.contains(e.target)) {
+				menu.classList.add('hidden');
+				const chevron = document.getElementById(CUSTOM_DROPDOWN_ICON_MAP[id]);
+				if (chevron) chevron.classList.remove('rotate-180');
+			}
+		}
+	});
+
+	['dropdownBacktestStrategy', 'dropdownBacktestPeriod'].forEach(id => {
+		const menu = document.getElementById(id);
+		if (menu && !menu.classList.contains('hidden')) {
+			const clickedInsideMenu = e.target.closest(`#${id}`);
+			const clickedToggleBtn = e.target.closest(`button[onclick*="toggleBacktestDropdown('${id}'"]`);
+			if (!clickedInsideMenu && !clickedToggleBtn) {
+				menu.classList.add('hidden');
+			}
+		}
+	});
+});
 
 // Komentar: Menutup seluruh menu dropdown Custom Screener saat pengguna mengklik di luar area kontrol.
 document.addEventListener('click', function(e) {
