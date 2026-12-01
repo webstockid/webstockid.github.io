@@ -10390,3 +10390,118 @@ if (document.readyState === 'loading') {
 } else {
 	initMainApp();
 }
+
+// ==========================================
+// 32. CALM BLUE THEME HARMONIZER & MICRO-INTERACTION ENGINE
+// ==========================================
+function normalizeCalmBlueThemeClasses(root = document.body) {
+	if (!root) return;
+
+	const classReplacements = [
+		[/\b(text|bg|border|from|to|via|ring)-(fuchsia|purple|violet|pink|indigo|teal)-(\d+)(\/\d+)?\b/g, '$1-blue-$3$4'],
+		[/\bhover:(text|bg|border|from|to)-(fuchsia|purple|violet|pink|indigo|teal)-(\d+)(\/\d+)?\b/g, 'hover:$1-blue-$3$4'],
+		[/\bshadow-\[0_0_[^\]]+\]/g, 'shadow-none'],
+		[/\bshadow-(2xl|xl|lg|md)\b/g, 'shadow-sm'],
+		[/\bshadow-(emerald|fuchsia|indigo|purple|rose|amber|blue)-\d+\/\d+\b/g, 'shadow-none'],
+		[/\bdrop-shadow-(md|sm|lg)\b/g, '']
+	];
+
+	const elements = root.querySelectorAll ? [root, ...root.querySelectorAll('*')] : [];
+	elements.forEach(el => {
+		if (!el.className || typeof el.className !== 'string') return;
+		let updated = el.className;
+
+		const isSemanticPriceOrStatus = /\b(WIN|LOSS|NET BUY|NET SELL|STOP LOSS|TAKE PROFIT|ARB|ARA)\b/i.test(el.textContent || '') && el.children.length === 0;
+		if (!isSemanticPriceOrStatus) {
+			updated = updated
+				.replace(/\bbg-emerald-(500|600)\b/g, 'bg-blue-600')
+				.replace(/\bhover:bg-emerald-(400|500|600)\b/g, 'hover:bg-blue-500')
+				.replace(/\bborder-emerald-(500|600|700)(\/\d+)?\b/g, 'border-blue-500/35')
+				.replace(/\bhover:border-emerald-(400|500|600)(\/\d+)?\b/g, 'hover:border-blue-400/50')
+				.replace(/\bfocus:border-emerald-(400|500)\b/g, 'focus:border-blue-400')
+				.replace(/\bfocus:ring-emerald-(400|500)(\/\d+)?\b/g, 'focus:ring-blue-500/25');
+		}
+
+		classReplacements.forEach(([pattern, replacement]) => {
+			updated = updated.replace(pattern, replacement);
+		});
+
+		updated = updated.replace(/\s{2,}/g, ' ').trim();
+		if (updated !== el.className) {
+			el.className = updated;
+		}
+	});
+}
+
+function initCalmButtonMicroInteractions() {
+	if (document.body.dataset.calmInteractionBound === 'true') return;
+	document.body.dataset.calmInteractionBound = 'true';
+
+	document.addEventListener('mouseenter', function(e) {
+		const btn = e.target.closest('button, a[onclick], [role="button"]');
+		if (!btn || btn.disabled) return;
+		btn.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease';
+		btn.style.transform = 'translateY(-1px)';
+	}, true);
+
+	document.addEventListener('mouseleave', function(e) {
+		const btn = e.target.closest('button, a[onclick], [role="button"]');
+		if (!btn) return;
+		btn.style.transform = 'translateY(0) scale(1)';
+	}, true);
+
+	document.addEventListener('mousedown', function(e) {
+		const btn = e.target.closest('button, a[onclick], [role="button"]');
+		if (!btn || btn.disabled) return;
+		btn.style.transform = 'translateY(0) scale(0.97)';
+	}, true);
+
+	document.addEventListener('mouseup', function(e) {
+		const btn = e.target.closest('button, a[onclick], [role="button"]');
+		if (!btn || btn.disabled) return;
+		btn.style.transform = 'translateY(-1px) scale(1)';
+	}, true);
+}
+
+function initCalmBlueThemeObserver() {
+	normalizeCalmBlueThemeClasses(document.body);
+	initCalmButtonMicroInteractions();
+
+	const observer = new MutationObserver(mutations => {
+		mutations.forEach(mutation => {
+			if (mutation.type === 'childList') {
+				mutation.addedNodes.forEach(node => {
+					if (node.nodeType === 1) {
+						normalizeCalmBlueThemeClasses(node);
+					}
+				});
+			} else if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+				const target = mutation.target;
+				if (target && target.nodeType === 1) {
+					const isPopupOrDropdown = /(Modal|modal|dropdown|Dropdown|SuggestionsBox)/.test(target.id || '');
+					if (isPopupOrDropdown && !target.classList.contains('hidden')) {
+						target.style.animation = 'none';
+						void target.offsetWidth;
+						target.style.animation = '';
+					}
+					normalizeCalmBlueThemeClasses(target);
+				}
+			}
+		});
+	});
+
+	if (document.body) {
+		observer.observe(document.body, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['class']
+		});
+	}
+}
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initCalmBlueThemeObserver);
+} else {
+	initCalmBlueThemeObserver();
+}
