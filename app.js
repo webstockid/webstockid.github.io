@@ -7121,9 +7121,9 @@ const FOREIGN_FLOW_NOMINAL_META = {
 		label: 'Juta (≥ 1 Jt)',
 		desc: 'Arus dana skala Juta',
 		icon: 'fa-solid fa-money-bill-1-wave',
-		iconClass: 'text-amber-400',
-		badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-		activeRowClass: 'bg-amber-500/10 text-amber-300'
+		iconClass: 'text-sky-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300'
 	},
 	RIBU: {
 		label: 'Ribu (< 1 Jt)',
