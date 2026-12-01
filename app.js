@@ -2242,22 +2242,22 @@ async function runCustomScreener() {
 			let tp2 = roundToBEITick(res2 * 1.02, 'ceil');
 
 			let infoMA = '';
-			if (ruleMA === 'ABOVE_MA5') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-circle-check text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Uptrend Pendek:</strong> Bertahan mantap di atas MA5.</span></li>`;
-			else if (ruleMA === 'ABOVE_MA20') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-circle-check text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Uptrend Menengah:</strong> Solid di atas support MA20.</span></li>`;
-			else if (ruleMA === 'GOLDEN_CROSS') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-crosshairs text-xs text-amber-400 mt-0.5 shrink-0"></i> <span><strong class="text-amber-400">Golden Cross:</strong> MA5 melintasi naik di atas MA20.</span></li>`;
-			else if (ruleMA === 'BELOW_MA20') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-triangle-exclamation text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Oversold:</strong> Di bawah MA20, pantau rebound.</span></li>`;
+			if (ruleMA === 'ABOVE_MA5') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Uptrend Pendek:</strong> Bertahan mantap di atas MA5.</span></li>`;
+			else if (ruleMA === 'ABOVE_MA20') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-arrow-trend-up text-xs text-cyan-400 mt-0.5 shrink-0"></i> <span><strong class="text-cyan-400">Uptrend Menengah:</strong> Solid di atas support MA20.</span></li>`;
+			else if (ruleMA === 'GOLDEN_CROSS') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-code-branch text-xs text-amber-400 mt-0.5 shrink-0"></i> <span><strong class="text-amber-400">Golden Cross:</strong> MA5 melintasi naik di atas MA20.</span></li>`;
+			else if (ruleMA === 'BELOW_MA20') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-arrow-trend-down text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Oversold:</strong> Di bawah MA20, pantau rebound.</span></li>`;
 			else infoMA = `<li class="flex gap-2"><i class="fa-solid fa-circle-info text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Tren:</strong> Bebas, posisi harga Rp ${price.toLocaleString('id-ID')}.</span></li>`;
 
 			let infoVol = '';
-			if (ruleVol === 'SPIKE_2.0') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-bolt text-xs text-blue-400 mt-0.5 shrink-0"></i> <span><strong class="text-blue-400">Volume Spike:</strong> Akumulasi ${item.volRatio}x rerata.</span></li>`;
-			else if (ruleVol === 'SPIKE_5.0') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-bolt text-xs text-fuchsia-400 mt-0.5 shrink-0"></i> <span><strong class="text-fuchsia-400">Volume Meledak:</strong> Akumulasi masif ${item.volRatio}x.</span></li>`;
+			if (ruleVol === 'SPIKE_2.0') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-bolt text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Volume Spike:</strong> Akumulasi ${item.volRatio}x rerata.</span></li>`;
+			else if (ruleVol === 'SPIKE_5.0') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-explosion text-xs text-amber-400 mt-0.5 shrink-0"></i> <span><strong class="text-amber-400">Volume Meledak:</strong> Akumulasi masif ${item.volRatio}x.</span></li>`;
 			else if (ruleVol === 'DRY') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-droplet text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Volume Kering:</strong> Sepi transaksi (${item.volRatio}x).</span></li>`;
 			else infoVol = `<li class="flex gap-2"><i class="fa-solid fa-wave-square text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Likuiditas:</strong> Normal (${item.volRatio}x).</span></li>`;
 
 			let infoPrice = '';
-			if (rulePrice === 'GREEN') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Positif:</strong> Ditutup hijau (+${item.changePct}%).</span></li>`;
-			else if (rulePrice === 'RED') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-arrow-trend-down text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Koreksi:</strong> Mengalami penurunan (${item.changePct}%).</span></li>`;
-			else if (rulePrice === 'BREAKOUT') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-rocket text-xs text-cyan-400 mt-0.5 shrink-0"></i> <span><strong class="text-cyan-400">Breakout Kuat:</strong> Akselerasi (+${item.changePct}%).</span></li>`;
+			if (rulePrice === 'GREEN') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-circle-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Positif:</strong> Ditutup hijau (+${item.changePct}%).</span></li>`;
+			else if (rulePrice === 'RED') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-circle-arrow-trend-down text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Koreksi:</strong> Mengalami penurunan (${item.changePct}%).</span></li>`;
+			else if (rulePrice === 'BREAKOUT') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-rocket text-xs text-amber-400 mt-0.5 shrink-0"></i> <span><strong class="text-amber-400">Breakout Kuat:</strong> Akselerasi (+${item.changePct}%).</span></li>`;
 			else infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-hashtag text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Harian:</strong> Pergerakan ${item.changePct >= 0 ? '+' : ''}${item.changePct}%.</span></li>`;
 			
 			let filterBadgeHtml = '';
@@ -7121,9 +7121,9 @@ const FOREIGN_FLOW_NOMINAL_META = {
 		label: 'Juta (≥ 1 Jt)',
 		desc: 'Arus dana skala Juta',
 		icon: 'fa-solid fa-money-bill-1-wave',
-		iconClass: 'text-sky-400',
-		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-		activeRowClass: 'bg-sky-500/10 text-sky-300'
+		iconClass: 'text-cyan-400',
+		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+		activeRowClass: 'bg-cyan-500/10 text-cyan-300'
 	},
 	RIBU: {
 		label: 'Ribu (< 1 Jt)',
@@ -7656,7 +7656,7 @@ function renderFilteredForeignFlow() {
 							</div>
 							<div class="text-[11px] text-slate-300 mt-1 truncate">
 								Harga: <strong class="text-slate-200">Rp ${stock.price.toLocaleString('id-ID')}</strong> 
-								(<span class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</span>) · Vol: <strong class="text-sky-400">${stock.volRatio.toFixed(1)}x</strong>
+								(<span class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</span>) · Vol: <strong class="text-blue-400">${stock.volRatio.toFixed(1)}x</strong>
 							</div>
 						</div>
 					</div>
