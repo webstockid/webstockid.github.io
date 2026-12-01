@@ -273,13 +273,13 @@ function renderAraArbUI(prevClose) {
 	container.innerHTML = `
 		<div class="flex justify-between items-center bg-slate-900/80 p-3 rounded-lg border border-slate-700 shadow-inner">
 			<div>
-				<span class="text-[10px] text-slate-400 block mb-1 flex items-center gap-1">
+				<span class="text-[10px] text-slate-300 block mb-1 flex items-center gap-1">
 					<i class="fa-solid fa-circle-arrow-down text-xs text-rose-400"></i> Batas ARB (-${limits.arbText})
 				</span>
 				<span class="font-bold text-rose-400 text-sm">Rp ${limits.arb.toLocaleString('id-ID')}</span>
 			</div>
 			<div class="text-right">
-				<span class="text-[10px] text-slate-400 block mb-1 flex items-center gap-1 justify-end">
+				<span class="text-[10px] text-slate-300 block mb-1 flex items-center gap-1 justify-end">
 					<i class="fa-solid fa-circle-arrow-up text-xs text-emerald-400"></i> Batas ARA (+${limits.araText})
 				</span>
 				<span class="font-bold text-emerald-400 text-sm">Rp ${limits.ara.toLocaleString('id-ID')}</span>
@@ -379,11 +379,11 @@ function showConfirm(message) {
 					<div class="inline-flex p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-400 mb-1">
 						<i class="fa-solid fa-triangle-exclamation text-xl"></i>
 					</div>
-					<h3 class="text-base font-bold text-slate-300">Konfirmasi Tindakan</h3>
-					<p id="customConfirmMsg" class="text-xs text-slate-300 leading-relaxed"></p>
+					<h3 class="text-base font-bold text-slate-200">Konfirmasi Tindakan</h3>
+					<p id="customConfirmMsg" class="text-xs text-slate-200 leading-relaxed"></p>
 					<div class="flex gap-3 pt-2">
-						<button id="customConfirmBtnCancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition">Batal</button>
-						<button id="customConfirmBtnOk" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-300 text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-rose-500/20">Ya, Lanjutkan</button>
+						<button id="customConfirmBtnCancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition">Batal</button>
+						<button id="customConfirmBtnOk" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-200 text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-rose-500/20">Ya, Lanjutkan</button>
 					</div>
 				</div>
 			`;
@@ -445,7 +445,7 @@ function showToast(message, type = 'success', duration = 5000, onClickCallback =
 	toast.innerHTML = `
 		<i class="fa-solid ${iconClass} ${iconColor} text-base shrink-0"></i>
 		<div class="flex-1 leading-relaxed whitespace-pre-line">${message}</div>
-		<button type="button" class="toast-close-btn text-slate-400 hover:text-slate-300 transition p-1 shrink-0">
+		<button type="button" class="toast-close-btn text-slate-300 hover:text-slate-200 transition p-1 shrink-0">
 			<i class="fa-solid fa-xmark text-xs"></i>
 		</button>
 	`;
@@ -723,7 +723,7 @@ function initSearchSuggestions() {
 								src="https://assets.stockbit.com/logos/companies/${logoTicker}.png" 
 								alt="${ticker}" 
 								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${logoTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black text-slate-400 tracking-wider\\'>${logoTicker.substring(0,3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${logoTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black text-slate-300 tracking-wider\\'>${logoTicker.substring(0,3)}</span>';};"
 							>
 						</div>
 						${ticker}
@@ -860,7 +860,7 @@ function startVoiceSearch() {
 	recognition.maxAlternatives = 1;
 
 	recognition.onstart = function() {
-		voiceIcon.classList.remove('fa-microphone', 'text-slate-400');
+		voiceIcon.classList.remove('fa-microphone', 'text-slate-300');
 		voiceIcon.classList.add('fa-microphone-lines', 'text-rose-500', 'animate-pulse');
 		input.placeholder = "Mendengarkan suara kamu...";
 		AudioFX.playClick();
@@ -900,7 +900,7 @@ function startVoiceSearch() {
 
 	recognition.onend = function() {
 		voiceIcon.classList.remove('fa-microphone-lines', 'text-rose-500', 'animate-pulse');
-		voiceIcon.classList.add('fa-microphone', 'text-slate-400');
+		voiceIcon.classList.add('fa-microphone', 'text-slate-300');
 		setTimeout(() => { input.placeholder = "Cari saham (MDIA...) atau klik Mic"; }, 2000);
 	};
 	recognition.start();
@@ -955,7 +955,7 @@ async function generateAISignal(ticker, isManualSearch = false) {
 						src="https://assets.stockbit.com/logos/companies/${logoTicker}.png" 
 						alt="${cleanTicker}" 
 						class="w-full h-full object-contain drop-shadow-sm" 
-						onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${logoTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] lg:text-[10px] font-black text-slate-400 tracking-wider\\'>${logoTicker.substring(0,3)}</span>';};"
+						onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${logoTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] lg:text-[10px] font-black text-slate-300 tracking-wider\\'>${logoTicker.substring(0,3)}</span>';};"
 					>
 				</div>
 				<span>[${cleanTicker}] — KONDISI TEKNIKAL</span>
@@ -1106,13 +1106,13 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				<span class="flex items-center gap-1.5">
 					<i class="fa-solid fa-chart-column text-sm"></i> Volume Transaksi:
 				</span>
-				<span class="text-slate-300 font-bold">${(stockData.currentLot || 0).toLocaleString('id-ID')} Lot</span>
+				<span class="text-slate-200 font-bold">${(stockData.currentLot || 0).toLocaleString('id-ID')} Lot</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
 					<i class="fa-solid fa-chart-column text-sm"></i> Valuasi Transaksi:
 				</span>
-				<span class="text-slate-300 font-bold">${formatValuationIDR(stockData.currentValuation)}</span>
+				<span class="text-slate-200 font-bold">${formatValuationIDR(stockData.currentValuation)}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1124,13 +1124,13 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				<span class="flex items-center gap-1.5">
 					<i class="fa-solid fa-chart-line text-sm"></i> Posisi Tren MA5 / MA10 / MA20:
 				</span>
-				<span class="text-slate-300 font-bold">Rp ${stockData.ma5.toLocaleString('id-ID')} / ${stockData.ma10.toLocaleString('id-ID')} / ${stockData.ma20.toLocaleString('id-ID')}</span>
+				<span class="text-slate-200 font-bold">Rp ${stockData.ma5.toLocaleString('id-ID')} / ${stockData.ma10.toLocaleString('id-ID')} / ${stockData.ma20.toLocaleString('id-ID')}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
 					<i class="fa-solid fa-sliders text-sm"></i> Rasio Volume vs Rerata Harian:
 				</span>
-				<span class="font-bold ${isVolSpike ? 'text-emerald-400' : 'text-slate-300'}">${stockData.volRatio}x ${isVolSpike ? '(Spike Active)' : '(Normal)'}</span>
+				<span class="font-bold ${isVolSpike ? 'text-emerald-400' : 'text-slate-200'}">${stockData.volRatio}x ${isVolSpike ? '(Spike Active)' : '(Normal)'}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1238,14 +1238,14 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		if (actionBoardEl) {
 			actionBoardEl.innerHTML = `
 				<div class="flex items-center justify-between mb-1">
-					<span class="text-[10px] lg:text-[11px] font-bold text-slate-300 uppercase tracking-wider">Rekomendasi Aksi:</span>
+					<span class="text-[10px] lg:text-[11px] font-bold text-slate-200 uppercase tracking-wider">Rekomendasi Aksi:</span>
 					<span class="font-bold border px-2 py-0.5 rounded text-[10px] lg:text-[11px] ${actionColor}">${actionLabel}</span>
 				</div>
-				<p class="text-[10px] lg:text-[11px] text-slate-300 leading-relaxed">${actionDesc}</p>
+				<p class="text-[10px] lg:text-[11px] text-slate-200 leading-relaxed">${actionDesc}</p>
 				
 				<div class="mt-3 pt-3 border-t border-slate-800/80">
 					<div class="flex justify-between items-center mb-1.5">
-						<span class="text-[10px] lg:text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+						<span class="text-[10px] lg:text-[11px] font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
 							<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> POWER METER VOLUME:
 						</span>
 						<span class="font-bold text-[10px] lg:text-[11px] ${bandarColor}">${bandarStatus}</span>
@@ -1259,7 +1259,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 						</div>
 					</div>
 					
-					<div class="flex justify-between text-[8px] lg:text-[9px] text-slate-400 mt-1 font-bold">
+					<div class="flex justify-between text-[8px] lg:text-[9px] text-slate-300 mt-1 font-bold">
 						<span>Distribusi</span>
 						<span>Netral</span>
 						<span>Akumulasi</span>
@@ -1355,10 +1355,10 @@ async function startRadarProcess() {
 	const container = document.getElementById('bigMoneyList');
 
 	btn.disabled = true;
-	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai Instan...`;
 
-	container.innerHTML = `<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memindai saham secara otomatis berdasarkan seluruh indikator...</span></div>`;
+	container.innerHTML = `<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memindai saham secara otomatis berdasarkan seluruh indikator...</span></div>`;
 	
 	const baseList = getRegularStockTickers();
 	const shuffled = baseList.length > 0 ? [...baseList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : []);
@@ -1393,7 +1393,7 @@ async function startRadarProcess() {
 	btn.innerHTML = `<i class="fa-solid fa-play text-sm"></i> Pindai Ulang Pasar`;
 
 	if (validData.length === 0) {
-		container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-2">Tidak ada data bursa yang berhasil ditangkap. Silakan coba kembali. (Limit tidak dikurangi)</div>`;
+		container.innerHTML = `<div class="text-center text-slate-200 text-xs lg:text-sm py-8 lg:col-span-2">Tidak ada data bursa yang berhasil ditangkap. Silakan coba kembali. (Limit tidak dikurangi)</div>`;
 	} else {
 		// Potong token karena radar berhasil menemukan saham
 		deductFeatureLimit('radar');
@@ -1408,7 +1408,7 @@ function renderRadarItems(dataList) {
 	let htmlContent = '';
 
 	if (sorted.length === 0) {
-		container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-2">Tidak ada saham potensial yang ditemukan saat ini.</div>`;
+		container.innerHTML = `<div class="text-center text-slate-200 text-xs lg:text-sm py-8 lg:col-span-2">Tidak ada saham potensial yang ditemukan saat ini.</div>`;
 		return;
 	}
 
@@ -1466,15 +1466,15 @@ function renderRadarItems(dataList) {
 				
 				<div class="flex items-center gap-3 border-b border-slate-800/80 pb-3 mt-1">
 					<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
-						<img src="https://assets.stockbit.com/logos/companies/${ticker}.png" alt="${ticker}" class="w-full h-full object-contain drop-shadow-sm" onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${ticker.substring(0,3)}</span>';};">
+						<img src="https://assets.stockbit.com/logos/companies/${ticker}.png" alt="${ticker}" class="w-full h-full object-contain drop-shadow-sm" onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${ticker.substring(0,3)}</span>';};">
 					</div>
 					<div class="flex flex-col w-full">
 						<div class="flex items-center gap-2">
-							<span class="font-extrabold text-slate-300 text-base lg:text-lg tracking-tight">&dollar;${ticker}</span>
+							<span class="font-extrabold text-slate-200 text-base lg:text-lg tracking-tight">&dollar;${ticker}</span>
 							<span class="${item.changePct >= 0 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-rose-400 bg-rose-500/10 border-rose-500/20'} font-bold px-1.5 py-0.5 rounded border text-[10px] lg:text-[11px] shadow-sm">${item.changePct >= 0 ? '+' : ''}${item.changePct}%</span>
 						</div>
-						<span class="text-[10px] lg:text-[11px] text-slate-400 mt-0.5">
-							Harga: <strong class="text-slate-300">Rp ${price.toLocaleString('id-ID')}</strong> 
+						<span class="text-[10px] lg:text-[11px] text-slate-300 mt-0.5">
+							Harga: <strong class="text-slate-200">Rp ${price.toLocaleString('id-ID')}</strong> 
 						</span>
 					</div>
 				</div>
@@ -1482,34 +1482,34 @@ function renderRadarItems(dataList) {
 				<div class="grid grid-cols-2 gap-2 text-[10px] lg:text-xs mt-3">
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-amber-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Ideal</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Ideal</span>
 						<span class="font-bold text-amber-400">Rp ${entryLow.toLocaleString('id-ID')} - ${entryHigh.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Profit</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Profit</span>
 						<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> Avg Bandar</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> Avg Bandar</span>
 						<span class="font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i> Stop Loss</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i> Stop Loss</span>
 						<span class="font-bold text-rose-400">&lt; Rp ${sl.toLocaleString('id-ID')}</span>
 					</div>
 				</div>
 				
-				<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-300 leading-relaxed space-y-2 mt-3">
+				<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-200 leading-relaxed space-y-2 mt-3">
 					<span class="text-blue-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
 						<i class="fa-solid fa-chart-simple text-xs"></i> ANALISIS TEKNIKAL OTOMATIS:
 					</span>
 					<p class="mt-1">${alasanTeknikal}</p>
 				</div>
 
-				<button onclick="selectTickerFromRadar('${ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+				<button onclick="selectTickerFromRadar('${ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 					<span>Buka Chart & Detail AI</span>
 					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -1553,10 +1553,10 @@ async function startBSJPProcess() {
 	isBSJPScanning = true;
 	
 	btn.disabled = true;
-	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai BSJP...`;
 	
-	container.innerHTML = `<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Menyaring saham yang cocok untuk BSJP...</span></div>`;
+	container.innerHTML = `<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Menyaring saham yang cocok untuk BSJP...</span></div>`;
 	
 	const baseBsjpList = getRegularStockTickers();
 	const shuffledWatchlist = (baseBsjpList.length > 0 ? [...baseBsjpList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
@@ -1612,7 +1612,7 @@ async function startBSJPProcess() {
 		}
 		
 		if (bsjpCandidates.length === 0) {
-			container.innerHTML = `<div class="text-center text-slate-400 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30">Belum ada saham yang memenuhi syarat ketat BSJP pada sesi ini. (Limit tidak dikurangi)</div>`;
+			container.innerHTML = `<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30">Belum ada saham yang memenuhi syarat ketat BSJP pada sesi ini. (Limit tidak dikurangi)</div>`;
 		} else {
 			// Potong token jika hasilnya memang ditemukan
 			deductFeatureLimit('bsjpRadar');
@@ -1651,7 +1651,7 @@ function renderBSJPItems(dataList) {
 	let html = '';
 
 	if (sortedData.length === 0) {
-		container.innerHTML = `<div class="text-center text-slate-400 text-xs lg:text-sm py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">Tidak ditemukan saham yang cocok untuk strategi BSJP hari ini.</div>`;
+		container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">Tidak ditemukan saham yang cocok untuk strategi BSJP hari ini.</div>`;
 		return;
 	}
 
@@ -1683,16 +1683,16 @@ function renderBSJPItems(dataList) {
 							src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
 							alt="${item.ticker}" 
 							class="w-full h-full object-contain drop-shadow-sm" 
-							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
 						>
 					</div>
 					<div class="flex flex-col w-full">
 						<div class="flex items-center gap-2">
-							<span class="font-extrabold text-slate-300 text-base lg:text-lg tracking-tight">&dollar;${item.ticker}</span>
+							<span class="font-extrabold text-slate-200 text-base lg:text-lg tracking-tight">&dollar;${item.ticker}</span>
 							<span class="${item.changePct >= 0 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-rose-400 bg-rose-500/10 border-rose-500/20'} font-bold px-1.5 py-0.5 rounded border text-[10px] lg:text-[11px] shadow-sm">${item.changePct >= 0 ? '+' : ''}${item.changePct}%</span>
 						</div>
-						<span class="text-[10px] lg:text-[11px] text-slate-400 mt-0.5">
-							Harga: <strong class="text-slate-300">Rp ${price.toLocaleString('id-ID')}</strong> 
+						<span class="text-[10px] lg:text-[11px] text-slate-300 mt-0.5">
+							Harga: <strong class="text-slate-200">Rp ${price.toLocaleString('id-ID')}</strong> 
 						</span>
 					</div>
 				</div>
@@ -1701,28 +1701,28 @@ function renderBSJPItems(dataList) {
 				<div class="grid grid-cols-2 gap-2 text-[10px] lg:text-xs mt-3">
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-amber-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Sore (Closing)</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Sore (Closing)</span>
 						<span class="font-bold text-amber-400">Rp ${entryAman.toLocaleString('id-ID')} - ${entryAgresif.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Pagi (TP1-TP2)</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Pagi (TP1-TP2)</span>
 						<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-coins text-[11px] text-blue-400"></i> Valuasi (Transaksi)</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-coins text-[11px] text-blue-400"></i> Valuasi (Transaksi)</span>
 						<span class="font-bold text-blue-400">${formatValuationIDR(item.currentValuation)}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50"></div>
-						<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i> Stop Loss (Risk)</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i> Stop Loss (Risk)</span>
 						<span class="font-bold text-rose-400">&lt; Rp ${stopLoss.toLocaleString('id-ID')} (-${riskPct}%)</span>
 					</div>
 				</div>
 				
 				<!-- Keterangan Detail Indikator -->
-				<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-300 leading-relaxed space-y-2 mt-3">
+				<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-200 leading-relaxed space-y-2 mt-3">
 					<span class="text-blue-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
 						<i class="fa-solid fa-chart-simple text-xs"></i> ANALISIS TEKNIKAL BSJP:
 					</span>
@@ -1742,7 +1742,7 @@ function renderBSJPItems(dataList) {
 					</ul>
 				</div>
 
-				<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+				<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 					<span>Buka Chart & Detail AI</span>
 					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -1804,7 +1804,7 @@ async function scanWhalesData() {
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-fuchsia-300"></i> Melacak Whales...`;
 
 	container.innerHTML = `
-		<div class="text-center text-slate-400 text-[11px] lg:text-xs py-12 col-span-full border border-slate-700 rounded-xl bg-slate-950/20">
+		<div class="text-center text-slate-300 text-[11px] lg:text-xs py-12 col-span-full border border-slate-700 rounded-xl bg-slate-950/20">
 			<i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto mb-2 text-fuchsia-500"></i> 
 			Menyisir saham untuk mencari anomali volume...
 		</div>
@@ -1904,7 +1904,7 @@ async function scanWhalesData() {
 
 		if (foundWhales.length === 0) {
 			container.innerHTML = `
-				<div class="text-center text-slate-400 text-[11px] lg:text-xs py-10 col-span-full border border-slate-700 rounded-xl bg-slate-950/20">
+				<div class="text-center text-slate-300 text-[11px] lg:text-xs py-10 col-span-full border border-slate-700 rounded-xl bg-slate-950/20">
 					<i class="fa-solid fa-water text-xl mx-auto mb-2 text-slate-500"></i>
 					Belum ada pergerakan Whale (Bandar) yang terdeteksi. Kondisi pasar saat ini cenderung sepi atau stabil. (Limit tidak dikurangi)
 				</div>
@@ -1930,19 +1930,19 @@ async function scanWhalesData() {
 						<div class="flex items-start justify-between border-b border-slate-700/60 pb-4 mb-4 mt-1 relative z-10">
 							<div class="flex items-center gap-3.5">
 								<div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden shadow-inner relative shrink-0 p-1">
-									<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" alt="${item.ticker}" class="w-full h-full object-contain drop-shadow-sm" onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[12px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};">
+									<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" alt="${item.ticker}" class="w-full h-full object-contain drop-shadow-sm" onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[12px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};">
 								</div>
 								<div class="flex flex-col">
 									<div class="flex items-center gap-2.5">
-										<span class="font-black text-slate-300 text-lg lg:text-xl tracking-tight leading-none">${item.ticker}</span>
+										<span class="font-black text-slate-200 text-lg lg:text-xl tracking-tight leading-none">${item.ticker}</span>
 										<span class="text-[10px] lg:text-[11px] ${item.changePct >= 0 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30'} px-2 py-0.5 rounded-md border font-bold shadow-sm">
 											${item.changePct >= 0 ? '+' : ''}${item.changePct}%
 										</span>
 									</div>
 									<div class="flex items-center gap-2 mt-1.5 text-[10px] lg:text-xs">
-										<span class="text-slate-400">Harga: <strong class="text-blue-400">Rp ${price.toLocaleString('id-ID')}</strong></span>
+										<span class="text-slate-300">Harga: <strong class="text-blue-400">Rp ${price.toLocaleString('id-ID')}</strong></span>
 										<span class="w-1 h-1 rounded-full bg-slate-600 shrink-0"></span>
-										<span class="text-slate-400">Vol: <strong class="text-fuchsia-400">${item.volRatio}x</strong></span>
+										<span class="text-slate-300">Vol: <strong class="text-fuchsia-400">${item.volRatio}x</strong></span>
 									</div>
 								</div>
 							</div>
@@ -1950,24 +1950,24 @@ async function scanWhalesData() {
 						
 						<div class="grid grid-cols-2 gap-3 text-[10px] lg:text-xs relative z-10">
 							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
-								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Agresif</span>
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Agresif</span>
 								<span class="font-bold text-amber-400 text-xs truncate">Rp ${entryAman.toLocaleString('id-ID')} - ${entryAgresif.toLocaleString('id-ID')}</span>
 							</div>
 							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
-								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> AVG Bandar</span>
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> AVG Bandar</span>
 								<span class="font-bold text-blue-400 text-xs truncate">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 							</div>
 							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
-								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-wave-square text-[11px] text-fuchsia-400"></i> Total Volume (Lot)</span>
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-wave-square text-[11px] text-fuchsia-400"></i> Total Volume (Lot)</span>
 								<span class="font-bold text-fuchsia-400 text-xs truncate">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
 							</div>
 							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
-								<span class="text-slate-400 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-coins text-[11px] text-violet-400"></i> Total Valuasi</span>
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-coins text-[11px] text-violet-400"></i> Total Valuasi</span>
 								<span class="font-bold text-violet-400 text-xs truncate">${formatValuationIDR(item.currentValuation)}</span>
 							</div>
 						</div>
 						
-						<button onclick="selectTickerFromRadar('${item.ticker}'); toggleWhaleModal();" class="mt-4 w-full bg-slate-800/80 hover:bg-fuchsia-600 text-slate-300 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-3 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+						<button onclick="selectTickerFromRadar('${item.ticker}'); toggleWhaleModal();" class="mt-4 w-full bg-slate-800/80 hover:bg-fuchsia-600 text-slate-200 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-3 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 							<span>Buka Chart & Detail AI</span>
 							<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 						</button>
@@ -2157,7 +2157,7 @@ async function runCustomScreener() {
 	
 	if (btn) {
 		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Sedang Memfilter...`;
 	}
 
@@ -2169,7 +2169,7 @@ async function runCustomScreener() {
 		
 		const ruleRSI = document.getElementById('csRuleRSI') ? document.getElementById('csRuleRSI').value : 'ALL';
 
-		container.innerHTML = `<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memfilter saham sesuai custom rules Kamu...</span></div>`;
+		container.innerHTML = `<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memfilter saham sesuai custom rules Kamu...</span></div>`;
 		
 		const baseCsList = getRegularStockTickers();
 		const shuffled = (baseCsList.length > 0 ? [...baseCsList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
@@ -2218,7 +2218,7 @@ async function runCustomScreener() {
 		}
 		
 		if (passedItems.length === 0) {
-			container.innerHTML = `<div class="text-center text-slate-400 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">Tidak ada saham yang cocok dengan kombinasi filter tersebut. Coba longgarkan kriterianya. (Limit aman, tidak dikurangi)</div>`;
+			container.innerHTML = `<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">Tidak ada saham yang cocok dengan kombinasi filter tersebut. Coba longgarkan kriterianya. (Limit aman, tidak dikurangi)</div>`;
 			return;
 		}
 
@@ -2246,19 +2246,19 @@ async function runCustomScreener() {
 			else if (ruleMA === 'ABOVE_MA20') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-circle-check text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Uptrend Menengah:</strong> Solid di atas support MA20.</span></li>`;
 			else if (ruleMA === 'GOLDEN_CROSS') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-crosshairs text-xs text-amber-400 mt-0.5 shrink-0"></i> <span><strong class="text-amber-400">Golden Cross:</strong> MA5 melintasi naik di atas MA20.</span></li>`;
 			else if (ruleMA === 'BELOW_MA20') infoMA = `<li class="flex gap-2"><i class="fa-solid fa-triangle-exclamation text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Oversold:</strong> Di bawah MA20, pantau rebound.</span></li>`;
-			else infoMA = `<li class="flex gap-2"><i class="fa-solid fa-circle-info text-xs text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Tren:</strong> Bebas, posisi harga Rp ${price.toLocaleString('id-ID')}.</span></li>`;
+			else infoMA = `<li class="flex gap-2"><i class="fa-solid fa-circle-info text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Tren:</strong> Bebas, posisi harga Rp ${price.toLocaleString('id-ID')}.</span></li>`;
 
 			let infoVol = '';
 			if (ruleVol === 'SPIKE_2.0') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-bolt text-xs text-blue-400 mt-0.5 shrink-0"></i> <span><strong class="text-blue-400">Volume Spike:</strong> Akumulasi ${item.volRatio}x rerata.</span></li>`;
 			else if (ruleVol === 'SPIKE_5.0') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-bolt text-xs text-fuchsia-400 mt-0.5 shrink-0"></i> <span><strong class="text-fuchsia-400">Volume Meledak:</strong> Akumulasi masif ${item.volRatio}x.</span></li>`;
-			else if (ruleVol === 'DRY') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-droplet text-xs text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-400">Volume Kering:</strong> Sepi transaksi (${item.volRatio}x).</span></li>`;
-			else infoVol = `<li class="flex gap-2"><i class="fa-solid fa-wave-square text-xs text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Likuiditas:</strong> Normal (${item.volRatio}x).</span></li>`;
+			else if (ruleVol === 'DRY') infoVol = `<li class="flex gap-2"><i class="fa-solid fa-droplet text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Volume Kering:</strong> Sepi transaksi (${item.volRatio}x).</span></li>`;
+			else infoVol = `<li class="flex gap-2"><i class="fa-solid fa-wave-square text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Likuiditas:</strong> Normal (${item.volRatio}x).</span></li>`;
 
 			let infoPrice = '';
 			if (rulePrice === 'GREEN') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Positif:</strong> Ditutup hijau (+${item.changePct}%).</span></li>`;
 			else if (rulePrice === 'RED') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-arrow-trend-down text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Koreksi:</strong> Mengalami penurunan (${item.changePct}%).</span></li>`;
 			else if (rulePrice === 'BREAKOUT') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-rocket text-xs text-cyan-400 mt-0.5 shrink-0"></i> <span><strong class="text-cyan-400">Breakout Kuat:</strong> Akselerasi (+${item.changePct}%).</span></li>`;
-			else infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-hashtag text-xs text-slate-400 mt-0.5 shrink-0"></i> <span><strong class="text-slate-300">Harian:</strong> Pergerakan ${item.changePct >= 0 ? '+' : ''}${item.changePct}%.</span></li>`;
+			else infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-hashtag text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Harian:</strong> Pergerakan ${item.changePct >= 0 ? '+' : ''}${item.changePct}%.</span></li>`;
 			
 			let filterBadgeHtml = '';
 			if (ruleMA === 'ABOVE_MA5') { filterBadgeHtml = '<i class="fa-solid fa-arrow-trend-up text-xs"></i> Uptrend MA5'; }
@@ -2281,16 +2281,16 @@ async function runCustomScreener() {
 								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
 								alt="${item.ticker}" 
 								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
 							>
 						</div>
 						<div class="flex flex-col w-full">
 							<div class="flex items-center gap-2">
-								<span class="font-extrabold text-slate-300 text-base lg:text-lg tracking-tight">&dollar;${item.ticker}</span>
+								<span class="font-extrabold text-slate-200 text-base lg:text-lg tracking-tight">&dollar;${item.ticker}</span>
 								<span class="${item.changePct >= 0 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-rose-400 bg-rose-500/10 border-rose-500/20'} font-bold px-1.5 py-0.5 rounded border text-[10px] lg:text-[11px] shadow-sm">${item.changePct >= 0 ? '+' : ''}${item.changePct}%</span>
 							</div>
-							<span class="text-[10px] lg:text-[11px] text-slate-400 mt-0.5">
-								Harga: <strong class="text-slate-300">Rp ${price.toLocaleString('id-ID')}</strong> 
+							<span class="text-[10px] lg:text-[11px] text-slate-300 mt-0.5">
+								Harga: <strong class="text-slate-200">Rp ${price.toLocaleString('id-ID')}</strong> 
 							</span>
 						</div>
 					</div>
@@ -2299,28 +2299,28 @@ async function runCustomScreener() {
 					<div class="grid grid-cols-2 gap-2 text-[10px] lg:text-xs mt-3">
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 							<div class="absolute left-0 top-0 bottom-0 w-1 bg-amber-500/50"></div>
-							<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Ideal</span>
+							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Ideal</span>
 							<span class="font-bold text-amber-400">Rp ${entryLow.toLocaleString('id-ID')} - ${entryHigh.toLocaleString('id-ID')}</span>
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 							<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-							<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Profit</span>
+							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Profit</span>
 							<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 							<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
-							<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> Avg Bandar</span>
+							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> Avg Bandar</span>
 							<span class="font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
 							<div class="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50"></div>
-							<span class="text-slate-400 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i> Stop Loss</span>
+							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i> Stop Loss</span>
 							<span class="font-bold text-rose-400">&lt; Rp ${sl.toLocaleString('id-ID')}</span>
 						</div>
 					</div>
 					
 					<!-- Keterangan Detail Indikator -->
-					<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-300 leading-relaxed space-y-2 mt-3">
+					<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-200 leading-relaxed space-y-2 mt-3">
 						<span class="text-blue-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
 							<i class="fa-solid fa-filter text-xs"></i> DETAIL FILTER:
 						</span>
@@ -2329,7 +2329,7 @@ async function runCustomScreener() {
 						</ul>
 					</div>
 					
-					<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+					<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 						<span>Buka Chart & Detail AI</span>
 						<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 					</button>
@@ -2364,8 +2364,8 @@ function ptSwitchSubTab(subTab) {
 	const contentForm = document.getElementById('ptSubContentForm');
 	const contentPorto = document.getElementById('ptSubContentPorto');
 
-	const activeClass = "flex-1 py-2 text-xs font-bold rounded-lg bg-blue-600 text-slate-300 transition flex items-center justify-center gap-2 shadow-sm shadow-blue-600/20";
-	const inactiveClass = "flex-1 py-2 text-xs font-bold rounded-lg text-blue-400 hover:text-slate-300 hover:bg-blue-900/30 transition flex items-center justify-center gap-2";
+	const activeClass = "flex-1 py-2 text-xs font-bold rounded-lg bg-blue-600 text-slate-200 transition flex items-center justify-center gap-2 shadow-sm shadow-blue-600/20";
+	const inactiveClass = "flex-1 py-2 text-xs font-bold rounded-lg text-blue-400 hover:text-slate-200 hover:bg-blue-900/30 transition flex items-center justify-center gap-2";
 
 	if (subTab === 'form') {
 		if (btnForm) btnForm.className = activeClass;
@@ -2618,7 +2618,7 @@ function renderPaperTradingUI() {
 
 	const totalEquity = acc.cash + stockAssetValue;
 	const totalRealizedPnL = acc.history.reduce((sum, item) => sum + item.profitLoss, 0);
-	const realizedColor = totalRealizedPnL > 0 ? 'text-emerald-400' : (totalRealizedPnL < 0 ? 'text-rose-400' : 'text-slate-400');
+	const realizedColor = totalRealizedPnL > 0 ? 'text-emerald-400' : (totalRealizedPnL < 0 ? 'text-rose-400' : 'text-slate-300');
 	const realizedSign = totalRealizedPnL > 0 ? '+' : '';
 
 	document.getElementById('ptCash').innerText = `Rp ${Math.round(acc.cash).toLocaleString('id-ID')}`;
@@ -2631,7 +2631,7 @@ function renderPaperTradingUI() {
 	}
 
 	const unrealizedPct = totalModalAktif > 0 ? ((totalUnrealizedPnL / totalModalAktif) * 100).toFixed(2) : 0;
-	const unrealizedColor = totalUnrealizedPnL > 0 ? 'text-emerald-400' : (totalUnrealizedPnL < 0 ? 'text-rose-400' : 'text-slate-400');
+	const unrealizedColor = totalUnrealizedPnL > 0 ? 'text-emerald-400' : (totalUnrealizedPnL < 0 ? 'text-rose-400' : 'text-slate-300');
 	const unrealizedSign = totalUnrealizedPnL > 0 ? '+' : '';
 	
 	const elUnrealized = document.getElementById('ptUnrealizedPnL');
@@ -2704,11 +2704,11 @@ function renderPaperTradingUI() {
 								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
 								alt="${item.ticker}" 
 								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
 							>
 						</div>
 						<div class="flex flex-col">
-							<span class="text-slate-300">&dollar;${item.ticker}</span>
+							<span class="text-slate-200">&dollar;${item.ticker}</span>
 							${item.sl > 0 || item.tp > 0 ? `<span class="text-[9px] text-slate-500 font-normal mt-0.5">Auto SL/TP Aktif</span>` : ''}
 						</div>
 					</div>
@@ -2723,7 +2723,7 @@ function renderPaperTradingUI() {
 						${isPlus ? '+' : ''}Rp ${Math.round(pnl).toLocaleString('id-ID')} (${isPlus ? '+' : ''}${pnlPct}%)
 					</td>
 					<td class="p-3.5 text-center">
-						<button onclick="ptExecuteSell(${item.id})" class="text-[10px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-300 text-rose-400 font-bold px-3 py-1 rounded-lg border border-rose-500/30 transition">Jual</button>
+						<button onclick="ptExecuteSell(${item.id})" class="text-[10px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-200 text-rose-400 font-bold px-3 py-1 rounded-lg border border-rose-500/30 transition">Jual</button>
 					</td>
 				</tr>
 			`;
@@ -2749,14 +2749,14 @@ function renderPaperTradingUI() {
 									src="https://assets.stockbit.com/logos/companies/${h.ticker}.png" 
 									alt="${h.ticker}" 
 									class="w-full h-full object-contain drop-shadow-sm" 
-									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${h.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-400 tracking-wider\\'>${h.ticker.substring(0,3)}</span>';};"
+									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${h.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${h.ticker.substring(0,3)}</span>';};"
 								>
 							</div>
-							<span class="font-bold text-slate-300">&dollar;${h.ticker} <strong class='text-blue-400'>(${h.lots} Lot)</strong></span>
+							<span class="font-bold text-slate-200">&dollar;${h.ticker} <strong class='text-blue-400'>(${h.lots} Lot)</strong></span>
 						</div>
 						<span class="text-[9px] ${isWin ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border border-rose-500/30'} px-2 py-0.5 rounded font-bold">${h.status}</span>
 					</div>
-					<div class="flex justify-between text-[11px] text-slate-300 pb-1">
+					<div class="flex justify-between text-[11px] text-slate-200 pb-1">
 						<span class="font-bold text-cyan-400">Beli: Rp ${h.buyPrice.toLocaleString('id-ID')}</span>
 						<span class="font-bold text-cyan-400">Jual: Rp ${h.sellPrice.toLocaleString('id-ID')}</span>
 					</div>
@@ -2837,7 +2837,7 @@ function calculateSmartRRR() {
 		maxLotsEl.innerText = "0 Lot";
 		capitalNeededEl.innerText = "Rp 0";
 		rewardEl.innerText = "Rp 0";
-		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-slate-900 text-slate-300";
+		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-slate-900 text-slate-200";
 		evalEl.innerText = "Masukkan harga Entry, SL (>0 & < Entry), dan TP (> Entry) untuk evaluasi AI.";
 		return;
 	}
@@ -2860,13 +2860,13 @@ function calculateSmartRRR() {
 
 	if (rrr >= 2.0) {
 		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
-		evalEl.innerHTML = `✓ <strong>Rencana Trading Sangat Layak Eksekusi (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-300">Potensi profit jauh melebihi toleransi risiko batas modal Kamu.</span>`;
+		evalEl.innerHTML = `✓ <strong>Rencana Trading Sangat Layak Eksekusi (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Potensi profit jauh melebihi toleransi risiko batas modal Kamu.</span>`;
 	} else if (rrr >= 1.5) {
 		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-amber-500/10 text-amber-400 border border-amber-500/30";
-		evalEl.innerHTML = `⚠ <strong>Rencana Trading Cukup Layak (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-300">Memenuhi standar minimal, namun disarankan memperketat entry dekat support.</span>`;
+		evalEl.innerHTML = `⚠ <strong>Rencana Trading Cukup Layak (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Memenuhi standar minimal, namun disarankan memperketat entry dekat support.</span>`;
 	} else {
 		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-rose-500/10 text-rose-400 border border-rose-500/30";
-		evalEl.innerHTML = `✕ <strong>Risiko Terlalu Tinggi / Kurang Ideal (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-300">Potensi keuntungan tidak sebanding dengan risiko penurunan modal.</span>`;
+		evalEl.innerHTML = `✕ <strong>Risiko Terlalu Tinggi / Kurang Ideal (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Potensi keuntungan tidak sebanding dengan risiko penurunan modal.</span>`;
 	}
 }
 
@@ -2997,12 +2997,12 @@ function switchJournalView(view) {
 		tv.classList.remove('hidden');
 		kv.classList.add('hidden');
 		btnT.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
-		btnK.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-400 hover:text-slate-300 transition";
+		btnK.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
 	} else {
 		tv.classList.add('hidden');
 		kv.classList.remove('hidden');
 		btnK.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
-		btnT.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-400 hover:text-slate-300 transition";
+		btnT.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
 		renderKanbanBoard();
 	}
 	AudioFX.playClick();
@@ -3025,7 +3025,7 @@ function renderJournalTable() {
 	document.getElementById('journalLossCount').innerText = lossCount;
 
 	if (journal.length === 0) {
-		body.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td></tr>`;
+		body.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td></tr>`;
 		return;
 	}
 	
@@ -3039,7 +3039,7 @@ function renderJournalTable() {
 
 		rows += `
 			<tr class="hover:bg-slate-800/40">
-				<td class="p-3.5 text-slate-400">${item.date}</td>
+				<td class="p-3.5 text-slate-300">${item.date}</td>
 				<td class="p-3.5 font-bold">
 					<div class="flex items-center gap-2">
 						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
@@ -3047,10 +3047,10 @@ function renderJournalTable() {
 								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
 								alt="${item.ticker}" 
 								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
 							>
 						</div>
-						<span class="text-slate-300">&dollar;${item.ticker}</span>
+						<span class="text-slate-200">&dollar;${item.ticker}</span>
 					</div>
 				</td>
 				<td class="p-3.5 text-amber-400">Rp ${item.entry.toLocaleString('id-ID')}</td>
@@ -3060,8 +3060,8 @@ function renderJournalTable() {
 				<td class="p-3.5">${statusBadge}</td>
 				<td class="p-3.5 text-center space-x-1">
 					<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[9px] bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 font-bold px-2 py-1 rounded-md border border-emerald-500/30 transition">WIN</button>
-					<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[9px] bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-slate-300 font-bold px-2 py-1 rounded-md border border-rose-500/30 transition">LOSS</button>
-					<button onclick="deleteJournalItem(${item.id})" class="text-[9px] bg-slate-800 text-slate-400 hover:text-rose-400 px-2 py-1 rounded-md transition">✕</button>
+					<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[9px] bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-slate-200 font-bold px-2 py-1 rounded-md border border-rose-500/30 transition">LOSS</button>
+					<button onclick="deleteJournalItem(${item.id})" class="text-[9px] bg-slate-800 text-slate-300 hover:text-rose-400 px-2 py-1 rounded-md transition">✕</button>
 				</td>
 			</tr>
 		`;
@@ -3100,14 +3100,14 @@ function renderKanbanBoard() {
 								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
 								alt="${item.ticker}" 
 								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
 							>
 						</div>
-						<span class="font-bold text-slate-300 text-xs">&dollar;${item.ticker}</span>
+						<span class="font-bold text-slate-200 text-xs">&dollar;${item.ticker}</span>
 					</div>
-					<span class="text-[9px] text-slate-400">${item.date}</span>
+					<span class="text-[9px] text-slate-300">${item.date}</span>
 				</div>
-				<div class="grid grid-cols-3 gap-1 text-[10px] text-slate-300 bg-slate-950/10 p-2 rounded border border-slate-900 text-center">
+				<div class="grid grid-cols-3 gap-1 text-[10px] text-slate-200 bg-slate-950/10 p-2 rounded border border-slate-900 text-center">
 					<div class="text-amber-400"><span class="text-[7px] text-amber-400 block">ENTRY</span>Rp ${item.entry.toLocaleString('id-ID')}</div>
 					<div class="text-rose-400"><span class="text-[7px] text-rose-400 block">SL</span>Rp ${item.sl.toLocaleString('id-ID')}</div>
 					<div class="text-emerald-400"><span class="text-[7px] text-emerald-400 block">TP</span>Rp ${item.tp.toLocaleString('id-ID')}</div>
@@ -3115,9 +3115,9 @@ function renderKanbanBoard() {
 				<div class="flex items-center justify-between pt-1">
 					<span class="text-[9px] text-sky-400 font-bold">RRR: ${item.rrr}</span>
 					<div class="flex items-center gap-1">
-						${item.status !== 'OPEN' ? `<button onclick="updateJournalStatus(${item.id}, 'OPEN')" class="text-[8px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded font-bold transition">Open</button>` : ''}
+						${item.status !== 'OPEN' ? `<button onclick="updateJournalStatus(${item.id}, 'OPEN')" class="text-[8px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-bold transition">Open</button>` : ''}
 						${item.status !== 'WIN' ? `<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[8px] bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold transition">WIN</button>` : ''}
-						${item.status !== 'LOSS' ? `<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[8px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-300 text-rose-400 px-1.5 py-0.5 rounded font-bold transition">LOSS</button>` : ''}
+						${item.status !== 'LOSS' ? `<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[8px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-200 text-rose-400 px-1.5 py-0.5 rounded font-bold transition">LOSS</button>` : ''}
 						<button onclick="deleteJournalItem(${item.id})" class="text-[8px] text-slate-500 hover:text-rose-400 px-1 py-0.5 transition" title="Hapus">✕</button>
 					</div>
 				</div>
@@ -3195,7 +3195,7 @@ function updateTelegramSnoozeUI() {
 		btnSnooze.className = "w-full sm:w-auto bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
 	} else {
 		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Tunda Notif 1 Jam`;
-		btnSnooze.className = "w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
+		btnSnooze.className = "w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
 	}
 }
 
@@ -3397,7 +3397,7 @@ function renderAllAlerts() {
 	}
 
 	if (groupedAlerts.length === 0) {
-		container.innerHTML = `<div class="text-center text-slate-400 py-6 lg:col-span-3 text-xs">Belum ada alert harga yang dipasang pada saham manapun. Klik "Tambahkan ke Alert" di atas untuk memasang notifikasi.</div>`;
+		container.innerHTML = `<div class="text-center text-slate-300 py-6 lg:col-span-3 text-xs">Belum ada alert harga yang dipasang pada saham manapun. Klik "Tambahkan ke Alert" di atas untuk memasang notifikasi.</div>`;
 		return;
 	}
 
@@ -3436,12 +3436,12 @@ function renderAllAlerts() {
 								src="https://assets.stockbit.com/logos/companies/${ticker}.png" 
 								alt="${ticker}" 
 								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${ticker.substring(0,3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${ticker.substring(0,3)}</span>';};"
 							>
 						</div>
 						<div class="flex flex-col">
 							<div class="flex items-center gap-2">
-								<span class="font-bold text-slate-300 text-sm md:text-base tracking-wide">$${ticker}</span>
+								<span class="font-bold text-slate-200 text-sm md:text-base tracking-wide">$${ticker}</span>
 								${isCurrent ? '<span class="bg-emerald-500/20 text-cyan-400 text-[9px] px-1.5 py-0.5 rounded border border-emerald-500/30 hidden sm:inline-block">DIBUKA</span>' : ''}
 							</div>
 							<span class="font-bold ${activeCount > 0 ? 'text-cyan-400' : 'text-slate-500'} text-[10px] md:text-xs mt-0.5">${activeCount} Alert Aktif</span>
@@ -3449,11 +3449,11 @@ function renderAllAlerts() {
 					</div>
 					<div class="flex items-center gap-3 md:gap-4 text-right">
 						<div class="flex flex-col items-end">
-							<span class="text-[9px] md:text-[10px] text-slate-400">Tgl Dibuat</span>
+							<span class="text-[9px] md:text-[10px] text-slate-300">Tgl Dibuat</span>
 							<span class="text-cyan-400 text-[10px] md:text-xs font-bold">${alertDate}</span>
 						</div>
 						<div class="bg-slate-900 p-1.5 rounded-md border border-slate-800 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/30 transition">
-							<i id="alert-icon-${ticker}" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-300" style="${rotateStyle}"></i>
+							<i id="alert-icon-${ticker}" class="fa-solid fa-chevron-down text-[10px] text-slate-300 transition-transform duration-300" style="${rotateStyle}"></i>
 						</div>
 					</div>
 				</div>
@@ -3475,15 +3475,15 @@ function renderAllAlerts() {
 			if (isTriggered) {
 				statusBadge = '<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] font-bold">TERCAPAI</span>';
 				rowBorder = 'border-l-[3px] border-emerald-500/60';
-				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-slate-800 text-slate-400 border border-slate-700 px-2 py-1 rounded font-bold transition hover:text-slate-300">RESET</button>`;
+				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-slate-800 text-slate-300 border border-slate-700 px-2 py-1 rounded font-bold transition hover:text-slate-200">RESET</button>`;
 			} else if (isActive) {
 				statusBadge = '<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded text-[8px] font-bold animate-pulse">MENUNGGU</span>';
 				rowBorder = 'border-l-[3px] border-amber-500/60';
 				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-1 rounded font-bold transition hover:bg-amber-500 hover:text-slate-950">ON</button>`;
 			} else {
-				statusBadge = '<span class="bg-slate-800 text-slate-400 border border-slate-700 px-1.5 py-0.5 rounded text-[8px] font-bold">OFF</span>';
+				statusBadge = '<span class="bg-slate-800 text-slate-300 border border-slate-700 px-1.5 py-0.5 rounded text-[8px] font-bold">OFF</span>';
 				rowBorder = 'opacity-60 border-l-[3px] border-slate-700';
-				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-slate-800 text-slate-400 border border-slate-700 px-2 py-1 rounded font-bold transition hover:text-slate-300">OFF</button>`;
+				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-slate-800 text-slate-300 border border-slate-700 px-2 py-1 rounded font-bold transition hover:text-slate-200">OFF</button>`;
 			}
 
 			htmlContent += `
@@ -3936,20 +3936,20 @@ async function analyzeAITimeframe(tfLabel) {
 		resultContainer.innerHTML = `
 			<div class="bg-slate-900/80 p-3 rounded-lg border border-slate-700 mt-2 text-[11px] lg:text-xs shadow-inner transition-all">
 				<div class="flex justify-between items-center mb-2 border-b border-slate-800 pb-2">
-					<span class="text-slate-400 flex items-center gap-1.5"><i class="fa-solid fa-clock text-xs"></i> Timeframe (Agregasi):</span>
-					<span class="font-bold text-slate-300 uppercase bg-slate-800 px-2 py-0.5 rounded border border-slate-700">${displayLabel}</span>
+					<span class="text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-clock text-xs"></i> Timeframe (Agregasi):</span>
+					<span class="font-bold text-slate-200 uppercase bg-slate-800 px-2 py-0.5 rounded border border-slate-700">${displayLabel}</span>
 				</div>
 				<div class="flex justify-between items-center mb-1.5">
-					<span class="text-slate-400">Status Harga Terakhir:</span>
-					<span class="font-bold text-slate-300">Rp ${currentClose.toLocaleString('id-ID')} (<span class="${signalColor}">${changePct > 0 ? '+' : ''}${changePct}%</span>)</span>
+					<span class="text-slate-300">Status Harga Terakhir:</span>
+					<span class="font-bold text-slate-200">Rp ${currentClose.toLocaleString('id-ID')} (<span class="${signalColor}">${changePct > 0 ? '+' : ''}${changePct}%</span>)</span>
 				</div>
 				<div class="flex justify-between items-center mb-1.5">
-					<span class="text-slate-400">Trend Signal (${displayLabel}):</span>
+					<span class="text-slate-300">Trend Signal (${displayLabel}):</span>
 					<span class="font-bold ${signalColor} flex items-center gap-1"><i class="${iconTrend} text-xs"></i> ${trend}</span>
 				</div>
 				<div class="flex justify-between items-center">
-					<span class="text-slate-400">Momentum Volume:</span>
-					<span class="font-bold ${currentVol > avgVol ? 'text-blue-400' : 'text-slate-400'}">${momentum}</span>
+					<span class="text-slate-300">Momentum Volume:</span>
+					<span class="font-bold ${currentVol > avgVol ? 'text-blue-400' : 'text-slate-300'}">${momentum}</span>
 				</div>
 			</div>
 		`;
@@ -4096,7 +4096,7 @@ function renderPeerComparisonTable() {
 	const sortedData = getSortedPeerList();
 
 	if (sortedData.length === 0) {
-		body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-400">Tidak ditemukan saham peer yang aktif saat ini.</td></tr>`;
+		body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-300">Tidak ditemukan saham peer yang aktif saat ini.</td></tr>`;
 		return;
 	}
 
@@ -4117,7 +4117,7 @@ function renderPeerComparisonTable() {
 			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
 			: (isMinus
 				? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
-				: 'text-slate-400 bg-slate-800/60 border-slate-700/50');
+				: 'text-slate-300 bg-slate-800/60 border-slate-700/50');
 
 		const ma5BadgeClass = isBullishMA5
 			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
@@ -4125,7 +4125,7 @@ function renderPeerComparisonTable() {
 
 		const volTextClass = volRatioVal >= 1.5
 			? 'text-emerald-400 font-bold'
-			: (volRatioVal >= 1.0 ? 'text-cyan-400 font-semibold' : 'text-slate-400 font-medium');
+			: (volRatioVal >= 1.0 ? 'text-cyan-400 font-semibold' : 'text-slate-300 font-medium');
 
 		rowsHTML += `
 			<tr class="${rowClass} border-b border-slate-800/50 last:border-b-0 group">
@@ -4136,7 +4136,7 @@ function renderPeerComparisonTable() {
 								src="https://assets.stockbit.com/logos/companies/${data.ticker}.png" 
 								alt="${data.ticker}" 
 								class="w-full h-full object-contain" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${data.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black text-slate-400\\'>${data.ticker.substring(0, 3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${data.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black text-slate-300\\'>${data.ticker.substring(0, 3)}</span>';};"
 							>
 						</div>
 						<div class="flex items-center gap-1.5 min-w-0">
@@ -4167,7 +4167,7 @@ function renderPeerComparisonTable() {
 					</span>
 				</td>
 				<td class="py-2.5 px-3.5 align-middle text-center">
-					<button type="button" onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-blue-600 text-slate-300 hover:text-white border border-slate-700/80 hover:border-blue-500 transition-colors whitespace-nowrap cursor-pointer">
+					<button type="button" onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700/80 hover:border-blue-500 transition-colors whitespace-nowrap cursor-pointer">
 						Chart <i class="fa-solid fa-chevron-right text-[9px] opacity-75"></i>
 					</button>
 				</td>
@@ -4195,7 +4195,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 		}
 
 		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memuat Peer...`;
 	}
 
@@ -4212,7 +4212,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 		updatePeerSortHeaderUI();
 
 		if (body) {
-			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400"><i class="fa-solid fa-circle-notch text-base animate-spin mx-auto mb-1.5 text-blue-400"></i> Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
+			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-300"><i class="fa-solid fa-circle-notch text-base animate-spin mx-auto mb-1.5 text-blue-400"></i> Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
 		}
 
 		let baseData = (globalStockData && normalizeTickerSymbol(globalStockData.ticker) === cleanTarget)
@@ -4331,7 +4331,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 			if (isManualRefresh) deductFeatureLimit('peer');
 			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 		} else if (body) {
-			body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-400">Tidak ditemukan saham peer yang aktif saat ini. (Limit tidak dikurangi)</td></tr>`;
+			body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-300">Tidak ditemukan saham peer yang aktif saat ini. (Limit tidak dikurangi)</td></tr>`;
 		}
 	} catch (error) {
 		console.error("Error loading peers:", error);
@@ -4478,7 +4478,7 @@ async function handleInsiderSearch() {
 		renderFMPTable(portfolioData.slice(0, 50));
 		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (error) {
-		statusMessage.innerHTML = `<div class="text-rose-400 font-bold flex flex-col items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-xl"></i> Gagal Mengakses SEC EDGAR</div><div class="text-xs text-slate-400 mt-1 px-4 text-center">${error.message}</div>`;
+		statusMessage.innerHTML = `<div class="text-rose-400 font-bold flex flex-col items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-xl"></i> Gagal Mengakses SEC EDGAR</div><div class="text-xs text-slate-300 mt-1 px-4 text-center">${error.message}</div>`;
 		console.error("SEC EDGAR Worker Error:", error);
 		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 	}
@@ -4495,10 +4495,10 @@ function renderFMPTable(portfolioData) {
 		
 		html += `
 			<tr class="hover:bg-slate-800/40 transition-colors border-b border-slate-800/50 last:border-0">
-				<th scope="row" class="p-3.5 font-medium text-slate-300 whitespace-nowrap">
+				<th scope="row" class="p-3.5 font-medium text-slate-200 whitespace-nowrap">
 					<span class="bg-indigo-500/20 text-indigo-400 text-[10px] font-bold px-2.5 py-1 rounded border border-indigo-500/30">${item.tickcusip || '-'}</span>
 				</th>
-				<td class="p-3.5 text-slate-300 font-medium truncate max-w-[200px]" title="${item.nameOfIssuer || '-'}">${item.nameOfIssuer || '-'}</td>
+				<td class="p-3.5 text-slate-200 font-medium truncate max-w-[200px]" title="${item.nameOfIssuer || '-'}">${item.nameOfIssuer || '-'}</td>
 				<td class="p-3.5 text-amber-400 font-bold text-right">${sharesFormatted}</td>
 				<td class="p-3.5 text-emerald-400 font-bold text-right">${valueFormatted}</td>
 			</tr>
@@ -4553,7 +4553,7 @@ function renderChart(ticker) {
 			]
 		});
 	} else {
-		container.innerHTML = `<div class="flex items-center justify-center h-full text-slate-400 text-xs text-center p-4">Widget TradingView terblokir oleh koneksi atau AdBlocker.<br>Matikan AdBlocker sesaat untuk memuat grafik.</div>`;
+		container.innerHTML = `<div class="flex items-center justify-center h-full text-slate-300 text-xs text-center p-4">Widget TradingView terblokir oleh koneksi atau AdBlocker.<br>Matikan AdBlocker sesaat untuk memuat grafik.</div>`;
 	}
 }
 
@@ -4614,7 +4614,7 @@ function renderTechnicalGauge(ticker) {
 		const isActive = currentTechEngineMode === m.id;
 		const btnClass = isActive
 			? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 shadow-sm'
-			: 'bg-slate-900/80 text-slate-400 border-slate-800 hover:text-slate-300 hover:border-slate-700';
+			: 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-slate-200 hover:border-slate-700';
 		return `
 			<button type="button" onclick="switchTechnicalEngineMode('${m.id}')" class="px-2.5 py-1.5 rounded-lg border text-[10px] lg:text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${btnClass}">
 				<i class="${m.icon} text-xs"></i>
@@ -4625,7 +4625,7 @@ function renderTechnicalGauge(ticker) {
 
 	switcherBar.innerHTML = `
 		<div class="flex flex-wrap items-center gap-1.5">${buttonsHtml}</div>
-		<span class="text-[10px] text-slate-400 font-medium">${tvSymbol}</span>
+		<span class="text-[10px] text-slate-300 font-medium">${tvSymbol}</span>
 	`;
 	container.appendChild(switcherBar);
 
@@ -4657,7 +4657,7 @@ function renderTechnicalGauge(ticker) {
 				]
 			});
 		} else {
-			engineBody.innerHTML = `<div class="flex items-center justify-center h-full text-slate-400 text-xs">Library TradingView (tv.js) belum termuat.</div>`;
+			engineBody.innerHTML = `<div class="flex items-center justify-center h-full text-slate-300 text-xs">Library TradingView (tv.js) belum termuat.</div>`;
 		}
 	} else if (currentTechEngineMode === 'overview') {
 		// Komentar: Mode 3 - Ringkasan Emiten & Statistik Kunci.
@@ -4739,7 +4739,7 @@ async function fetchYahooTrending() {
 	const container = document.getElementById('yahooTrendingContainer');
 	if (!container) return;
 
-	container.innerHTML = `<div class="flex items-center gap-2 text-[10px] text-slate-400 animate-pulse"><i class="fa-solid fa-circle-notch text-xs animate-spin text-amber-400"></i> Memuat Radar Trending...</div>`;
+	container.innerHTML = `<div class="flex items-center gap-2 text-[10px] text-slate-300 animate-pulse"><i class="fa-solid fa-circle-notch text-xs animate-spin text-amber-400"></i> Memuat Radar Trending...</div>`;
 
 	const url = `https://query1.finance.yahoo.com/v1/finance/trending/ID?count=5`;
 	const proxies = [
@@ -5054,7 +5054,7 @@ async function fetchStockNews(ticker) {
 	if (!container) return;
 
 	container.className = 'w-full rounded-xl border border-slate-800 bg-slate-900/60 mt-2 p-4';
-	container.innerHTML = `<div class="flex flex-col items-center justify-center h-32 gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span class="text-xs text-slate-400">Menghubungkan Berita Realtime ${ticker}...</span></div>`;
+	container.innerHTML = `<div class="flex flex-col items-center justify-center h-32 gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span class="text-xs text-slate-300">Menghubungkan Berita Realtime ${ticker}...</span></div>`;
 
 	try {
 		const query = `${ticker} saham IDX`;
@@ -5068,7 +5068,7 @@ async function fetchStockNews(ticker) {
 						<div>
 							<div class="flex items-center justify-between mb-2">
 								<span class="text-[10px] lg:text-xs bg-emerald-500/10 text-emerald-400 font-bold px-2 py-0.5 rounded border border-emerald-500/20">${item.source}</span>
-								<span class="text-[10px] lg:text-xs text-slate-400 font-medium">${item.date}</span>
+								<span class="text-[10px] lg:text-xs text-slate-300 font-medium">${item.date}</span>
 							</div>
 							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-emerald-400 transition-colors line-clamp-2 leading-relaxed">${item.title}</h4>
 						</div>
@@ -5079,7 +5079,7 @@ async function fetchStockNews(ticker) {
 			container.innerHTML = html;
 			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 		} else {
-			container.innerHTML = `<div class="text-center text-slate-400 text-xs lg:text-sm py-8">Belum ada rilis berita terkini untuk emiten $${ticker}.</div>`;
+			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8">Belum ada rilis berita terkini untuk emiten $${ticker}.</div>`;
 		}
 	} catch (e) {
 		console.warn("Gagal memuat Berita RSS:", e);
@@ -5100,7 +5100,7 @@ async function fetchCorporateAction(ticker) {
 	if (!container) return;
 
 	container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
-	container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-10 lg:col-span-3 flex flex-col items-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto text-fuchsia-400"></i><span class="text-xs text-slate-400">Menyisir Aksi Korporasi $${ticker}...</span></div>`;
+	container.innerHTML = `<div class="text-center text-slate-200 text-xs lg:text-sm py-10 lg:col-span-3 flex flex-col items-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto text-fuchsia-400"></i><span class="text-xs text-slate-300">Menyisir Aksi Korporasi $${ticker}...</span></div>`;
 
 	try {
 		const query = `${ticker} saham dividen OR RUPS OR laporan keuangan OR buyback OR rights issue`;
@@ -5114,7 +5114,7 @@ async function fetchCorporateAction(ticker) {
 						<div>
 							<div class="flex items-center justify-between gap-1.5 mb-2">
 								<span class="text-[9px] lg:text-[10px] bg-fuchsia-500/10 text-fuchsia-400 font-bold px-2 py-0.5 rounded border border-fuchsia-500/20 truncate max-w-[150px]">${item.source}</span>
-								<span class="text-[10px] lg:text-xs text-slate-400 shrink-0 font-medium">${item.date}</span>
+								<span class="text-[10px] lg:text-xs text-slate-300 shrink-0 font-medium">${item.date}</span>
 							</div>
 							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-fuchsia-400 transition-colors line-clamp-3 leading-relaxed">${item.title}</h4>
 						</div>
@@ -5124,7 +5124,7 @@ async function fetchCorporateAction(ticker) {
 			container.innerHTML = html;
 			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 		} else {
-			container.innerHTML = `<div class="text-center text-slate-400 text-xs lg:text-sm py-8 lg:col-span-3">Belum ada agenda aksi korporasi / dividen tercatat untuk $${ticker}.</div>`;
+			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-3">Belum ada agenda aksi korporasi / dividen tercatat untuk $${ticker}.</div>`;
 		}
 	} catch (e) {
 		console.warn("Gagal memuat Aksi Korporasi RSS:", e);
@@ -5233,7 +5233,7 @@ async function loadLiveMacro() {
 			
 			const isUp = data.changePct > 0;
 			const isDown = data.changePct < 0;
-			const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-400');
+			const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
 			const bgClass = isUp ? 'bg-emerald-500/5 border-emerald-500/20' : (isDown ? 'bg-rose-500/5 border-rose-500/20' : 'bg-slate-800/50 border-slate-700');
 			const sign = isUp ? '+' : '';
 
@@ -5249,13 +5249,13 @@ async function loadLiveMacro() {
 					<div class="flex items-start justify-between mb-2">
 						<div class="flex items-center gap-2">
 							<div class="p-1.5 rounded-lg bg-slate-900 border border-slate-700/50 shadow-inner">
-								<i class="${data.icon} text-xs text-slate-400"></i>
+								<i class="${data.icon} text-xs text-slate-300"></i>
 							</div>
-							<span class="text-[10px] lg:text-[11px] text-slate-400 font-bold whitespace-nowrap">${data.name}</span>
+							<span class="text-[10px] lg:text-[11px] text-slate-300 font-bold whitespace-nowrap">${data.name}</span>
 						</div>
 					</div>
 					<div>
-						<div class="text-sm lg:text-base font-bold text-slate-300 mb-0.5 tracking-tight">
+						<div class="text-sm lg:text-base font-bold text-slate-200 mb-0.5 tracking-tight">
 							${data.prefix}${formattedPrice}${data.suffix}
 						</div>
 						<div class="text-[10px] lg:text-[11px] font-bold ${colorClass}">
@@ -5333,7 +5333,7 @@ function sendAIChatMessage() {
 			<div class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
 				<i class="fa-solid fa-robot text-[11px]"></i>
 			</div>
-			<div class="bg-slate-800/80 text-slate-400 p-2.5 rounded-xl rounded-tl-none border border-slate-700/60 leading-relaxed max-w-[85%] text-[10px] animate-pulse">
+			<div class="bg-slate-800/80 text-slate-300 p-2.5 rounded-xl rounded-tl-none border border-slate-700/60 leading-relaxed max-w-[85%] text-[10px] animate-pulse">
 				Mengetik...
 			</div>
 		</div>
@@ -5428,9 +5428,9 @@ function generateAIResponse(prompt) {
 	if (lower.includes('entry') || lower.includes('support') || lower.includes('masuk') || lower.includes('beli')) {
 		return `
 			<strong class="text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-crosshairs text-xs"></i> Area Entry & Support $${targetTicker}:</strong>
-			Harga saat ini berada di <span class="text-slate-300">${formatRp(price)}</span>.<br>
+			Harga saat ini berada di <span class="text-slate-200">${formatRp(price)}</span>.<br>
 			Area akumulasi (entry ideal) yang disarankan berada di rentang support kuat <strong class="text-amber-400">${formatRp(sup1)} - ${formatRp(sup2)}</strong>.<br>
-			<span class="text-[10px] text-slate-400 mt-1 block"><i>Tips: Cicil beli jika harga mantul (rebound) dari area ini.</i></span>
+			<span class="text-[10px] text-slate-300 mt-1 block"><i>Tips: Cicil beli jika harga mantul (rebound) dari area ini.</i></span>
 		`;
 	}
 
@@ -5446,7 +5446,7 @@ function generateAIResponse(prompt) {
 		return `
 			<strong class="text-rose-400 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-xs"></i> Batas Risiko (Stop Loss) $${targetTicker}:</strong>
 			Untuk membatasi kerugian, pasang Stop Loss ketat jika harga ditutup di bawah <strong class="text-rose-400">${formatRp(sl)}</strong>.<br>
-			<span class="text-[10px] text-slate-400 mt-1 block"><i>Note: Disiplin SL sangat penting jika tren berbalik arah dan menjebol support!</i></span>
+			<span class="text-[10px] text-slate-300 mt-1 block"><i>Note: Disiplin SL sangat penting jika tren berbalik arah dan menjebol support!</i></span>
 		`;
 	}
 
@@ -5455,24 +5455,24 @@ function generateAIResponse(prompt) {
 		return `
 			<strong class="text-fuchsia-400 flex items-center gap-1.5"><i class="fa-solid fa-arrow-trend-up text-xs"></i> Posisi Moving Average $${targetTicker}:</strong>
 			<ul class="space-y-0.5 mt-1 list-inside">
-				<li>• MA5 : <span class="text-slate-300">${formatRp(data.ma5)}</span></li>
-				<li>• MA10: <span class="text-slate-300">${formatRp(data.ma10)}</span></li>
-				<li>• MA20: <span class="text-slate-300">${formatRp(data.ma20)}</span></li>
+				<li>• MA5 : <span class="text-slate-200">${formatRp(data.ma5)}</span></li>
+				<li>• MA10: <span class="text-slate-200">${formatRp(data.ma10)}</span></li>
+				<li>• MA20: <span class="text-slate-200">${formatRp(data.ma20)}</span></li>
 			</ul>
 			<div class="mt-1.5 border-t border-slate-700/50 pt-1.5">Struktur saat ini: Harga (${formatRp(price)}) berada ${trendText}.</div>
 		`;
 	}
 
 	if (lower.includes('lot') || lower.includes('volume') || lower.includes('vol') || lower.includes('rasio')) {
-		const volStatus = data.volRatio >= 1.5 ? '<span class="text-emerald-400 font-bold">Spike (Sangat Ramai) ⚡</span>' : (data.volRatio >= 1.0 ? '<span class="text-amber-400 font-bold">Normal</span>' : '<span class="text-slate-400">Sepi</span>');
+		const volStatus = data.volRatio >= 1.5 ? '<span class="text-emerald-400 font-bold">Spike (Sangat Ramai) ⚡</span>' : (data.volRatio >= 1.0 ? '<span class="text-amber-400 font-bold">Normal</span>' : '<span class="text-slate-300">Sepi</span>');
 		return `
 			<strong class="text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-chart-simple text-xs"></i> Analisis Volume $${targetTicker}:</strong>
 			<ul class="space-y-0.5 mt-1">
-				<li>• Total Lot: <span class="text-slate-300">${(data.currentLot || 0).toLocaleString('id-ID')} Lot</span></li>
-				<li>• Valuasi: <span class="text-slate-300">${formatRp(data.currentValuation)}</span></li>
-				<li>• Rasio Rerata: <span class="text-slate-300">${data.volRatio}x</span> (${volStatus})</li>
+				<li>• Total Lot: <span class="text-slate-200">${(data.currentLot || 0).toLocaleString('id-ID')} Lot</span></li>
+				<li>• Valuasi: <span class="text-slate-200">${formatRp(data.currentValuation)}</span></li>
+				<li>• Rasio Rerata: <span class="text-slate-200">${data.volRatio}x</span> (${volStatus})</li>
 			</ul>
-			<div class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">Lonjakan volume (Spike) adalah konfirmasi mutlak yang menguatkan validasi <i>breakout</i>.</div>
+			<div class="text-[10px] text-slate-300 mt-1.5 leading-relaxed">Lonjakan volume (Spike) adalah konfirmasi mutlak yang menguatkan validasi <i>breakout</i>.</div>
 		`;
 	}
 
@@ -5482,9 +5482,9 @@ function generateAIResponse(prompt) {
 			: 'Tren cenderung tertekan, sebaiknya <strong class="text-amber-400">Wait & See</strong> atau *Buy on Support* dengan SL ketat.';
 		return `
 			<strong class="text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-microchip text-xs"></i> Ringkasan Teknis AI untuk $${targetTicker}:</strong>
-			Harga terkini <strong class="text-slate-300">${formatRp(price)}</strong> (<span class="${data.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${data.changePct >= 0 ? '+' : ''}${data.changePct}%</span>).<br>
+			Harga terkini <strong class="text-slate-200">${formatRp(price)}</strong> (<span class="${data.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${data.changePct >= 0 ? '+' : ''}${data.changePct}%</span>).<br>
 			Secara umum, ruang pergerakan terdekat berada di antara support <strong class="text-amber-400">${formatRp(sup2)}</strong> dan resistance <strong class="text-cyan-400">${formatRp(res1)}</strong>.<br><br>
-			<span class="text-slate-300">💡 <b>Saran:</b> ${saran}</span>
+			<span class="text-slate-200">💡 <b>Saran:</b> ${saran}</span>
 		`;
 	}
 
@@ -5569,8 +5569,8 @@ function calculateTrailingStop() {
 	resTotalProfit.innerText = `Rp ${Math.round(totalProfit).toLocaleString('id-ID')}`;
 
 	descEl.innerHTML = `
-		<strong class="text-emerald-400">Skenario Risk-Free:</strong> Saat harga menyentuh TP1 (Rp ${tp1Price.toLocaleString('id-ID')}), jual <strong class="text-slate-300">${lotTP1} Lot</strong> untuk mengamankan modal dan profit. 
-		Sisa <strong class="text-slate-300">${lotTP2} Lot</strong> di-<i>hold</i> menuju TP2 (Rp ${tp2Price.toLocaleString('id-ID')}) dengan memindahkan Stop Loss menjadi Trailing Stop ke titik impas di <strong class="text-slate-300">Rp ${newTrailingStop.toLocaleString('id-ID')}</strong>. 
+		<strong class="text-emerald-400">Skenario Risk-Free:</strong> Saat harga menyentuh TP1 (Rp ${tp1Price.toLocaleString('id-ID')}), jual <strong class="text-slate-200">${lotTP1} Lot</strong> untuk mengamankan modal dan profit. 
+		Sisa <strong class="text-slate-200">${lotTP2} Lot</strong> di-<i>hold</i> menuju TP2 (Rp ${tp2Price.toLocaleString('id-ID')}) dengan memindahkan Stop Loss menjadi Trailing Stop ke titik impas di <strong class="text-slate-200">Rp ${newTrailingStop.toLocaleString('id-ID')}</strong>. 
 		Jika harga gagal naik dan berbalik menyentuh modal, sisa posisi tertutup tanpa ada risiko kerugian tambahan.
 	`;
 }
@@ -6003,7 +6003,7 @@ function updateDashboardLimitsUI() {
 
 		if (isUnlimited) {
 			badge.innerText = '∞';
-			badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center bg-fuchsia-500 text-slate-300 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
+			badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center bg-fuchsia-500 text-slate-200 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
 			badge.title = 'Akses Tanpa Batas';
 		} else {
 			const val = count !== undefined && count !== null ? count : 0;
@@ -6011,7 +6011,7 @@ function updateDashboardLimitsUI() {
 			if (val > 0) {
 				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-emerald-500 text-slate-950 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
 			} else {
-				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-rose-500 text-slate-300 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300 animate-pulse';
+				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-rose-500 text-slate-200 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300 animate-pulse';
 			}
 			badge.title = `Sisa Token / Limit: ${val}`;
 		}
@@ -6496,7 +6496,7 @@ function switchTab(tabName) {
 			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-emerald-400 bg-slate-800 border border-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
 			if (content) content.classList.remove('hidden');
 		} else {
-			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-slate-300 hover:text-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
+			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-slate-200 hover:text-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
 			if (content) content.classList.add('hidden');
 		}
 	});
@@ -7129,8 +7129,8 @@ const FOREIGN_FLOW_NOMINAL_META = {
 		label: 'Ribu (< 1 Jt)',
 		desc: 'Arus dana skala Ribu',
 		icon: 'fa-solid fa-circle-dollar-to-slot',
-		iconClass: 'text-slate-400',
-		badgeClass: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+		iconClass: 'text-slate-300',
+		badgeClass: 'bg-slate-500/15 text-slate-200 border-slate-500/30',
 		activeRowClass: 'bg-slate-500/10 text-slate-200'
 	}
 };
@@ -7298,12 +7298,12 @@ function buildForeignFlowFilterBarHTML() {
 	const typeOptionsHtml = Object.keys(FOREIGN_FLOW_TYPE_META).map(key => {
 		const meta = FOREIGN_FLOW_TYPE_META[key];
 		return `
-			<button type="button" data-ff-type="${key}" onclick="selectForeignFlowOption('type', '${key}', event)" class="ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-300 hover:bg-slate-800/80">
+			<button type="button" data-ff-type="${key}" onclick="selectForeignFlowOption('type', '${key}', event)" class="ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-200 hover:bg-slate-800/80">
 				<div class="flex items-center gap-2.5 min-w-0">
 					<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
 					<div class="min-w-0">
 						<div class="text-xs font-bold truncate">${meta.label}</div>
-						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
+						<div class="text-[10px] text-slate-300 truncate">${meta.desc}</div>
 					</div>
 				</div>
 				<div class="flex items-center gap-2 shrink-0">
@@ -7317,12 +7317,12 @@ function buildForeignFlowFilterBarHTML() {
 	const nominalOptionsHtml = Object.keys(FOREIGN_FLOW_NOMINAL_META).map(key => {
 		const meta = FOREIGN_FLOW_NOMINAL_META[key];
 		return `
-			<button type="button" data-ff-nominal="${key}" onclick="selectForeignFlowOption('nominal', '${key}', event)" class="ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-300 hover:bg-slate-800/80">
+			<button type="button" data-ff-nominal="${key}" onclick="selectForeignFlowOption('nominal', '${key}', event)" class="ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-200 hover:bg-slate-800/80">
 				<div class="flex items-center gap-2.5 min-w-0">
 					<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
 					<div class="min-w-0">
 						<div class="text-xs font-bold truncate">${meta.label}</div>
-						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
+						<div class="text-[10px] text-slate-300 truncate">${meta.desc}</div>
 					</div>
 				</div>
 				<div class="flex items-center gap-2 shrink-0">
@@ -7336,7 +7336,7 @@ function buildForeignFlowFilterBarHTML() {
 	return `
 		<div id="foreignFlowCustomFilterBar" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 mb-4">
 			<div class="custom-dropdown-wrapper relative">
-				<label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+				<label class="text-[10px] font-bold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
 					<i class="fa-solid fa-arrow-right-arrow-left text-[11px] text-sky-400"></i>
 					<span>ARAH FLOW</span>
 				</label>
@@ -7347,7 +7347,7 @@ function buildForeignFlowFilterBarHTML() {
 					</span>
 					<span class="flex items-center gap-2 shrink-0">
 						<span id="ffTypeSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
-						<i id="iconFfTypeDropdown" class="fa-solid fa-chevron-down text-sm text-slate-400 transition-transform duration-200"></i>
+						<i id="iconFfTypeDropdown" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
 					</span>
 				</button>
 				<div id="dropdownFfType" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
@@ -7356,7 +7356,7 @@ function buildForeignFlowFilterBarHTML() {
 			</div>
 
 			<div class="custom-dropdown-wrapper relative">
-				<label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+				<label class="text-[10px] font-bold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
 					<i class="fa-solid fa-coins text-[11px] text-emerald-400"></i>
 					<span>NOMINAL</span>
 				</label>
@@ -7367,7 +7367,7 @@ function buildForeignFlowFilterBarHTML() {
 					</span>
 					<span class="flex items-center gap-2 shrink-0">
 						<span id="ffNominalSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
-						<i id="iconFfNominalDropdown" class="fa-solid fa-chevron-down text-sm text-slate-400 transition-transform duration-200"></i>
+						<i id="iconFfNominalDropdown" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
 					</span>
 				</button>
 				<div id="dropdownFfNominal" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
@@ -7436,7 +7436,7 @@ function updateForeignFlowDropdownUI() {
 		const countEl = document.getElementById(`ffTypeCount-${key}`);
 
 		if (countEl) countEl.innerText = typeCounts[key] ?? 0;
-		btn.className = `ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}`;
+		btn.className = `ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}`;
 		if (checkIcon) {
 			checkIcon.classList.toggle('opacity-100', isSelected);
 			checkIcon.classList.toggle('opacity-0', !isSelected);
@@ -7451,7 +7451,7 @@ function updateForeignFlowDropdownUI() {
 		const countEl = document.getElementById(`ffNominalCount-${key}`);
 
 		if (countEl) countEl.innerText = nominalCounts[key] ?? 0;
-		btn.className = `ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}`;
+		btn.className = `ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}`;
 		if (checkIcon) {
 			checkIcon.classList.toggle('opacity-100', isSelected);
 			checkIcon.classList.toggle('opacity-0', !isSelected);
@@ -7620,7 +7620,7 @@ function renderFilteredForeignFlow() {
 		const activeTypeLabel = (FOREIGN_FLOW_TYPE_META[foreignFlowTypeFilter] || FOREIGN_FLOW_TYPE_META.ALL).label;
 		const activeNominalLabel = (FOREIGN_FLOW_NOMINAL_META[foreignFlowNominalFilter] || FOREIGN_FLOW_NOMINAL_META.ALL).label;
 		container.innerHTML = `
-			<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/50 rounded-xl border border-slate-800">
+			<div class="text-center py-8 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/50 rounded-xl border border-slate-800">
 				Tidak ada emiten yang sesuai dengan filter <strong>${activeTypeLabel}</strong> &amp; nominal <strong>${activeNominalLabel}</strong>.
 			</div>
 		`;
@@ -7644,17 +7644,17 @@ function renderFilteredForeignFlow() {
 								src="https://assets.stockbit.com/logos/companies/${stock.ticker}.png" 
 								alt="${stock.ticker}" 
 								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${stock.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${stock.ticker.substring(0, 3)}</span>';};"
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${stock.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${stock.ticker.substring(0, 3)}</span>';};"
 							>
 						</div>
 						<div class="min-w-0">
 							<div class="flex items-center gap-2 flex-wrap">
-								<span class="font-extrabold text-slate-300 text-sm lg:text-base">&dollar;${stock.ticker}</span>
+								<span class="font-extrabold text-slate-200 text-sm lg:text-base">&dollar;${stock.ticker}</span>
 								<span class="font-extrabold text-xs lg:text-sm ${isNetBuy ? 'text-emerald-400' : 'text-rose-400'}">
 									(${prefixSign}${formattedNominal})
 								</span>
 							</div>
-							<div class="text-[11px] text-slate-400 mt-1 truncate">
+							<div class="text-[11px] text-slate-300 mt-1 truncate">
 								Harga: <strong class="text-slate-200">Rp ${stock.price.toLocaleString('id-ID')}</strong> 
 								(<span class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</span>) · Vol: <strong class="text-sky-400">${stock.volRatio.toFixed(1)}x</strong>
 							</div>
@@ -7668,7 +7668,7 @@ function renderFilteredForeignFlow() {
 					</div>
 				</div>
 
-				<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+				<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 					<span>Buka Chart &amp; Detail AI</span>
 					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -7740,7 +7740,7 @@ async function loadForeignFlowData(forceRefresh = true) {
 
 	if (targetTickers.length === 0) {
 		if (container) {
-			container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2">Daftar watchlist emiten belum tersedia.</div>`;
+			container.innerHTML = `<div class="text-center py-8 text-slate-300 text-xs lg:text-sm md:col-span-2">Daftar watchlist emiten belum tersedia.</div>`;
 		}
 		return [];
 	}
@@ -7750,13 +7750,13 @@ async function loadForeignFlowData(forceRefresh = true) {
 
 	if (btn) {
 		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai Flow...`;
 	}
 
 	if (container) {
 		container.innerHTML = `
-			<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+			<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
 				<i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i>
 				<span>Memindai estimasi arus dana asing acak...</span>
 			</div>
@@ -7999,12 +7999,12 @@ function buildBacktestDropdownMenuHTML(inputId, dropdownId, options, activeValue
 		const safeLabel = escapeHtml(String(opt.label));
 
 		return `
-			<button type="button" data-bt-value="${safeVal}" data-bt-label="${safeLabel}" onclick="selectBacktestOption('${inputId}', '${safeVal}', '${safeLabel}', '${dropdownId}', event)" class="bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}">
+			<button type="button" data-bt-value="${safeVal}" data-bt-label="${safeLabel}" onclick="selectBacktestOption('${inputId}', '${safeVal}', '${safeLabel}', '${dropdownId}', event)" class="bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}">
 				<div class="flex items-center gap-2.5 min-w-0">
 					<i class="${meta.icon} text-xs w-4 text-center shrink-0"></i>
 					<div class="min-w-0">
 						<div class="text-xs font-bold truncate">${safeLabel}</div>
-						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
+						<div class="text-[10px] text-slate-300 truncate">${meta.desc}</div>
 					</div>
 				</div>
 				<div class="flex items-center gap-2 shrink-0">
@@ -8042,7 +8042,7 @@ function updateBacktestDropdownUI(inputId, dropdownId, value, label) {
 			const isSelected = String(optVal) === String(value);
 			const checkIcon = optBtn.querySelector('.bt-check-icon');
 
-			optBtn.className = `bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${optMeta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}`;
+			optBtn.className = `bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${optMeta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}`;
 			if (checkIcon) {
 				checkIcon.classList.toggle('opacity-100', isSelected);
 				checkIcon.classList.toggle('opacity-0', !isSelected);
@@ -8084,7 +8084,7 @@ function initBacktestCustomDropdowns() {
 						</span>
 						<span class="flex items-center gap-2 shrink-0">
 							<span id="${inputId}_Badge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${activeMeta.badgeClass}">${activeMeta.badge}</span>
-							<i id="icon_${dropdownId}" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
+							<i id="icon_${dropdownId}" class="fa-solid fa-chevron-down text-[10px] text-slate-300 transition-transform duration-200"></i>
 						</span>
 					</button>
 					<div id="${dropdownId}" data-bt-custom-ready="true" class="hidden absolute left-0 mt-1.5 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 rounded-xl shadow-2xl overflow-hidden z-50 py-1 divide-y divide-slate-800/60 max-h-64 overflow-y-auto">
@@ -8223,7 +8223,7 @@ function selectBacktestOption(inputId, value, label, dropdownId, evt) {
 			const checkIcon = btn.querySelector('.bt-check-icon');
 
 			if (btn.classList.contains('bt-dropdown-option')) {
-				btn.className = `bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${optMeta.activeRowClass} font-bold` : 'text-slate-300 hover:bg-slate-800/80'}`;
+				btn.className = `bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${optMeta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}`;
 			}
 			if (checkIcon) {
 				checkIcon.classList.toggle('opacity-100', isSelected);
@@ -8377,7 +8377,7 @@ async function runBacktestEngine() {
 	}
 
 	container.innerHTML = `
-		<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+		<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
 			<i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i>
 			<span>Menjalankan simulasi backtest <strong>${period} hari bursa</strong> untuk strategi <strong>${strategyTitle}</strong>...</span>
 		</div>
@@ -8524,7 +8524,7 @@ async function runBacktestEngine() {
 									src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
 									alt="${item.ticker}" 
 									class="w-full h-full object-contain drop-shadow-sm" 
-									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${item.ticker.substring(0, 3)}</span>';};"
+									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0, 3)}</span>';};"
 								>
 							</div>
 							<div class="min-w-0">
@@ -8532,38 +8532,38 @@ async function runBacktestEngine() {
 									<span class="font-extrabold text-slate-200 text-sm tracking-tight">&dollar;${item.ticker}</span>
 									${currentPriceBadge}
 								</div>
-								<div class="text-[10px] text-slate-400 mt-1 truncate">
-									Sinyal: <span class="text-slate-300 font-medium">${item.signalDate}</span> (H-${item.daysAgo})
+								<div class="text-[10px] text-slate-300 mt-1 truncate">
+									Sinyal: <span class="text-slate-200 font-medium">${item.signalDate}</span> (H-${item.daysAgo})
 								</div>
 							</div>
 						</div>
 						<div class="flex flex-col items-end shrink-0 gap-1">
 							${statusBadge}
-							<div class="text-[10px] text-slate-400">
-								Peak: <span class="text-slate-300 font-semibold">+${Math.max(0, item.peakPct).toFixed(1)}%</span>
+							<div class="text-[10px] text-slate-300">
+								Peak: <span class="text-slate-200 font-semibold">+${Math.max(0, item.peakPct).toFixed(1)}%</span>
 							</div>
 						</div>
 					</div>
 
 					<div class="grid grid-cols-3 gap-2 text-center text-[10px] lg:text-[11px]">
 						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Harga Sinyal</span>
+							<span class="text-slate-300 block text-[9px] uppercase tracking-wider mb-0.5">Harga Sinyal</span>
 							<strong class="text-amber-400 tabular-nums">Rp ${item.entryPrice.toLocaleString('id-ID')}</strong>
 						</div>
 						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Kenaikan</span>
+							<span class="text-slate-300 block text-[9px] uppercase tracking-wider mb-0.5">Kenaikan</span>
 							<strong class="${isWin ? 'text-emerald-400' : 'text-rose-400'} tabular-nums">
 								${item.returnPct >= 0 ? '+' : ''}${item.returnPct.toFixed(2)}%
 							</strong>
 						</div>
 						<div class="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-							<span class="text-slate-400 block text-[9px] uppercase tracking-wider mb-0.5">Max Drawdown</span>
+							<span class="text-slate-300 block text-[9px] uppercase tracking-wider mb-0.5">Max Drawdown</span>
 							<strong class="text-rose-400 tabular-nums">${item.drawdownPct.toFixed(2)}%</strong>
 						</div>
 					</div>
 
 					<div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
-						<span class="text-[10px] text-slate-400 truncate flex items-center gap-1.5" title="${item.triggerNote}">
+						<span class="text-[10px] text-slate-300 truncate flex items-center gap-1.5" title="${item.triggerNote}">
 							<i class="fa-solid fa-circle-info text-slate-500 shrink-0"></i>
 							<span class="truncate">${item.triggerNote}</span>
 						</span>
@@ -8581,23 +8581,23 @@ async function runBacktestEngine() {
 			<div class="space-y-4">
 				<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-center">
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Total Sinyal</span>
+						<span class="text-[10px] text-slate-300 uppercase block">Total Sinyal</span>
 						<strong class="text-sm lg:text-base text-slate-200">${totalSignals} Emiten</strong>
 					</div>
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Win Rate</span>
+						<span class="text-[10px] text-slate-300 uppercase block">Win Rate</span>
 						<strong class="text-sm lg:text-base ${winRateNum >= 50 ? 'text-emerald-400' : 'text-amber-400'}">${winRate}</strong>
 					</div>
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Rata-Rata Return</span>
+						<span class="text-[10px] text-slate-300 uppercase block">Rata-Rata Return</span>
 						<strong class="text-sm lg:text-base ${avgProfitNum >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${avgProfit}</strong>
 					</div>
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-						<span class="text-[10px] text-slate-400 uppercase block">Profit Factor</span>
+						<span class="text-[10px] text-slate-300 uppercase block">Profit Factor</span>
 						<strong class="text-sm lg:text-base text-sky-400">${profitFactor}x</strong>
 					</div>
 					<div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 col-span-2 sm:col-span-1">
-						<span class="text-[10px] text-slate-400 uppercase block">Top Performer</span>
+						<span class="text-[10px] text-slate-300 uppercase block">Top Performer</span>
 						<strong class="text-sm lg:text-base text-blue-500">${bestStock ? `$${bestStock.ticker} (${bestStock.returnPct >= 0 ? '+' : ''}${bestStock.returnPct.toFixed(1)}%)` : '-'}</strong>
 					</div>
 				</div>
@@ -8633,7 +8633,7 @@ let valuationCacheItems = [];
 let valuationStatusFilter = 'ALL';
 
 const VALUATION_BTN_ACTIVE_CLASS = 'w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0 cursor-pointer';
-const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed opacity-75';
+const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed opacity-75';
 const VALUATION_BTN_DEFAULT_HTML = '<i class="fa-solid fa-filter text-sm"></i><span>Filter Valuasi Ideal</span>';
 
 const VALUATION_FILTER_META = {
@@ -8825,7 +8825,7 @@ function renderFilteredValuation() {
 		const isSelected = valuationStatusFilter === key;
 		const rowClass = isSelected
 			? `${meta.activeRowClass} font-bold`
-			: 'text-slate-300 hover:bg-slate-800/80';
+			: 'text-slate-200 hover:bg-slate-800/80';
 
 		return `
 			<button type="button" onclick="selectValuationFilterOption('${key}', event)" class="w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${rowClass}">
@@ -8833,7 +8833,7 @@ function renderFilteredValuation() {
 					<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
 					<div class="min-w-0">
 						<div class="text-xs font-bold truncate">${meta.label}</div>
-						<div class="text-[10px] text-slate-400 truncate">${meta.desc}</div>
+						<div class="text-[10px] text-slate-300 truncate">${meta.desc}</div>
 					</div>
 				</div>
 				<div class="flex items-center gap-2 shrink-0">
@@ -8852,7 +8852,7 @@ function renderFilteredValuation() {
 				</div>
 				<div>
 					<span class="font-bold text-slate-200 text-xs lg:text-sm block leading-tight">Filter Matriks Valuasi</span>
-					<span class="text-[10px] lg:text-[11px] text-slate-400 block mt-0.5">${displayItems.length} Emiten Ditampilkan • Maks. 75</span>
+					<span class="text-[10px] lg:text-[11px] text-slate-300 block mt-0.5">${displayItems.length} Emiten Ditampilkan • Maks. 75</span>
 				</div>
 			</div>
 
@@ -8864,7 +8864,7 @@ function renderFilteredValuation() {
 					</span>
 					<span class="flex items-center gap-2 shrink-0">
 						<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeMeta.badgeClass}">${activeCountText}</span>
-						<i id="iconValuationFilterDropdown" class="fa-solid fa-chevron-down text-sm text-slate-400 transition-transform duration-200"></i>
+						<i id="iconValuationFilterDropdown" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
 					</span>
 				</button>
 
@@ -8877,7 +8877,7 @@ function renderFilteredValuation() {
 
 	if (displayItems.length === 0) {
 		container.innerHTML = filterBarHtml + `
-			<div class="col-span-full text-center py-8 text-slate-400 text-xs lg:text-sm bg-slate-900/50 rounded-xl border border-slate-800">
+			<div class="col-span-full text-center py-8 text-slate-300 text-xs lg:text-sm bg-slate-900/50 rounded-xl border border-slate-800">
 				Tidak ada emiten dengan status valuasi <strong>${activeMeta.label}</strong> pada hasil pemindaian saat ini.
 			</div>
 		`;
@@ -8893,7 +8893,7 @@ function renderFilteredValuation() {
 							src="https://assets.stockbit.com/logos/companies/${stock.ticker}.png" 
 							alt="${stock.ticker}" 
 							class="w-full h-full object-contain drop-shadow-sm" 
-							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${stock.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-400 tracking-wider\\'>${stock.ticker.substring(0,3)}</span>';};"
+							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${stock.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${stock.ticker.substring(0,3)}</span>';};"
 						>
 					</div>
 					<div class="min-w-0">
@@ -8901,7 +8901,7 @@ function renderFilteredValuation() {
 							<span class="font-extrabold text-slate-200 text-sm lg:text-base tracking-tight">&dollar;${stock.ticker}</span>
 							<span class="text-xs font-bold text-blue-400 bg-blue-500/10 border border-blue-500/25 px-2 py-0.5 rounded-md">Rp ${stock.price.toLocaleString('id-ID')}</span>
 						</div>
-						<div class="text-[10px] text-slate-400 mt-1">
+						<div class="text-[10px] text-slate-300 mt-1">
 							Perubahan: <strong class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</strong>
 						</div>
 					</div>
@@ -8914,7 +8914,7 @@ function renderFilteredValuation() {
 
 			<div class="space-y-1.5 bg-slate-950/45 p-3 rounded-xl border border-slate-800/80">
 				<div class="flex justify-between items-center text-[10px]">
-					<span class="text-slate-400 font-bold uppercase tracking-wider">Posisi Rentang 52 Minggu</span>
+					<span class="text-slate-300 font-bold uppercase tracking-wider">Posisi Rentang 52 Minggu</span>
 					<span class="font-extrabold ${stock.textClass}">${stock.positionPct.toFixed(1)}% dari Low</span>
 				</div>
 				<div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-slate-800 p-0.5 shadow-inner">
@@ -8922,7 +8922,7 @@ function renderFilteredValuation() {
 						<div class="w-1.5 h-1.5 mr-0.5 bg-white rounded-full shadow-[0_0_8px_#ffffff] animate-ping relative z-10"></div>
 					</div>
 				</div>
-				<div class="flex justify-between text-[10px] text-slate-400 pt-0.5">
+				<div class="flex justify-between text-[10px] text-slate-300 pt-0.5">
 					<span>Low 52W: <strong class="text-slate-200">Rp ${stock.low52.toLocaleString('id-ID')}</strong></span>
 					<span>High 52W: <strong class="text-slate-200">Rp ${stock.high52.toLocaleString('id-ID')}</strong></span>
 				</div>
@@ -8930,18 +8930,18 @@ function renderFilteredValuation() {
 
 			<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-[11px]">
 				<div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
-					<span class="text-slate-400 block text-[9px] uppercase font-medium">Diskon dari Puncak</span>
+					<span class="text-slate-300 block text-[9px] uppercase font-medium">Diskon dari Puncak</span>
 					<strong class="text-emerald-400 text-xs mt-0.5">-${stock.discountFromHigh.toFixed(1)}%</strong>
 					<span class="text-[9px] text-slate-500 block mt-0.5">Jarak Low: +${stock.upsideFromLow.toFixed(1)}%</span>
 				</div>
 				<div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
-					<span class="text-slate-400 block text-[9px] uppercase font-medium">Tren MA20 &amp; Likuiditas</span>
+					<span class="text-slate-300 block text-[9px] uppercase font-medium">Tren MA20 &amp; Likuiditas</span>
 					<strong class="${stock.isAboveMA20 ? 'text-emerald-400' : 'text-amber-400'} text-xs mt-0.5">${stock.isAboveMA20 ? 'Above MA20' : 'Below MA20'}</strong>
-					<span class="text-[9px] text-slate-400 block truncate mt-0.5">${formatValuationIDR(stock.turnover)} (${stock.volRatio.toFixed(1)}x)</span>
+					<span class="text-[9px] text-slate-300 block truncate mt-0.5">${formatValuationIDR(stock.turnover)} (${stock.volRatio.toFixed(1)}x)</span>
 				</div>
 			</div>
 
-			<div class="flex items-start gap-2 text-[10px] lg:text-[11px] text-slate-300 bg-slate-950/45 p-2.5 rounded-xl border border-slate-800/80 leading-relaxed">
+			<div class="flex items-start gap-2 text-[10px] lg:text-[11px] text-slate-200 bg-slate-950/45 p-2.5 rounded-xl border border-slate-800/80 leading-relaxed">
 				<i class="fa-solid fa-lightbulb text-xs text-amber-400 shrink-0 mt-0.5"></i>
 				<span>${stock.insightText}</span>
 			</div>
@@ -8979,7 +8979,7 @@ async function runValuationScreener() {
 		: [];
 
 	if (watchlist.length === 0) {
-		container.innerHTML = `<div class="text-center py-6 text-slate-400 text-sm md:col-span-2">Tidak ada emiten di uniqueRadarWatchlist.</div>`;
+		container.innerHTML = `<div class="text-center py-6 text-slate-300 text-sm md:col-span-2">Tidak ada emiten di uniqueRadarWatchlist.</div>`;
 		return;
 	}
 
@@ -8992,7 +8992,7 @@ async function runValuationScreener() {
 	}
 
 	container.innerHTML = `
-		<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+		<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
 			<i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i>
 			<span>Menghitung matriks valuasi (Undervalued, Fair Value &amp; Premium)...</span>
 		</div>
@@ -9307,7 +9307,7 @@ async function loadWarrantData() {
 
 		if (activeWarrants.length === 0) {
 			container.innerHTML = `
-				<div class="text-center py-8 text-slate-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800">
+				<div class="text-center py-8 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800">
 					Data harga waran belum tersedia saat ini (pasar tutup atau kode waran sedang suspensi).
 				</div>
 			`;
@@ -9371,9 +9371,9 @@ async function enrichAndRenderWarrants(warrantList, container) {
 		<div class="col-span-full flex flex-wrap items-center justify-between gap-2 bg-slate-950/50 px-4 py-2.5 rounded-xl border border-fuchsia-500/20 text-[11px] lg:text-xs">
 			<span class="font-bold text-slate-200 flex items-center gap-2">
 				<span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
-				Menampilkan <strong class="text-fuchsia-400">${topList.length}</strong> Saham Waran Aktif (<strong class="text-slate-300">-W</strong>)
+				Menampilkan <strong class="text-fuchsia-400">${topList.length}</strong> Saham Waran Aktif (<strong class="text-slate-200">-W</strong>)
 			</span>
-			<span class="text-[10px] text-slate-400">Diurutkan berdasarkan Likuiditas & Momentum</span>
+			<span class="text-[10px] text-slate-300">Diurutkan berdasarkan Likuiditas & Momentum</span>
 		</div>
 	`;
 
@@ -9391,7 +9391,7 @@ async function enrichAndRenderWarrants(warrantList, container) {
 		const ratioPct = pPrice > 0 ? ((wPrice / pPrice) * 100).toFixed(2) : '-';
 
 		let badgeLabel = 'NETRAL';
-		let badgeStyle = 'from-slate-700/40 to-slate-800/20 border-slate-600/40 text-slate-300';
+		let badgeStyle = 'from-slate-700/40 to-slate-800/20 border-slate-600/40 text-slate-200';
 		if (wChange >= 5 && (item.volRatio || 0) >= 1.5) {
 			badgeLabel = 'HOT MOMENTUM';
 			badgeStyle = 'from-fuchsia-600/30 to-purple-500/10 border-fuchsia-500/40 text-fuchsia-300';
@@ -9423,12 +9423,12 @@ async function enrichAndRenderWarrants(warrantList, container) {
 					</div>
 					<div class="min-w-0">
 						<div class="flex items-center gap-2 flex-wrap">
-							<span class="font-extrabold text-slate-300 text-sm lg:text-base tracking-tight">&dollar;${wTicker}</span>
+							<span class="font-extrabold text-slate-200 text-sm lg:text-base tracking-tight">&dollar;${wTicker}</span>
 							<span class="${isPlus ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30'} font-bold px-2 py-0.5 rounded-md border text-[10px] tabular-nums">
 								${isPlus ? '+' : ''}${wChange}%
 							</span>
 						</div>
-						<p class="text-[10px] text-slate-400 mt-0.5 truncate">
+						<p class="text-[10px] text-slate-300 mt-0.5 truncate">
 							Induk: <strong class="text-slate-200">&dollar;${parentTicker}</strong>
 							${pPrice > 0 ? `<span class="${pChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${pChange >= 0 ? '+' : ''}${pChange}%)</span>` : ''}
 						</p>
@@ -9438,26 +9438,26 @@ async function enrichAndRenderWarrants(warrantList, container) {
 				<!-- Grid Metrik Terstruktur 2x2 -->
 				<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-xs my-3">
 					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-400 uppercase tracking-wider block mb-0.5">Harga Waran</span>
+						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Harga Waran</span>
 						<span class="font-extrabold text-fuchsia-400 text-xs lg:text-sm tabular-nums">Rp ${wPrice.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-400 uppercase tracking-wider block mb-0.5">Harga Induk</span>
+						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Harga Induk</span>
 						<span class="font-extrabold text-sky-400 text-xs lg:text-sm tabular-nums">${pPrice > 0 ? `Rp ${pPrice.toLocaleString('id-ID')}` : 'N/A'}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-400 uppercase tracking-wider block mb-0.5">Rasio Waran / Induk</span>
+						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Rasio Waran / Induk</span>
 						<span class="font-extrabold text-amber-400 text-xs tabular-nums">${ratioPct !== '-' ? `${ratioPct}%` : '-'}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-400 uppercase tracking-wider block mb-0.5">Volume & Valuasi</span>
+						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Volume & Valuasi</span>
 						<span class="font-bold text-emerald-400 text-[11px] block truncate tabular-nums">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
-						<span class="text-[9px] text-slate-400 block truncate tabular-nums">${formatValuationIDR(item.currentValuation)}</span>
+						<span class="text-[9px] text-slate-300 block truncate tabular-nums">${formatValuationIDR(item.currentValuation)}</span>
 					</div>
 				</div>
 
 				<!-- Tombol Aksi -->
-				<button onclick="selectTickerFromRadar('${wTicker}')" class="w-full bg-slate-800/90 hover:bg-fuchsia-600 active:scale-[0.98] text-slate-200 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-200 flex items-center justify-center gap-2 shadow-sm">
+				<button onclick="selectTickerFromRadar('${wTicker}')" class="w-full bg-slate-800/90 hover:bg-fuchsia-600 active:scale-[0.98] text-slate-200 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-200 flex items-center justify-center gap-2 shadow-sm">
 					<span>Buka Chart & Analisa AI</span>
 					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -9716,7 +9716,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: 'SI=F',
 		name: 'SILVER (PERAK)',
 		region: 'KOMODITAS',
-		regionColor: 'text-slate-300 bg-slate-500/15 border-slate-500/30',
+		regionColor: 'text-slate-200 bg-slate-500/15 border-slate-500/30',
 		prefix: '$',
 		decimals: 2,
 		logoKey: 'comm_silver'
@@ -9970,7 +9970,7 @@ function mountGlobalMarketMarqueeContainer() {
 				<div class="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-slate-900/95 to-transparent z-10"></div>
 				<div class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-900/95 to-transparent z-10"></div>
 				<div id="globalMarketMarqueeTrack" class="global-marquee-track items-center gap-2.5 px-2">
-					<div class="text-[11px] text-slate-400 px-4 py-1 flex items-center gap-2">
+					<div class="text-[11px] text-slate-300 px-4 py-1 flex items-center gap-2">
 						<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i>
 						<span>Memuat indikator Bursa Dunia, Kripto &amp; Komoditas...</span>
 					</div>
@@ -10069,7 +10069,7 @@ function renderGlobalMarketMarqueeItems(items) {
 	const buildSingleLoopHTML = () => items.map(item => {
 		const isUp = item.changePct > 0;
 		const isDown = item.changePct < 0;
-		const changeColor = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-400');
+		const changeColor = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
 		const changeBg = isUp
 			? 'bg-emerald-500/10 border-emerald-500/25'
 			: (isDown ? 'bg-rose-500/10 border-rose-500/25' : 'bg-slate-800/80 border-slate-700');
@@ -10089,10 +10089,10 @@ function renderGlobalMarketMarqueeItems(items) {
 				<div class="flex items-center gap-2">
 					<div class="flex flex-col leading-tight">
 						<div class="flex items-center gap-1.5">
-							<span class="gm-title-text text-[11px] lg:text-xs font-extrabold text-slate-300 tracking-tight whitespace-nowrap">${item.name}</span>
+							<span class="gm-title-text text-[11px] lg:text-xs font-extrabold text-slate-200 tracking-tight whitespace-nowrap">${item.name}</span>
 							<span class="text-[8px] font-extrabold px-1.5 py-0.2 rounded border ${item.regionColor} tracking-wider whitespace-nowrap">${item.region}</span>
 						</div>
-						<span class="text-[10px] lg:text-[11px] font-bold text-slate-300 tabular-nums whitespace-nowrap">${item.prefix}${formattedPrice}</span>
+						<span class="text-[10px] lg:text-[11px] font-bold text-slate-200 tabular-nums whitespace-nowrap">${item.prefix}${formattedPrice}</span>
 					</div>
 					<span class="text-[10px] font-extrabold ${changeColor} ${changeBg} border px-1.5 py-0.5 rounded-md tabular-nums whitespace-nowrap">
 						${arrowIcon} ${sign}${item.changePct.toFixed(2)}%
