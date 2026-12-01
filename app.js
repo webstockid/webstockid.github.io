@@ -7887,7 +7887,7 @@ const BACKTEST_STRATEGY_META = {
 		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
 		activeRowClass: 'bg-cyan-500/10 text-cyan-300',
 		checkClass: 'text-cyan-400',
-		desc: 'Lonjakan volume transaksi ≥ 2.5x rerata harian'
+		desc: 'Lonjakan volume transaksi ≥ 200% rerata harian'
 	},
 	breakout: {
 		icon: 'fa-solid fa-rocket text-emerald-400',
@@ -8363,7 +8363,7 @@ async function runBacktestEngine() {
 	const period = parseInt(periodEl.value, 10) || 30;
 	const strategyLabels = {
 		golden_cross: 'Golden Cross MA5/MA20',
-		volume_spike: 'Volume Spike > 2.5x',
+		volume_spike: 'Volume Spike 200%',
 		breakout: 'Breakout Resistance 20 Hari',
 		volume_accumulation: 'Volume Accumulation',
 		curi_start: 'Curi Start (Whale Acc)'
