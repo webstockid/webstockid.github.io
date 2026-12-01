@@ -7882,11 +7882,11 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Perpotongan garis MA5 melintasi ke atas MA20'
 	},
 	volume_spike: {
-		icon: 'fa-solid fa-bolt text-sky-400',
+		icon: 'fa-solid fa-bolt text-cyan-400',
 		badge: 'VOLUME',
-		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-		activeRowClass: 'bg-sky-500/10 text-sky-300',
-		checkClass: 'text-sky-400',
+		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+		activeRowClass: 'bg-cyan-500/10 text-cyan-300',
+		checkClass: 'text-cyan-400',
 		desc: 'Lonjakan volume transaksi ≥ 2.5x rerata harian'
 	},
 	breakout: {
@@ -7898,7 +7898,7 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Harga menembus area resistance 20 hari bursa'
 	},
 	volume_accumulation: {
-		icon: 'fa-solid fa-fire text-blue-400',
+		icon: 'fa-solid fa-layer-group text-blue-400',
 		badge: 'AKUMULASI',
 		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
 		activeRowClass: 'bg-blue-500/10 text-blue-300',
