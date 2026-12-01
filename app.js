@@ -7131,9 +7131,9 @@ const FOREIGN_FLOW_TYPE_META = {
 		label: 'Semua Arah Flow',
 		desc: 'Tampilkan Net Buy & Net Sell',
 		icon: 'layers',
-		iconClass: 'text-sky-400',
-		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-		activeRowClass: 'bg-sky-500/10 text-sky-300'
+		iconClass: 'text-fuchsia-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
 	},
 	BUY: {
 		label: 'Net Buy',
@@ -7158,17 +7158,17 @@ const FOREIGN_FLOW_NOMINAL_META = {
 		label: 'Semua Nominal',
 		desc: 'Seluruh skala nilai transaksi',
 		icon: 'coins',
-		iconClass: 'text-sky-400',
-		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-		activeRowClass: 'bg-sky-500/10 text-sky-300'
+		iconClass: 'text-fuchsia-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
 	},
 	TRILIUN: {
 		label: 'Triliun (≥ 1 T)',
 		desc: 'Arus dana skala Triliun',
 		icon: 'gem',
-		iconClass: 'text-fuchsia-400',
-		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
-		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
+		iconClass: 'text-blue-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300'
 	},
 	MILIAR: {
 		label: 'Miliar (≥ 1 M)',
@@ -7950,11 +7950,11 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Perpotongan garis MA5 melintasi ke atas MA20'
 	},
 	volume_spike: {
-		icon: 'fa-solid fa-bolt text-blue-400',
+		icon: 'fa-solid fa-bolt text-sky-400',
 		badge: 'VOLUME',
-		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-		activeRowClass: 'bg-blue-500/10 text-blue-300',
-		checkClass: 'text-blue-400',
+		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+		activeRowClass: 'bg-sky-500/10 text-sky-300',
+		checkClass: 'text-sky-400',
 		desc: 'Lonjakan volume transaksi ≥ 2.5x rerata harian'
 	},
 	breakout: {
@@ -7966,11 +7966,11 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Harga menembus area resistance 20 hari bursa'
 	},
 	volume_accumulation: {
-		icon: 'fa-solid fa-layer-group text-cyan-400',
+		icon: 'fa-solid fa-fire text-blue-400',
 		badge: 'AKUMULASI',
-		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
-		activeRowClass: 'bg-cyan-500/10 text-cyan-300',
-		checkClass: 'text-cyan-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300',
+		checkClass: 'text-blue-400',
 		desc: 'Akumulasi volume bertahap di atas garis MA10'
 	},
 	curi_start: {
@@ -7993,11 +7993,11 @@ const BACKTEST_PERIOD_META = {
 		desc: 'Evaluasi momentum jangka sangat pendek'
 	},
 	'14': {
-		icon: 'fa-solid fa-calendar-week text-cyan-400',
+		icon: 'fa-solid fa-calendar-week text-blue-400',
 		badge: '14H',
-		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
-		activeRowClass: 'bg-cyan-500/10 text-cyan-300',
-		checkClass: 'text-cyan-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300',
+		checkClass: 'text-blue-400',
 		desc: 'Evaluasi swing jangka pendek 2 minggu bursa'
 	},
 	'30': {
