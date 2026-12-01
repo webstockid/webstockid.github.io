@@ -1102,10 +1102,10 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
 					<i data-lucide="circle-dollar-sign" class="w-4 h-4"></i> Harga: 
-					<strong class="text-fuchsia-400 font-bold">Rp${price.toLocaleString('id-ID')}</strong> 
+					<strong class="text-emerald-400 font-bold">Rp${price.toLocaleString('id-ID')}</strong> 
 					(${stockData.changePct >= 0 ? '+' : ''}${stockData.changePct}%)
 				</span>
-				<span class="text-[10px] lg:text-[11px] text-fuchsia-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>
+				<span class="text-[10px] lg:text-[11px] text-emerald-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1123,7 +1123,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				<span class="flex items-center gap-1.5">
 					<i data-lucide="venetian-mask" class="w-4 h-4"></i> Estimasi AVG Bandar:
 				</span>
-				<span class="text-fuchsia-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
+				<span class="text-emerald-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1467,7 +1467,7 @@ function renderRadarItems(dataList) {
 		}
 
 		htmlContent += `
-			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-amber-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
+			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
 				<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l ${statusClass} border-b border-l rounded-bl-xl rounded-tr-xl text-[10px] font-bold flex items-center gap-1.5 shadow-sm">
 					${statusSignal}
 				</div>
@@ -1682,7 +1682,7 @@ function renderBSJPItems(dataList) {
 		const rewardPct = tp1 > price ? (((tp1 - price) / price) * 100).toFixed(2) : 0;
 		
 		html += `
-			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-orange-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
+			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
 				<!-- Badge Potensi Profit (Absolute Top Right dengan z-index) -->
 				<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l from-emerald-600/30 to-emerald-500/10 border-b border-l border-emerald-500/30 rounded-bl-xl rounded-tr-xl text-[10px] font-bold text-emerald-400 flex items-center gap-1.5 shadow-sm">
 					<i data-lucide="trending-up" class="w-3 h-3"></i> Potensi TP Pagi: +${rewardPct}%
@@ -8589,7 +8589,7 @@ async function runBacktestEngine() {
 			const currentPriceBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 tabular-nums whitespace-nowrap" title="Harga Terkini">Rp ${item.exitPrice.toLocaleString('id-ID')}</span>`;
 
 			return `
-				<div class="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-amber-500/40 transition-all duration-200 flex flex-col justify-between gap-3 shadow-sm">
+				<div class="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800 hover:border-blue-500/40 transition-all duration-200 flex flex-col justify-between gap-3 shadow-sm">
 					<div class="flex items-start justify-between gap-2.5 border-b border-slate-800/80 pb-2.5">
 						<div class="flex items-center gap-2.5 min-w-0">
 							<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">

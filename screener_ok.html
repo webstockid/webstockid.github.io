@@ -734,19 +734,19 @@
 			<section class="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-xl lg:p-6">
 				<div class="scrollbar-thin sticky top-[133px] z-20 mb-6 flex gap-1.5 overflow-x-auto rounded-xl border border-slate-800 glassmorphism p-2 shadow-xl lg:top-[140px] lg:gap-3 lg:p-2.5">
 					<button id="tabBtn-ai" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-emerald-400 transition lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('ai')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="sparkles"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="sparkles"></i>
 						<span>AI Signal</span>
 					</button>
 					<button id="tabBtn-bigmoney" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bigmoney')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="zap"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="zap"></i>
 						<span>Radar Saham</span>
 					</button>
 					<button id="tabBtn-custom" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('custom')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="settings-2"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="settings-2"></i>
 						<span>Custom Radar</span>
 					</button>
 					<button id="tabBtn-bsjp" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bsjp')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="sunset"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="sunset"></i>
 						<span>BSJP Radar</span>
 					</button>
 					<button id="tabBtn-foreign" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('foreign')">
@@ -1067,13 +1067,13 @@
 							</h3>
 							<p class="mt-1 text-xs text-slate-400">Memfilter saham dengan momentum akumulasi kuat di sore hari untuk bisa digunakan dalam metode Beli Sore Jual Pagi</p>
 						</div>
-						<button id="btnStartBSJP" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-emerald-500 bg-emerald-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-500 sm:w-auto" onclick="startBSJPProcess()">
+						<button id="btnStartBSJP" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="startBSJPProcess()">
 							<i class="h-4 w-4" data-lucide="play"></i>
 							<span>Mulai Pindai BSJP</span>
 						</button>
 					</div>
 					<div id="bsjpListContainer" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
-						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-400 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-emerald-400">"Mulai Pindai BSJP"</strong> untuk mendapatkan rekomendasi BSJP secara real-time.</div>
+						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-400 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-blue-400">"Mulai Pindai BSJP"</strong> untuk mendapatkan rekomendasi BSJP secara real-time.</div>
 					</div>
 				</div>
 
@@ -1218,13 +1218,13 @@
 							</h3>
 							<p class="mt-1 text-xs text-slate-400">Mencari saham dalam semua kondisi dengan cepat.</p>
 						</div>
-						<button id="btnStartRadar" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-emerald-500 bg-emerald-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-500 sm:w-auto" onclick="startRadarProcess()">
+						<button id="btnStartRadar" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="startRadarProcess()">
 							<i class="h-4 w-4" data-lucide="play"></i>
 							<span>Mulai Pindai Pasar</span>
 						</button>
 					</div>
 					<div id="bigMoneyList" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
-						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-400 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-emerald-400">"Mulai Pindai Pasar"</strong> untuk memindai pasar secara otomatis berdasarkan seluruh indikator teknikal.</div>
+						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-400 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-blue-400">"Mulai Pindai Pasar"</strong> untuk memindai pasar secara otomatis berdasarkan seluruh indikator teknikal.</div>
 					</div>
 				</div>
 
@@ -1238,7 +1238,7 @@
 							</h3>
 							<p class="mt-1 text-xs text-slate-400">Rakit parameter radar Kamu sendiri dengan gaya filter institusional.</p>
 						</div>
-						<button id="btnRunCustomScreener" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-emerald-500 bg-emerald-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-500 sm:w-auto" onclick="runCustomScreener()">
+						<button id="btnRunCustomScreener" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="runCustomScreener()">
 							<i class="h-4 w-4" data-lucide="play"></i>
 							<span>Jalankan Filter</span>
 						</button>
@@ -1427,7 +1427,7 @@
 						</div>
 					</div>
 					<div id="csResultsContainer" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
-						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-400 md:col-span-2 lg:text-sm">Pilih parameter dan Klik tombol <strong class="text-emerald-400">"Jalankan Filter"</strong> untuk melihat saham yang lolos seleksi Kamu.</div>
+						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-400 md:col-span-2 lg:text-sm">Pilih parameter dan Klik tombol <strong class="text-blue-400">"Jalankan Filter"</strong> untuk melihat saham yang lolos seleksi Kamu.</div>
 					</div>
 					<p class="rounded-lg border border-slate-900 bg-slate-950/10 p-3 text-[10px] italic leading-normal text-slate-300 lg:text-[11px]">💡 <strong>Pemindaian Manual:</strong> Mencari saham secara ketat dan presisi yang bisa didukung dengan beberapa filter sekaligus.</p>
 				</div>
