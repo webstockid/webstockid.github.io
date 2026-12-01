@@ -1358,7 +1358,7 @@ async function startRadarProcess() {
 	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai Instan...`;
 
-	container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto mb-2 text-blue-400"></i> Memindai saham secara otomatis berdasarkan seluruh indikator...</div>`;
+	container.innerHTML = `<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memindai saham secara otomatis berdasarkan seluruh indikator...</span></div>`;
 	
 	const baseList = getRegularStockTickers();
 	const shuffled = baseList.length > 0 ? [...baseList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : []);
@@ -1556,7 +1556,7 @@ async function startBSJPProcess() {
 	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai BSJP...`;
 	
-	container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto mb-2 text-emerald-400"></i> Menyaring saham yang cocok untuk BSJP...</div>`;
+	container.innerHTML = `<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Menyaring saham yang cocok untuk BSJP...</span></div>`;
 	
 	const baseBsjpList = getRegularStockTickers();
 	const shuffledWatchlist = (baseBsjpList.length > 0 ? [...baseBsjpList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
@@ -2169,7 +2169,7 @@ async function runCustomScreener() {
 		
 		const ruleRSI = document.getElementById('csRuleRSI') ? document.getElementById('csRuleRSI').value : 'ALL';
 
-		container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto mb-2 text-blue-400"></i> Memfilter saham sesuai custom rules Kamu...</div>`;
+		container.innerHTML = `<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memfilter saham sesuai custom rules Kamu...</span></div>`;
 		
 		const baseCsList = getRegularStockTickers();
 		const shuffled = (baseCsList.length > 0 ? [...baseCsList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
@@ -8377,8 +8377,8 @@ async function runBacktestEngine() {
 	}
 
 	container.innerHTML = `
-		<div class="p-8 text-center text-amber-400 flex flex-col items-center justify-center gap-2">
-			<i class="fa-solid fa-circle-notch text-xl animate-spin text-amber-400"></i>
+		<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+			<i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i>
 			<span>Menjalankan simulasi backtest <strong>${period} hari bursa</strong> untuk strategi <strong>${strategyTitle}</strong>...</span>
 		</div>
 	`;
@@ -8992,7 +8992,7 @@ async function runValuationScreener() {
 	}
 
 	container.innerHTML = `
-		<div class="text-center py-10 text-emerald-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+		<div class="text-center py-10 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
 			<i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i>
 			<span>Menghitung matriks valuasi (Undervalued, Fair Value &amp; Premium)...</span>
 		</div>
