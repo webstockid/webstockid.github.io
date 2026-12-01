@@ -1247,13 +1247,12 @@
 						<!-- Dropdown 1: Tren & MA -->
 						<div class="custom-dropdown-wrapper relative">
 							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<i class="fa-solid fa-chart-line text-xs text-blue-400"></i>
-								<span>1. Tren Harga &amp; MA</span>
+								<span>Tren Harga &amp; MA (Trend)</span>
 							</label>
 							<input id="csRuleMA" type="hidden" value="ALL">
 							<button id="btnCsRuleMA" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition-all duration-200 hover:border-blue-500/50 hover:bg-slate-900" onclick="toggleCustomDropdown('dropdownMA', event)">
 								<span id="csRuleMA_Label" class="flex min-w-0 items-center gap-2.5 truncate">
-									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-fuchsia-400"></i>
+									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
 									<span class="truncate">Semua Kondisi</span>
 								</span>
 								<i id="iconCsRuleMA" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
@@ -1261,23 +1260,23 @@
 							<div id="dropdownMA" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-fuchsia-500/15 px-3.5 py-2.5 text-left font-bold text-fuchsia-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-fuchsia-400" data-option-active="bg-fuchsia-500/15 text-fuchsia-300" data-option-hover="hover:bg-fuchsia-500/10 hover:text-fuchsia-300" onclick="selectCustomOption('csRuleMA', 'ALL', 'Semua Kondisi (Bebas)', 'dropdownMA', event)">
 									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-fuchsia-400"></i>
+										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
 										<div class="min-w-0">
 											<div class="truncate text-xs font-bold">Semua Kondisi</div>
 											<div class="truncate text-[10px] font-normal text-slate-300">Tanpa batasan posisi garis Moving Average</div>
 										</div>
 									</div>
-									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-fuchsia-400"></i>
+									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-blue-500/10 hover:text-blue-300" data-option-value="ABOVE_MA5" data-option-icon="fa-solid fa-arrow-trend-up" data-option-color="text-blue-400" data-option-active="bg-blue-500/15 text-blue-300" data-option-hover="hover:bg-blue-500/10 hover:text-blue-300" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA5', 'Harga &gt; MA5 (Uptrend Pendek)', 'dropdownMA', event)">
 									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-arrow-trend-up w-4 shrink-0 text-center text-sm text-blue-400"></i>
+										<i class="fa-solid fa-arrow-trend-up w-4 shrink-0 text-center text-sm text-sky-400"></i>
 										<div class="min-w-0">
 											<div class="truncate text-xs font-bold">Harga &gt; MA5 (Uptrend Pendek)</div>
 											<div class="truncate text-[10px] font-normal text-slate-300">Momentum jangka pendek di atas rata-rata 5 hari</div>
 										</div>
 									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-blue-400"></i>
+									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-sky-400"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="ABOVE_MA20" data-option-icon="fa-solid fa-chart-line" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA20', 'Harga &gt; MA20 (Uptrend Menengah)', 'dropdownMA', event)">
 									<div class="flex min-w-0 items-center gap-2.5">
@@ -1315,13 +1314,12 @@
 						<!-- Dropdown 2: Volume -->
 						<div class="custom-dropdown-wrapper relative">
 							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<i class="fa-solid fa-chart-simple text-xs text-emerald-400"></i>
-								<span>2. Syarat Volume (Likuiditas)</span>
+								<span>Syarat Volume (Likuiditas)</span>
 							</label>
 							<input id="csRuleVol" type="hidden" value="ALL">
 							<button id="btnCsRuleVol" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition-all duration-200 hover:border-blue-500/50 hover:bg-slate-900" onclick="toggleCustomDropdown('dropdownVol', event)">
 								<span id="csRuleVol_Label" class="flex min-w-0 items-center gap-2.5 truncate">
-									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-fuchsia-400"></i>
+									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
 									<span class="truncate">Semua Tingkat Volume</span>
 								</span>
 								<i id="iconCsRuleVol" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
@@ -1329,13 +1327,13 @@
 							<div id="dropdownVol" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-fuchsia-500/15 px-3.5 py-2.5 text-left font-bold text-fuchsia-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-fuchsia-400" data-option-active="bg-fuchsia-500/15 text-fuchsia-300" data-option-hover="hover:bg-fuchsia-500/10 hover:text-fuchsia-300" onclick="selectCustomOption('csRuleVol', 'ALL', 'Semua Tingkat Volume', 'dropdownVol', event)">
 									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-fuchsia-400"></i>
+										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
 										<div class="min-w-0">
 											<div class="truncate text-xs font-bold">Semua Tingkat Volume</div>
 											<div class="truncate text-[10px] font-normal text-slate-300">Tanpa batasan rasio lonjakan transaksi</div>
 										</div>
 									</div>
-									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-fuchsia-400"></i>
+									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="SPIKE_2.0" data-option-icon="fa-solid fa-fire-flame-curved" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRuleVol', 'SPIKE_2.0', 'Volume Spike (&gt; 200% Rerata)', 'dropdownVol', event)">
 									<div class="flex min-w-0 items-center gap-2.5">
@@ -1373,13 +1371,12 @@
 						<!-- Dropdown 3: Harga Harian -->
 						<div class="custom-dropdown-wrapper relative">
 							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<i class="fa-solid fa-wave-square text-xs text-cyan-400"></i>
-								<span>3. Pergerakan Harian (%)</span>
+								<span>Pergerakan Harian (%)</span>
 							</label>
 							<input id="csRulePrice" type="hidden" value="ALL">
 							<button id="btnCsRulePrice" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition-all duration-200 hover:border-blue-500/50 hover:bg-slate-900" onclick="toggleCustomDropdown('dropdownPrice', event)">
 								<span id="csRulePrice_Label" class="flex min-w-0 items-center gap-2.5 truncate">
-									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-fuchsia-400"></i>
+									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
 									<span class="truncate">Semua Perubahan Harga</span>
 								</span>
 								<i id="iconCsRulePrice" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
@@ -1387,13 +1384,13 @@
 							<div id="dropdownPrice" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-fuchsia-500/15 px-3.5 py-2.5 text-left font-bold text-fuchsia-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-wave-square" data-option-color="text-fuchsia-400" data-option-active="bg-fuchsia-500/15 text-fuchsia-300" data-option-hover="hover:bg-fuchsia-500/10 hover:text-fuchsia-300" onclick="selectCustomOption('csRulePrice', 'ALL', 'Semua Perubahan Harga', 'dropdownPrice', event)">
 									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-fuchsia-400"></i>
+										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
 										<div class="min-w-0">
 											<div class="truncate text-xs font-bold">Semua Perubahan Harga</div>
 											<div class="truncate text-[10px] font-normal text-slate-300">Seluruh pergerakan positif maupun negatif</div>
 										</div>
 									</div>
-									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-fuchsia-400"></i>
+									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="GREEN" data-option-icon="fa-solid fa-circle-arrow-up" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRulePrice', 'GREEN', 'Ditutup Menguat (Hijau / &gt; 0%)', 'dropdownPrice', event)">
 									<div class="flex min-w-0 items-center gap-2.5">

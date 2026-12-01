@@ -7070,9 +7070,9 @@ const FOREIGN_FLOW_TYPE_META = {
 		label: 'Semua Arah Flow',
 		desc: 'Tampilkan Net Buy & Net Sell',
 		icon: 'fa-solid fa-layer-group',
-		iconClass: 'text-fuchsia-400',
-		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
-		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
+		iconClass: 'text-blue-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300'
 	},
 	BUY: {
 		label: 'Net Buy',
@@ -7097,17 +7097,17 @@ const FOREIGN_FLOW_NOMINAL_META = {
 		label: 'Semua Nominal',
 		desc: 'Seluruh skala nilai transaksi',
 		icon: 'fa-solid fa-coins',
-		iconClass: 'text-fuchsia-400',
-		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
-		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
+		iconClass: 'text-blue-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300'
 	},
 	TRILIUN: {
 		label: 'Triliun (≥ 1 T)',
 		desc: 'Arus dana skala Triliun',
 		icon: 'fa-solid fa-gem',
-		iconClass: 'text-blue-400',
-		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-		activeRowClass: 'bg-blue-500/10 text-blue-300'
+		iconClass: 'text-fuchsia-400',
+		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
+		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
 	},
 	MILIAR: {
 		label: 'Miliar (≥ 1 M)',
@@ -8641,9 +8641,9 @@ const VALUATION_FILTER_META = {
 		label: 'Semua Kategori',
 		desc: 'Tampilkan seluruh status valuasi',
 		icon: 'fa-solid fa-layer-group',
-		iconClass: 'text-fuchsia-400',
-		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
-		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
+		iconClass: 'text-blue-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300'
 	},
 	'UNDERVALUED': {
 		label: 'Undervalued',
