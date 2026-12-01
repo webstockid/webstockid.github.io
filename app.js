@@ -7096,7 +7096,7 @@ const FOREIGN_FLOW_NOMINAL_META = {
 	ALL: {
 		label: 'Semua Nominal',
 		desc: 'Seluruh skala nilai transaksi',
-		icon: 'fa-solid fa-coins',
+		icon: 'fa-solid fa-layer-group',
 		iconClass: 'text-blue-400',
 		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
 		activeRowClass: 'bg-blue-500/10 text-blue-300'
@@ -7104,7 +7104,7 @@ const FOREIGN_FLOW_NOMINAL_META = {
 	TRILIUN: {
 		label: 'Triliun (≥ 1 T)',
 		desc: 'Arus dana skala Triliun',
-		icon: 'fa-solid fa-gem',
+		icon: 'fa-solid fa-coins',
 		iconClass: 'text-fuchsia-400',
 		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
 		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
@@ -7112,7 +7112,7 @@ const FOREIGN_FLOW_NOMINAL_META = {
 	MILIAR: {
 		label: 'Miliar (≥ 1 M)',
 		desc: 'Arus dana skala Miliar',
-		icon: 'fa-solid fa-money-bill-wave',
+		icon: 'fa-solid fa-sack-dollar',
 		iconClass: 'text-emerald-400',
 		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
 		activeRowClass: 'bg-emerald-500/10 text-emerald-300'
@@ -7120,7 +7120,7 @@ const FOREIGN_FLOW_NOMINAL_META = {
 	JUTA: {
 		label: 'Juta (≥ 1 Jt)',
 		desc: 'Arus dana skala Juta',
-		icon: 'fa-solid fa-wallet',
+		icon: 'fa-solid fa-money-bill-1-wave',
 		iconClass: 'text-amber-400',
 		badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
 		activeRowClass: 'bg-amber-500/10 text-amber-300'
@@ -7128,7 +7128,7 @@ const FOREIGN_FLOW_NOMINAL_META = {
 	RIBU: {
 		label: 'Ribu (< 1 Jt)',
 		desc: 'Arus dana skala Ribu',
-		icon: 'fa-solid fa-circle-dollar-to-slot',
+		icon: 'fa-solid fa-money-bill-1',
 		iconClass: 'text-slate-300',
 		badgeClass: 'bg-slate-500/15 text-slate-200 border-slate-500/30',
 		activeRowClass: 'bg-slate-500/10 text-slate-200'
