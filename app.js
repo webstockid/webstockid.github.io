@@ -1362,7 +1362,7 @@ async function startRadarProcess() {
 
 	btn.disabled = true;
 	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-	btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-emerald-400"></i> Memindai Instan...`;
+	btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-blue-400"></i> Memindai Instan...`;
 	if (window.lucide) lucide.createIcons();
 
 	container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400"></i> Memindai saham secara otomatis berdasarkan seluruh indikator...</div>`;
@@ -1396,7 +1396,7 @@ async function startRadarProcess() {
 
 	isRadarScanning = false;
 	btn.disabled = false;
-	btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0";
+	btn.className = "flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto";
 	btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Pindai Ulang Pasar`;
 	if (window.lucide) lucide.createIcons();
 
@@ -1511,13 +1511,13 @@ function renderRadarItems(dataList) {
 				</div>
 				
 				<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-300 leading-relaxed space-y-2 mt-3">
-					<span class="text-emerald-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
+					<span class="text-blue-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
 						<i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i> ANALISIS TEKNIKAL OTOMATIS:
 					</span>
 					<p class="mt-1">${alasanTeknikal}</p>
 				</div>
 
-				<button onclick="selectTickerFromRadar('${ticker}')" class="mt-4 w-full bg-emerald-500/20 hover:bg-emerald-600 text-emerald-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-emerald-700 hover:border-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+				<button onclick="selectTickerFromRadar('${ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 					<span>Buka Chart & Detail AI</span>
 					<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -1563,7 +1563,7 @@ async function startBSJPProcess() {
 	
 	btn.disabled = true;
 	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Memindai BSJP...`;
+	btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Memindai BSJP...`;
 	if (window.lucide) lucide.createIcons();
 	
 	container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400"></i> Menyaring saham yang cocok untuk BSJP...</div>`;
@@ -1640,14 +1640,14 @@ async function startBSJPProcess() {
 		
 		bsjpCooldownTimer = setInterval(() => {
 			cooldown--;
-			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Pending (${cooldown}s)`;
+			btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Pending (${cooldown}s)`;
 			if (window.lucide) lucide.createIcons();
 			
 			if (cooldown <= 0) {
 				clearInterval(bsjpCooldownTimer);
 				btn.disabled = false;
 				btn.classList.remove('cursor-not-allowed', 'opacity-70');
-				btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0";
+				btn.className = "flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto";
 				btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Pindai Ulang BSJP`;
 				if (window.lucide) lucide.createIcons();
 			}
@@ -1735,7 +1735,7 @@ function renderBSJPItems(dataList) {
 				
 				<!-- Keterangan Detail Indikator -->
 				<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-300 leading-relaxed space-y-2 mt-3">
-					<span class="text-emerald-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
+					<span class="text-blue-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
 						<i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i> ANALISIS TEKNIKAL BSJP:
 					</span>
 					<ul class="space-y-1.5 mt-1 list-none">
@@ -1754,7 +1754,7 @@ function renderBSJPItems(dataList) {
 					</ul>
 				</div>
 
-				<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-emerald-500/20 hover:bg-emerald-600 text-emerald-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-emerald-700 hover:border-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+				<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 					<span>Buka Chart & Detail AI</span>
 					<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 				</button>
@@ -2178,7 +2178,7 @@ async function runCustomScreener() {
 	if (btn) {
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-400"></i> Sedang Memfilter...`;
+		btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i> Sedang Memfilter...`;
 		if (window.lucide) lucide.createIcons();
 	}
 
@@ -2342,7 +2342,7 @@ async function runCustomScreener() {
 					
 					<!-- Keterangan Detail Indikator -->
 					<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-300 leading-relaxed space-y-2 mt-3">
-						<span class="text-emerald-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
+						<span class="text-blue-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
 							<i data-lucide="list-filter" class="w-3.5 h-3.5"></i> DETAIL FILTER:
 						</span>
 						<ul class="space-y-1.5 mt-1 list-none">
@@ -2350,7 +2350,7 @@ async function runCustomScreener() {
 						</ul>
 					</div>
 					
-					<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-emerald-500/20 hover:bg-emerald-600 text-emerald-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-emerald-700 hover:border-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+					<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-300 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 						<span>Buka Chart & Detail AI</span>
 						<i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
 					</button>
@@ -2364,7 +2364,7 @@ async function runCustomScreener() {
 	} finally {
 		if (btn) {
 			btn.disabled = false;
-			btn.className = "w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-emerald-500 transition shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 shrink-0";
+			btn.className = "flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto";
 			btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i> Jalankan Filter`;
 			if (window.lucide) lucide.createIcons();
 		}
@@ -5096,7 +5096,7 @@ async function fetchStockNews(ticker) {
 	if (!container) return;
 
 	container.className = 'w-full rounded-xl border border-slate-800 bg-slate-900/60 mt-2 p-4';
-	container.innerHTML = `<div class="flex flex-col items-center justify-center h-32 gap-2"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-emerald-400"></i><span class="text-xs text-slate-400">Menghubungkan Berita Realtime ${ticker}...</span></div>`;
+	container.innerHTML = `<div class="flex flex-col items-center justify-center h-32 gap-2"><i data-lucide="loader-2" class="w-6 h-6 animate-spin text-blue-400"></i><span class="text-xs text-slate-400">Menghubungkan Berita Realtime ${ticker}...</span></div>`;
 	if (window.lucide) lucide.createIcons();
 
 	try {
@@ -9072,7 +9072,7 @@ async function runValuationScreener() {
 
 	container.innerHTML = `
 		<div class="text-center py-10 text-emerald-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
-			<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-emerald-400"></i>
+			<i data-lucide="loader-2" class="w-6 h-6 animate-spin text-blue-400"></i>
 			<span>Menghitung matriks valuasi (Undervalued, Fair Value &amp; Premium)...</span>
 		</div>
 	`;
@@ -10058,7 +10058,7 @@ function mountGlobalMarketMarqueeContainer() {
 				<div class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-900/95 to-transparent z-10"></div>
 				<div id="globalMarketMarqueeTrack" class="global-marquee-track items-center gap-2.5 px-2">
 					<div class="text-[11px] text-slate-400 px-4 py-1 flex items-center gap-2">
-						<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-emerald-400"></i>
+						<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-blue-400"></i>
 						<span>Memuat indikator Bursa Dunia, Kripto &amp; Komoditas...</span>
 					</div>
 				</div>
