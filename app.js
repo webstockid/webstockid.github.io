@@ -1804,9 +1804,9 @@ async function scanWhalesData() {
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-fuchsia-300"></i> Melacak Whales...`;
 
 	container.innerHTML = `
-		<div class="text-center text-slate-300 text-[11px] lg:text-xs py-12 col-span-full border border-slate-700 rounded-xl bg-slate-950/20">
-			<i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto mb-2 text-fuchsia-500"></i> 
-			Menyisir saham untuk mencari anomali volume...
+		<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
+			<i class="fa-solid fa-circle-notch text-xl animate-spin text-fuchsia-400"></i>
+			<span>Menyisir saham untuk mencari anomali volume...</span>
 		</div>
 	`;
 	
@@ -2255,8 +2255,8 @@ async function runCustomScreener() {
 			else infoVol = `<li class="flex gap-2"><i class="fa-solid fa-wave-square text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Likuiditas:</strong> Normal (${item.volRatio}x).</span></li>`;
 
 			let infoPrice = '';
-			if (rulePrice === 'GREEN') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-circle-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Positif:</strong> Ditutup hijau (+${item.changePct}%).</span></li>`;
-			else if (rulePrice === 'RED') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-circle-arrow-trend-down text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Koreksi:</strong> Mengalami penurunan (${item.changePct}%).</span></li>`;
+			if (rulePrice === 'GREEN') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-circle-arrow-up text-xs text-emerald-400 mt-0.5 shrink-0"></i> <span><strong class="text-emerald-400">Positif:</strong> Ditutup hijau (+${item.changePct}%).</span></li>`;
+			else if (rulePrice === 'RED') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-circle-arrow-down text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Koreksi:</strong> Mengalami penurunan (${item.changePct}%).</span></li>`;
 			else if (rulePrice === 'BREAKOUT') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-rocket text-xs text-amber-400 mt-0.5 shrink-0"></i> <span><strong class="text-amber-400">Breakout Kuat:</strong> Akselerasi (+${item.changePct}%).</span></li>`;
 			else infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-hashtag text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Harian:</strong> Pergerakan ${item.changePct >= 0 ? '+' : ''}${item.changePct}%.</span></li>`;
 			
