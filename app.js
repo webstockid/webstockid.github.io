@@ -1102,10 +1102,10 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
 					<i data-lucide="circle-dollar-sign" class="w-4 h-4"></i> Harga: 
-					<strong class="text-emerald-400 font-bold">Rp${price.toLocaleString('id-ID')}</strong> 
+					<strong class="text-blue-400 font-bold">Rp${price.toLocaleString('id-ID')}</strong> 
 					(${stockData.changePct >= 0 ? '+' : ''}${stockData.changePct}%)
 				</span>
-				<span class="text-[10px] lg:text-[11px] text-emerald-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>
+				<span class="text-[10px] lg:text-[11px] text-blue-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1123,7 +1123,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				<span class="flex items-center gap-1.5">
 					<i data-lucide="venetian-mask" class="w-4 h-4"></i> Estimasi AVG Bandar:
 				</span>
-				<span class="text-emerald-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
+				<span class="text-blue-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -1365,7 +1365,7 @@ async function startRadarProcess() {
 	btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-blue-400"></i> Memindai Instan...`;
 	if (window.lucide) lucide.createIcons();
 
-	container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400"></i> Memindai saham secara otomatis berdasarkan seluruh indikator...</div>`;
+	container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-blue-400"></i> Memindai saham secara otomatis berdasarkan seluruh indikator...</div>`;
 	
 	const baseList = getRegularStockTickers();
 	const shuffled = baseList.length > 0 ? [...baseList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : []);
@@ -2190,7 +2190,7 @@ async function runCustomScreener() {
 		
 		const ruleRSI = document.getElementById('csRuleRSI') ? document.getElementById('csRuleRSI').value : 'ALL';
 
-		container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400"></i> Memfilter saham sesuai custom rules Kamu...</div>`;
+		container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-blue-400"></i> Memfilter saham sesuai custom rules Kamu...</div>`;
 		
 		const baseCsList = getRegularStockTickers();
 		const shuffled = (baseCsList.length > 0 ? [...baseCsList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
@@ -2291,7 +2291,7 @@ async function runCustomScreener() {
 			html += `
 				<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
 					<!-- Badge Filter Match -->
-					<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l from-emerald-600/30 to-emerald-500/10 border-b border-l border-emerald-500/30 rounded-bl-xl rounded-tr-xl text-[10px] font-bold text-emerald-400 flex items-center gap-1.5 shadow-sm">
+					<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l from-blue-600/30 to-blue-500/10 border-b border-l border-blue-500/30 rounded-bl-xl rounded-tr-xl text-[10px] font-bold text-blue-400 flex items-center gap-1.5 shadow-sm">
 						${filterBadgeHtml}
 					</div>
 					
