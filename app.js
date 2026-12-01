@@ -1356,7 +1356,7 @@ async function startRadarProcess() {
 
 	btn.disabled = true;
 	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-300 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-xs animate-spin text-blue-400"></i> Memindai Instan...`;
+	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai Instan...`;
 
 	container.innerHTML = `<div class="text-center text-slate-400 text-xs py-12 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto mb-2 text-blue-400"></i> Memindai saham secara otomatis berdasarkan seluruh indikator...</div>`;
 	
@@ -6905,7 +6905,7 @@ function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClas
 	let remaining = seconds;
 	btn.disabled = true;
 	btn.classList.add('cursor-not-allowed', 'opacity-75');
-	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin ${accentColorClass}"></i> Pending (${remaining}d)`;
+	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
 
 	const intervalId = setInterval(() => {
 		remaining--;
@@ -6918,7 +6918,7 @@ function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClas
 			btn.classList.remove('cursor-not-allowed', 'opacity-75');
 			btn.innerHTML = defaultHtml;
 		} else {
-			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin ${accentColorClass}"></i> Pending (${remaining}d)`;
+			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
 		}
 	}, 1000);
 
@@ -9971,7 +9971,7 @@ function mountGlobalMarketMarqueeContainer() {
 				<div class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-900/95 to-transparent z-10"></div>
 				<div id="globalMarketMarqueeTrack" class="global-marquee-track items-center gap-2.5 px-2">
 					<div class="text-[11px] text-slate-400 px-4 py-1 flex items-center gap-2">
-						<i class="fa-solid fa-circle-notch text-xs animate-spin text-blue-400"></i>
+						<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i>
 						<span>Memuat indikator Bursa Dunia, Kripto &amp; Komoditas...</span>
 					</div>
 				</div>
