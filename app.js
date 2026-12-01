@@ -2068,11 +2068,11 @@ function selectCustomOption(inputId, value, label, dropdownId, evt) {
 			if (optVal === value) {
 				selectedIcon = opt.getAttribute('data-option-icon') || selectedIcon;
 				selectedColor = opt.getAttribute('data-option-color') || selectedColor;
-				opt.classList.add('bg-emerald-500/10', 'text-emerald-400');
-				opt.classList.remove('text-slate-200', 'hover:bg-slate-800/80');
+				opt.classList.add('bg-blue-500/10', 'text-blue-400');
+				opt.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'text-slate-200', 'hover:bg-slate-800/80');
 				if (checkIcon) checkIcon.classList.remove('hidden');
 			} else {
-				opt.classList.remove('bg-emerald-500/10', 'text-emerald-400');
+				opt.classList.remove('bg-blue-500/10', 'text-blue-400', 'bg-emerald-500/10', 'text-emerald-400');
 				opt.classList.add('text-slate-200', 'hover:bg-slate-800/80');
 				if (checkIcon) checkIcon.classList.add('hidden');
 			}
@@ -6422,14 +6422,18 @@ window.toggleSettingNotifDropdown = toggleSettingNotifDropdown;
 window.selectSettingNotifOption = selectSettingNotifOption;
 window.applyNotifType = applyNotifType;
 
-// Komentar: Mengganti tema antarmuka aplikasi (gelap/terang).
+// Komentar: Mengganti tema antarmuka aplikasi (gelap/terang) dan menyinkronkan widget TradingView.
 function applyTheme(theme) {
-	if (theme === 'light') {
+	const normalizedTheme = theme === 'light' ? 'light' : 'dark';
+	if (normalizedTheme === 'light') {
 		document.body.classList.add('light-mode');
 	} else {
 		document.body.classList.remove('light-mode');
 	}
-	localStorage.setItem('stockid_theme', theme);
+	localStorage.setItem('stockid_theme', normalizedTheme);
+	if (typeof normalizeCalmBlueThemeClasses === 'function') {
+		normalizeCalmBlueThemeClasses(document.body);
+	}
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 }
 
@@ -7131,9 +7135,9 @@ const FOREIGN_FLOW_TYPE_META = {
 		label: 'Semua Arah Flow',
 		desc: 'Tampilkan Net Buy & Net Sell',
 		icon: 'layers',
-		iconClass: 'text-sky-400',
-		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-		activeRowClass: 'bg-sky-500/10 text-sky-300'
+		iconClass: 'text-blue-400',
+		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+		activeRowClass: 'bg-blue-500/10 text-blue-300'
 	},
 	BUY: {
 		label: 'Net Buy',

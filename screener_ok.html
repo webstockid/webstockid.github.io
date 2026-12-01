@@ -384,63 +384,163 @@
 				animation: vipStatusPop 0.25s ease-out forwards;
 			}
 
+			/* =========================================================
+			   LIGHT MODE (MODE TERANG) - KONTRAS TINGGI & BIRU KALEM
+			   ========================================================= */
 			body.light-mode {
-				background-color: #f8fafc !important;
+				background-color: #f1f5f9 !important;
 				color: #0f172a !important;
+			}
+
+			body.light-mode ::-webkit-scrollbar-track {
+				background: #e2e8f0;
+			}
+
+			body.light-mode ::-webkit-scrollbar-thumb {
+				background: rgba(37, 99, 235, 0.45);
 			}
 
 			body.light-mode ul,
 			body.light-mode li {
-				color: #111 !important;
-			}
-
-			body.light-mode .bg-slate-950,
-			body.light-mode .bg-slate-900,
-			body.light-mode .bg-slate-800,
-			body.light-mode .bg-slate-700 {
-				background-color: #ffffff !important;
-				border-color: #e2e8f0 !important;
 				color: #0f172a !important;
 			}
 
-			body.light-mode [class*="bg-slate-950/"],
-			body.light-mode [class*="bg-slate-900/"],
-			body.light-mode [class*="bg-slate-800/"],
-			body.light-mode [class*="bg-slate-700/"] {
-				background-color: #f1f5f9 !important;
+			body.light-mode .bg-slate-950 {
+				background-color: #f8fafc !important;
 				border-color: #cbd5e1 !important;
+				color: #0f172a !important;
 			}
 
+			body.light-mode .bg-slate-900 {
+				background-color: #ffffff !important;
+				border-color: #cbd5e1 !important;
+				color: #0f172a !important;
+			}
+
+			body.light-mode .bg-slate-800,
+			body.light-mode .bg-slate-700 {
+				background-color: #e2e8f0 !important;
+				border-color: #cbd5e1 !important;
+				color: #0f172a !important;
+			}
+
+			body.light-mode [class*="bg-slate-950/"] {
+				background-color: rgba(241, 245, 249, 0.92) !important;
+				border-color: #cbd5e1 !important;
+				color: #0f172a !important;
+			}
+
+			body.light-mode [class*="bg-slate-900/"] {
+				background-color: rgba(255, 255, 255, 0.96) !important;
+				border-color: #cbd5e1 !important;
+				color: #0f172a !important;
+			}
+
+			body.light-mode [class*="bg-slate-800/"],
+			body.light-mode [class*="bg-slate-700/"] {
+				background-color: rgba(226, 232, 240, 0.85) !important;
+				border-color: #cbd5e1 !important;
+				color: #0f172a !important;
+			}
+
+			body.light-mode .hover\:bg-slate-800:hover,
+			body.light-mode .hover\:bg-slate-800\/80:hover,
+			body.light-mode .hover\:bg-slate-900:hover,
+			body.light-mode .hover\:bg-slate-700:hover {
+				background-color: #e2e8f0 !important;
+				color: #0f172a !important;
+			}
+
+			body.light-mode .text-slate-100,
 			body.light-mode .text-slate-200,
 			body.light-mode .text-slate-300 {
 				color: #0f172a !important;
 			}
 
-			body.light-mode .text-slate-400,
+			body.light-mode .text-slate-400 {
+				color: #334155 !important;
+			}
+
 			body.light-mode .text-slate-500 {
 				color: #475569 !important;
 			}
 
+			/* Kontras Warna Aksen di Mode Terang */
+			body.light-mode .text-blue-400,
+			body.light-mode .text-sky-400,
+			body.light-mode .text-cyan-400 {
+				color: #1d4ed8 !important;
+			}
+
+			body.light-mode .text-emerald-400,
+			body.light-mode .text-emerald-300 {
+				color: #047857 !important;
+			}
+
+			body.light-mode .text-rose-400,
+			body.light-mode .text-rose-300 {
+				color: #be123c !important;
+			}
+
+			body.light-mode .text-amber-400,
+			body.light-mode .text-amber-300 {
+				color: #b45309 !important;
+			}
+
+			body.light-mode .bg-blue-600,
+			body.light-mode .bg-emerald-600,
+			body.light-mode .bg-blue-600 span,
+			body.light-mode .bg-emerald-600 span,
+			body.light-mode .bg-blue-600 i,
+			body.light-mode .bg-emerald-600 i {
+				color: #ffffff !important;
+			}
+
+			body.light-mode .border-slate-900,
 			body.light-mode .border-slate-800,
-			body.light-mode .border-slate-700 {
+			body.light-mode .border-slate-800\/80,
+			body.light-mode .border-slate-700,
+			body.light-mode .border-slate-700\/80,
+			body.light-mode .border-slate-700\/90 {
 				border-color: #cbd5e1 !important;
 			}
 
-			body.light-mode .glassmorphism {
-				background-color: rgba(255, 255, 255, 0.9) !important;
+			body.light-mode .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
+			body.light-mode .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
+			body.light-mode .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) {
 				border-color: #e2e8f0 !important;
 			}
 
-			body.light-mode input {
+			body.light-mode .glassmorphism {
+				background-color: rgba(255, 255, 255, 0.94) !important;
+				border-color: #cbd5e1 !important;
+			}
+
+			body.light-mode input,
+			body.light-mode select,
+			body.light-mode textarea {
 				background-color: #ffffff !important;
 				color: #0f172a !important;
-				border-color: #cbd5e1 !important;
+				border-color: #94a3b8 !important;
+			}
+
+			body.light-mode input::placeholder {
+				color: #64748b !important;
 			}
 
 			body.light-mode button.bg-slate-800,
 			body.light-mode button.bg-slate-900,
 			body.light-mode button.bg-slate-700 {
 				color: #0f172a !important;
+			}
+
+			body.light-mode .shadow-2xl,
+			body.light-mode .shadow-xl,
+			body.light-mode .shadow-lg,
+			body.light-mode .shadow-md,
+			body.light-mode .shadow-sm,
+			body.light-mode .shadow {
+				box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
 			}
 		</style>
 	</head>
@@ -541,7 +641,7 @@
 			<div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-xs sm:flex-row sm:text-sm lg:text-base 2xl:max-w-[1600px]">
 				<div class="flex flex-wrap items-center gap-3">
 					<span class="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-bold text-emerald-400">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="shield-check"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="shield-check"></i>
 						<span id="vipAccountStatus">Status: Aktif</span>
 					</span>
 					<div class="text-slate-200">Selamat datang, <strong id="vipUserName" class="text-sm font-bold text-slate-300 lg:text-base">User</strong></div>
@@ -814,19 +914,19 @@
 			<section class="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-sm lg:p-6">
 				<div class="scrollbar-thin sticky top-[133px] z-20 mb-6 flex gap-1.5 overflow-x-auto rounded-xl border border-slate-800 glassmorphism p-2 shadow-sm lg:top-[140px] lg:gap-3 lg:p-2.5">
 					<button id="tabBtn-ai" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-emerald-400 transition lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('ai')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="sparkles"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="sparkles"></i>
 						<span>AI Signal</span>
 					</button>
 					<button id="tabBtn-bigmoney" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bigmoney')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="zap"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="zap"></i>
 						<span>Radar Saham</span>
 					</button>
 					<button id="tabBtn-custom" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('custom')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="settings-2"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="settings-2"></i>
 						<span>Custom Radar</span>
 					</button>
 					<button id="tabBtn-bsjp" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bsjp')">
-						<i class="h-5 w-5 text-emerald-400" data-lucide="sunset"></i>
+						<i class="h-5 w-5 text-blue-400" data-lucide="sunset"></i>
 						<span>BSJP Radar</span>
 					</button>
 					<button id="tabBtn-foreign" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-300 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('foreign')">
@@ -1142,7 +1242,7 @@
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm sm:flex-row sm:items-center">
 						<div>
 							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-300">
-								<i class="h-5 w-5 text-emerald-400" data-lucide="sunset"></i>
+								<i class="h-5 w-5 text-blue-400" data-lucide="sunset"></i>
 								<span>Radar BSJP (Beli Sore Jual Pagi)</span>
 							</h3>
 							<p class="mt-1 text-xs text-slate-400">Memfilter saham dengan momentum akumulasi kuat di sore hari untuk bisa digunakan dalam metode Beli Sore Jual Pagi</p>
@@ -1163,7 +1263,7 @@
 					<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
 						<!-- Posisi 1: TRADING MAP (TECHNICAL PIVOT) -->
 						<div class="space-y-3.5 rounded-xl border border-slate-800 bg-slate-950/10 p-4 lg:p-5">
-							<span class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 lg:text-xs">
+							<span class="flex items-center gap-1.5 text-[11px] font-bold text-blue-400 lg:text-xs">
 								<i class="h-4 w-4" data-lucide="map-pin"></i>
 								<span>TRADING MAP (TECHNICAL PIVOT)</span>
 							</span>
@@ -1240,7 +1340,7 @@
 					<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
 						<!-- Posisi 3: BUKTI UTAMA & KATALIS TEKNIKAL -->
 						<div class="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/10 p-4 lg:p-5">
-							<span class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 lg:text-xs">
+							<span class="flex items-center gap-1.5 text-[11px] font-bold text-blue-400 lg:text-xs">
 								<i class="h-4 w-4" data-lucide="check-circle-2"></i>
 								<span>BUKTI UTAMA &amp; KATALIS TEKNIKAL</span>
 							</span>
@@ -1258,7 +1358,7 @@
 					<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
 						<!-- Posisi 5: BERITA RELEVAN -->
 						<div class="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/10 p-4 lg:p-5">
-							<span class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 lg:text-xs">
+							<span class="flex items-center gap-1.5 text-[11px] font-bold text-blue-400 lg:text-xs">
 								<i class="h-4 w-4" data-lucide="newspaper"></i>
 								<span>BERITA RELEVAN</span>
 							</span>
@@ -1266,7 +1366,7 @@
 						</div>
 						<!-- Posisi 6: SKENARIO PERGERAKAN HARGA -->
 						<div class="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/10 p-4 lg:p-5">
-							<span class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 lg:text-xs">
+							<span class="flex items-center gap-1.5 text-[11px] font-bold text-blue-400 lg:text-xs">
 								<i class="h-4 w-4" data-lucide="git-fork"></i>
 								<span>SKENARIO PERGERAKAN HARGA</span>
 							</span>
@@ -1278,7 +1378,7 @@
 					<div class="grid grid-cols-1 gap-4 lg:gap-6">
 						<!-- Posisi 7: KESIMPULAN & NOTE AI -->
 						<div class="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/10 p-4 lg:p-5">
-							<span class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 lg:text-xs">
+							<span class="flex items-center gap-1.5 text-[11px] font-bold text-blue-400 lg:text-xs">
 								<i class="h-4 w-4" data-lucide="thumbs-up"></i>
 								<span>KESIMPULAN &amp; NOTE AI</span>
 							</span>
@@ -1293,7 +1393,7 @@
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm sm:flex-row sm:items-center">
 						<div>
 							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-300">
-								<i class="h-5 w-5 text-emerald-400" data-lucide="zap"></i>
+								<i class="h-5 w-5 text-blue-400" data-lucide="zap"></i>
 								<span>Pemindaian Saham Secara Otomatis</span>
 							</h3>
 							<p class="mt-1 text-xs text-slate-400">Mencari saham dalam semua kondisi dengan cepat.</p>
@@ -1313,7 +1413,7 @@
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm sm:flex-row sm:items-center">
 						<div>
 							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-300">
-								<i class="h-5 w-5 text-emerald-400" data-lucide="settings-2"></i>
+								<i class="h-5 w-5 text-blue-400" data-lucide="settings-2"></i>
 								<span>Pemindaian Saham Tingkat Lanjut</span>
 							</h3>
 							<p class="mt-1 text-xs text-slate-400">Rakit parameter radar Kamu sendiri dengan gaya filter institusional.</p>
@@ -1333,21 +1433,21 @@
 							<input id="csRuleMA" type="hidden" value="ALL">
 							<button id="btnCsRuleMA" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-3 text-left text-xs font-bold text-slate-200 shadow-inner transition-all duration-200 hover:border-emerald-500/50 hover:bg-slate-900" onclick="toggleCustomDropdown('dropdownMA', event)">
 								<span id="csRuleMA_Label" class="flex min-w-0 items-center gap-2.5 truncate">
-									<i class="h-4 w-4 shrink-0 text-emerald-400" data-lucide="sliders-vertical"></i>
+									<i class="h-4 w-4 shrink-0 text-blue-400" data-lucide="sliders-vertical"></i>
 									<span class="truncate">Semua Kondisi (Bebas)</span>
 								</span>
 								<i id="iconCsRuleMA" class="pointer-events-none h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200" data-lucide="chevron-down"></i>
 							</button>
 							<div id="dropdownMA" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-64 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 shadow-sm backdrop-blur-xl">
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-emerald-500/10 px-3.5 py-2.5 text-left text-emerald-400 transition" data-option-value="ALL" data-option-icon="sliders-vertical" data-option-color="text-emerald-400" onclick="selectCustomOption('csRuleMA', 'ALL', 'Semua Kondisi (Bebas)', 'dropdownMA', event)">
+								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/10 px-3.5 py-2.5 text-left text-blue-400 transition" data-option-value="ALL" data-option-icon="sliders-vertical" data-option-color="text-blue-400" onclick="selectCustomOption('csRuleMA', 'ALL', 'Semua Kondisi (Bebas)', 'dropdownMA', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
-										<i class="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" data-lucide="sliders-vertical"></i>
+										<i class="mt-0.5 h-4 w-4 shrink-0 text-blue-400" data-lucide="sliders-vertical"></i>
 										<div class="min-w-0">
 											<div class="truncate text-xs font-bold">Semua Kondisi (Bebas)</div>
 											<div class="truncate text-[10px] font-normal text-slate-400">Tanpa batasan posisi garis Moving Average</div>
 										</div>
 									</div>
-									<i class="cs-check-icon h-4 w-4 shrink-0 text-emerald-400" data-lucide="check"></i>
+									<i class="cs-check-icon h-4 w-4 shrink-0 text-blue-400" data-lucide="check"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-slate-800/80" data-option-value="ABOVE_MA5" data-option-icon="trending-up" data-option-color="text-emerald-400" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA5', 'Harga &gt; MA5 (Uptrend Pendek)', 'dropdownMA', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
@@ -1357,7 +1457,7 @@
 											<div class="truncate text-[10px] font-normal text-slate-400">Momentum jangka pendek di atas rata-rata 5 hari</div>
 										</div>
 									</div>
-									<i class="cs-check-icon hidden h-4 w-4 shrink-0 text-emerald-400" data-lucide="check"></i>
+									<i class="cs-check-icon hidden h-4 w-4 shrink-0 text-blue-400" data-lucide="check"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-slate-800/80" data-option-value="ABOVE_MA20" data-option-icon="chart-no-axes-combined" data-option-color="text-cyan-400" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA20', 'Harga &gt; MA20 (Uptrend Menengah)', 'dropdownMA', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
@@ -1406,7 +1506,7 @@
 								<i id="iconCsRuleVol" class="pointer-events-none h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200" data-lucide="chevron-down"></i>
 							</button>
 							<div id="dropdownVol" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-64 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 shadow-sm backdrop-blur-xl">
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-emerald-500/10 px-3.5 py-2.5 text-left text-emerald-400 transition" data-option-value="ALL" data-option-icon="bar-chart-2" data-option-color="text-blue-400" onclick="selectCustomOption('csRuleVol', 'ALL', 'Semua Tingkat Volume', 'dropdownVol', event)">
+								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/10 px-3.5 py-2.5 text-left text-blue-400 transition" data-option-value="ALL" data-option-icon="bar-chart-2" data-option-color="text-blue-400" onclick="selectCustomOption('csRuleVol', 'ALL', 'Semua Tingkat Volume', 'dropdownVol', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
 										<i class="mt-0.5 h-4 w-4 shrink-0 text-blue-400" data-lucide="bar-chart-2"></i>
 										<div class="min-w-0">
@@ -1414,7 +1514,7 @@
 											<div class="truncate text-[10px] font-normal text-slate-400">Tanpa batasan rasio lonjakan transaksi</div>
 										</div>
 									</div>
-									<i class="cs-check-icon h-4 w-4 shrink-0 text-emerald-400" data-lucide="check"></i>
+									<i class="cs-check-icon h-4 w-4 shrink-0 text-blue-400" data-lucide="check"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-slate-800/80" data-option-value="SPIKE_2.0" data-option-icon="zap" data-option-color="text-amber-400" onclick="selectCustomOption('csRuleVol', 'SPIKE_2.0', 'Volume Spike (&gt; 200% Rerata)', 'dropdownVol', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
@@ -1463,7 +1563,7 @@
 								<i id="iconCsRulePrice" class="pointer-events-none h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200" data-lucide="chevron-down"></i>
 							</button>
 							<div id="dropdownPrice" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-64 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 shadow-sm backdrop-blur-xl">
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-emerald-500/10 px-3.5 py-2.5 text-left text-emerald-400 transition" data-option-value="ALL" data-option-icon="activity" data-option-color="text-cyan-400" onclick="selectCustomOption('csRulePrice', 'ALL', 'Semua Perubahan Harga', 'dropdownPrice', event)">
+								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/10 px-3.5 py-2.5 text-left text-blue-400 transition" data-option-value="ALL" data-option-icon="activity" data-option-color="text-cyan-400" onclick="selectCustomOption('csRulePrice', 'ALL', 'Semua Perubahan Harga', 'dropdownPrice', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
 										<i class="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" data-lucide="activity"></i>
 										<div class="min-w-0">
@@ -1471,7 +1571,7 @@
 											<div class="truncate text-[10px] font-normal text-slate-400">Seluruh pergerakan positif maupun negatif</div>
 										</div>
 									</div>
-									<i class="cs-check-icon h-4 w-4 shrink-0 text-emerald-400" data-lucide="check"></i>
+									<i class="cs-check-icon h-4 w-4 shrink-0 text-blue-400" data-lucide="check"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-slate-800/80" data-option-value="GREEN" data-option-icon="arrow-up-circle" data-option-color="text-emerald-400" onclick="selectCustomOption('csRulePrice', 'GREEN', 'Ditutup Menguat (Hijau / &gt; 0%)', 'dropdownPrice', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
@@ -1481,7 +1581,7 @@
 											<div class="truncate text-[10px] font-normal text-slate-400">Harga bergerak menguat di zona positif</div>
 										</div>
 									</div>
-									<i class="cs-check-icon hidden h-4 w-4 shrink-0 text-emerald-400" data-lucide="check"></i>
+									<i class="cs-check-icon hidden h-4 w-4 shrink-0 text-blue-400" data-lucide="check"></i>
 								</button>
 								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-slate-800/80" data-option-value="RED" data-option-icon="arrow-down-circle" data-option-color="text-rose-400" onclick="selectCustomOption('csRulePrice', 'RED', 'Ditutup Melemah (Merah / &lt; 0%)', 'dropdownPrice', event)">
 									<div class="flex min-w-0 items-start gap-2.5">
