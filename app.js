@@ -876,12 +876,12 @@ function getDailyLimits(token) {
 	let limits = localStorage.getItem(key);
 	
 	const defaultLimits = {
-		search: 50,
-		radar: 20,
-		customRadar: 20,
-		bsjpRadar: 20,
-		whaleRadar: 20,
-		peer: 25
+		search: 100,
+		radar: 50,
+		customRadar: 50,
+		bsjpRadar: 50,
+		whaleRadar: 50,
+		peer: 50
 	};
 
 	if (limits) {
@@ -3381,20 +3381,26 @@ async function startBSJPProcess() {
 	const shuffledWatchlist = (baseBsjpList.length > 0 ? [...baseBsjpList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
 	let bsjpCandidates = [];
 
-	const currentHour = new Date().getHours();
-	let targetRasio = currentHour < 11 ? 1.0 : (currentHour < 14 ? 0.5 : 1.0); //1.0 2.0
+	const isMatchBSJPCriteria = (item) => {
+		if (!item || !item.price) return false;
+		const price = item.price;
+		const vol = item.volRatio || 0;
+		const valuasi = item.currentValuation || 0;
+		const chg = item.changePct || 0;
+		const ma10 = item.ma10 || price;
+
+		const isTier1 = price > 0 && price <= 200 && vol > 5 && valuasi > 5000000000 && chg > 0 && chg < 7 && price > ma10;
+		const isTier2 = price > 200 && price <= 2000 && vol > 3 && valuasi > 8000000000 && chg > 0 && chg < 10 && price > ma10;
+
+		return isTier1 || isTier2;
+	};
 
 	try {
 		for (const ticker of shuffledWatchlist) {
 			const cachedItem = getCachedStockData(ticker);
-			if (cachedItem && cachedItem.price) {
-				const isStrategi1 = cachedItem.currentValuation > 4000000000 && cachedItem.price >= cachedItem.ma10 && cachedItem.volRatio >= 2 && cachedItem.changePct > 0 && cachedItem.changePct < 10;
-				const isStrategi2 = cachedItem.currentValuation > 4000000000 && cachedItem.price > cachedItem.ma10 && cachedItem.volRatio > 2 && cachedItem.changePct >= 0 && cachedItem.changePct <= 10;
-				
-				if (isStrategi1 || isStrategi2) {
-					if (!bsjpCandidates.some(c => c.ticker === ticker)) {
-						bsjpCandidates.push(cachedItem);
-					}
+			if (isMatchBSJPCriteria(cachedItem)) {
+				if (!bsjpCandidates.some(c => c.ticker === ticker)) {
+					bsjpCandidates.push(cachedItem);
 				}
 			}
 			if (bsjpCandidates.length >= 30) break;
@@ -3411,15 +3417,10 @@ async function startBSJPProcess() {
 				if (maxBatchLimit > 3) break; 
 
 				const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
-				const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker, true)));
+				const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker)));
 
 				for (const item of fetchedData) {
-					if (!item || !item.price) continue;
-					
-					const isStrategi1 = item.volRatio >= 2 && item.currentValuation > 4000000000 && item.price >= item.ma10 && item.changePct > 0 && item.changePct < 10;
-					const isStrategi2 = item.volRatio > 2 && item.currentValuation > 4000000000 && item.price > item.ma10 && item.changePct >= 0 && item.changePct <= 10;
-					
-					if (isStrategi1 || isStrategi2) {
+					if (isMatchBSJPCriteria(item)) {
 						if (!bsjpCandidates.some(c => c.ticker === item.ticker)) {
 							bsjpCandidates.push(item);
 						}
@@ -3461,6 +3462,7 @@ async function startBSJPProcess() {
 		}, 1000);
 	}
 }
+
 
 // Komentar: Mencetak hasil emiten-emiten yang lolos kriteria BSJP ke tampilan kartu informasi.
 function renderBSJPItems(dataList) {
@@ -6647,37 +6649,51 @@ async function scanWhalesData() {
 	const baseWhaleList = getRegularStockTickers();
 	const scanList = (baseWhaleList.length > 0 ? [...baseWhaleList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
 
+	const evaluateWhaleTier = (item) => {
+		if (!item || !item.price) return null;
+		const vol = item.volRatio || 0;
+		const chg = item.changePct || 0;
+		const price = item.price;
+		const ma5 = item.ma5 || price;
+		const ma10 = item.ma10 || price;
+		const ma20 = item.ma20 || price;
+		const valuasi = item.currentValuation || 0;
+
+		const isValidChange = chg >= -2 && chg <= 6;
+		if (!isValidChange) return null;
+
+		if (vol > 3 && valuasi > 10000000000 && price > ma20) {
+			return {
+				tier: 3,
+				tierName: "PAUS KUAT (STRONG WHALE)",
+				tierClass: "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
+			};
+		} else if (vol > 4 && valuasi > 10000000000 && price > ma10) {
+			return {
+				tier: 2,
+				tierName: "PAUS AKUMULASI (MASSIVE WHALE)",
+				tierClass: "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
+			};
+		} else if (vol > 5 && valuasi > 5000000000 && price > ma5) {
+			return {
+				tier: 1,
+				tierName: "PAUS SIGN (ACC WHALE)",
+				tierClass: "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
+			};
+		}
+		return null;
+	};
+
 	try {
 		for (const ticker of scanList) {
 			const cachedItem = getCachedStockData(ticker);
-			if (cachedItem && cachedItem.price) {
-				const vol = cachedItem.volRatio || 0;
-				const chg = cachedItem.changePct || 0;
-				const price = cachedItem.price;
-				const ma20 = cachedItem.ma20 || price;
-				const valuasi = cachedItem.currentValuation || 0;
-				let tier = 0, tierName = "", tierClass = "";
-				
-				if (vol > 2.0 && valuasi > 2000000000 && chg >= 0 && chg <= 5) {
-					if (price > ma20) {
-						tier = 3; tierName = "PAUS KUAT (STRONG WHALE)";
-						tierClass = "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
-					} else if (price === ma20) { 
-						tier = 2; tierName = "PAUS AKUMULASI (MASSIVE WHALE)";
-						tierClass = "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
-					} else { 
-						tier = 1; tierName = "PAUS SIGN (ACC WHALE)";
-						tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400";
-					}
-				}
-
-				if (tier > 0) {
-					if (!foundWhales.some(c => c.ticker === ticker)) {
-						cachedItem.whaleTier = tier;
-						cachedItem.whaleTierName = tierName;
-						cachedItem.whaleTierClass = tierClass;
-						foundWhales.push(cachedItem);
-					}
+			const whaleMeta = evaluateWhaleTier(cachedItem);
+			if (whaleMeta) {
+				if (!foundWhales.some(c => c.ticker === ticker)) {
+					cachedItem.whaleTier = whaleMeta.tier;
+					cachedItem.whaleTierName = whaleMeta.tierName;
+					cachedItem.whaleTierClass = whaleMeta.tierClass;
+					foundWhales.push(cachedItem);
 				}
 			}
 		}
@@ -6696,32 +6712,12 @@ async function scanWhalesData() {
 				const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker)));
 
 				for (const item of fetchedData) {
-					if (!item || !item.price) continue;
-					const vol = item.volRatio || 0;
-					const chg = item.changePct || 0;
-					const price = item.price;
-					const ma20 = item.ma20 || price;
-					const valuasi = item.currentValuation || 0;
-					let tier = 0, tierName = "", tierClass = "";
-					
-					if (vol > 2.0 && valuasi > 2000000000 && chg >= 0 && chg <= 5) {
-						if (price > ma20) {
-							tier = 3; tierName = "PAUS KUAT (STRONG WHALE)";
-							tierClass = "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
-						} else if (price === ma20) { 
-							tier = 2; tierName = "PAUS AKUMULASI (MASSIVE WHALE)";
-							tierClass = "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]";
-						} else { 
-							tier = 1; tierName = "PAUS SIGN (ACC WHALE)";
-							tierClass = "bg-emerald-500/20 border-emerald-500/40 text-emerald-400";
-						}
-					}
-
-					if (tier > 0) {
+					const whaleMeta = evaluateWhaleTier(item);
+					if (whaleMeta) {
 						if (!foundWhales.some(c => c.ticker === item.ticker)) {
-							item.whaleTier = tier;
-							item.whaleTierName = tierName;
-							item.whaleTierClass = tierClass;
+							item.whaleTier = whaleMeta.tier;
+							item.whaleTierName = whaleMeta.tierName;
+							item.whaleTierClass = whaleMeta.tierClass;
 							foundWhales.push(item);
 						}
 					}
@@ -6913,10 +6909,16 @@ function checkWhaleAlertRealtime(ticker, stockData) {
 
 	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
 
-	const currentHour = new Date().getHours();
-	let strictRasio = currentHour < 11 ? 1.5 : (currentHour < 14 ? 1.5 : 2.5);
+	const price = latestData.price;
+	const vol = latestData.volRatio || 0;
+	const valuasi = latestData.currentValuation || 0;
+	const chg = latestData.changePct || 0;
+	const ma5 = latestData.ma5 || price;
 
-	if (latestData.volRatio >= strictRasio && latestData.changePct >= 0 && latestData.changePct <= 5.0) {
+	const isWhaleTier1 = price > 0 && price <= 300 && vol > 5 && valuasi > 5000000000 && chg >= 0 && chg <= 5 && price > ma5;
+	const isWhaleTier2 = price > 300 && price <= 5000 && vol > 3 && valuasi > 8000000000 && chg >= 0 && chg <= 5 && price > ma5;
+
+	if (isWhaleTier1 || isWhaleTier2) {
 		const lastAlertKey = `whale_alert_${cleanTicker}`;
 		const lastAlertRaw = localStorage.getItem(lastAlertKey);
 
