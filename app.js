@@ -809,7 +809,7 @@ function shareStockUrl() {
 // ==========================================
 // 6. SISTEM AUTENTIKASI VIP TOKEN & LIMITASI HARIAN
 // ==========================================
-const UNLIMITED_TOKENS = ["VIPKING", "SULTANVIP"];
+const UNLIMITED_TOKENS = ["VIPKING", "SULTANVIP", "AEZAKMI"];
  // 2 Token khusus tanpa limit
 
 const databaseVIP = {
@@ -847,6 +847,7 @@ const databaseVIP = {
 	"RAFAEL": { "tanggalExpired": "2026-10-01" },
 	"FASYA7384": { "tanggalExpired": "2026-11-05" },
 	// Unlimited
+	"AEZAKMI": { "tanggalExpired": "2090-01-01" },
 	"VIPKING": { "tanggalExpired": "2040-12-31" },
 	"SULTANVIP": { "tanggalExpired": "2040-12-31" }
 };
