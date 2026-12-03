@@ -3389,8 +3389,8 @@ async function startBSJPProcess() {
 		const chg = item.changePct || 0;
 		const ma10 = item.ma10 || price;
 
-		const isTier1 = price > 0 && price <= 200 && vol > 5 && valuasi > 5000000000 && chg > 0 && chg < 10 && price > ma10;
-		const isTier2 = price > 200 && price <= 2000 && vol > 3 && valuasi > 8000000000 && chg > 0 && chg < 15 && price > ma10;
+		const isTier1 = price > 0 && price <= 300 && vol > 3 && valuasi > 5000000000 && chg > 0 && chg < 10 && price > ma10;
+		const isTier2 = price > 300 && price <= 5000 && vol > 3 && valuasi > 8000000000 && chg > 0 && chg < 15 && price > ma10;
 
 		return isTier1 || isTier2;
 	};
@@ -6731,7 +6731,7 @@ async function scanWhalesData() {
 
 		if (foundWhales.length === 0) {
 			container.innerHTML = `
-				<div class="text-center text-slate-300 text-[11px] lg:text-xs py-10 col-span-full border border-slate-700 rounded-xl bg-slate-950/20">
+				<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">
 					<i class="fa-solid fa-water text-xl mx-auto mb-2 text-slate-500"></i>
 					Belum ada pergerakan Whale (Bandar) yang terdeteksi. Kondisi pasar saat ini cenderung sepi atau stabil. (Limit tidak dikurangi)
 				</div>
@@ -6914,8 +6914,8 @@ function checkWhaleAlertRealtime(ticker, stockData) {
 	const chg = latestData.changePct || 0;
 	const ma5 = latestData.ma5 || price;
 
-	const isWhaleTier1 = price > 0 && price <= 300 && vol > 5 && valuasi > 5000000000 && chg >= 0 && chg <= 5 && price > ma5;
-	const isWhaleTier2 = price > 300 && price <= 5000 && vol > 3 && valuasi > 8000000000 && chg >= 0 && chg <= 5 && price > ma5;
+	const isWhaleTier1 = price > 0 && price <= 300 && vol > 3 && valuasi > 3000000000 && chg >= 0 && chg <= 5 && price > ma5;
+	const isWhaleTier2 = price > 300 && price <= 8000 && vol > 3 && valuasi > 5000000000 && chg >= 0 && chg <= 5 && price > ma5;
 
 	if (isWhaleTier1 || isWhaleTier2) {
 		const lastAlertKey = `whale_alert_${cleanTicker}`;
