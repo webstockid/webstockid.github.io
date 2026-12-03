@@ -1457,7 +1457,7 @@ const FONT_WEIGHT_LABELS = {
 
 // Komentar: Menjalankan proses Apply font style.
 function applyFontStyle(fontName) {
-	const selectedFont = VALID_APP_FONTS[fontName] ? fontName : 'Plus Jakarta Sans';
+	const selectedFont = VALID_APP_FONTS[fontName] ? fontName : 'Chakra Petch';
 	document.documentElement.style.setProperty('--app-font-family', VALID_APP_FONTS[selectedFont]);
 	localStorage.setItem('stockid_font_style', selectedFont);
 
@@ -1469,7 +1469,7 @@ function applyFontStyle(fontName) {
 
 // Komentar: Menjalankan proses Apply font weight.
 function applyFontWeight(weight) {
-	const validWeight = FONT_WEIGHT_LABELS[String(weight)] ? String(weight) : '700';
+	const validWeight = FONT_WEIGHT_LABELS[String(weight)] ? String(weight) : '600';
 	document.documentElement.style.setProperty('--app-font-weight', validWeight);
 	localStorage.setItem('stockid_font_weight', validWeight);
 
@@ -1486,8 +1486,8 @@ function applyFontWeight(weight) {
 
 // Komentar: Menjalankan proses Init typography settings.
 function initTypographySettings() {
-	const savedFont = localStorage.getItem('stockid_font_style') || 'Plus Jakarta Sans';
-	const savedWeight = localStorage.getItem('stockid_font_weight') || '700';
+	const savedFont = localStorage.getItem('stockid_font_style') || 'Chakra Petch';
+	const savedWeight = localStorage.getItem('stockid_font_weight') || '600';
 	applyFontStyle(savedFont);
 	applyFontWeight(savedWeight);
 }
