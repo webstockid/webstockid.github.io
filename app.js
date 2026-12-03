@@ -3389,8 +3389,8 @@ async function startBSJPProcess() {
 		const chg = item.changePct || 0;
 		const ma10 = item.ma10 || price;
 
-		const isTier1 = price > 0 && price <= 200 && vol > 5 && valuasi > 5000000000 && chg > 0 && chg < 7 && price > ma10;
-		const isTier2 = price > 200 && price <= 2000 && vol > 3 && valuasi > 8000000000 && chg > 0 && chg < 10 && price > ma10;
+		const isTier1 = price > 0 && price <= 200 && vol > 5 && valuasi > 5000000000 && chg > 0 && chg < 10 && price > ma10;
+		const isTier2 = price > 200 && price <= 2000 && vol > 3 && valuasi > 8000000000 && chg > 0 && chg < 15 && price > ma10;
 
 		return isTier1 || isTier2;
 	};
@@ -3462,7 +3462,6 @@ async function startBSJPProcess() {
 		}, 1000);
 	}
 }
-
 
 // Komentar: Mencetak hasil emiten-emiten yang lolos kriteria BSJP ke tampilan kartu informasi.
 function renderBSJPItems(dataList) {
