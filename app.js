@@ -6732,7 +6732,7 @@ async function scanWhalesData() {
 		if (foundWhales.length === 0) {
 			container.innerHTML = `
 				<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">
-					<i class="fa-solid fa-water text-xl mx-auto mb-2 text-slate-500"></i>
+					<p><i class="fa-solid fa-water text-xl mx-auto mb-2 text-slate-500"></i></p>
 					Belum ada pergerakan Whale (Bandar) yang terdeteksi. Kondisi pasar saat ini cenderung sepi atau stabil. (Limit tidak dikurangi)
 				</div>
 			`;
