@@ -1711,14 +1711,44 @@ const AudioFX = {
 	playCuan() {
 		this.playSoundKey("cuan");
 	},
+	playWinJournal() {
+		this.playSoundKey("win");
+	},
 	playAlert() {
 		this.playSoundKey("alert");
+	},
+	playNotif() {
+		this.playSoundKey("notif");
+	},
+	playWarning() {
+		this.playSoundKey("warning");
+	},
+	playTokenExpired() {
+		this.playSoundKey("warning");
 	},
 	playError() {
 		this.playSoundKey("error");
 	},
 	playLoss() {
 		this.playSoundKey("loss");
+	},
+	playLossJournal() {
+		this.playSoundKey("loss");
+	},
+	playDelete() {
+		this.playSoundKey("delete");
+	},
+	playHover() {
+		this.playRetroSequence(
+			[{ freq: 520, dur: 0.03, type: "sine" }],
+			{ cutoff: 1000, gain: 0.025 }
+		);
+	},
+	playSearch() {
+		this.playRetroSequence(
+			[{ freq: 659.25, dur: 0.045, type: "sine" }],
+			{ cutoff: 1100, gain: 0.035 }
+		);
 	}
 };
 
@@ -7342,9 +7372,10 @@ function getAlerts(ticker) {
 	return JSON.parse(localStorage.getItem(`alerts_${cleanTicker}`) || '[]');
 }
 
-// Komentar: Menjalankan proses Save alerts.
+// Komentar: Menyimpan daftar target harga saham ke LocalStorage dan memperbarui tampilan daftar alert.
 function saveAlerts(ticker, alerts) {
 	const cleanTicker = normalizeTickerSymbol(ticker);
+	if (!cleanTicker) return;
 	localStorage.setItem(`alerts_${cleanTicker}`, JSON.stringify(alerts));
 	renderAllAlerts();
 }
@@ -7366,61 +7397,110 @@ function toggleAlertAccordion(ticker) {
 	}
 }
 
-// Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang sedang aktif dipantau.
+// Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang tersimpan di LocalStorage.
 function renderAllAlerts() {
 	const container = document.getElementById("alertListContainer");
 	if (!container) return;
 
-	let alerts = [];
-	try {
-		alerts = JSON.parse(localStorage.getItem("stockid_smart_alerts") || localStorage.getItem("smartAlerts") || "[]");
-		if (!Array.isArray(alerts)) alerts = [];
-	} catch (e) {
-		alerts = [];
+	const groupedAlerts = [];
+
+	for (let i = 0; i < localStorage.length; i++) {
+		const key = localStorage.key(i);
+		if (!key || !key.startsWith("alerts_")) continue;
+
+		const ticker = normalizeTickerSymbol(key.replace("alerts_", ""));
+		if (!ticker) continue;
+
+		try {
+			const items = JSON.parse(localStorage.getItem(key) || "[]");
+			if (!Array.isArray(items) || items.length === 0) continue;
+
+			let entry = 0;
+			let resistance = 0;
+			let tp = 0;
+			let sl = 0;
+			let createdAt = "Aktif Dipantau";
+			let hasActive = false;
+			let hasTriggered = false;
+
+			items.forEach((item) => {
+				if (!item || typeof item !== "object") return;
+				const label = String(item.label || "").toLowerCase();
+				const price = Number(item.price) || 0;
+
+				if (label.includes("entry") || label.includes("support")) entry = price;
+				else if (label.includes("resistance")) resistance = price;
+				else if (label.includes("take profit") || label === "tp") tp = price;
+				else if (label.includes("stop loss") || label === "sl") sl = price;
+
+				if (item.date) createdAt = item.date;
+				if (item.active) hasActive = true;
+				if (item.triggered) hasTriggered = true;
+			});
+
+			groupedAlerts.push({
+				ticker,
+				entry,
+				resistance,
+				tp,
+				sl,
+				createdAt,
+				hasActive,
+				hasTriggered
+			});
+		} catch (e) {}
 	}
 
-	if (alerts.length === 0) {
+	groupedAlerts.sort((a, b) => a.ticker.localeCompare(b.ticker));
+
+	if (groupedAlerts.length === 0) {
 		container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>`;
 		return;
 	}
 
 	const formatRp = (val) => (val && Number(val) > 0 ? `Rp ${new Intl.NumberFormat("id-ID").format(Number(val))}` : "-");
 
-	container.innerHTML = alerts.map((item, idx) => {
-		const ticker = item.ticker || item.symbol || "EMITEN";
-		const entry = item.entry || item.support || 0;
-		const res = item.resistance || item.resist || 0;
-		const tp = item.tp || item.takeProfit || 0;
-		const sl = item.sl || item.stopLoss || 0;
-		const createdAt = item.createdAt || item.date || "Aktif Dipantau";
+	container.innerHTML = groupedAlerts.map((item) => {
+		let statusBadge = `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">Aktif</span>`;
+		if (!item.hasActive && item.hasTriggered) {
+			statusBadge = `<span class="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">Terpicu</span>`;
+		} else if (!item.hasActive) {
+			statusBadge = `<span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-400">Nonaktif</span>`;
+		}
 
 		return `
 			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm transition hover:border-blue-500/40">
 				<div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-					<div class="flex items-center gap-2">
-						<span class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-extrabold text-blue-400">${ticker}</span>
-						<span class="text-[10px] text-slate-400">${createdAt}</span>
+					<div class="flex flex-wrap items-center gap-1.5">
+						<button type="button" class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-extrabold text-blue-400 transition hover:bg-blue-500 hover:text-slate-950" title="Muat Analisis ${item.ticker}" onclick="openTickerFromNotification('${item.ticker}')">${item.ticker}</button>
+						${statusBadge}
+						<span class="text-[10px] text-slate-400">${item.createdAt}</span>
 					</div>
-					<button type="button" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" title="Hapus Alert" onclick="deleteSmartAlert(${idx})">
-						<i class="fa-solid fa-trash-can"></i>
-					</button>
+					<div class="flex items-center gap-1">
+						<button type="button" class="rounded-lg border border-blue-500/25 bg-blue-500/10 px-2 py-1 text-[10px] font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" title="Edit Target Alert" onclick="openEditAlertModal('${item.ticker}')">
+							<i class="fa-solid fa-pen-to-square"></i>
+						</button>
+						<button type="button" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" title="Hapus Alert" onclick="deleteSmartAlert('${item.ticker}')">
+							<i class="fa-solid fa-trash-can"></i>
+						</button>
+					</div>
 				</div>
 				<div class="grid grid-cols-2 gap-2 text-[11px]">
 					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
 						<span class="block text-[9px] text-slate-400">Target Entry</span>
-						<span class="font-bold text-amber-400">${formatRp(entry)}</span>
+						<span class="font-bold text-amber-400">${formatRp(item.entry)}</span>
 					</div>
 					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
 						<span class="block text-[9px] text-slate-400">Resistance</span>
-						<span class="font-bold text-blue-400">${formatRp(res)}</span>
+						<span class="font-bold text-blue-400">${formatRp(item.resistance)}</span>
 					</div>
 					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
 						<span class="block text-[9px] text-slate-400">Take Profit</span>
-						<span class="font-bold text-emerald-400">${formatRp(tp)}</span>
+						<span class="font-bold text-emerald-400">${formatRp(item.tp)}</span>
 					</div>
 					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
 						<span class="block text-[9px] text-slate-400">Stop Loss</span>
-						<span class="font-bold text-rose-400">${formatRp(sl)}</span>
+						<span class="font-bold text-rose-400">${formatRp(item.sl)}</span>
 					</div>
 				</div>
 			</div>
@@ -7432,58 +7512,78 @@ function renderAlertList() {
 	renderAllAlerts();
 }
 
-function deleteSmartAlert(index) {
-	if (typeof deleteAlert === "function") {
-		deleteAlert(index);
-		return;
-	}
-	try {
-		const key = localStorage.getItem("stockid_smart_alerts") !== null ? "stockid_smart_alerts" : "smartAlerts";
-		const list = JSON.parse(localStorage.getItem(key) || "[]");
-		list.splice(index, 1);
-		localStorage.setItem(key, JSON.stringify(list));
-		AudioFX.playError();
-		renderAllAlerts();
-	} catch (e) {}
+// Komentar: Menghapus konfigurasi Smart Alert untuk emiten tertentu dari LocalStorage.
+function deleteSmartAlert(ticker) {
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	if (!cleanTicker) return;
+
+	localStorage.removeItem(`alerts_${cleanTicker}`);
+	openAlertDropdowns.delete(cleanTicker);
+	renderAllAlerts();
+	showToast(`Alert saham $${cleanTicker} berhasil dihapus.`, "info");
+	if (typeof AudioFX !== "undefined") AudioFX.playDelete();
 }
 
 // Komentar: Membersihkan dan menghapus seluruh konfigurasi alarm pemantau dari semua saham.
 async function clearAllAlerts() {
 	const isConfirmed = await showConfirm("Apakah Kamu yakin ingin menghapus seluruh riwayat Alert pada seluruh saham?");
 	if (isConfirmed) {
-		let keysToRemove = [];
+		const keysToRemove = [];
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);
 			if (key && key.startsWith('alerts_')) keysToRemove.push(key);
 		}
 		keysToRemove.forEach(k => localStorage.removeItem(k));
+		localStorage.removeItem("stockid_smart_alerts");
+		localStorage.removeItem("smartAlerts");
+		openAlertDropdowns.clear();
 		renderAllAlerts();
 		showToast("Semua Alert berhasil dibersihkan.");
-		AudioFX.playTokenExpired();
+		if (typeof AudioFX !== "undefined") AudioFX.playTokenExpired();
 	}
 }
 
-// FUNGSI INTERCEPTOR SMART ALERT (MODAL EDIT)
-function openEditAlertModal() {
+// Komentar: Membuka modal konfigurasi Smart Alert dengan nilai existing atau kalkulasi AI Signal.
+function openEditAlertModal(targetTicker = null) {
+	const rawTicker = targetTicker || currentTicker || document.getElementById('alertTickerLabel')?.innerText || '';
+	const ticker = normalizeTickerSymbol(rawTicker);
+
 	let price = 100;
 	let sl = 0, entry = 0, resist = 0, tp = 0;
 
-	if (globalStockData && globalStockData.price) {
-		price = roundToBEITick(globalStockData.price);
-		const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
-		
-		entry = roundToBEITick(fibo.entryLow * 0.97, 'floor');
-		resist = fibo.res1;
-		sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-		tp = roundToBEITick(fibo.res1 * 1.02, 'ceil'); 
+	const existingAlerts = ticker ? getAlerts(ticker) : [];
+	if (existingAlerts.length > 0) {
+		existingAlerts.forEach((item) => {
+			if (!item || typeof item !== 'object') return;
+			const label = String(item.label || '').toLowerCase();
+			const val = Number(item.price) || 0;
+			if (label.includes('entry') || label.includes('support')) entry = val;
+			else if (label.includes('resistance')) resist = val;
+			else if (label.includes('take profit') || label === 'tp') tp = val;
+			else if (label.includes('stop loss') || label === 'sl') sl = val;
+		});
+	} else {
+		const stockRef = (globalStockData && normalizeTickerSymbol(globalStockData.ticker || ticker) === ticker)
+			? globalStockData
+			: (typeof getCachedStockData === 'function' ? getCachedStockData(ticker) : globalStockData);
+
+		if (stockRef && stockRef.price) {
+			price = roundToBEITick(stockRef.price);
+			const fibo = getDynamicFiboLevels(stockRef.high20, stockRef.low20, price);
+
+			entry = roundToBEITick(fibo.entryLow * 0.97, 'floor');
+			resist = fibo.res1;
+			sl = roundToBEITick(fibo.sl * 0.96, 'floor');
+			tp = roundToBEITick(fibo.res1 * 1.02, 'ceil');
+		}
 	}
 
-	document.getElementById('alertModalTicker').value = currentTicker || '';
+	document.getElementById('alertModalTicker').value = ticker;
 	document.getElementById('alertModalEntry').value = entry || 0;
 	document.getElementById('alertModalResistance').value = resist || 0;
 	document.getElementById('alertModalTP').value = tp || 0;
 	document.getElementById('alertModalSL').value = sl || 0;
-	
+
 	const modal = document.getElementById('editAlertModal');
 	if (modal) modal.classList.remove('hidden');
 }
@@ -7513,15 +7613,14 @@ function saveFinalEditedAlert() {
 	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
 
 	const newAlerts = [
-		{ price: slInput, label: 'Stop Loss', active: true, triggered: false, date: dateStr },
-		{ price: entryInput, label: 'Entry / Support', active: true, triggered: false, date: dateStr },
-		{ price: resistanceInput, label: 'Resistance', active: true, triggered: false, date: dateStr },
-		{ price: tpInput, label: 'Take Profit', active: true, triggered: false, date: dateStr }
+		{ price: slInput, label: 'Stop Loss', active: slInput > 0, triggered: false, date: dateStr },
+		{ price: entryInput, label: 'Entry / Support', active: entryInput > 0, triggered: false, date: dateStr },
+		{ price: resistanceInput, label: 'Resistance', active: resistanceInput > 0, triggered: false, date: dateStr },
+		{ price: tpInput, label: 'Take Profit', active: tpInput > 0, triggered: false, date: dateStr }
 	];
 
 	saveAlerts(tickerInput, newAlerts);
 	openAlertDropdowns.add(tickerInput);
-	renderAllAlerts();
 
 	showToast(`Alert saham $${tickerInput} berhasil disesuaikan dan disimpan.`, 'success');
 	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
@@ -8385,7 +8484,7 @@ function updateJournalStatus(id, newStatus) {
 	let isLosing = false;
 
 	journal = journal.map(item => {
-		if (item.id === id) {
+		if (String(item.id) === String(id)) {
 			item.status = newStatus;
 			if (newStatus === 'WIN') isWinning = true;
 			if (newStatus === 'LOSS') isLosing = true;
@@ -8396,10 +8495,10 @@ function updateJournalStatus(id, newStatus) {
 	saveJournalData(journal);
 
 	if (isWinning) {
-		AudioFX.playWinJournal();
+		if (typeof AudioFX !== 'undefined') AudioFX.playWinJournal();
 		triggerCuanCelebration();
 	} else if (isLosing) {
-		AudioFX.playLossJournal();
+		if (typeof AudioFX !== 'undefined') AudioFX.playLossJournal();
 		triggerLossCelebration();
 	}
 }
@@ -8696,6 +8795,9 @@ const lossTexts = [
 	{ title: "TERKENA STOP LOSS! ⚔️", desc: "Turu dek! Wkwkwk." }
 ];
 
+let cuanModalTimer = null;
+let lossModalTimer = null;
+
 // Komentar: Memicu animasi efek perayaan keberhasilan (Take Profit) di antarmuka pengguna.
 function triggerCuanCelebration() {
 	const modal = document.getElementById('cuanModal');
@@ -8703,27 +8805,42 @@ function triggerCuanCelebration() {
 	const imgContainer = document.getElementById('cuanImageContainer');
 	const titleEl = document.getElementById('cuanTitle');
 	const descEl = document.getElementById('cuanDesc');
+	if (!modal || !content || !imgContainer || !titleEl || !descEl) return;
+
+	if (cuanModalTimer) clearTimeout(cuanModalTimer);
+	closeLossCelebration();
+
 	const randomImg = cuanImages[Math.floor(Math.random() * cuanImages.length)];
 	const randomText = cuanTexts[Math.floor(Math.random() * cuanTexts.length)];
 
-	imgContainer.innerHTML = `<div class="bg-slate-950/10 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center p-1 w-full"><img src="${randomImg}" alt="Profit Cuan" class="w-full h-48 md:h-64 object-contain rounded"></div>`;
+	imgContainer.innerHTML = `<div class="flex w-full items-center justify-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950/10 p-1"><img src="${randomImg}" alt="Profit Cuan" class="h-48 w-full rounded object-contain md:h-64"></div>`;
 	titleEl.innerText = randomText.title;
 	descEl.innerText = randomText.desc;
 
 	modal.classList.remove('hidden');
-	setTimeout(() => {
+	requestAnimationFrame(() => {
 		modal.classList.remove('opacity-0');
 		modal.classList.add('opacity-100');
 		content.classList.remove('scale-50');
 		content.classList.add('scale-100');
-	}, 10);
-	setTimeout(() => { closeCuanCelebration(); }, 2700);
+	});
+
+	cuanModalTimer = setTimeout(() => {
+		closeCuanCelebration();
+	}, 2700);
 }
 
 // Komentar: Menutup animasi popup perayaan keuntungan (Cuan).
 function closeCuanCelebration() {
 	const modal = document.getElementById('cuanModal');
 	const content = document.getElementById('cuanModalContent');
+	if (!modal || !content) return;
+
+	if (cuanModalTimer) {
+		clearTimeout(cuanModalTimer);
+		cuanModalTimer = null;
+	}
+
 	if (!modal.classList.contains('hidden')) {
 		modal.classList.remove('opacity-100');
 		modal.classList.add('opacity-0');
@@ -8731,7 +8848,8 @@ function closeCuanCelebration() {
 		content.classList.add('scale-50');
 		setTimeout(() => {
 			modal.classList.add('hidden');
-			document.getElementById('cuanImageContainer').innerHTML = '';
+			const imgContainer = document.getElementById('cuanImageContainer');
+			if (imgContainer) imgContainer.innerHTML = '';
 		}, 300);
 	}
 }
@@ -8743,27 +8861,42 @@ function triggerLossCelebration() {
 	const imgContainer = document.getElementById('lossImageContainer');
 	const titleEl = document.getElementById('lossTitle');
 	const descEl = document.getElementById('lossDesc');
+	if (!modal || !content || !imgContainer || !titleEl || !descEl) return;
+
+	if (lossModalTimer) clearTimeout(lossModalTimer);
+	closeCuanCelebration();
+
 	const randomImg = lossImages[Math.floor(Math.random() * lossImages.length)];
 	const randomText = lossTexts[Math.floor(Math.random() * lossTexts.length)];
 
-	imgContainer.innerHTML = `<div class="bg-slate-950/10 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center p-1 w-full"><img src="${randomImg}" alt="Risk Management" class="w-full h-48 md:h-64 object-contain rounded"></div>`;
+	imgContainer.innerHTML = `<div class="flex w-full items-center justify-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950/10 p-1"><img src="${randomImg}" alt="Risk Management" class="h-48 w-full rounded object-contain md:h-64"></div>`;
 	titleEl.innerText = randomText.title;
 	descEl.innerText = randomText.desc;
 
 	modal.classList.remove('hidden');
-	setTimeout(() => {
+	requestAnimationFrame(() => {
 		modal.classList.remove('opacity-0');
 		modal.classList.add('opacity-100');
 		content.classList.remove('scale-50');
 		content.classList.add('scale-100');
-	}, 10);
-	setTimeout(() => { closeLossCelebration(); }, 2700);
+	});
+
+	lossModalTimer = setTimeout(() => {
+		closeLossCelebration();
+	}, 2700);
 }
 
 // Komentar: Menyembunyikan popup mitigasi kerugian risiko dari tampilan layar.
 function closeLossCelebration() {
 	const modal = document.getElementById('lossModal');
 	const content = document.getElementById('lossModalContent');
+	if (!modal || !content) return;
+
+	if (lossModalTimer) {
+		clearTimeout(lossModalTimer);
+		lossModalTimer = null;
+	}
+
 	if (!modal.classList.contains('hidden')) {
 		modal.classList.remove('opacity-100');
 		modal.classList.add('opacity-0');
@@ -8771,7 +8904,8 @@ function closeLossCelebration() {
 		content.classList.add('scale-50');
 		setTimeout(() => {
 			modal.classList.add('hidden');
-			document.getElementById('lossImageContainer').innerHTML = '';
+			const imgContainer = document.getElementById('lossImageContainer');
+			if (imgContainer) imgContainer.innerHTML = '';
 		}, 300);
 	}
 }

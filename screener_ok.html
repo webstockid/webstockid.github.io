@@ -2442,7 +2442,7 @@
 		</div>
 
 		<!-- 4.3 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
-		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity">
+		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity" onclick="if (event.target === this) closeEditAlertModal()">
 			<div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
 				<!-- Header Modal -->
 				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-4">
@@ -2496,10 +2496,10 @@
 					</button>
 				</div>
 			</div>
-		</div>		
-
+		</div>
+		
 		<!-- 4.4 Modal Selebrasi Take Profit (Cuan) & Evaluasi Stop Loss -->
-		<div id="cuanModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300">
+		<div id="cuanModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeCuanCelebration()">
 			<div id="cuanModalContent" class="flex w-full max-w-md scale-50 transform flex-col items-center transition-transform duration-500 ease-out">
 				<div class="relative w-full rounded-2xl border-4 border-emerald-400 bg-slate-900 p-3 shadow-[0_0_40px_rgba(16,185,129,0.5)]">
 					<!-- Container Gambar Tunggal -->
@@ -2511,7 +2511,7 @@
 			</div>
 		</div>
 
-		<div id="lossModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300">
+		<div id="lossModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeLossCelebration()">
 			<div id="lossModalContent" class="flex w-full max-w-md scale-50 transform flex-col items-center transition-transform duration-500 ease-out">
 				<div class="relative w-full rounded-2xl border-4 border-rose-500 bg-slate-900 p-3 shadow-[0_0_40px_rgba(244,63,94,0.5)]">
 					<!-- Container Gambar Tunggal -->
