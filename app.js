@@ -2296,8 +2296,8 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		if (stockData.price > stockData.ma20 && stockData.changePct > 4 && stockData.volRatio >= 2) {
 			score = 5;
 			verdik = "STRONG BULLISH BREAKOUT";
-			verdikClass = "font-bold text-teal-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-teal-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "font-bold text-emerald-400 text-sm lg:text-base";
+			scoreClass = "font-bold bg-slate-800 text-emerald-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
 		} else if (stockData.price > stockData.ma20 && stockData.changePct > 1 && stockData.volRatio >= 2) {
 			score = 4;
 			verdik = "BULLISH ACCUMULATION";
@@ -2321,8 +2321,8 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		} else if (stockData.price < stockData.ma20 && stockData.changePct < -4) {
 			score = 1;
 			verdik = "SELLING PRESSURE";
-			verdikClass = "font-bold text-red-500 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-red-500 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "font-bold text-rose-400 text-sm lg:text-base";
+			scoreClass = "font-bold bg-slate-800 text-rose-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
 		} else if (stockData.price < stockData.ma10 && stockData.changePct >= -8 && stockData.changePct <= 1) {
 			score = 2;
 			verdik = "BEARISH CORRECTION";
@@ -9550,7 +9550,7 @@ const GLOBAL_MARKET_INSTRUMENTS = [
 		symbol: '^N225',
 		name: 'NIKKEI 225',
 		region: 'JEPANG',
-		regionColor: 'text-red-400 bg-red-500/10 border-red-500/30',
+		regionColor: 'text-rose-400 bg-red-500/10 border-red-500/30',
 		prefix: '',
 		decimals: 2,
 		logoKey: 'flag_jp'
