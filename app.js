@@ -1497,111 +1497,238 @@ function initTypographySettings() {
 // ==========================================
 const AudioFX = {
 	ctx: null,
-	cache: {},
-	sounds: {
-		click: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3',
-			volume: 0.25
-		},
-		hover: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3',
-			volume: 0.12
-		},
-		success: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3',
-			volume: 0.32
-		},
-		alert: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3',
-			volume: 0.30
-		},
-		tokenExpired: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/1117/1117-preview.mp3',
-			volume: 0.24
-		},
-		search: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2357/2357-preview.mp3',
-			volume: 0.25
-		},
-		notif: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3',
-			volume: 0.35
-		},
-		delete: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2361/2361-preview.mp3',
-			volume: 0.24
-		},
-		win: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3',
-			volume: 0.35
-		},
-		loss: {
-			url: 'https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3',
-			volume: 0.26
-		}
-	},
+
 	init() {
 		if (!this.ctx) {
 			const AudioCtx = window.AudioContext || window.webkitAudioContext;
-			if (AudioCtx) this.ctx = new AudioCtx();
-		}
-		if (this.ctx && this.ctx.state === 'suspended') {
-			this.ctx.resume();
-		}
-	},
-	playSoftToneFallback(freq = 520, duration = 0.08) {
-		if (isSoundMuted) return;
-		try {
-			this.init();
-			if (!this.ctx) return;
-			const osc = this.ctx.createOscillator();
-			const gain = this.ctx.createGain();
-			osc.type = 'sine';
-			osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-			gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
-			gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-			osc.connect(gain);
-			gain.connect(this.ctx.destination);
-			osc.start();
-			osc.stop(this.ctx.currentTime + duration);
-		} catch (e) {}
-	},
-	playSoundKey(key) {
-		if (isSoundMuted) return;
-		const soundConfig = this.sounds[key];
-		if (!soundConfig) return;
-
-		try {
-			if (!this.cache[key]) {
-				const baseAudio = new Audio(soundConfig.url);
-				baseAudio.preload = 'auto';
-				this.cache[key] = baseAudio;
+			if (AudioCtx) {
+				this.ctx = new AudioCtx();
 			}
-			const player = this.cache[key].cloneNode();
-			player.volume = soundConfig.volume;
-			player.play().catch(() => {
-				this.playSoftToneFallback(key === 'hover' ? 620 : 480, 0.06);
-			});
-		} catch (e) {
-			this.playSoftToneFallback(480, 0.06);
+		}
+		if (this.ctx && this.ctx.state === "suspended") {
+			this.ctx.resume().catch(() => {});
+		}
+		return this.ctx;
+	},
+
+	isMuted() {
+		try {
+			const globalSoundLS = localStorage.getItem("stockid_sound_enabled");
+			if (globalSoundLS === "false" || globalSoundLS === "0") return true;
+
+			const btnSound = document.getElementById("settingBtnSound");
+			if (btnSound && btnSound.textContent.trim().toLowerCase() === "mati") return true;
+
+			if (typeof isSoundEnabled !== "undefined" && !isSoundEnabled) return true;
+			if (typeof globalSoundEnabled !== "undefined" && !globalSoundEnabled) return true;
+		} catch (e) {}
+		return false;
+	},
+
+	isNotifMuted() {
+		try {
+			const notifMuteLS = localStorage.getItem("stockid_notif_mute_sound");
+			if (notifMuteLS === "true" || notifMuteLS === "1") return true;
+
+			const chkMute = document.getElementById("settingNotifMuteSound");
+			if (chkMute && chkMute.checked) return true;
+
+			if (typeof notifMuteSound !== "undefined" && notifMuteSound) return true;
+		} catch (e) {}
+		return false;
+	},
+
+	playRetroSequence(notes, options = {}) {
+		if (this.isMuted()) return;
+		if (options.isNotification && this.isNotifMuted()) return;
+
+		const ctx = this.init();
+		if (!ctx) return;
+
+		const now = ctx.currentTime;
+		const cutoff = options.cutoff || 1250;
+		const baseGain = options.gain || 0.055;
+
+		const filter = ctx.createBiquadFilter();
+		filter.type = "lowpass";
+		filter.frequency.setValueAtTime(cutoff, now);
+		filter.Q.setValueAtTime(1.1, now);
+		filter.connect(ctx.destination);
+
+		notes.forEach((n) => {
+			const start = now + (n.delay || 0);
+			const dur = n.dur || 0.09;
+			const osc = ctx.createOscillator();
+			const gainNode = ctx.createGain();
+
+			osc.type = n.type || "triangle";
+			osc.frequency.setValueAtTime(n.freq, start);
+			if (n.slideTo) {
+				osc.frequency.exponentialRampToValueAtTime(n.slideTo, start + dur);
+			}
+
+			const peakGain = n.gain !== undefined ? n.gain : baseGain;
+			gainNode.gain.setValueAtTime(0.0001, start);
+			gainNode.gain.linearRampToValueAtTime(peakGain, start + 0.014);
+			gainNode.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+			osc.connect(gainNode);
+			gainNode.connect(filter);
+
+			osc.start(start);
+			osc.stop(start + dur + 0.02);
+		});
+	},
+
+	playSoundKey(key = "click") {
+		const k = String(key || "click").toLowerCase();
+
+		switch (k) {
+			case "click":
+			case "tap":
+				this.playRetroSequence(
+					[{ freq: 587.33, slideTo: 739.99, dur: 0.055, type: "triangle" }],
+					{ cutoff: 1150, gain: 0.05 }
+				);
+				break;
+
+			case "tab":
+			case "switch":
+				this.playRetroSequence(
+					[
+						{ freq: 440.0, dur: 0.055, delay: 0, type: "triangle" },
+						{ freq: 554.37, dur: 0.075, delay: 0.045, type: "triangle" }
+					],
+					{ cutoff: 1150, gain: 0.05 }
+				);
+				break;
+
+			case "success":
+			case "scan":
+			case "done":
+				this.playRetroSequence(
+					[
+						{ freq: 523.25, dur: 0.09, delay: 0, type: "triangle" },
+						{ freq: 659.25, dur: 0.09, delay: 0.065, type: "triangle" },
+						{ freq: 783.99, dur: 0.11, delay: 0.13, type: "triangle" },
+						{ freq: 987.77, dur: 0.22, delay: 0.195, type: "sine", gain: 0.045 }
+					],
+					{ cutoff: 1350, gain: 0.055 }
+				);
+				break;
+
+			case "buy":
+			case "coin":
+			case "order":
+				this.playRetroSequence(
+					[
+						{ freq: 987.77, dur: 0.065, delay: 0, type: "triangle" },
+						{ freq: 1318.51, dur: 0.18, delay: 0.06, type: "triangle" }
+					],
+					{ cutoff: 1400, gain: 0.055 }
+				);
+				break;
+
+			case "sell":
+			case "cuan":
+			case "profit":
+			case "win":
+				this.playRetroSequence(
+					[
+						{ freq: 523.25, dur: 0.08, delay: 0, type: "triangle" },
+						{ freq: 659.25, dur: 0.08, delay: 0.07, type: "triangle" },
+						{ freq: 783.99, dur: 0.09, delay: 0.14, type: "triangle" },
+						{ freq: 1046.5, dur: 0.28, delay: 0.21, type: "sine", gain: 0.05 }
+					],
+					{ cutoff: 1450, gain: 0.06 }
+				);
+				break;
+
+			case "alert":
+			case "notif":
+			case "notification":
+				this.playRetroSequence(
+					[
+						{ freq: 783.99, dur: 0.11, delay: 0, type: "sine" },
+						{ freq: 587.33, dur: 0.11, delay: 0.11, type: "triangle" },
+						{ freq: 783.99, dur: 0.22, delay: 0.22, type: "sine" }
+					],
+					{ cutoff: 1250, gain: 0.06, isNotification: true }
+				);
+				break;
+
+			case "warning":
+			case "snooze":
+				this.playRetroSequence(
+					[
+						{ freq: 392.0, dur: 0.09, delay: 0, type: "triangle" },
+						{ freq: 349.23, dur: 0.14, delay: 0.09, type: "triangle" }
+					],
+					{ cutoff: 950, gain: 0.05 }
+				);
+				break;
+
+			case "error":
+			case "loss":
+			case "delete":
+				this.playRetroSequence(
+					[
+						{ freq: 329.63, dur: 0.11, delay: 0, type: "triangle" },
+						{ freq: 261.63, dur: 0.13, delay: 0.10, type: "triangle" },
+						{ freq: 220.0, dur: 0.22, delay: 0.21, type: "sine", gain: 0.045 }
+					],
+					{ cutoff: 800, gain: 0.055 }
+				);
+				break;
+
+			default:
+				this.playRetroSequence(
+					[{ freq: 587.33, slideTo: 739.99, dur: 0.055, type: "triangle" }],
+					{ cutoff: 1150, gain: 0.05 }
+				);
+				break;
 		}
 	},
-	playClick() { this.playSoundKey('click'); },
-	playHover() { this.playSoundKey('hover'); },
-	playSuccess() { this.playSoundKey('success'); },
-	playAlert() { this.playSoundKey('alert'); },
-	playTokenExpired() { this.playSoundKey('tokenExpired'); },
-	playSearch() { this.playSoundKey('search'); },
-	playNotif() { this.playSoundKey('notif'); },
-	playDelete(withPopup = false) {
-		this.playSoundKey('delete');
-		if (withPopup) {
-			setTimeout(() => { this.playSoundKey('tokenExpired'); }, 1500);
-		}
+
+	play(key) {
+		this.playSoundKey(key);
 	},
-	playWinJournal() { this.playSoundKey('win'); },
-	playLossJournal() { this.playSoundKey('loss'); }
+	playClick() {
+		this.playSoundKey("click");
+	},
+	playTab() {
+		this.playSoundKey("tab");
+	},
+	playSuccess() {
+		this.playSoundKey("success");
+	},
+	playBuy() {
+		this.playSoundKey("buy");
+	},
+	playSell() {
+		this.playSoundKey("sell");
+	},
+	playCuan() {
+		this.playSoundKey("cuan");
+	},
+	playAlert() {
+		this.playSoundKey("alert");
+	},
+	playError() {
+		this.playSoundKey("error");
+	},
+	playLoss() {
+		this.playSoundKey("loss");
+	}
 };
+
+function playSound(key = "click") {
+	AudioFX.playSoundKey(key);
+}
+
+function playSoundKey(key = "click") {
+	AudioFX.playSoundKey(key);
+}
 
 // Komentar: Memperbarui status UI untuk pengaturan suara dan getaran global.
 function updateGlobalAudioVibrateUI() {
@@ -6293,7 +6420,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 		updatePeerSortHeaderUI();
 
 		if (body) {
-			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-300"><i class="fa-solid fa-circle-notch text-base animate-spin mx-auto mb-1.5 text-blue-400"></i> Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
+			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-300"><p><i class="fa-solid fa-circle-notch text-base animate-spin mx-auto mb-1.5 text-blue-400"></i></p>Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
 		}
 
 		let baseData = (globalStockData && normalizeTickerSymbol(globalStockData.ticker) === cleanTarget)
@@ -7320,130 +7447,83 @@ function toggleAlertAccordion(ticker) {
 
 // Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang sedang aktif dipantau.
 function renderAllAlerts() {
-	const container = document.getElementById('alertListContainer');
+	const container = document.getElementById("alertListContainer");
 	if (!container) return;
 
-	let groupedAlerts = [];
-	for (let i = 0; i < localStorage.length; i++) {
-		const key = localStorage.key(i);
-		if (key && key.startsWith('alerts_')) {
-			const ticker = key.replace('alerts_', '');
-			try {
-				const alerts = JSON.parse(localStorage.getItem(key));
-				if (alerts && alerts.length > 0) groupedAlerts.push({ ticker, alerts });
-			} catch(e) {}
-		}
+	let alerts = [];
+	try {
+		alerts = JSON.parse(localStorage.getItem("stockid_smart_alerts") || localStorage.getItem("smartAlerts") || "[]");
+		if (!Array.isArray(alerts)) alerts = [];
+	} catch (e) {
+		alerts = [];
 	}
 
-	if (groupedAlerts.length === 0) {
-		container.innerHTML = `<div class="text-center text-slate-300 py-6 lg:col-span-3 text-xs">Belum ada alert harga yang dipasang pada saham manapun. Klik "Tambahkan ke Alert" di atas untuk memasang notifikasi.</div>`;
+	if (alerts.length === 0) {
+		container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>`;
 		return;
 	}
 
-	groupedAlerts.sort((a, b) => {
-		if (a.ticker === currentTicker) return -1;
-		if (b.ticker === currentTicker) return 1;
-		const aActive = a.alerts.filter(x => x.active && !x.triggered).length;
-		const bActive = b.alerts.filter(x => x.active && !x.triggered).length;
-		if (bActive !== aActive) return bActive - aActive;
-		return a.ticker.localeCompare(b.ticker);
-	});
+	const formatRp = (val) => (val && Number(val) > 0 ? `Rp ${new Intl.NumberFormat("id-ID").format(Number(val))}` : "-");
 
-	let htmlContent = '';
-	groupedAlerts.forEach(group => {
-		const ticker = group.ticker;
-		const activeCount = group.alerts.filter(a => a.active && !a.triggered).length;
-		let alertDate = group.alerts[0].date;
-		if (!alertDate) {
-			const now = new Date();
-			const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-			alertDate = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
-		}
+	container.innerHTML = alerts.map((item, idx) => {
+		const ticker = item.ticker || item.symbol || "EMITEN";
+		const entry = item.entry || item.support || 0;
+		const res = item.resistance || item.resist || 0;
+		const tp = item.tp || item.takeProfit || 0;
+		const sl = item.sl || item.stopLoss || 0;
+		const createdAt = item.createdAt || item.date || "Aktif Dipantau";
 
-		const isOpen = openAlertDropdowns.has(ticker);
-		const hiddenClass = isOpen ? '' : 'hidden';
-		const rotateStyle = isOpen ? 'transform: rotate(180deg);' : 'transform: rotate(0deg);';
-		const isCurrent = ticker === currentTicker;
-		const borderHighlight = isCurrent ? 'border-emerald-500/50 shadow-sm shadow-emerald-500/10' : 'border-slate-800';
-
-		htmlContent += `
-			<div class="bg-slate-950/10 rounded-xl border ${borderHighlight} overflow-hidden transition-all duration-200 col-span-1 md:col-span-2 lg:col-span-3">
-				<div onclick="toggleAlertAccordion('${ticker}')" class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-slate-900/80 transition select-none group">
-					<div class="flex items-center gap-3 md:gap-4">
-						<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1 group-hover:border-emerald-500/40 transition">
-							<img 
-								src="https://assets.stockbit.com/logos/companies/${ticker}.png" 
-								alt="${ticker}" 
-								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${ticker.substring(0,3)}</span>';};"
-							>
-						</div>
-						<div class="flex flex-col">
-							<div class="flex items-center gap-2">
-								<span class="font-bold text-slate-200 text-sm md:text-base tracking-wide">$${ticker}</span>
-								${isCurrent ? '<span class="bg-emerald-500/20 text-cyan-400 text-[9px] px-1.5 py-0.5 rounded border border-emerald-500/30 hidden sm:inline-block">DIBUKA</span>' : ''}
-							</div>
-							<span class="font-bold ${activeCount > 0 ? 'text-cyan-400' : 'text-slate-500'} text-[10px] md:text-xs mt-0.5">${activeCount} Alert Aktif</span>
-						</div>
-					</div>
-					<div class="flex items-center gap-3 md:gap-4 text-right">
-						<div class="flex flex-col items-end">
-							<span class="text-[9px] md:text-[10px] text-slate-300">Tgl Dibuat</span>
-							<span class="text-cyan-400 text-[10px] md:text-xs font-bold">${alertDate}</span>
-						</div>
-						<div class="bg-slate-900 p-1.5 rounded-md border border-slate-800 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/30 transition">
-							<i id="alert-icon-${ticker}" class="fa-solid fa-chevron-down text-[10px] text-slate-300 transition-transform duration-300" style="${rotateStyle}"></i>
-						</div>
-					</div>
-				</div>
-				<div id="alert-body-${ticker}" class="${hiddenClass} border-t border-slate-800/80 bg-slate-900/30 p-2 space-y-1.5">
-		`;
-
-		group.alerts.forEach((alertObj, index) => {
-			const targetPrice = alertObj.price || alertObj; 
-			const isActive = alertObj.active !== undefined ? alertObj.active : true;
-			const isTriggered = alertObj.triggered || false;
-			const labelText = alertObj.label || 'Target Price';
-
-			let badgeColor = 'text-cyan-400';
-			if (labelText.toLowerCase().includes('stop loss')) badgeColor = 'text-rose-400';
-			if (labelText.toLowerCase().includes('take profit')) badgeColor = 'text-emerald-400';
-			if (labelText.toLowerCase().includes('entry') || labelText.toLowerCase().includes('support')) badgeColor = 'text-amber-400';
-
-			let statusBadge = '', toggleBtn = '', rowBorder = 'border-slate-800/60';
-			if (isTriggered) {
-				statusBadge = '<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] font-bold">TERCAPAI</span>';
-				rowBorder = 'border-l-[3px] border-emerald-500/60';
-				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-slate-800 text-slate-300 border border-slate-700 px-2 py-1 rounded font-bold transition hover:text-slate-200">RESET</button>`;
-			} else if (isActive) {
-				statusBadge = '<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded text-[8px] font-bold animate-pulse">MENUNGGU</span>';
-				rowBorder = 'border-l-[3px] border-amber-500/60';
-				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-1 rounded font-bold transition hover:bg-amber-500 hover:text-slate-950">ON</button>`;
-			} else {
-				statusBadge = '<span class="bg-slate-800 text-slate-300 border border-slate-700 px-1.5 py-0.5 rounded text-[8px] font-bold">OFF</span>';
-				rowBorder = 'opacity-60 border-l-[3px] border-slate-700';
-				toggleBtn = `<button onclick="toggleAlertStatus('${ticker}', ${index})" class="text-[9px] bg-slate-800 text-slate-300 border border-slate-700 px-2 py-1 rounded font-bold transition hover:text-slate-200">OFF</button>`;
-			}
-
-			htmlContent += `
-				<div class="flex items-center justify-between bg-slate-900/60 p-2.5 rounded-r-lg ${rowBorder} hover:bg-slate-800 transition">
-					<div class="flex items-center gap-3">
-						<div>
-							<span class="text-[9px] ${badgeColor} block font-bold uppercase tracking-wider mb-0.5">${labelText}</span>
-							<strong class="text-slate-200 text-xs md:text-sm">Rp ${targetPrice.toLocaleString('id-ID')}</strong>
-						</div>
-						${statusBadge}
-					</div>
+		return `
+			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm transition hover:border-blue-500/40">
+				<div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
 					<div class="flex items-center gap-2">
-						${toggleBtn}
-						<button onclick="removePriceAlert('${ticker}', ${index})" class="text-slate-500 hover:text-rose-400 font-bold px-1.5 py-0.5 transition rounded hover:bg-rose-500/10"><i class="fa-solid fa-trash text-[10px]"></i></button>
+						<span class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-extrabold text-blue-400">${ticker}</span>
+						<span class="text-[10px] text-slate-400">${createdAt}</span>
+					</div>
+					<button type="button" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" title="Hapus Alert" onclick="deleteSmartAlert(${idx})">
+						<i class="fa-solid fa-trash-can"></i>
+					</button>
+				</div>
+				<div class="grid grid-cols-2 gap-2 text-[11px]">
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Target Entry</span>
+						<span class="font-bold text-amber-400">${formatRp(entry)}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Resistance</span>
+						<span class="font-bold text-blue-400">${formatRp(res)}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Take Profit</span>
+						<span class="font-bold text-emerald-400">${formatRp(tp)}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Stop Loss</span>
+						<span class="font-bold text-rose-400">${formatRp(sl)}</span>
 					</div>
 				</div>
-			`;
-		});
-		htmlContent += `</div></div>`;
-	});
-	container.innerHTML = htmlContent;
+			</div>
+		`;
+	}).join("");
+}
+
+function renderAlertList() {
+	renderAllAlerts();
+}
+
+function deleteSmartAlert(index) {
+	if (typeof deleteAlert === "function") {
+		deleteAlert(index);
+		return;
+	}
+	try {
+		const key = localStorage.getItem("stockid_smart_alerts") !== null ? "stockid_smart_alerts" : "smartAlerts";
+		const list = JSON.parse(localStorage.getItem(key) || "[]");
+		list.splice(index, 1);
+		localStorage.setItem(key, JSON.stringify(list));
+		AudioFX.playError();
+		renderAllAlerts();
+	} catch (e) {}
 }
 
 // Komentar: Membersihkan dan menghapus seluruh konfigurasi alarm pemantau dari semua saham.
@@ -7884,27 +7964,58 @@ function initDividendCalculator() {
 // 24. PAPER TRADING SYSTEM, JOURNAL KANBAN & SELEBRASI
 // ==========================================
 // Komentar: Menjalankan proses Pt switch sub tab.
-function ptSwitchSubTab(subTab) {
-	const btnForm = document.getElementById('ptSubBtnForm');
-	const btnPorto = document.getElementById('ptSubBtnPorto');
-	const contentForm = document.getElementById('ptSubContentForm');
-	const contentPorto = document.getElementById('ptSubContentPorto');
+function ptSwitchSubTab(tab) {
+	AudioFX.playTab();
 
-	const activeClass = "flex-1 py-2 text-xs font-bold rounded-lg bg-blue-600 text-slate-200 transition flex items-center justify-center gap-2 shadow-sm shadow-blue-600/20";
-	const inactiveClass = "flex-1 py-2 text-xs font-bold rounded-lg text-blue-400 hover:text-slate-200 hover:bg-blue-900/30 transition flex items-center justify-center gap-2";
+	const btnForm = document.getElementById("ptSubBtnForm");
+	const btnPorto = document.getElementById("ptSubBtnPorto");
+	const contentForm = document.getElementById("ptSubContentForm");
+	const contentPorto = document.getElementById("ptSubContentPorto");
 
-	if (subTab === 'form') {
-		if (btnForm) btnForm.className = activeClass;
-		if (btnPorto) btnPorto.className = inactiveClass;
-		if (contentForm) contentForm.classList.remove('hidden');
-		if (contentPorto) contentPorto.classList.add('hidden');
+	const activeCls = "flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-700/80 bg-slate-800 py-2.5 text-xs font-bold text-blue-400 shadow-sm transition";
+	const inactiveCls = "flex flex-1 items-center justify-center gap-2 rounded-lg border border-transparent py-2.5 text-xs font-bold text-slate-400 transition hover:bg-slate-900 hover:text-slate-200";
+
+	if (tab === "portfolio") {
+		if (btnForm) btnForm.className = inactiveCls;
+		if (btnPorto) btnPorto.className = activeCls;
+		if (contentForm) contentForm.classList.add("hidden");
+		if (contentPorto) contentPorto.classList.remove("hidden");
+		if (typeof renderPaperTradingUI === "function") {
+			renderPaperTradingUI();
+		}
 	} else {
-		if (btnPorto) btnPorto.className = activeClass;
-		if (btnForm) btnForm.className = inactiveClass;
-		if (contentPorto) contentPorto.classList.remove('hidden');
-		if (contentForm) contentForm.classList.add('hidden');
+		if (btnForm) btnForm.className = activeCls;
+		if (btnPorto) btnPorto.className = inactiveCls;
+		if (contentForm) contentForm.classList.remove("hidden");
+		if (contentPorto) contentPorto.classList.add("hidden");
 	}
-	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+}
+
+function ptSetLotPercent(percent) {
+	AudioFX.playClick();
+	const price = Number(document.getElementById("ptPrice")?.value || 0);
+	const lotsInput = document.getElementById("ptLots");
+	if (!lotsInput || price <= 0) return;
+
+	let cash = 100000000;
+	try {
+		const savedState = JSON.parse(localStorage.getItem("stockid_paper_trade") || localStorage.getItem("paperTradeState") || "null");
+		if (savedState && typeof savedState.cash === "number") {
+			cash = savedState.cash;
+		} else {
+			const cashText = document.getElementById("ptCash")?.textContent || "";
+			const parsedCash = Number(cashText.replace(/[^0-9]/g, ""));
+			if (parsedCash > 0) cash = parsedCash;
+		}
+	} catch (e) {}
+
+	const maxLots = Math.floor(cash / (price * 100));
+	const targetLots = Math.max(1, Math.floor((maxLots * percent) / 100));
+	lotsInput.value = maxLots > 0 ? targetLots : 0;
+
+	if (typeof ptCalculateTotal === "function") {
+		ptCalculateTotal();
+	}
 }
 
 // Komentar: Mengambil informasi saldo virtual dan portofolio simulasi dari penyimpanan.

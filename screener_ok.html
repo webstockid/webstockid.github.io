@@ -1189,20 +1189,28 @@
 				<!-- 3.2.9 Tab 9 (Derivatif BEI): Warrant & Structured Warrant Tracker -->
 				<div id="tabContent-warrant" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
-						<div>
-							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
-								<i class="fa-solid fa-bolt text-base text-fuchsia-400"></i>
-								<span>Warrant &amp; Structured Warrant Tracker</span>
-							</h3>
-							<p class="mt-1 text-xs text-slate-300">Pantau pergerakan harga waran (-W), volume transaksi, dan rasio harganya terhadap saham induk di BEI.</p>
+						<div class="flex items-start gap-3">
+							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/15 text-blue-400">
+								<i class="fa-solid fa-bolt text-base"></i>
+							</div>
+							<div>
+								<h3 class="text-base font-extrabold text-slate-200">Warrant &amp; Structured Warrant Tracker</h3>
+								<p class="mt-0.5 text-xs text-slate-300">Pindai harga waran aktif (-W), volume transaksi, dan rasio harganya terhadap saham induk di BEI.</p>
+							</div>
 						</div>
-						<button id="btnScanWarrant" type="button" class="flex cursor-pointer items-center gap-2 rounded-lg bg-fuchsia-600 px-4 py-2 font-bold text-slate-200 shadow transition hover:bg-fuchsia-500" onclick="loadWarrantData()">
-							<i class="fa-solid fa-arrows-rotate text-sm"></i>
-							<span>Muat Data Waran</span>
-						</button>
+						<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+							<div class="relative">
+								<i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+								<input id="warrantSearchInput" type="text" placeholder="Cari induk / waran (INET)..." class="w-full rounded-lg border border-slate-700 bg-slate-950/80 py-2 pl-8 pr-3 text-xs uppercase text-slate-200 placeholder-slate-500 transition focus:border-blue-500 focus:outline-none sm:w-52" onkeydown="if(event.key==='Enter') loadWarrantData(this.value)">
+							</div>
+							<button id="btnScanWarrant" type="button" class="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500" onclick="loadWarrantData(document.getElementById('warrantSearchInput')?.value || '')">
+								<i class="fa-solid fa-arrows-rotate text-sm"></i>
+								<span>Muat Data Waran</span>
+							</button>
+						</div>
 					</div>
 					<div id="warrant-tracker-list" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
-						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-fuchsia-400">"Muat Data Waran"</strong> untuk melihat daftar waran aktif dari watchlist.</div>
+						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-blue-400">"Muat Data Waran"</strong> atau ketik kode saham induk/waran untuk memindai waran aktif BEI secara real-time.</div>
 					</div>
 				</div>
 
@@ -1230,8 +1238,8 @@
 						<div class="flex items-center gap-3">
 							<span class="text-xs font-bold text-slate-200">Mode Tampilan:</span>
 							<div class="flex rounded-lg border border-slate-800 bg-slate-900 p-1">
-								<button id="journalBtnTable" type="button" class="rounded bg-emerald-500 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
-								<button id="journalBtnKanban" type="button" class="rounded px-3 py-1 text-[10px] font-bold text-slate-300 transition hover:text-slate-200" onclick="switchJournalView('kanban')">Kanban Board</button>
+								<button id="journalBtnTable" type="button" class="rounded bg-blue-500 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
+								<button id="journalBtnKanban" type="button" class="rounded bg-blue-500 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('kanban')">Kanban Board</button>
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
@@ -1309,7 +1317,7 @@
 							</span>
 							<p class="mt-0.5 text-[10px] text-slate-300 lg:text-xs">Kalkulasi ukuran lot &amp; rasio risiko sebelum mengeksekusi order.</p>
 						</div>
-						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-700 px-6 py-2.5 font-bold text-slate-200 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="saveTradingPlanToJournal()">
+						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="saveTradingPlanToJournal()">
 							<i class="fa-solid fa-bookmark text-sm"></i>
 							<span>Simpan ke Journal</span>
 						</button>
@@ -1390,11 +1398,11 @@
 								<div class="grid grid-cols-2 gap-3">
 									<div>
 										<label for="avg-current-price" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Harga Rata-rata (Avg)</label>
-										<input id="avg-current-price" type="number" placeholder="Contoh: 1500" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-amber-500 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
+										<input id="avg-current-price" type="number" placeholder="Contoh: 1500" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-amber-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
 									</div>
 									<div>
 										<label for="avg-current-lot" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Jumlah Lot</label>
-										<input id="avg-current-lot" type="number" placeholder="Contoh: 100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-amber-500 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
+										<input id="avg-current-lot" type="number" placeholder="Contoh: 100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-blue-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
 									</div>
 								</div>
 							</div>
@@ -1404,11 +1412,11 @@
 								<div class="grid grid-cols-2 gap-3">
 									<div>
 										<label for="avg-new-price" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Harga Beli Baru</label>
-										<input id="avg-new-price" type="number" placeholder="Contoh: 1350" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-fuchsia-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
+										<input id="avg-new-price" type="number" placeholder="Contoh: 1350" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-amber-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
 									</div>
 									<div>
 										<label for="avg-new-lot" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Jumlah Lot Baru</label>
-										<input id="avg-new-lot" type="number" placeholder="Contoh: 200" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-fuchsia-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
+										<input id="avg-new-lot" type="number" placeholder="Contoh: 200" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-blue-400 focus:outline-none lg:text-sm" oninput="calculateAveraging()">
 									</div>
 								</div>
 							</div>
@@ -1422,7 +1430,7 @@
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-300">Total Lot Akhir</span>
-									<span id="avg-result-lot" class="text-sm font-bold text-fuchsia-400 lg:text-base">0 Lot</span>
+									<span id="avg-result-lot" class="text-sm font-bold text-blue-400 lg:text-base">0 Lot</span>
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-300">Total Dana Diperlukan</span>
@@ -1444,11 +1452,11 @@
 								<div class="grid grid-cols-2 gap-3">
 									<div>
 										<label for="ts-avg-price" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Harga Modal (Avg)</label>
-										<input id="ts-avg-price" type="number" placeholder="Contoh: 1000" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
+										<input id="ts-avg-price" type="number" placeholder="Contoh: 1000" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-amber-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
 									</div>
 									<div>
 										<label for="ts-total-lot" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Total Lot</label>
-										<input id="ts-total-lot" type="number" placeholder="Contoh: 100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
+										<input id="ts-total-lot" type="number" placeholder="Contoh: 100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-blue-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
 									</div>
 								</div>
 							</div>
@@ -1458,11 +1466,11 @@
 								<div class="grid grid-cols-2 gap-3">
 									<div>
 										<label for="ts-tp1-price" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Target TP 1 (Jual 50%)</label>
-										<input id="ts-tp1-price" type="number" placeholder="Contoh: 1100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-fuchsia-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
+										<input id="ts-tp1-price" type="number" placeholder="Contoh: 1100" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-emerald-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
 									</div>
 									<div>
 										<label for="ts-tp2-price" class="mb-1 block text-[10px] text-slate-300 lg:text-[11px]">Target TP 2 (Jual 50%)</label>
-										<input id="ts-tp2-price" type="number" placeholder="Contoh: 1250" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-fuchsia-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
+										<input id="ts-tp2-price" type="number" placeholder="Contoh: 1250" class="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-slate-200 focus:border-emerald-400 focus:outline-none lg:text-sm" oninput="calculateTrailingStop()">
 									</div>
 								</div>
 							</div>
@@ -1476,15 +1484,15 @@
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-300">Sisa Lot di Hold</span>
-									<span id="ts-result-lot-hold" class="text-sm font-bold text-amber-400 lg:text-base">0 Lot</span>
+									<span id="ts-result-lot-hold" class="text-sm font-bold text-blue-400 lg:text-base">0 Lot</span>
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-300">Trailing Stop (BEP)</span>
-									<span id="ts-result-new-sl" class="text-sm font-bold text-fuchsia-400 lg:text-base">Rp 0</span>
+									<span id="ts-result-new-sl" class="text-sm font-bold text-rose-400 lg:text-base">Rp 0</span>
 								</div>
 								<div class="rounded-lg border border-slate-800 bg-slate-950/50 p-2.5 text-center">
 									<span class="mb-1 block text-slate-300">Max Profit (Kena TP2)</span>
-									<span id="ts-result-total-profit" class="text-sm font-bold text-fuchsia-400 lg:text-base">Rp 0</span>
+									<span id="ts-result-total-profit" class="text-sm font-bold text-emerald-400 lg:text-base">Rp 0</span>
 								</div>
 							</div>
 							<div id="ts-scenario-desc" class="mt-3 border-t border-slate-800/80 pt-3 text-[10px] leading-relaxed text-slate-300 lg:text-[11px]">Masukkan harga modal, total lot, dan 2 titik target profit (TP) untuk melihat kalkulasi skenario pengamanan modal <i>Risk-Free</i>.</div>
@@ -1505,7 +1513,7 @@
 									<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
 										<span class="text-xs text-slate-500">Rp</span>
 									</div>
-									<input id="divInputPrice" type="number" placeholder="0" min="1" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-200 placeholder-slate-600 transition-all focus:border-fuchsia-400 focus:outline-none focus:ring-1 focus:ring-fuchsia-400">
+									<input id="divInputPrice" type="number" placeholder="0" min="1" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-200 placeholder-slate-600 transition-all focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-fuchsia-400">
 								</div>
 							</div>
 							<!-- Input DPS -->
@@ -1515,7 +1523,7 @@
 									<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
 										<span class="text-xs text-slate-500">Rp</span>
 									</div>
-									<input id="divInputDPS" type="number" placeholder="0" min="0" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-200 placeholder-slate-600 transition-all focus:border-fuchsia-400 focus:outline-none focus:ring-1 focus:ring-fuchsia-400">
+									<input id="divInputDPS" type="number" placeholder="0" min="0" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-8 pr-3 text-xs text-slate-200 placeholder-slate-600 transition-all focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-fuchsia-400">
 								</div>
 							</div>
 						</div>
@@ -1524,7 +1532,7 @@
 							<!-- Gross Yield -->
 							<div class="border-r border-slate-700/50 pr-2">
 								<span class="mb-1 block text-[10px] text-slate-300">Yield (Bruto)</span>
-								<span id="divYieldGross" class="text-sm font-bold text-fuchsia-400">0.00%</span>
+								<span id="divYieldGross" class="text-sm font-bold text-amber-400">0.00%</span>
 							</div>
 							<!-- Pajak Final 10% -->
 							<div class="border-r border-slate-700/50 px-2">
@@ -1549,221 +1557,278 @@
 				</div>
 
 				<!-- 3.2.12 Tab 12 (Notifikasi): Smart Alert & Push Notification System -->
-				<div id="tabContent-alert" class="hidden min-h-[250px] space-y-4 text-xs lg:text-sm">
-					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
-						<div class="space-y-1">
-							<span class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
-								<i class="fa-solid fa-bell text-sm text-fuchsia-400"></i>
-								<span>Smart Alert &amp; Push Notification System</span>
-							</span>
-							<p class="text-[10px] leading-relaxed text-slate-300 lg:text-xs">Sistem mendeteksi secara otomatis saat harga pasar menyentuh target pada seluruh saham yang Kamu pantau.</p>
+				<div id="tabContent-alert" class="hidden min-h-[350px] space-y-4 text-xs lg:text-sm">
+					<!-- Header Banner Smart Alert -->
+					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
+						<div class="flex items-start gap-3">
+							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/15 text-blue-400">
+								<i class="fa-solid fa-bell text-base"></i>
+							</div>
+							<div>
+								<h3 class="text-base font-extrabold text-slate-200">Smart Alert &amp; Push Notification System</h3>
+								<p class="mt-0.5 text-xs text-slate-300">Deteksi otomatis real-time saat harga pasar menyentuh target Entry, Resistance, TP, maupun Stop Loss.</p>
+							</div>
 						</div>
-						<div class="flex shrink-0 items-center gap-2 self-start sm:self-auto">
-							<button id="btnToggleNotification" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-fuchsia-400 bg-fuchsia-400 px-3.5 py-2 text-[10px] font-bold text-slate-950 shadow-lg shadow-fuchsia-400/20 transition hover:bg-fuchsia-300 lg:text-xs" onclick="requestNotificationPermission()">
-								<i class="fa-solid fa-bell-slash text-xs text-slate-950"></i>
+						<div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+							<button id="btnToggleNotification" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-4 py-2.5 text-xs font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="requestNotificationPermission()">
+								<i class="fa-solid fa-bell-slash text-xs"></i>
 								<span>Aktifkan Notifikasi Browser</span>
 							</button>
 						</div>
 					</div>
-					<!-- Konfigurasi Telegram Bot -->
-					<div class="space-y-3.5 rounded-xl border border-slate-800 bg-slate-950/10 p-4 shadow-sm">
-						<div class="space-y-1">
-							<span class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-200 lg:text-xs">
-								<i class="fa-solid fa-paper-plane text-xs text-fuchsia-400"></i>
-								<span>Integrasi Bot Telegram</span>
-							</span>
-							<p class="text-[10px] leading-relaxed text-slate-300 lg:text-xs">Buat bot melalui <strong class="text-fuchsia-400">BotFather</strong>, kirim pesan ke bot tersebut, lalu dapatkan Chat ID menggunakan <strong class="text-fuchsia-400">userinfobot</strong> untuk menerima notifikasi.</p>
-						</div>
-						<!-- Bagian Input Form Telegram -->
-						<div class="space-y-3">
-							<div>
-								<label for="inputTeleToken" class="mb-1 block text-xs font-semibold text-slate-300">Telegram Bot Token</label>
-								<input id="inputTeleToken" type="text" placeholder="Contoh: 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-fuchsia-400 focus:outline-none">
+
+					<!-- Grid Konfigurasi Telegram & Sync AI Alert -->
+					<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+						<!-- Kolom Kiri: Integrasi Bot Telegram -->
+						<div class="space-y-3.5 rounded-xl border border-slate-800 bg-slate-950/40 p-4 shadow-sm lg:col-span-7 lg:p-5">
+							<div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+								<span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-200">
+									<i class="fa-solid fa-paper-plane text-sm text-blue-400"></i>
+									<span>Integrasi Bot Telegram</span>
+								</span>
+								<span class="rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-400">Real-Time Webhook</span>
 							</div>
-							<div>
-								<label for="inputTeleChat" class="mb-1 block text-xs font-semibold text-slate-300">Telegram Chat ID</label>
-								<input id="inputTeleChat" type="text" placeholder="Contoh: -100123456789 atau ID pribadi" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-fuchsia-400 focus:outline-none">
+							<p class="text-[11px] leading-relaxed text-slate-300">Buat bot melalui <strong class="text-blue-400">@BotFather</strong>, kirim pesan awal ke bot tersebut, lalu ambil Chat ID melalui <strong class="text-blue-400">@userinfobot</strong>.</p>
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+								<div>
+									<label for="inputTeleToken" class="mb-1 block text-[11px] font-semibold text-slate-300">Telegram Bot Token</label>
+									<input id="inputTeleToken" type="text" placeholder="123456789:ABCdefGhIJKlmNoPQRs..." class="w-full rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 transition focus:border-blue-500 focus:outline-none">
+								</div>
+								<div>
+									<label for="inputTeleChat" class="mb-1 block text-[11px] font-semibold text-slate-300">Telegram Chat ID</label>
+									<input id="inputTeleChat" type="text" placeholder="-100123456789 atau ID pribadi" class="w-full rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 transition focus:border-blue-500 focus:outline-none">
+								</div>
 							</div>
-							<!-- Tombol Simpan -->
 							<div class="flex flex-col items-stretch gap-2.5 pt-1 sm:flex-row sm:items-center">
-								<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-600 bg-fuchsia-700 px-6 py-2.5 font-bold text-slate-200 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveTelegramConfig()">
-									<i class="fa-solid fa-floppy-disk text-xs text-slate-100"></i>
+								<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2.5 text-xs font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="saveTelegramConfig()">
+									<i class="fa-solid fa-floppy-disk text-xs"></i>
 									<span>Simpan &amp; Tes Koneksi</span>
 								</button>
-								<button id="btnSnoozeTelegram" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-fuchsia-400/40 bg-fuchsia-400/10 px-4 py-2.5 text-xs font-bold text-fuchsia-400 transition hover:bg-fuchsia-400/20 sm:w-auto" onclick="toggleTelegramSnooze()">
-									<i class="fa-solid fa-bell-slash text-sm text-fuchsia-400"></i>
+								<button id="btnSnoozeTelegram" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-blue-400 transition hover:border-blue-500/40 hover:bg-slate-800 sm:w-auto" onclick="toggleTelegramSnooze()">
+									<i class="fa-solid fa-bell-slash text-xs text-blue-400"></i>
 									<span>Tunda Notif 1 Jam</span>
 								</button>
 							</div>
 						</div>
+
+						<!-- Kolom Kanan: Sync Alert Saham Aktif -->
+						<div class="flex flex-col justify-between space-y-3.5 rounded-xl border border-slate-800 bg-slate-950/40 p-4 shadow-sm lg:col-span-5 lg:p-5">
+							<div class="space-y-2.5">
+								<div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+									<span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-200">
+										<i class="fa-solid fa-wand-magic-sparkles text-sm text-blue-400"></i>
+										<span>Sync Alert Emiten</span>
+									</span>
+									<span id="alertTickerLabel" class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-bold text-blue-400">MDIA</span>
+								</div>
+								<p class="text-[11px] leading-relaxed text-slate-300">Tarik otomatis level <strong class="text-slate-200">Area Entry</strong>, <strong class="text-slate-200">Resistance</strong>, <strong class="text-emerald-400">Take Profit</strong>, dan <strong class="text-rose-400">Stop Loss</strong> dari kalkulasi AI Signal untuk dipasang ke pantauan otomatis.</p>
+							</div>
+							<button type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2.5 text-xs font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500" onclick="openEditAlertModal()">
+								<i class="fa-solid fa-circle-plus text-sm"></i>
+								<span>Tambahkan ke Alert</span>
+							</button>
+						</div>
 					</div>
-					<div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
-						<div>
-							<span class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-200 lg:text-xs">
-								<i class="fa-solid fa-wand-magic-sparkles text-xs text-fuchsia-400"></i>
-								<span>Sync Alert Untuk: <span id="alertTickerLabel" class="text-fuchsia-400">MDIA</span></span>
+
+					<!-- Daftar Riwayat Alert -->
+					<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/30 p-4">
+						<div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+							<span class="flex items-center gap-2 text-xs font-bold text-slate-200">
+								<i class="fa-solid fa-list-check text-sm text-blue-400"></i>
+								<span>Riwayat &amp; Daftar Alert Semua Saham</span>
 							</span>
-							<p class="mt-0.5 text-[10px] text-slate-300 lg:text-xs">Ambil data Entry, Resistance, Take Profit, dan Stop Loss dari AI lalu tambahkan ke riwayat pantauan.</p>
+							<button type="button" class="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" onclick="clearAllAlerts()">
+								<i class="fa-solid fa-trash-can text-[10px]"></i>
+								<span>Bersihkan Semua</span>
+							</button>
 						</div>
-						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-600 bg-fuchsia-700 px-6 py-2.5 font-bold text-slate-200 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="openEditAlertModal()">
-							<i class="fa-solid fa-circle-plus text-xs text-slate-100"></i>
-							<span>Tambahkan ke Alert</span>
-						</button>
-					</div>
-					<div class="space-y-2.5 pt-1">
-						<div class="flex items-center justify-between">
-							<span class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200 lg:text-xs">
-								<i class="fa-solid fa-list-check text-xs text-fuchsia-400"></i>
-								<span>Riwayat &amp; Daftar Alert Semua Saham:</span>
-							</span>
-							<button type="button" class="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[9px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-200 lg:text-[10px]" onclick="clearAllAlerts()">Bersihkan Semua</button>
-						</div>
-						<div id="alertListContainer" class="scrollbar-thin grid max-h-[400px] min-h-[100px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
-							<div class="py-6 text-center text-xs text-slate-300 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol "Tambahkan ke Alert" di atas.</div>
+						<div id="alertListContainer" class="scrollbar-thin grid max-h-[420px] min-h-[110px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
+							<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>
 						</div>
 					</div>
-					<p class="rounded-lg border border-slate-900 bg-slate-950/10 p-3 text-[10px] italic leading-normal text-slate-300 lg:text-[11px]">?? <strong>Informasi Push Notification:</strong> Notifikasi browser akan dikirimkan secara otomatis bahkan saat Kamu sedang membuka tab browser lain selama web Stock ID Screener tetap terbuka.</p>
+
+					<p class="flex items-center gap-2 rounded-lg border border-slate-800/80 bg-slate-950/40 p-3 text-[10px] leading-normal text-slate-300 lg:text-[11px]">
+						<i class="fa-solid fa-circle-info shrink-0 text-sm text-blue-400"></i>
+						<span><strong>Informasi Push Notification:</strong> Notifikasi browser dan Telegram dikirimkan secara otomatis saat kondisi harga terpenuhi selama halaman Stock ID Screener aktif di latar belakang.</span>
+					</p>
 				</div>
 
 				<!-- 3.2.13 Tab 13 (Simulasi): Paper Trade Virtual Simulator -->
 				<div id="tabContent-paper" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
-					<!-- Compact Rank & Balance Banner -->
-					<div class="grid grid-cols-2 items-center gap-4 rounded-xl border border-slate-500/20 bg-slate-950/10 p-4 shadow-lg shadow-blue-500/5 md:grid-cols-4">
-						<div class="col-span-2 flex items-center gap-3 md:col-span-1">
-							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-500/30 bg-blue-500/15 text-blue-400">
+					<!-- Ringkasan Akun Virtual (4 Kartu Metrik Kalem & Profesional) -->
+					<div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+						<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm lg:p-4">
+							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/25 bg-blue-500/10 text-blue-400">
 								<i class="fa-solid fa-trophy text-base"></i>
 							</div>
-							<div>
-								<span class="block text-[9px] font-bold uppercase tracking-widest text-blue-400">Trader Rank</span>
-								<span id="ptRankBadge" class="text-sm font-bold text-blue-400 lg:text-base">NEWBIE</span>
-								<span id="ptWinRate" class="block text-[10px] font-bold text-emerald-400">Win Rate: 0%</span>
+							<div class="min-w-0">
+								<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Trader Rank</span>
+								<span id="ptRankBadge" class="block truncate text-sm font-extrabold text-slate-100 lg:text-base">NEWBIE</span>
+								<span id="ptWinRate" class="block text-[10px] font-bold text-blue-400">Win Rate: 0%</span>
 							</div>
 						</div>
-						<div class="border-t border-slate-500/20 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
-							<span class="block text-[9px] font-bold uppercase tracking-widest text-blue-400">Buying Power (Cash)</span>
-							<span id="ptCash" class="text-sm font-bold text-emerald-400 lg:text-base">Rp 100.000.000</span>
+						<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm lg:p-4">
+							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
+								<i class="fa-solid fa-wallet text-base"></i>
+							</div>
+							<div class="min-w-0">
+								<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Buying Power (Cash)</span>
+								<span id="ptCash" class="block truncate text-sm font-extrabold text-emerald-400 lg:text-base">Rp 100.000.000</span>
+								<span class="block text-[10px] text-slate-400">Dana Tersedia</span>
+							</div>
 						</div>
-						<div class="border-t border-slate-500/20 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
-							<span class="block text-[9px] font-bold uppercase tracking-widest text-blue-400">Total Equity</span>
-							<span id="ptEquity" class="text-sm font-bold text-blue-400 lg:text-base">Rp 100.000.000</span>
+						<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm lg:p-4">
+							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 text-slate-200">
+								<i class="fa-solid fa-chart-line text-base"></i>
+							</div>
+							<div class="min-w-0">
+								<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Equity</span>
+								<span id="ptEquity" class="block truncate text-sm font-extrabold text-slate-100 lg:text-base">Rp 100.000.000</span>
+								<span class="block text-[10px] text-slate-400">Nilai Portofolio</span>
+							</div>
 						</div>
-						<!-- BARIS BARU: Menampilkan Realized PnL -->
-						<div class="border-t border-slate-500/20 pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
-							<span class="block text-[9px] font-bold uppercase tracking-widest text-blue-400">Realized P&amp;L</span>
-							<span id="ptRealizedPnL" class="text-sm font-bold text-slate-300 lg:text-base">Rp 0</span>
+						<div class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm lg:p-4">
+							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300">
+								<i class="fa-solid fa-scale-balanced text-base"></i>
+							</div>
+							<div class="min-w-0">
+								<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Realized P&amp;L</span>
+								<span id="ptRealizedPnL" class="block truncate text-sm font-extrabold text-slate-200 lg:text-base">Rp 0</span>
+								<span class="block text-[10px] text-slate-400">Profit Terealisasi</span>
+							</div>
 						</div>
 					</div>
-					<!-- Sub-Tabs Switcher (Form vs Portfolio) -->
-					<div class="flex gap-2 rounded-xl border border-slate-500/20 bg-slate-950/30 p-1.5">
-						<button id="ptSubBtnForm" type="button" class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 py-2 text-xs font-bold text-slate-200 shadow-sm shadow-blue-600/20 transition" onclick="ptSwitchSubTab('form')">
-							<i class="fa-solid fa-cart-shopping text-sm"></i>
-							<span>Form Eksekusi</span>
+
+					<!-- Sub-Tabs Navigasi (Segmented Control Kalem) -->
+					<div class="flex gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-1.5">
+						<button id="ptSubBtnForm" type="button" class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-700/80 bg-slate-800 py-2.5 text-xs font-bold text-blue-400 shadow-sm transition" onclick="ptSwitchSubTab('form')">
+							<i class="fa-solid fa-file-invoice-dollar text-sm"></i>
+							<span>Order Ticket (Beli)</span>
 						</button>
-						<button id="ptSubBtnPorto" type="button" class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold text-blue-400 transition hover:bg-blue-900/30 hover:text-slate-200" onclick="ptSwitchSubTab('portfolio')">
+						<button id="ptSubBtnPorto" type="button" class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-transparent py-2.5 text-xs font-bold text-slate-400 transition hover:bg-slate-900 hover:text-slate-200" onclick="ptSwitchSubTab('portfolio')">
 							<i class="fa-solid fa-briefcase text-sm"></i>
 							<span>Portofolio &amp; Riwayat</span>
 						</button>
 					</div>
-					<!-- Sub-Tab Content 1: Form Eksekusi -->
-					<div id="ptSubContentForm" class="mx-auto max-w-xl space-y-4 rounded-xl border border-slate-500/20 bg-slate-950/10 p-4 shadow-xl shadow-blue-900/10 lg:p-6">
-						<div class="flex items-center justify-between border-b border-slate-500/20 pb-3">
-							<span class="flex items-center gap-2 text-sm font-bold text-blue-200">
-								<i class="fa-solid fa-cart-shopping text-base text-blue-400"></i>
-								<span>Form Order Saham</span>
-							</span>
-							<button type="button" class="flex items-center gap-1.5 rounded-lg border border-blue-700 bg-blue-800 px-3 py-1.5 text-[10px] font-bold text-slate-200 transition hover:bg-blue-500 hover:text-slate-200" onclick="ptSyncCurrentTicker()">
-								<i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+
+					<!-- Sub-Tab 1: Order Ticket Profesional -->
+					<div id="ptSubContentForm" class="mx-auto max-w-2xl space-y-4 rounded-xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg lg:p-6">
+						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
+							<div class="flex items-center gap-2.5">
+								<span class="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-500/30 bg-blue-500/15 text-blue-400">
+									<i class="fa-solid fa-cart-shopping text-xs"></i>
+								</span>
+								<div>
+									<h4 class="text-sm font-bold text-slate-100">Simulasi Order Pembelian</h4>
+									<p class="text-[10px] text-slate-400">1 Lot = 100 Lembar Saham BEI</p>
+								</div>
+							</div>
+							<button type="button" class="flex items-center gap-1.5 rounded-lg border border-blue-500/30 bg-blue-500/15 px-3 py-1.5 text-[11px] font-bold text-blue-400 transition hover:bg-blue-600 hover:text-slate-100" onclick="ptSyncCurrentTicker()">
+								<i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
 								<span>Sync AI Signal</span>
 							</button>
 						</div>
-						<div class="grid grid-cols-2 gap-3">
+
+						<div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
 							<div>
-								<label for="ptTicker" class="mb-1 block text-[10px] font-bold uppercase text-blue-400">Saham</label>
-								<input id="ptTicker" type="text" value="MDIA" class="w-full cursor-not-allowed rounded-lg border border-slate-500/30 bg-blue-900/20 p-2.5 text-center text-xs font-bold text-blue-200" disabled>
+								<label for="ptTicker" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-300">Kode Emiten</label>
+								<input id="ptTicker" type="text" value="MDIA" class="w-full cursor-not-allowed rounded-lg border border-slate-700/80 bg-slate-950/70 p-2.5 text-center text-sm font-extrabold tracking-wider text-slate-100" disabled>
 							</div>
 							<div>
-								<label for="ptPrice" class="mb-1 block text-[10px] font-bold uppercase text-blue-400">Harga Eksekusi (Rp)</label>
-								<input id="ptPrice" type="number" value="0" placeholder="100" class="w-full cursor-not-allowed rounded-lg border border-slate-500/30 bg-blue-900/20 p-2.5 text-xs font-bold text-blue-200">
-							</div>
-						</div>
-						<div>
-							<label for="ptLots" class="mb-1 flex justify-between text-[10px] font-bold uppercase text-blue-400">
-								<span>Jumlah Lot Pembelian</span>
-								<span id="ptMaxLotHelper" class="cursor-pointer text-blue-400 hover:underline" onclick="ptFillMaxLot()">Max: 0 Lot</span>
-							</label>
-							<input id="ptLots" type="number" value="10" placeholder="10" min="1" class="w-full rounded-lg border border-slate-500/30 bg-blue-950/30 p-2.5 text-xs font-bold text-blue-100 outline-none transition focus:border-slate-400" oninput="ptCalculateTotal()">
-						</div>
-						<div class="grid grid-cols-2 gap-3">
-							<div>
-								<label for="ptTP" class="mb-1 block text-[10px] font-bold uppercase text-blue-400">Auto TP (Opsional)</label>
-								<input id="ptTP" type="number" placeholder="Rp" class="w-full rounded-lg border border-slate-500/30 bg-blue-950/30 p-2.5 text-xs text-slate-200 placeholder-blue-500/50 outline-none transition focus:border-emerald-500">
-							</div>
-							<div>
-								<label for="ptSL" class="mb-1 block text-[10px] font-bold uppercase text-blue-400">Auto SL (Opsional)</label>
-								<input id="ptSL" type="number" placeholder="Rp" class="w-full rounded-lg border border-slate-500/30 bg-blue-950/30 p-2.5 text-xs text-slate-200 placeholder-blue-500/50 outline-none transition focus:border-rose-500">
+								<label for="ptPrice" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-300">Harga Eksekusi (Rp)</label>
+								<input id="ptPrice" type="number" value="0" placeholder="100" class="w-full rounded-lg border border-slate-700/80 bg-slate-950/70 p-2.5 text-sm font-bold text-slate-100 transition focus:border-blue-500 focus:outline-none" oninput="ptCalculateTotal()">
 							</div>
 						</div>
-						<div class="flex items-center justify-between border-t border-slate-500/20 pt-3">
-							<div>
-								<span class="block text-[10px] font-bold text-blue-400">Total Nilai Beli:</span>
-								<span id="ptTotalValue" class="text-base font-bold text-emerald-400">Rp 0</span>
+
+						<div class="space-y-2">
+							<div class="flex items-center justify-between">
+								<label for="ptLots" class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Jumlah Lot Pembelian</label>
+								<span id="ptMaxLotHelper" class="cursor-pointer rounded border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-400 transition hover:bg-blue-500/20" onclick="ptFillMaxLot()">Max: 0 Lot</span>
 							</div>
-							<button type="button" class="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-slate-200 shadow-lg shadow-blue-600/25 transition hover:bg-blue-500" onclick="ptExecuteBuy()">
-								<i class="fa-solid fa-arrow-pointer text-sm"></i>
-								<span>Eksekusi Beli</span>
+							<input id="ptLots" type="number" value="10" placeholder="10" min="1" class="w-full rounded-lg border border-slate-700/80 bg-slate-950/70 p-2.5 text-sm font-bold text-slate-100 transition focus:border-blue-500 focus:outline-none" oninput="ptCalculateTotal()">
+							<div class="grid grid-cols-4 gap-2 pt-0.5">
+								<button type="button" class="rounded-lg border border-slate-800 bg-slate-950/60 py-1.5 text-[10px] font-bold text-slate-300 transition hover:border-blue-500/40 hover:text-blue-400" onclick="ptSetLotPercent(25)">25%</button>
+								<button type="button" class="rounded-lg border border-slate-800 bg-slate-950/60 py-1.5 text-[10px] font-bold text-slate-300 transition hover:border-blue-500/40 hover:text-blue-400" onclick="ptSetLotPercent(50)">50%</button>
+								<button type="button" class="rounded-lg border border-slate-800 bg-slate-950/60 py-1.5 text-[10px] font-bold text-slate-300 transition hover:border-blue-500/40 hover:text-blue-400" onclick="ptSetLotPercent(75)">75%</button>
+								<button type="button" class="rounded-lg border border-slate-800 bg-slate-950/60 py-1.5 text-[10px] font-bold text-slate-300 transition hover:border-blue-500/40 hover:text-blue-400" onclick="ptSetLotPercent(100)">100% Max</button>
+							</div>
+						</div>
+
+						<div class="rounded-xl border border-slate-800/80 bg-slate-950/40 p-3.5">
+							<span class="mb-2.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Manajemen Risiko Otomatis (Opsional)</span>
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+								<div>
+									<label for="ptTP" class="mb-1 block text-[11px] font-semibold text-emerald-400">Auto Take Profit (TP)</label>
+									<input id="ptTP" type="number" placeholder="Target Harga Jual (Rp)" class="w-full rounded-lg border border-slate-700/80 bg-slate-900 p-2.5 text-xs text-slate-200 placeholder-slate-500 transition focus:border-emerald-500 focus:outline-none">
+								</div>
+								<div>
+									<label for="ptSL" class="mb-1 block text-[11px] font-semibold text-rose-400">Auto Stop Loss (SL)</label>
+									<input id="ptSL" type="number" placeholder="Batas Cut Loss (Rp)" class="w-full rounded-lg border border-slate-700/80 bg-slate-900 p-2.5 text-xs text-slate-200 placeholder-slate-500 transition focus:border-rose-500 focus:outline-none">
+								</div>
+							</div>
+						</div>
+
+						<div class="flex flex-col justify-between gap-3 border-t border-slate-800 pt-4 sm:flex-row sm:items-center">
+							<div>
+								<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Estimasi Nilai Pembelian</span>
+								<span id="ptTotalValue" class="text-lg font-extrabold text-emerald-400">Rp 0</span>
+							</div>
+							<button type="button" class="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-500 bg-blue-600 px-6 py-3 text-xs font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="ptExecuteBuy()">
+								<i class="fa-solid fa-check-circle text-sm"></i>
+								<span>Eksekusi Order Beli</span>
 							</button>
 						</div>
 					</div>
-					<!-- Sub-Tab Content 2: Portofolio & Riwayat -->
-					<div id="ptSubContentPorto" class="hidden space-y-4 rounded-xl border border-slate-500/20 bg-slate-950/10 p-4 shadow-xl shadow-blue-950/10 lg:p-5">
-						<div class="flex flex-col justify-between gap-3 border-b border-slate-500/20 pb-3 sm:flex-row sm:items-center">
-							<span class="flex items-center gap-2 text-sm font-bold text-blue-200">
-								<i class="fa-solid fa-briefcase text-base text-blue-400"></i>
-								<span>Portofolio Saham Aktif</span>
-							</span>
+
+					<!-- Sub-Tab 2: Portofolio & Riwayat Trade -->
+					<div id="ptSubContentPorto" class="hidden space-y-5 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg lg:p-5">
+						<div class="flex flex-col justify-between gap-3 border-b border-slate-800 pb-3.5 sm:flex-row sm:items-center">
+							<div class="flex flex-wrap items-center gap-2.5">
+								<span class="flex items-center gap-2 text-sm font-bold text-slate-100">
+									<i class="fa-solid fa-briefcase text-sm text-blue-400"></i>
+									<span>Portofolio Saham Aktif</span>
+								</span>
+								<span id="ptUnrealizedPnL" class="rounded-lg border border-slate-700/80 bg-slate-950/70 px-2.5 py-1 text-[11px] font-bold text-slate-300">Total Floating: Rp 0 (0%)</span>
+							</div>
 							<div class="flex items-center gap-2">
-								<button type="button" class="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-200" onclick="ptResetAccount()">
-									<i class="fa-solid fa-rotate-left text-[11px]"></i>
-									<span>Reset Akun</span>
-								</button>
-								<button type="button" class="flex items-center gap-1.5 rounded-lg border border-cyan-700 bg-cyan-800 px-3 py-1.5 text-[10px] font-bold text-slate-200 shadow-md transition hover:bg-cyan-700" onclick="ptRefreshPortoPrices()">
-									<i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+								<button type="button" class="flex items-center gap-1.5 rounded-lg border border-blue-500/30 bg-blue-500/15 px-3 py-1.5 text-[11px] font-bold text-blue-400 transition hover:bg-blue-600 hover:text-slate-100" onclick="ptRefreshPortoPrices()">
+									<i class="fa-solid fa-arrows-rotate text-xs"></i>
 									<span>Update Harga Live</span>
+								</button>
+								<button type="button" class="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" onclick="ptResetAccount()">
+									<i class="fa-solid fa-rotate-left text-xs"></i>
+									<span>Reset Akun</span>
 								</button>
 							</div>
 						</div>
-						<!-- TABEL DENGAN FLOATING PNL MENEMPEL DI ATAS KANAN -->
-						<div class="relative mt-2">
-							<div class="flex justify-end pr-2">
-								<div id="ptUnrealizedPnL" class="relative z-10 translate-y-[1px] rounded-t-lg border-l border-r border-t border-slate-500/20 bg-slate-950/60 px-3 py-1.5 text-[10px] font-bold text-slate-300 shadow-inner lg:text-xs">Total Floating: Rp 0 (0%)</div>
-							</div>
-							<div class="scrollbar-thin relative z-0 overflow-x-auto rounded-xl rounded-tr-none border border-slate-500/20 bg-slate-950/30 shadow-inner">
-								<table class="w-full min-w-[650px] whitespace-nowrap text-left text-xs text-blue-100">
-									<thead class="border-b border-slate-500/20 bg-slate-950/60 text-[10px] font-bold uppercase text-blue-400">
-										<tr>
-											<th class="p-3.5">Emiten</th>
-											<th class="p-3.5">Total Lot</th>
-											<th class="p-3.5">Modal Avg</th>
-											<th class="p-3.5">Harga Last</th>
-											<th class="p-3.5">Profit / Loss</th>
-											<th class="p-3.5 text-center">Aksi Jual</th>
-										</tr>
-									</thead>
-									<tbody id="ptPortoBody" class="divide-y divide-blue-500/10">
-										<tr>
-											<td colspan="6" class="p-6 text-center font-sans text-blue-400">Belum ada posisi terbuka. Gunakan form eksekusi di atas.</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-							<div class="space-y-3 pt-4">
-								<span class="flex items-center gap-2 text-xs font-bold text-blue-200">
-									<i class="fa-solid fa-clock-rotate-left text-base text-blue-400"></i>
-									<span>Riwayat Trade Terakhir (History)</span>
-								</span>
-								<div id="ptHistoryContainer" class="scrollbar-thin grid max-h-[300px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
-									<div class="col-span-full rounded-lg border border-dashed border-slate-500/20 py-4 text-center font-sans text-xs text-blue-400">Belum ada riwayat penjualan saham.</div>
-								</div>
+
+						<div class="scrollbar-thin overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/50">
+							<table class="w-full min-w-[650px] whitespace-nowrap text-left text-xs text-slate-200">
+								<thead class="border-b border-slate-800 bg-slate-950/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+									<tr>
+										<th class="p-3.5">Emiten</th>
+										<th class="p-3.5">Total Lot</th>
+										<th class="p-3.5">Modal Avg</th>
+										<th class="p-3.5">Harga Last</th>
+										<th class="p-3.5">Profit / Loss</th>
+										<th class="p-3.5 text-center">Aksi Jual</th>
+									</tr>
+								</thead>
+								<tbody id="ptPortoBody" class="divide-y divide-slate-800/70">
+									<tr>
+										<td colspan="6" class="p-8 text-center text-xs text-slate-400">Belum ada posisi terbuka. Gunakan Order Ticket untuk memulai simulasi beli.</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+
+						<div class="space-y-3 border-t border-slate-800/80 pt-4">
+							<span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
+								<i class="fa-solid fa-clock-rotate-left text-sm text-blue-400"></i>
+								<span>Riwayat Trade Terakhir</span>
+							</span>
+							<div id="ptHistoryContainer" class="scrollbar-thin grid max-h-[320px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
+								<div class="col-span-full rounded-xl border border-dashed border-slate-800 bg-slate-950/40 py-6 text-center text-xs text-slate-400">Belum ada riwayat penjualan saham.</div>
 							</div>
 						</div>
 					</div>
@@ -2377,59 +2442,61 @@
 		</div>
 
 		<!-- 4.3 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
-		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm transition-opacity">
-			<div class="w-11/12 max-w-md overflow-hidden rounded-xl border border-slate-600 bg-slate-800 shadow-2xl">
+		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity">
+			<div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
 				<!-- Header Modal -->
-				<div class="flex items-center justify-between border-b border-slate-700 bg-slate-900/60 px-5 py-4">
-					<h3 class="flex items-center gap-2 text-sm font-semibold text-slate-200">
-						<i class="fa-solid fa-bell text-fuchsia-400"></i>
-						<span>Konfigurasi Smart Alert</span>
-					</h3>
-					<button type="button" class="text-slate-300 transition hover:text-fuchsia-400" onclick="closeEditAlertModal()">
-						<i class="fa-solid fa-xmark"></i>
+				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-4">
+					<div class="flex items-center gap-2.5">
+						<span class="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-500/30 bg-blue-500/15 text-blue-400">
+							<i class="fa-solid fa-bell text-xs"></i>
+						</span>
+						<h3 class="text-sm font-bold text-slate-100">Konfigurasi Smart Alert</h3>
+					</div>
+					<button type="button" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200" onclick="closeEditAlertModal()">
+						<i class="fa-solid fa-xmark text-sm"></i>
 					</button>
 				</div>
 				<!-- Body Modal (Form Edit) -->
 				<div class="space-y-4 p-5">
-					<p class="mb-2 text-xs text-slate-300">Data di bawah ini diisi secara otomatis oleh AI. Anda dapat mengubah nilainya sesuai dengan rencana trading sebelum menyimpannya ke daftar pantauan.</p>
+					<p class="text-xs leading-relaxed text-slate-300">Level harga di bawah ini diisi otomatis dari AI Signal. Sesuaikan angka target sesuai rencana trading sebelum menyimpan.</p>
 					<!-- Simbol Saham (Read-only) -->
 					<div>
-						<label for="alertModalTicker" class="mb-1 block text-[11px] font-medium text-slate-300">Simbol Saham</label>
-						<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed rounded-lg border border-fuchsia-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-fuchsia-400 focus:outline-none" readonly>
+						<label for="alertModalTicker" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">Simbol Saham</label>
+						<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed rounded-lg border border-blue-500/40 bg-slate-950/80 px-3 py-2 text-sm font-extrabold tracking-wider text-blue-400 focus:outline-none" readonly>
 					</div>
-					<div class="grid grid-cols-2 gap-4">
+					<div class="grid grid-cols-2 gap-3.5">
 						<!-- Target Entry -->
 						<div>
-							<label for="alertModalEntry" class="mb-1 block text-[11px] font-medium text-slate-300">Target Entry</label>
-							<input id="alertModalEntry" type="number" class="w-full rounded-lg border border-amber-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-200 transition-colors focus:border-amber-500 focus:outline-none">
+							<label for="alertModalEntry" class="mb-1 block text-[11px] font-semibold text-amber-400">Target Entry</label>
+							<input id="alertModalEntry" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm font-bold text-slate-200 transition focus:border-amber-400 focus:outline-none">
 						</div>
 						<!-- Resistance -->
 						<div>
-							<label for="alertModalResistance" class="mb-1 block text-[11px] font-medium text-slate-300">Resistance</label>
-							<input id="alertModalResistance" type="number" class="w-full rounded-lg border border-sky-400/50 bg-slate-900 px-3 py-2 text-sm text-slate-200 transition-colors focus:border-sky-500 focus:outline-none">
+							<label for="alertModalResistance" class="mb-1 block text-[11px] font-semibold text-blue-400">Resistance</label>
+							<input id="alertModalResistance" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm font-bold text-slate-200 transition focus:border-blue-400 focus:outline-none">
 						</div>
 						<!-- Take Profit -->
 						<div>
-							<label for="alertModalTP" class="mb-1 block text-[11px] font-medium text-slate-300">Take Profit (TP)</label>
-							<input id="alertModalTP" type="number" class="w-full rounded-lg border border-emerald-400/50 bg-slate-900 px-3 py-2 text-sm font-semibold text-emerald-400 transition-colors focus:border-emerald-500 focus:outline-none">
+							<label for="alertModalTP" class="mb-1 block text-[11px] font-semibold text-emerald-400">Take Profit (TP)</label>
+							<input id="alertModalTP" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm font-bold text-emerald-400 transition focus:border-emerald-400 focus:outline-none">
 						</div>
 						<!-- Stop Loss -->
 						<div>
-							<label for="alertModalSL" class="mb-1 block text-[11px] font-medium text-slate-300">Stop Loss (SL)</label>
-							<input id="alertModalSL" type="number" class="w-full rounded-lg border border-rose-400/50 bg-slate-900 px-3 py-2 text-sm font-semibold text-rose-400 transition-colors focus:border-rose-500 focus:outline-none">
+							<label for="alertModalSL" class="mb-1 block text-[11px] font-semibold text-rose-400">Stop Loss (SL)</label>
+							<input id="alertModalSL" type="number" class="w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm font-bold text-rose-400 transition focus:border-rose-400 focus:outline-none">
 						</div>
 					</div>
 				</div>
 				<!-- Footer Modal -->
-				<div class="flex justify-end gap-3 border-t border-slate-700 bg-slate-900/60 px-5 py-4">
-					<button type="button" class="rounded-lg px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700" onclick="closeEditAlertModal()">Batal</button>
-					<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-fuchsia-600 bg-fuchsia-700 px-6 py-2.5 font-bold text-slate-200 shadow-lg shadow-fuchsia-700/20 transition hover:bg-fuchsia-500 sm:w-auto" onclick="saveFinalEditedAlert()">
-						<i class="fa-solid fa-floppy-disk text-slate-100"></i>
+				<div class="flex items-center justify-end gap-2.5 border-t border-slate-800 bg-slate-950/60 px-5 py-3.5">
+					<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-700 hover:text-slate-100" onclick="closeEditAlertModal()">Batal</button>
+					<button type="button" class="flex items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2 text-xs font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500" onclick="saveFinalEditedAlert()">
+						<i class="fa-solid fa-floppy-disk text-xs"></i>
 						<span>Simpan ke Daftar</span>
 					</button>
 				</div>
 			</div>
-		</div>
+		</div>		
 
 		<!-- 4.4 Modal Selebrasi Take Profit (Cuan) & Evaluasi Stop Loss -->
 		<div id="cuanModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300">
