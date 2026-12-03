@@ -5814,365 +5814,286 @@ async function runBacktestEngine() {
 // ==========================================
 // 19. WARRANT TRACKER ENGINE (-W BEI)
 // ==========================================
-const PRIORITIZED_ACTIVE_WARRANTS = [
-	"WIFI-W", "PANI-W", "INET-W", "CBRE-W", "CUAN-W", "DOOH-W", "GOLF-W", "HUMI-W",
-	"MINA-W", "VKTR-W", "BRMS-W", "BUMI-W", "BSBK-W", "ACRO-W", "AREA-W", "ASLI-W",
-	"ATLA-W", "AWAN-W", "BAIK-W", "BOAT-W", "CGAS-W", "CYBR-W", "DATA-W", "DEWA-W",
-	"DOSS-W", "FUTR-W", "GRIA-W", "GRPM-W", "GTRA-W", "GTSI-W", "HAIS-W", "HALO-W",
-	"HATM-W", "HILL-W", "HYGN-W", "IATA-W", "IBOS-W", "ISEA-W", "JARR-W", "KLAS-W",
-	"KOCI-W", "KOKA-W", "KPIG-W", "KRYA-W", "LABS-W", "LAJU-W", "LIVE-W", "LMAX-W",
-	"MAHA-W", "MANG-W", "MAXI-W", "MENN-W", "MHKI-W", "MMIX-W", "MPXL-W", "MSJA-W",
-	"MSTI-W", "MUTU-W", "NAIK-W", "NICE-W", "NICL-W", "NINE-W", "NSSS-W", "NTBK-W",
-	"OASA-W", "PACK-W", "PART-W", "PEVE-W", "PIPA-W", "PPGL-W", "PPRI-W", "PTMP-W",
-	"PTPS-W", "RAAM-W", "RAFI-W", "RELF-W", "RGAS-W", "RMKO-W", "RONY-W", "RSCH-W",
-	"SBMA-W", "SEMA-W", "SICO-W", "SMGA-W", "SMIL-W", "SMKM-W", "SMLE-W", "SOLA-W",
-	"STRK-W", "SURI-W", "SWID-W", "TGUK-W", "TOOL-W", "TRGU-W", "TRON-W", "TYRE-W",
-	"UVCR-W", "VAST-W", "VERN-W", "VISI-W", "VTNY-W", "WIDI-W", "WINE-W", "WINR-W",
-	"WIRG-W", "ZATA-W"
+const IDX_WARRANT_PARENT_CANDIDATES = [
+	"INET", "WIFI", "COIN", "FUTR", "CYBR", "VKTR", "STRK", "TOSK", "MPIX", "LMAX",
+	"DOOH", "TRON", "NANO", "MSTI", "PACK", "MINA", "TYRE", "AWAN", "GRPM", "PPRI",
+	"FOLK", "HBAT", "RELF", "BSBK", "CBPE", "PADA", "ZATA", "PDPP", "KOKA", "AEGS",
+	"MUTU", "HUMI", "MAHA", "REAL", "DEWI", "KOTA", "ELTY", "JGLE", "CUAN", "BREN",
+	"PTRO", "AMMN", "NCKL", "MBMA", "GOTO", "BUKA", "BELI", "EMTK", "SCMA", "MDIA",
+	"VIVA", "KPIG", "BCAP", "BHIT", "BMTR", "MNCN", "IPTV", "MSIN", "BABP", "BANK",
+	"BBHI", "ARTO", "AMAR", "AGRO", "BBYB", "BVIC", "BACA", "BKSW", "DNAR", "INPC",
+	"MAYA", "MCOR", "NOBU", "PNBS", "SDRA", "BDMN", "BNGA", "NISP", "PNBN", "MEGA"
 ];
 
-// Komentar: Menjalankan proses Ensure warrant tracker styles.
-function ensureWarrantTrackerStyles() {
-	if (document.getElementById('warrantTrackerAnimStyle')) return;
-	const style = document.createElement('style');
-	style.id = 'warrantTrackerAnimStyle';
-	style.textContent = `
-		@keyframes warrantBtnPress {
-			0% { transform: scale(1); }
-			40% { transform: scale(0.92); }
-			75% { transform: scale(1.04); }
-			100% { transform: scale(1); }
-		}
-		@keyframes warrantCardSlideUp {
-			0% { opacity: 0; transform: translateY(14px) scale(0.98); }
-			100% { opacity: 1; transform: translateY(0) scale(1); }
-		}
-		.animate-warrant-press {
-			animation: warrantBtnPress 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-		}
-		.animate-warrant-card {
-			opacity: 0;
-			animation: warrantCardSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-		}
-	`;
-	document.head.appendChild(style);
-}
+let isScanningWarrants = false;
 
-// Komentar: Menjalankan proses Is dead warrant cached.
-function isDeadWarrantCached(wTicker) {
+async function fetchSingleQuoteFlexible(rawSymbol) {
+	const cleanSym = String(rawSymbol || "").trim().toUpperCase().replace(/\.JK$/i, "");
+	if (!cleanSym) return null;
+
+	const yahooSym = `${cleanSym}.JK`;
+
 	try {
-		const raw = localStorage.getItem(`warrant_dead_${wTicker}`);
-		if (!raw) return false;
-		const ts = parseInt(raw, 10);
-		if (Date.now() - ts < 24 * 60 * 60 * 1000) return true;
-		localStorage.removeItem(`warrant_dead_${wTicker}`);
-	} catch (e) {}
-	return false;
-}
+		if (typeof WORKER_URL !== "undefined" && WORKER_URL) {
+			const endpoints = [
+				`${WORKER_URL}?ticker=${encodeURIComponent(yahooSym)}`,
+				`${WORKER_URL}?symbol=${encodeURIComponent(yahooSym)}`
+			];
 
-// Komentar: Menjalankan proses Mark dead warrant cache.
-function markDeadWarrantCache(wTicker) {
-	try {
-		localStorage.setItem(`warrant_dead_${wTicker}`, Date.now().toString());
-	} catch (e) {}
-}
+			for (const url of endpoints) {
+				try {
+					const res = await fetch(url);
+					if (!res.ok) continue;
+					const json = await res.json();
 
-// Komentar: Menjalankan proses Get only dash wtickers.
-function getOnlyDashWTickers() {
-	const rawSources = [
-		typeof getWarrantStockTickers === 'function' ? getWarrantStockTickers() : null,
-		typeof uniqueWarrantWatchlist !== 'undefined' ? uniqueWarrantWatchlist : null,
-		typeof warrantWatchlist !== 'undefined' ? warrantWatchlist : null,
-		PRIORITIZED_ACTIVE_WARRANTS
-	];
+					if (json && json.chart && Array.isArray(json.chart.result) && json.chart.result[0]) {
+						const result = json.chart.result[0];
+						const meta = result.meta || {};
+						const quote = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
+						const closes = Array.isArray(quote.close) ? quote.close.filter((v) => typeof v === "number" && v > 0) : [];
+						const volumes = Array.isArray(quote.volume) ? quote.volume.filter((v) => typeof v === "number" && v >= 0) : [];
 
-	const warrantSet = new Set();
-	rawSources.forEach(list => {
-		if (Array.isArray(list)) {
-			list.forEach(item => {
-				const clean = typeof normalizeTickerSymbol === 'function'
-					? normalizeTickerSymbol(item)
-					: String(item || '').trim().toUpperCase();
-				if (clean && (/^[A-Z]{4}-W\d*$/i.test(clean))) {
-					warrantSet.add(clean);
-				}
-			});
-		}
-	});
+						const price = Number(meta.regularMarketPrice || closes[closes.length - 1] || 0);
+						const prevClose = Number(meta.chartPreviousClose || meta.previousClose || (closes.length > 1 ? closes[closes.length - 2] : price) || price);
+						const volume = Number(meta.regularMarketVolume || volumes[volumes.length - 1] || 0);
 
-	return Array.from(warrantSet);
-}
+						if (price > 0) {
+							const changePct = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
+							return {
+								symbol: cleanSym,
+								name: meta.shortName || meta.longName || cleanSym,
+								price,
+								prevClose,
+								changePct,
+								volume
+							};
+						}
+					}
 
-// Komentar: Menjalankan proses Fetch warrant with fallback.
-async function fetchWarrantWithFallback(wTicker) {
-	const cached = getCachedStockData(wTicker);
-	if (cached && cached.price > 0) return cached;
-
-	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
-	const yahooSymbol = `${wTicker}.JK`;
-
-	const fetchJsonTimeout = async (url, timeoutMs = 4500, unwrapAllOrigins = false) => {
-		const controller = new AbortController();
-		const timer = setTimeout(() => controller.abort(), timeoutMs);
-		try {
-			const res = await fetch(url, { signal: controller.signal });
-			clearTimeout(timer);
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const json = await res.json();
-			if (unwrapAllOrigins && json && typeof json.contents === 'string') {
-				return JSON.parse(json.contents);
-			}
-			return json;
-		} catch (e) {
-			clearTimeout(timer);
-			throw e;
-		}
-	};
-
-	// 1. Coba Cloudflare Worker Utama
-	let workerRespondedValidJson = false;
-	try {
-		const json = await fetchJsonTimeout(`${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}`, 4500);
-		if (json && json.chart) {
-			workerRespondedValidJson = true;
-			if (json.chart.error || !json.chart.result || json.chart.result.length === 0) {
-				markDeadWarrantCache(wTicker);
-				return null;
-			}
-			const parsed = parseYahooDataGlobal(json, wTicker);
-			if (parsed && parsed.price > 0) {
-				setCachedStockData(wTicker, parsed);
-				return parsed;
+					if (json && typeof json.price === "number" && json.price > 0) {
+						return {
+							symbol: cleanSym,
+							name: json.name || cleanSym,
+							price: Number(json.price),
+							prevClose: Number(json.prevClose || json.price),
+							changePct: Number(json.changePercent || json.changePct || 0),
+							volume: Number(json.volume || 0)
+						};
+					}
+				} catch (errEndpoint) {}
 			}
 		}
-	} catch (e) {}
 
-	if (workerRespondedValidJson) return null;
-
-	// 2. Fallback Concurrent Race Proxy (interval 1d/1mo untuk waran likuiditas tipis)
-	const dailyUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=1mo`;
-	const proxyAttempts = [
-		fetchJsonTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(dailyUrl)}`, 4500, true),
-		fetchJsonTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(dailyUrl)}`, 4500, false),
-		fetchJsonTimeout(`https://corsproxy.io/?${encodeURIComponent(dailyUrl)}`, 4500, false)
-	];
-
-	try {
-		const json = await Promise.any(proxyAttempts);
-		if (json?.chart?.error || !json?.chart?.result?.length) {
-			markDeadWarrantCache(wTicker);
-			return null;
-		}
-		const parsed = parseYahooDataGlobal(json, wTicker);
-		if (parsed && parsed.price > 0) {
-			setCachedStockData(wTicker, parsed);
-			return parsed;
+		if (typeof fetchRealtimeStockData === "function") {
+			const data = await fetchRealtimeStockData(cleanSym);
+			if (data && Number(data.price || data.close || 0) > 0) {
+				const price = Number(data.price || data.close);
+				const prevClose = Number(data.prevClose || price);
+				const changePct = typeof data.changePercent === "number"
+					? data.changePercent
+					: (prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0);
+				return {
+					symbol: cleanSym,
+					name: data.name || cleanSym,
+					price,
+					prevClose,
+					changePct,
+					volume: Number(data.volume || 0)
+				};
+			}
 		}
 	} catch (e) {}
 
 	return null;
 }
 
-// Komentar: Memuat dan merender daftar waran aktif (-W / -W2) beserta data saham induknya.
-async function loadWarrantData() {
-	if (isWarrantScanning) return;
-	const container = document.getElementById('warrant-tracker-list') || document.getElementById('warrantResultsContainer');
-	const btn = document.getElementById('btnScanWarrant') || document.querySelector("#tabContent-warrant button[onclick*='loadWarrantData']");
+function renderWarrantCards(items, container, isStillScanning = false) {
 	if (!container) return;
 
-	isWarrantScanning = true;
-	ensureWarrantTrackerStyles();
-	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	if (!isVibrateMuted && 'vibrate' in navigator) navigator.vibrate(100);
+	if (!items || items.length === 0) {
+		if (!isStillScanning) {
+			container.innerHTML = `
+				<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">
+					<i class="fa-solid fa-circle-exclamation mb-2 text-xl text-blue-400"></i>
+					<p class="font-bold text-slate-200">Data waran aktif tidak ditemukan untuk kriteria tersebut.</p>
+					<p class="mt-1 text-[11px] text-slate-400">Coba ketik kode saham induk yang memiliki waran aktif (contoh: <span class="font-bold text-blue-400">INET</span>, <span class="font-bold text-blue-400">COIN</span>, <span class="font-bold text-blue-400">WIFI</span>, atau <span class="font-bold text-blue-400">FUTR</span>).</p>
+				</div>
+			`;
+		}
+		return;
+	}
 
-	const defaultBtnHtml = `<i class="fa-solid fa-arrows-rotate text-sm"></i> Muat Data Waran`;
+	const formatNum = (n) => new Intl.NumberFormat("id-ID").format(Math.round(n || 0));
+	const formatVol = (v) => {
+		if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
+		if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+		if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`;
+		return formatNum(v);
+	};
+
+	container.innerHTML = items.map((item) => {
+		const wPct = item.warrant.changePct || 0;
+		const pPct = item.parent ? (item.parent.changePct || 0) : 0;
+		const wColor = wPct > 0 ? "text-emerald-400" : wPct < 0 ? "text-rose-400" : "text-slate-300";
+		const wBadge = wPct > 0 ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400" : wPct < 0 ? "border-rose-500/30 bg-rose-500/15 text-rose-400" : "border-slate-700 bg-slate-800 text-slate-300";
+		const pColor = pPct > 0 ? "text-emerald-400" : pPct < 0 ? "text-rose-400" : "text-slate-300";
+		const ratioPct = item.parent && item.parent.price > 0
+			? ((item.warrant.price / item.parent.price) * 100).toFixed(2)
+			: "-";
+
+		return `
+			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm transition hover:border-blue-500/40">
+				<div class="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+					<div>
+						<div class="flex items-center gap-2">
+							<span class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-blue-400">${item.warrant.symbol}</span>
+							<span class="rounded border border-slate-700 bg-slate-800/90 px-2 py-0.5 text-[10px] font-bold text-slate-300">Induk: ${item.parentSymbol}</span>
+						</div>
+						<p class="mt-1 truncate text-[10px] text-slate-400">${item.warrant.name}</p>
+					</div>
+					<span class="rounded-lg border px-2.5 py-1 text-xs font-extrabold ${wBadge}">
+						${wPct > 0 ? "+" : ""}${wPct.toFixed(2)}%
+					</span>
+				</div>
+
+				<div class="grid grid-cols-3 gap-2 text-[11px]">
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
+						<span class="block text-[9px] uppercase text-slate-400">Harga Waran</span>
+						<span class="text-xs font-extrabold ${wColor}">Rp ${formatNum(item.warrant.price)}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
+						<span class="block text-[9px] uppercase text-slate-400">Harga Induk</span>
+						<span class="text-xs font-extrabold ${pColor}">${item.parent ? `Rp ${formatNum(item.parent.price)}` : "-"}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
+						<span class="block text-[9px] uppercase text-slate-400">Rasio W/Induk</span>
+						<span class="text-xs font-extrabold text-blue-400">${ratioPct !== "-" ? `${ratioPct}%` : "-"}</span>
+					</div>
+				</div>
+
+				<div class="flex items-center justify-between pt-0.5 text-[10px] text-slate-300">
+					<span>Vol Waran: <strong class="text-slate-100">${formatVol(item.warrant.volume)}</strong></span>
+					<button type="button" class="flex items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-500/15 px-2.5 py-1 font-bold text-blue-400 transition hover:bg-blue-600 hover:text-slate-100" onclick="selectWarrantParent('${item.parentSymbol}')">
+						<i class="fa-solid fa-chart-line text-[10px]"></i>
+						<span>Analisa ${item.parentSymbol}</span>
+					</button>
+				</div>
+			</div>
+		`;
+	}).join("");
+}
+
+function selectWarrantParent(parentTicker) {
+	AudioFX.playClick();
+	const searchInput = document.getElementById("stockSearch");
+	if (searchInput) {
+		searchInput.value = parentTicker;
+	}
+	if (typeof searchStock === "function") {
+		searchStock();
+	}
+	window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadWarrantData(customQuery = "") {
+	if (isScanningWarrants) return;
+
+	const container = document.getElementById("warrant-tracker-list");
+	const btn = document.getElementById("btnScanWarrant");
+	if (!container) return;
+
+	AudioFX.playClick();
+	isScanningWarrants = true;
+
 	if (btn) {
 		btn.disabled = true;
-		btn.classList.add('opacity-60', 'cursor-not-allowed', 'animate-warrant-press');
-		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin"></i> Memuat Waran...`;
+		btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Waran...</span>`;
+	}
+
+	const queryClean = String(customQuery || "").trim().toUpperCase().replace(/\.JK$/i, "");
+	let warrantCandidates = [];
+
+	if (queryClean) {
+		const baseCode = queryClean.replace(/-W\d*$/i, "");
+		if (queryClean.includes("-W")) {
+			warrantCandidates = [queryClean, `${baseCode}-W`, `${baseCode}-W2`];
+		} else {
+			warrantCandidates = [`${baseCode}-W`, `${baseCode}-W2`, `${baseCode}-W3`];
+		}
+		warrantCandidates = [...new Set(warrantCandidates)];
+	} else {
+		const fromWatchlist = (typeof radarWatchlist !== "undefined" && Array.isArray(radarWatchlist))
+			? radarWatchlist.filter((t) => /-W\d*$/i.test(String(t)))
+			: [];
+
+		let cachedWarrants = [];
+		try {
+			const saved = JSON.parse(localStorage.getItem("stockid_active_warrants_cache") || "[]");
+			if (Array.isArray(saved)) cachedWarrants = saved;
+		} catch (e) {}
+
+		const derivedFromParents = IDX_WARRANT_PARENT_CANDIDATES.map((p) => `${p}-W`);
+		warrantCandidates = [...new Set([...cachedWarrants, ...fromWatchlist, ...derivedFromParents])];
 	}
 
 	container.innerHTML = `
-		<div class="text-center py-10 text-fuchsia-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
-			<i class="fa-solid fa-circle-notch text-xl animate-spin text-fuchsia-400"></i>
-			<span>Mengambil harga live saham induk &amp; seri waran BEI (-W / -W2)...</span>
+		<div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">
+			<i class="fa-solid fa-circle-notch animate-spin text-xl text-blue-400"></i>
+			<span>Memindai <strong class="text-blue-400">${warrantCandidates.length}</strong> kandidat waran aktif BEI...</span>
 		</div>
 	`;
+
+	const foundResults = [];
+	const BATCH_SIZE = 8;
 
 	try {
-		const warrantTickers = shuffleValuationList(getOnlyDashWTickers().filter(t => !isDeadWarrantCached(t)));
-		const activeWarrants = [];
-		const BATCH_SIZE = 12;
+		for (let i = 0; i < warrantCandidates.length; i += BATCH_SIZE) {
+			const batch = warrantCandidates.slice(i, i + BATCH_SIZE);
+			const batchMatches = await Promise.all(
+				batch.map(async (wSymbol) => {
+					const wQuote = await fetchSingleQuoteFlexible(wSymbol);
+					if (!wQuote || wQuote.price <= 0) return null;
 
-		for (let i = 0; i < warrantTickers.length; i += BATCH_SIZE) {
-			const batch = warrantTickers.slice(i, i + BATCH_SIZE);
-			const results = await Promise.all(batch.map(w => fetchWarrantWithFallback(w)));
-			results.forEach(res => {
-				if (res && res.price > 0) activeWarrants.push(res);
-			});
-			if (activeWarrants.length >= 16) break;
-		}
+					const parentSymbol = wQuote.symbol.replace(/-W\d*$/i, "");
+					const pQuote = await fetchSingleQuoteFlexible(parentSymbol);
+					return {
+						warrant: wQuote,
+						parentSymbol,
+						parent: pQuote
+					};
+				})
+			);
 
-		if (activeWarrants.length === 0) {
-			container.innerHTML = `
-				<div class="text-center py-8 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800">
-					Data harga waran belum tersedia saat ini (pasar tutup atau kode waran sedang suspensi).
-				</div>
-			`;
-		} else {
-			await enrichAndRenderWarrants(activeWarrants, container);
-			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-		}
-
-	} catch (error) {
-		console.error('Error loadWarrantData:', error);
-		container.innerHTML = `
-			<div class="text-center py-8 text-rose-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-rose-500/30">
-				Terjadi kesalahan saat memproses data Warrant Tracker.
-			</div>
-		`;
-	} finally {
-		isWarrantScanning = false;
-		if (btn) {
-			btn.disabled = false;
-			btn.classList.remove('opacity-60', 'cursor-not-allowed', 'animate-warrant-press');
-			btn.innerHTML = defaultBtnHtml;
-		}
-	}
-}
-
-window.loadWarrantData = loadWarrantData;
-// Komentar: Melengkapi data saham induk & merender daftar kartu Waran (-W) dengan tata letak rapi.
-async function enrichAndRenderWarrants(warrantList, container) {
-	const topList = [...warrantList]
-		.sort((a, b) => {
-			const valA = a.currentValuation > 0 ? 1 : 0;
-			const valB = b.currentValuation > 0 ? 1 : 0;
-			if (valB !== valA) return valB - valA;
-			return (b.changePct || 0) - (a.changePct || 0);
-		})
-		.slice(0, 16);
-
-	const parentTickers = [...new Set(topList.map(w => getParentTicker(w.ticker)))];
-	const parentMap = {};
-
-	// Ambil data saham induk secara terukur (max 5 paralel) agar harga induk selalu tampil
-	let pIdx = 0;
-	const fetchParentWorker = async () => {
-		while (pIdx < parentTickers.length) {
-			const pTicker = parentTickers[pIdx++];
-			const cachedParent = getCachedStockData(pTicker);
-			if (cachedParent && cachedParent.price > 0) {
-				parentMap[pTicker] = cachedParent;
-			} else {
-				const fetchedParent = await fetchRealtimeStockData(pTicker, false, false);
-				if (fetchedParent && fetchedParent.price > 0) {
-					parentMap[pTicker] = fetchedParent;
-				}
+			const validBatch = batchMatches.filter(Boolean);
+			if (validBatch.length > 0) {
+				foundResults.push(...validBatch);
+				foundResults.sort((a, b) => (b.warrant.volume || 0) - (a.warrant.volume || 0));
+				renderWarrantCards(foundResults, container, true);
 			}
 		}
-	};
-	await Promise.all(Array.from({ length: Math.min(5, parentTickers.length) }, () => fetchParentWorker()));
 
-	let html = `
-		<div class="col-span-full flex flex-wrap items-center justify-between gap-2 bg-slate-950/50 px-4 py-2.5 rounded-xl border border-fuchsia-500/20 text-[11px] lg:text-xs">
-			<span class="font-bold text-slate-200 flex items-center gap-2">
-				<span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
-				Menampilkan <strong class="text-fuchsia-400">${topList.length}</strong> Saham Waran Aktif (<strong class="text-slate-200">-W</strong>)
-			</span>
-			<span class="text-[10px] text-slate-300">Diurutkan berdasarkan Likuiditas & Momentum</span>
-		</div>
-	`;
-
-	topList.forEach((item, index) => {
-		const wTicker = item.ticker;
-		const parentTicker = getParentTicker(wTicker);
-		const parentData = parentMap[parentTicker] || null;
-
-		const wPrice = roundToBEITick(item.price);
-		const wChange = item.changePct || 0;
-		const isPlus = wChange >= 0;
-
-		const pPrice = parentData ? roundToBEITick(parentData.price) : 0;
-		const pChange = parentData ? (parentData.changePct || 0) : 0;
-		const ratioPct = pPrice > 0 ? ((wPrice / pPrice) * 100).toFixed(2) : '-';
-
-		let badgeLabel = 'NETRAL';
-		let badgeStyle = 'from-slate-700/40 to-slate-800/20 border-slate-600/40 text-slate-200';
-		if (wChange >= 5 && (item.volRatio || 0) >= 1.5) {
-			badgeLabel = 'HOT MOMENTUM';
-			badgeStyle = 'from-fuchsia-600/30 to-purple-500/10 border-fuchsia-500/40 text-fuchsia-300';
-		} else if (wChange > 0) {
-			badgeLabel = 'ZONA HIJAU';
-			badgeStyle = 'from-emerald-600/25 to-teal-500/10 border-emerald-500/30 text-emerald-400';
-		} else if (wChange < 0) {
-			badgeLabel = 'KOREKSI';
-			badgeStyle = 'from-rose-600/25 to-red-500/10 border-rose-500/30 text-rose-400';
+		if (!queryClean && foundResults.length > 0) {
+			try {
+				localStorage.setItem(
+					"stockid_active_warrants_cache",
+					JSON.stringify(foundResults.map((r) => r.warrant.symbol))
+				);
+			} catch (e) {}
 		}
 
-		const animDelay = Math.min(index * 55, 600);
-
-		html += `
-			<div style="animation-delay: ${animDelay}ms;" class="animate-warrant-card bg-slate-950/40 p-4 rounded-2xl border border-slate-800 hover:border-fuchsia-500/50 transition-all duration-300 relative shadow-md flex flex-col justify-between group">
-				<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l ${badgeStyle} border-b border-l rounded-bl-xl rounded-tr-2xl text-[9px] font-extrabold tracking-wider uppercase">
-					${badgeLabel}
-				</div>
-
-				<!-- Header Identitas Waran -->
-				<div class="flex items-center gap-3 border-b border-slate-800/80 pb-3 pr-24">
-					<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
-						<img
-							src="https://assets.stockbit.com/logos/companies/${parentTicker}.png"
-							alt="${wTicker}"
-							class="w-full h-full object-contain drop-shadow-sm"
-							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${parentTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-fuchsia-400 tracking-wider\\'>${parentTicker.substring(0, 3)}</span>';};"
-						>
-					</div>
-					<div class="min-w-0">
-						<div class="flex items-center gap-2 flex-wrap">
-							<span class="font-extrabold text-slate-200 text-sm lg:text-base tracking-tight">&dollar;${wTicker}</span>
-							<span class="${isPlus ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30'} font-bold px-2 py-0.5 rounded-md border text-[10px] tabular-nums">
-								${isPlus ? '+' : ''}${wChange}%
-							</span>
-						</div>
-						<p class="text-[10px] text-slate-300 mt-0.5 truncate">
-							Induk: <strong class="text-slate-200">&dollar;${parentTicker}</strong>
-							${pPrice > 0 ? `<span class="${pChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${pChange >= 0 ? '+' : ''}${pChange}%)</span>` : ''}
-						</p>
-					</div>
-				</div>
-
-				<!-- Grid Metrik Terstruktur 2x2 -->
-				<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-xs my-3">
-					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Harga Waran</span>
-						<span class="font-extrabold text-fuchsia-400 text-xs lg:text-sm tabular-nums">Rp ${wPrice.toLocaleString('id-ID')}</span>
-					</div>
-					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Harga Induk</span>
-						<span class="font-extrabold text-sky-400 text-xs lg:text-sm tabular-nums">${pPrice > 0 ? `Rp ${pPrice.toLocaleString('id-ID')}` : 'N/A'}</span>
-					</div>
-					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Rasio Waran / Induk</span>
-						<span class="font-extrabold text-amber-400 text-xs tabular-nums">${ratioPct !== '-' ? `${ratioPct}%` : '-'}</span>
-					</div>
-					<div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/90">
-						<span class="text-[9px] text-slate-300 uppercase tracking-wider block mb-0.5">Volume & Valuasi</span>
-						<span class="font-bold text-emerald-400 text-[11px] block truncate tabular-nums">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
-						<span class="text-[9px] text-slate-300 block truncate tabular-nums">${formatValuationIDR(item.currentValuation)}</span>
-					</div>
-				</div>
-
-				<!-- Tombol Aksi -->
-				<button onclick="selectTickerFromRadar('${wTicker}')" class="w-full bg-slate-800/90 hover:bg-fuchsia-600 active:scale-[0.98] text-slate-200 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-200 flex items-center justify-center gap-2 shadow-sm">
-					<span>Buka Chart & Analisa AI</span>
-					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
-				</button>
-			</div>
-		`;
-	});
-
-	container.innerHTML = html;
+		renderWarrantCards(foundResults, container, false);
+		if (foundResults.length > 0) {
+			AudioFX.playSuccess();
+		} else {
+			AudioFX.playWarning();
+		}
+	} finally {
+		isScanningWarrants = false;
+		if (btn) {
+			btn.disabled = false;
+			btn.innerHTML = `<i class="fa-solid fa-arrows-rotate text-sm"></i><span>Muat Data Waran</span>`;
+		}
+	}
 }
 
 // ==========================================
@@ -8283,28 +8204,28 @@ function renderPaperTradingUI() {
 	document.getElementById('ptWinRate').innerHTML = `Win Rate: ${winRate}% (${totalWin}/${totalClosed})`;
 
 	let rankName = "NEWBIE TRADER 🥺";
-	let rankColor = "from-blue-400 to-amber-400";
-	let badgeClass = "bg-blue-500/10 border-blue-500/30";
+	let rankColor = "from-slate-400 to-gray-400";
+	let badgeClass = "bg-slate-500/10 border-gray-500/30";
 	if (totalEquity >= 250000000 && winRate >= 70) {
 		rankName = "BANDAR 🐋";
-		rankColor = "from-emerald-400 to-teal-400";
-		badgeClass = "bg-emerald-500/10 border-emerald-500/30";
+		rankColor = "from-fuchsia-400 to-purple-400";
+		badgeClass = "bg-fuchsia-500/10 border-purple-500/30";
 	} else if (totalEquity >= 150000000 && winRate >= 60) {
 		rankName = "EXPERT TRADER ⚡";
-		rankColor = "from-cyan-400 to-blue-400";
-		badgeClass = "bg-cyan-500/10 border-cyan-500/30";
+		rankColor = "from-blue-400 to-sky-400";
+		badgeClass = "bg-blue-500/10 border-sky-500/30";
 	} else if (totalEquity >= 110000000 && winRate >= 60) {
 		rankName = "PRO TRADER 😎";
-		rankColor = "from-amber-400 to-yellow-500";
-		badgeClass = "bg-amber-500/10 border-amber-500/30";
+		rankColor = "from-emerald-400 to-teal-400";
+		badgeClass = "bg-emerald-500/10 border-teal-500/30";
 	} else if (totalEquity >= 80000000) {
 		rankName = "NORMAL TRADER 😼";
-		rankColor = "from-yellow-400 to-yellow-500";
-		badgeClass = "bg-yellow-500/10 border-yellow-500/30";
+		rankColor = "from-amber-400 to-yellow-400";
+		badgeClass = "bg-amber-500/10 border-yellow-500/30";
 	} else if (totalEquity >= 40000000) {
 		rankName = "NOOB TRADER 😹";
-		rankColor = "from-rose-400 to-pink-400";
-		badgeClass = "bg-rose-500/10 border-rose-500/30";
+		rankColor = "from-rose-400 to-red-400";
+		badgeClass = "bg-rose-500/10 border-red-500/30";
 	}
 
 	const rankBadgeEl = document.getElementById('ptRankBadge');
