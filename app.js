@@ -1247,10 +1247,10 @@ function initSystemSettings() {
 	const fontInput = document.getElementById('settingFontSize');
 	if (fontInput) fontInput.value = savedFontSize;
 
-	const savedFontStyle = localStorage.getItem('stockid_font_style') || 'Plus Jakarta Sans';
+	const savedFontStyle = localStorage.getItem('stockid_font_style') || 'Chakra Petch';
 	applyFontStyle(savedFontStyle);
 
-	const savedFontWeight = localStorage.getItem('stockid_font_weight') || '700';
+	const savedFontWeight = localStorage.getItem('stockid_font_weight') || '600';
 	applyFontWeight(savedFontWeight);
 
 	const savedSnoozeVal = localStorage.getItem('stockid_notif_snooze_val') || '0';
