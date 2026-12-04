@@ -1780,8 +1780,10 @@ function updateGlobalAudioVibrateUI() {
 
 // Komentar: Mengaktifkan atau menonaktifkan efek suara (audio) aplikasi.
 function toggleGlobalSound() {
-	isSoundMuted = !isSoundMuted;
-	localStorage.setItem('stockid_sound_muted', isSoundMuted);
+	if (typeof isSoundMuted !== "undefined" && isSoundMuted) return true;
+	if (localStorage.getItem("stockid_sound_muted") === "true") return true;
+	// isSoundMuted = !isSoundMuted;
+	// localStorage.setItem('stockid_sound_muted', isSoundMuted);
 	updateGlobalAudioVibrateUI();
 	if (!isSoundMuted && typeof AudioFX !== 'undefined') AudioFX.playClick();
 }
@@ -1982,7 +1984,9 @@ function startSearchCooldown(seconds = 5) {
 	let remaining = seconds;
 	btn.disabled = true;
 	btn.classList.add('opacity-60', 'cursor-not-allowed');
-	btn.innerHTML = `<span>Cari (${remaining}s)</span>`;
+	// btn.innerHTML = `<span>Cari (${remaining}s)</span>`;
+	btn.innerHTML = `<span>Cari</span>`;
+	if (typeof updateDashboardLimitsUI === 'function') updateDashboardLimitsUI();
 
 	searchCooldownTimer = setInterval(() => {
 		remaining -= 1;
@@ -3358,8 +3362,10 @@ async function runCustomScreener() {
 				let matchRSI = true;
 				if (item.historicalPrices && ruleRSI !== 'ALL') {
 					const rsiValue = calculateRSI(item.historicalPrices);
-					if (ruleRSI === 'OVERSOLD' && rsiValue >= 20) matchRSI = false; 
-					if (ruleRSI === 'OVERBOUGHT' && rsiValue <= 100) matchRSI = false; 
+					// if (ruleRSI === 'OVERSOLD' && rsiValue >= 20) matchRSI = false;
+					// if (ruleRSI === 'OVERBOUGHT' && rsiValue <= 100) matchRSI = false;
+					if (ruleRSI === 'OVERSOLD' && rsiValue > 30) matchRSI = false;
+					if (ruleRSI === 'OVERBOUGHT' && rsiValue < 70) matchRSI = false;
 				}
 				
 				if (matchMA && matchVol && matchPrice && matchRSI) passedItems.push(item);
@@ -4838,7 +4844,7 @@ function renderFilteredValuation() {
 				</div>
 				<div class="flex items-center gap-2 shrink-0">
 					<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">${countsMap[key]}</span>
-					<i class="fa-solid fa-check" class="w-3.5 h-3.5 ${meta.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+					<i class="fa-solid fa-check text-xs ${meta.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
 				</div>
 			</button>
 		`;
@@ -6990,7 +6996,8 @@ function checkWhaleAlertRealtime(ticker, stockData) {
 	const vol = latestData.volRatio || 0;
 	const valuasi = latestData.currentValuation || 0;
 	const chg = latestData.changePct || 0;
-	const ma5 = latestData.ma5 || price;
+	// const ma5 = latestData.ma5 || price;
+	const ma10 = latestData.ma10 || ma5;
 
 	const isWhaleTier1 = price > 0 && price <= 1000 && vol > 3 && valuasi > 3000000000 && chg >= -2 && chg <= 6 && price > ma10;
 	const isWhaleTier2 = price > 1000 && price <= 8000 && vol > 3 && valuasi > 5000000000 && chg >= -2 && chg <= 15 && price > ma10;
@@ -9530,9 +9537,13 @@ function sendAIChatMessage() {
 }
 
 // Komentar: Membersihkan tag teks untuk mencegah penyisipan skrip berbahaya (XSS) dari input pengguna.
-function escapeHtml(text) {
-	const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-	return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+function escapeHtml(str) {
+	return String(str ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
 }
 
 // Komentar: Menganalisis teks masukan dan menyusun balasan balasan komprehensif dari asisten AI.
