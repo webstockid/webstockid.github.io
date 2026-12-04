@@ -3515,336 +3515,397 @@ function selectTickerFromCustom(ticker) {
 // ==========================================
 // 15. BSJP RADAR (BELI SORE JUAL PAGI)
 // ==========================================
-const BSJP_CACHE_STORAGE_KEY = 'stockid_bsjp_session_memory_v2';
-const BSJP_CACHE_TTL_MS = 5 * 60 * 1000; // Siklus cache 5 menit
-let bsjpRuntimeMemory = null; // Memori sementara di RAM
+const BSJP_CACHE_STORAGE_KEY = 'stockid_bsjp_session_cache_v1';
+const BSJP_CACHE_TTL = 5 * 60 * 1000;
+let bsjpMemoryStore = null;
 
-function getBSJPTimeContext() {
+// Komentar: Mengecek waktu WIB untuk menentukan mode Cache 5 Menit (09.00 - 15.30) atau Memori Sementara (15.30 - 09.00).
+function getBSJPSessionTimeInfo() {
 	const now = new Date();
-	const wibString = now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' });
-	const wibDate = new Date(wibString);
-
-	const year = wibDate.getFullYear();
-	const month = String(wibDate.getMonth() + 1).padStart(2, '0');
-	const date = String(wibDate.getDate()).padStart(2, '0');
-	const sessionDateKey = `${year}-${month}-${date}`;
-
-	const day = wibDate.getDay(); // 0 = Minggu, 6 = Sabtu
-	const hours = wibDate.getHours();
-	const minutes = wibDate.getMinutes();
-	const totalMinutes = (hours * 60) + minutes;
-
+	const wibNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	const day = wibNow.getDay();
+	const totalMinutes = (wibNow.getHours() * 60) + wibNow.getMinutes();
 	const isWeekday = day >= 1 && day <= 5;
-	const startLiveMinutes = 9 * 60; // 09:00 WIB
-	const endLiveMinutes = (15 * 60) + 30; // 15:30 WIB
+	const isCacheWindow = isWeekday && totalMinutes >= 540 && totalMinutes < 930;
 
-	// True hanya pada hari kerja jam 09:00 s/d 15:29 WIB
-	const isLiveWindow = isWeekday && totalMinutes >= startLiveMinutes && totalMinutes < endLiveMinutes;
+	const formatDateKey = (d) => {
+		const y = d.getFullYear();
+		const m = String(d.getMonth() + 1).padStart(2, '0');
+		const dt = String(d.getDate()).padStart(2, '0');
+		return `${y}-${m}-${dt}`;
+	};
+
+	const refDate = new Date(wibNow);
+	if (!isCacheWindow) {
+		if (day === 6) {
+			refDate.setDate(refDate.getDate() - 1);
+		} else if (day === 0) {
+			refDate.setDate(refDate.getDate() - 2);
+		} else if (day === 1 && totalMinutes < 540) {
+			refDate.setDate(refDate.getDate() - 3);
+		} else if (totalMinutes < 540) {
+			refDate.setDate(refDate.getDate() - 1);
+		}
+	}
 
 	return {
-		nowMs: now.getTime(),
-		sessionDateKey: sessionDateKey,
-		isLiveWindow: isLiveWindow,
-		timeLabel: `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')} WIB`
+		isCacheWindow,
+		sessionKey: formatDateKey(refDate)
 	};
 }
 
-function loadBSJPMemoryStore() {
-	if (bsjpRuntimeMemory && Array.isArray(bsjpRuntimeMemory.stocks)) {
-		return bsjpRuntimeMemory;
+// Komentar: Memuat cache 5 menit dan memori sementara BSJP sesuai sesi perdagangan aktif.
+function loadBSJPSessionStore(sessionKey) {
+	if (bsjpMemoryStore && bsjpMemoryStore.sessionKey === sessionKey && bsjpMemoryStore.items) {
+		return bsjpMemoryStore;
 	}
+
 	try {
 		const raw = localStorage.getItem(BSJP_CACHE_STORAGE_KEY);
-		if (!raw) return null;
-		const parsed = JSON.parse(raw);
-		if (parsed && Array.isArray(parsed.stocks)) {
-			bsjpRuntimeMemory = parsed;
-			return parsed;
-		}
-	} catch (e) {
-		console.warn('[BSJP Cache] Gagal membaca memori sementara:', e);
-	}
-	return null;
-}
-
-function saveBSJPMemoryStore(payload) {
-	bsjpRuntimeMemory = payload;
-	try {
-		localStorage.setItem(BSJP_CACHE_STORAGE_KEY, JSON.stringify(payload));
-	} catch (e) {
-		console.warn('[BSJP Cache] Gagal menyimpan memori sementara ke storage:', e);
-	}
-}
-
-async function fetchBSJPWorkerPool(tickers) {
-	const collectedStocks = [];
-	const batchSize = 12;
-
-	for (let i = 0; i < tickers.length; i += batchSize) {
-		const chunk = tickers.slice(i, i + batchSize);
-		const results = await Promise.allSettled(
-			chunk.map((symbol) => fetchStockData(symbol))
-		);
-
-		for (let j = 0; j < results.length; j++) {
-			const res = results[j];
-			if (res.status === 'fulfilled' && res.value && res.value.price > 0) {
-				collectedStocks.push(res.value);
+		if (raw) {
+			const parsed = JSON.parse(raw);
+			if (parsed && parsed.sessionKey === sessionKey && parsed.items && typeof parsed.items === 'object') {
+				bsjpMemoryStore = parsed;
+				return bsjpMemoryStore;
 			}
 		}
+	} catch (e) {
+		console.warn('Gagal membaca memori sementara BSJP:', e);
 	}
 
-	return collectedStocks;
+	bsjpMemoryStore = {
+		sessionKey,
+		items: {}
+	};
+	return bsjpMemoryStore;
 }
 
-async function getBSJPMarketDataset(tickers) {
-	const timeCtx = getBSJPTimeContext();
-	const stored = loadBSJPMemoryStore();
-	const hasStoredData = stored && Array.isArray(stored.stocks) && stored.stocks.length > 0;
-
-	// 1. JAM 09:00 - 15:30 WIB: Gunakan sistem cache 5 menit sekali dari worker
-	if (timeCtx.isLiveWindow) {
-		const isSameDaySession = hasStoredData && stored.sessionDateKey === timeCtx.sessionDateKey;
-		const cacheAgeMs = isSameDaySession ? (timeCtx.nowMs - stored.fetchedAt) : Infinity;
-
-		if (isSameDaySession && cacheAgeMs < BSJP_CACHE_TTL_MS) {
-			const remainingSec = Math.max(1, Math.ceil((BSJP_CACHE_TTL_MS - cacheAgeMs) / 1000));
-			return {
-				stocks: stored.stocks,
-				sourceMode: 'CACHE_5M',
-				badgeText: `Cache Worker 5 Menit (Pembaruan berikutnya dalam ${remainingSec} dtk)`,
-				fetchedAtLabel: stored.fetchedAtLabel || timeCtx.timeLabel
-			};
-		}
-
-		// Tarik data terbaru dari worker & perbarui memori sementara
-		const freshStocks = await fetchBSJPWorkerPool(tickers);
-		const newSnapshot = {
-			sessionDateKey: timeCtx.sessionDateKey,
-			fetchedAt: timeCtx.nowMs,
-			fetchedAtLabel: timeCtx.timeLabel,
-			stocks: freshStocks
-		};
-		saveBSJPMemoryStore(newSnapshot);
-
-		return {
-			stocks: freshStocks,
-			sourceMode: 'LIVE_WORKER',
-			badgeText: `Data Worker Terbaru (${timeCtx.timeLabel}) • Cache 5 Menit Aktif`,
-			fetchedAtLabel: timeCtx.timeLabel
-		};
+// Komentar: Menyimpan data saham hasil worker ke dalam memori sementara BSJP.
+function saveBSJPSessionStore(store) {
+	if (!store) return;
+	bsjpMemoryStore = store;
+	try {
+		localStorage.setItem(BSJP_CACHE_STORAGE_KEY, JSON.stringify(store));
+	} catch (e) {
+		console.warn('Gagal menyimpan memori sementara BSJP:', e);
 	}
+}
 
-	// 2. JAM 15:30 - 09:00 WIB (DAN AKHIR PEKAN): Kunci pada memori sementara sesi 09:00 - 15:30
-	if (hasStoredData) {
-		return {
-			stocks: stored.stocks,
-			sourceMode: 'SESSION_MEMORY',
-			badgeText: `Memori Sementara Sesi (${stored.fetchedAtLabel || '15:30 WIB'}) • Terkunci s/d 09:00 WIB`,
-			fetchedAtLabel: stored.fetchedAtLabel || '15:30 WIB'
-		};
-	}
-
-	// Fallback aman hanya jika browser belum memiliki memori sementara sama sekali setelah 15:30
-	const fallbackStocks = await fetchBSJPWorkerPool(tickers);
-	const lockedSnapshot = {
-		sessionDateKey: timeCtx.sessionDateKey,
-		fetchedAt: timeCtx.nowMs,
-		fetchedAtLabel: timeCtx.timeLabel,
-		stocks: fallbackStocks
-	};
-	saveBSJPMemoryStore(lockedSnapshot);
-
-	return {
-		stocks: fallbackStocks,
-		sourceMode: 'SESSION_MEMORY_INIT',
-		badgeText: `Memori Sementara Sesi (${timeCtx.timeLabel}) • Terkunci s/d 09:00 WIB`,
-		fetchedAtLabel: timeCtx.timeLabel
+// Komentar: Menyimpan data saham valid ke dalam entri cache dan memori sementara BSJP.
+function upsertBSJPStoreItem(store, item, timestamp = Date.now()) {
+	if (!store || !item || !item.ticker || !item.price) return;
+	const { historicalPrices, ...compactItem } = item;
+	store.items[item.ticker] = {
+		timestamp,
+		data: compactItem
 	};
 }
 
-function evaluateBSJPCriteria(stock) {
-	if (!stock || !stock.ticker) return null;
+// Komentar: Memindai emiten bursa di sore hari guna mencari potensi keuntungan di pembukaan esok (BSJP).
+async function startBSJPProcess() {
+	if (isBSJPScanning) return;
 
-	const price = Number(stock.price || stock.close || 0);
-	const volume = Number(stock.volume || 0);
-	const volRatio = Number(stock.volRatio || 0);
-	const turnover = Number(stock.turnover || stock.value || (price * volume) || 0);
-	const changePct = Number(
-		stock.changePct !== undefined ? stock.changePct :
-		(stock.changePercent !== undefined ? stock.changePercent : 0)
-	);
-	const ma5 = Number(stock.ma5 || 0);
-	const ma10 = Number(stock.ma10 || 0);
-
-	if (price <= 0) return null;
-
-	// Kriteria 1: Volume di atas 3x
-	const isVolumeSpike = volRatio > 3;
-
-	// Kriteria 2: Valuasi transaksi di atas Rp 5 Miliar
-	const isValuationValid = turnover > 5000000000;
-
-	// Kriteria 3: Harga saham tidak turun lebih dari 2%
-	const isPriceHold = changePct >= -2;
-
-	// Kriteria 4: Harga berada di atas MA5 atau MA10
-	const isAboveMA5 = ma5 > 0 && price > ma5;
-	const isAboveMA10 = ma10 > 0 && price > ma10;
-	const isAboveMA = isAboveMA5 || isAboveMA10;
-
-	if (!isVolumeSpike || !isValuationValid || !isPriceHold || !isAboveMA) {
-		return null;
+	const btn = document.getElementById('btnStartBSJP');
+	const container = document.getElementById('bsjpListContainer');
+	
+	if (btn.disabled && btn.innerHTML.includes('Pending')) {
+		return;
 	}
-
-	let maStatusLabel = '';
-	if (isAboveMA5 && isAboveMA10) {
-		maStatusLabel = 'Di atas MA5 & MA10';
-	} else if (isAboveMA5) {
-		maStatusLabel = 'Di atas MA5';
-	} else {
-		maStatusLabel = 'Di atas MA10';
-	}
-
-	return {
-		...stock,
-		price: price,
-		volume: volume,
-		volRatio: volRatio,
-		turnover: turnover,
-		changePct: changePct,
-		ma5: ma5,
-		ma10: ma10,
-		maStatusLabel: maStatusLabel
-	};
-}
-
-async function runBSJPRadar() {
-	if (typeof checkFeatureAccess === 'function' && !checkFeatureAccess('bsjp')) {
+	
+	if (!checkAndUpdateLimit('bsjpRadar', false)) {
+		showToast("Limit harian BSJP Radar Kamu telah habis (20x/hari).", "error");
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 		return;
 	}
 
-	const container = document.getElementById('bsjpResults') || document.getElementById('bsjpContainer');
-	const btnScan = document.getElementById('btnScanBSJP');
-	if (!container) return;
+	isBSJPScanning = true;
+	
+	btn.disabled = true;
+	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai BSJP...`;
+	
+	container.innerHTML = `<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Menyaring saham yang cocok untuk BSJP...</span></div>`;
+	
+	const baseBsjpList = getRegularStockTickers();
+	const shuffledWatchlist = (baseBsjpList.length > 0 ? [...baseBsjpList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
+	let bsjpCandidates = [];
 
-	if (typeof AudioFX !== 'undefined' && AudioFX.playClick) {
-		AudioFX.playClick();
-	}
+	const isMatchBSJPCriteria = (item) => {
+		if (!item || !item.price) return false;
+		const price = item.price;
+		const vol = item.volRatio || 0;
+		const valuasi = item.currentValuation || 0;
+		const chg = item.changePct || 0;
+		const ma5 = item.ma5 || 0;
+		const ma10 = item.ma10 || 0;
 
-	if (btnScan) {
-		btnScan.disabled = true;
-		btnScan.dataset.originalHtml = btnScan.innerHTML;
-		btnScan.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i>Memindai BSJP...';
-	}
+		const isVolValid = vol > 3;
+		const isValuasiValid = valuasi > 5000000000;
+		const isPriceNotDropOver2Pct = chg >= -2;
+		const isAboveMA5OrMA10 = (ma5 > 0 && price > ma5) || (ma10 > 0 && price > ma10);
 
-	container.innerHTML = `
-		<div class="col-span-full text-center py-8 text-slate-400">
-			<i class="fas fa-radar fa-spin text-2xl text-emerald-400 mb-2"></i>
-			<p class="text-xs">Mengambil data BSJP dari worker &amp; memori sesi...</p>
-		</div>
-	`;
+		return isVolValid && isValuasiValid && isPriceNotDropOver2Pct && isAboveMA5OrMA10;
+	};
+
+	const timeInfo = getBSJPSessionTimeInfo();
+	const sessionStore = loadBSJPSessionStore(timeInfo.sessionKey);
+	const nowTs = Date.now();
+	let isStoreUpdated = false;
 
 	try {
-		const stockUniverse = (typeof SCREENER_STOCKS !== 'undefined' && Array.isArray(SCREENER_STOCKS))
-			? SCREENER_STOCKS
-			: (typeof IDX_STOCKS !== 'undefined' && Array.isArray(IDX_STOCKS) ? IDX_STOCKS : []);
+		if (timeInfo.isCacheWindow) {
+			// Sesi 09.00 - 15.30 WIB: Gunakan sistem Cache 5 menit sekali dari hasil worker
+			const freshTickers = new Set();
 
-		const dataset = await getBSJPMarketDataset(stockUniverse);
-		const candidates = [];
+			for (const ticker of shuffledWatchlist) {
+				let validItem = null;
+				const cachedEntry = sessionStore.items[ticker];
 
-		for (let i = 0; i < dataset.stocks.length; i++) {
-			const matched = evaluateBSJPCriteria(dataset.stocks[i]);
-			if (matched) {
-				candidates.push(matched);
+				if (cachedEntry && cachedEntry.data && (nowTs - cachedEntry.timestamp) < BSJP_CACHE_TTL) {
+					validItem = cachedEntry.data;
+				} else {
+					const workerCached = getCachedStockData(ticker);
+					if (workerCached && workerCached.price > 0) {
+						validItem = workerCached;
+						upsertBSJPStoreItem(sessionStore, workerCached, nowTs);
+						isStoreUpdated = true;
+					}
+				}
+
+				if (validItem) {
+					freshTickers.add(ticker);
+					if (isMatchBSJPCriteria(validItem) && !bsjpCandidates.some(c => c.ticker === ticker)) {
+						bsjpCandidates.push(validItem);
+					}
+				}
+				if (bsjpCandidates.length >= 30) break;
+			}
+
+			if (bsjpCandidates.length < 6) {
+				const remainingWatchlist = shuffledWatchlist.filter(t => !freshTickers.has(t));
+				const BATCH_SIZE = 20;
+				let maxBatchLimit = 0;
+
+				for (let i = 0; i < remainingWatchlist.length; i += BATCH_SIZE) {
+					maxBatchLimit++;
+					if (maxBatchLimit > 3) break;
+
+					const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
+					const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker, false, true)));
+
+					for (const item of fetchedData) {
+						if (item && item.price > 0) {
+							upsertBSJPStoreItem(sessionStore, item, Date.now());
+							isStoreUpdated = true;
+
+							if (isMatchBSJPCriteria(item) && !bsjpCandidates.some(c => c.ticker === item.ticker)) {
+								bsjpCandidates.push(item);
+							}
+						}
+					}
+					await new Promise(resolve => setTimeout(resolve, 50));
+					if (bsjpCandidates.length >= 10) break;
+				}
+			}
+		} else {
+			// Sesi 15.30 - 09.00 WIB besok pagi: Gunakan memori sementara dari sesi 09.00 - 15.30 tanpa tarik data baru
+			const storedTickers = Object.keys(sessionStore.items);
+
+			if (storedTickers.length > 0) {
+				const orderedTickers = [
+					...shuffledWatchlist.filter(t => sessionStore.items[t]),
+					...storedTickers.filter(t => !shuffledWatchlist.includes(t))
+				];
+
+				for (const ticker of orderedTickers) {
+					const storedItem = sessionStore.items[ticker]?.data;
+					if (isMatchBSJPCriteria(storedItem) && !bsjpCandidates.some(c => c.ticker === ticker)) {
+						bsjpCandidates.push(storedItem);
+					}
+				}
+			} else {
+				// Fallback 1x pengisian awal jika memori sementara sesi 09.00 - 15.30 belum pernah terisi sama sekali
+				const BATCH_SIZE = 20;
+				let maxBatchLimit = 0;
+
+				for (let i = 0; i < shuffledWatchlist.length; i += BATCH_SIZE) {
+					maxBatchLimit++;
+					if (maxBatchLimit > 3) break;
+
+					const batch = shuffledWatchlist.slice(i, i + BATCH_SIZE);
+					const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker, false, true)));
+
+					for (const item of fetchedData) {
+						if (item && item.price > 0) {
+							upsertBSJPStoreItem(sessionStore, item, Date.now());
+							isStoreUpdated = true;
+
+							if (isMatchBSJPCriteria(item) && !bsjpCandidates.some(c => c.ticker === item.ticker)) {
+								bsjpCandidates.push(item);
+							}
+						}
+					}
+					await new Promise(resolve => setTimeout(resolve, 50));
+					if (bsjpCandidates.length >= 10) break;
+				}
 			}
 		}
 
-		// Urutkan berdasarkan lonjakan volume tertinggi
-		candidates.sort((a, b) => b.volRatio - a.volRatio);
-
-		if (candidates.length > 0 && typeof consumeFeatureLimit === 'function') {
-			consumeFeatureLimit('bsjp');
-			if (typeof updateDashboardLimitsUI === 'function') {
-				updateDashboardLimitsUI();
-			}
+		if (isStoreUpdated) {
+			saveBSJPSessionStore(sessionStore);
 		}
+		
+		if (bsjpCandidates.length === 0) {
+			container.innerHTML = `<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30">Belum ada saham yang memenuhi syarat ketat BSJP pada sesi ini. (Limit tidak dikurangi)</div>`;
+		} else {
+			// Potong token jika hasilnya memang ditemukan
+			deductFeatureLimit('bsjpRadar');
 
-		renderBSJPResults(candidates, dataset);
-	} catch (err) {
-		console.error('[BSJP Radar] Error:', err);
-		container.innerHTML = `
-			<div class="col-span-full text-center py-6 text-rose-400 text-xs">
-				Terjadi kendala saat memuat data BSJP Radar. Silakan coba beberapa saat lagi.
-			</div>
-		`;
+			const randomSelection = bsjpCandidates.sort(() => 0.5 - Math.random()).slice(0, 6);
+			const topCandidates = randomSelection.sort((a, b) => b.volRatio - a.volRatio);
+			renderBSJPItems(topCandidates);
+			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+		}
 	} finally {
-		if (btnScan) {
-			btnScan.disabled = false;
-			if (btnScan.dataset.originalHtml) {
-				btnScan.innerHTML = btnScan.dataset.originalHtml;
+		isBSJPScanning = false;
+		
+		let cooldown = 5;
+		if (bsjpCooldownTimer) clearInterval(bsjpCooldownTimer);
+		
+		bsjpCooldownTimer = setInterval(() => {
+			cooldown--;
+			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${cooldown}s)`;
+			
+			if (cooldown <= 0) {
+				clearInterval(bsjpCooldownTimer);
+				btn.disabled = false;
+				btn.classList.remove('cursor-not-allowed', 'opacity-70');
+				btn.className = "flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto";
+				btn.innerHTML = `<i class="fa-solid fa-play text-sm"></i> Pindai Ulang BSJP`;
 			}
-		}
+		}, 1000);
 	}
 }
 
-function renderBSJPResults(candidates, dataset) {
-	const container = document.getElementById('bsjpResults') || document.getElementById('bsjpContainer');
-	if (!container) return;
+// Komentar: Mencetak hasil emiten-emiten yang lolos kriteria BSJP ke tampilan kartu informasi.
+function renderBSJPItems(dataList) {
+	const container = document.getElementById('bsjpListContainer');
+	
+	const sortedData = [...dataList].sort((a, b) => b.volRatio - a.volRatio);
+	let html = '';
 
-	const statusBanner = `
-		<div class="col-span-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-800/70 border border-slate-700/60 text-[11px] text-slate-300 mb-1">
-			<div class="flex items-center gap-2">
-				<span class="inline-block w-2 h-2 rounded-full ${dataset.sourceMode === 'SESSION_MEMORY' ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'}"></span>
-				<span>${dataset.badgeText}</span>
-			</div>
-			<span class="font-semibold text-emerald-400">${candidates.length} Emiten Lolos</span>
-		</div>
-	`;
-
-	if (!candidates.length) {
-		container.innerHTML = statusBanner + `
-			<div class="col-span-full text-center py-8 bg-slate-900/40 rounded-xl border border-slate-800">
-				<p class="text-sm font-semibold text-slate-300">Belum ada emiten yang memenuhi kriteria BSJP</p>
-				<p class="text-[11px] text-slate-500 mt-1">Syarat: Volume &gt; 3x, Valuasi &gt; Rp 5 Miliar, Perubahan &ge; -2%, Harga &gt; MA5 atau MA10</p>
-			</div>
-		`;
+	if (sortedData.length === 0) {
+		container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">Tidak ditemukan saham yang cocok untuk strategi BSJP hari ini.</div>`;
 		return;
 	}
 
-	const cardsHtml = candidates.map((item) => {
-		const cleanTicker = item.ticker.replace('.JK', '');
-		const changeColor = item.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400';
-		const changeSign = item.changePct > 0 ? '+' : '';
-		const valBillion = (item.turnover / 1000000000).toFixed(2);
+	sortedData.forEach((item, index) => {
+		const price = roundToBEITick(item.price);
+		
+		const fibo = getDynamicFiboLevels(item.high20, item.low20, price);
+		const entryAman = fibo.entryLow;
+		const entryAgresif = fibo.entryHigh;
+		
+		const stopLoss = roundToBEITick(fibo.sl * 0.99, 'floor');
+		const tp1 = roundToBEITick(fibo.res1 * 1.03, 'ceil');
+		const tp2 = roundToBEITick(fibo.res2 * 1.03, 'ceil');
+		
+		const riskPct = price > stopLoss ? (((price - stopLoss) / price) * 100).toFixed(2) : 0;
+		const rewardPct = tp1 > price ? (((tp1 - price) / price) * 100).toFixed(2) : 0;
 
-		return `
-			<div onclick="analyzeStock('${cleanTicker}')" class="cursor-pointer p-3.5 rounded-xl bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/40 transition-all">
-				<div class="flex items-center justify-between mb-2">
-					<div>
-						<span class="font-bold text-sm text-white">${cleanTicker}</span>
-						<span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.maStatusLabel}</span>
+		const isAboveMA5 = item.ma5 > 0 && price > item.ma5;
+		const isAboveMA10 = item.ma10 > 0 && price > item.ma10;
+		let maTrendDesc = '';
+		if (isAboveMA5 && isAboveMA10) {
+			maTrendDesc = `Harga ditutup di atas garis Moving Average 5 (Rp ${item.ma5.toLocaleString('id-ID')}) dan Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')}). Tren jangka pendek dan menengah valid ke atas.`;
+		} else if (isAboveMA5) {
+			maTrendDesc = `Harga ditutup di atas garis Moving Average 5 (Rp ${item.ma5.toLocaleString('id-ID')}). Momentum tren jangka pendek valid ke atas.`;
+		} else {
+			maTrendDesc = `Harga ditutup di atas garis Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')}). Tren jangka menengah valid ke atas.`;
+		}
+		
+		html += `
+			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
+				<!-- Badge Potensi Profit (Absolute Top Right dengan z-index) -->
+				<div class="absolute top-0 right-0 px-3 py-1 bg-gradient-to-l from-emerald-600/30 to-emerald-500/10 border-b border-l border-emerald-500/30 rounded-bl-xl rounded-tr-xl text-[10px] font-bold text-emerald-400 flex items-center gap-1.5 shadow-sm">
+					<i class="fa-solid fa-arrow-trend-up text-[11px]"></i> Potensi TP Pagi: +${rewardPct}%
+				</div>
+				
+				<!-- Header Card Saham (Diberi pr-24 agar tidak bertabrakan dengan badge absolute) -->
+				<div class="flex items-center gap-3 border-b border-slate-800/80 pb-3 mt-1">
+					<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
+						<img 
+							src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
+							alt="${item.ticker}" 
+							class="w-full h-full object-contain drop-shadow-sm" 
+							onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+						>
 					</div>
-					<div class="text-right">
-						<div class="font-bold text-sm text-white">Rp ${item.price.toLocaleString('id-ID')}</div>
-						<div class="text-[11px] font-semibold ${changeColor}">${changeSign}${item.changePct.toFixed(2)}%</div>
+					<div class="flex flex-col w-full">
+						<div class="flex items-center gap-2">
+							<span class="font-extrabold text-slate-200 text-base lg:text-lg tracking-tight">&dollar;${item.ticker}</span>
+							<span class="${item.changePct >= 0 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-rose-400 bg-rose-500/10 border-rose-500/20'} font-bold px-1.5 py-0.5 rounded border text-[10px] lg:text-[11px] shadow-sm">${item.changePct >= 0 ? '+' : ''}${item.changePct}%</span>
+						</div>
+						<span class="text-[10px] lg:text-[11px] text-slate-300 mt-0.5">
+							Harga: <strong class="text-slate-200">Rp ${price.toLocaleString('id-ID')}</strong> 
+						</span>
 					</div>
 				</div>
-				<div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
-					<div>
-						<span class="text-slate-500 block">Lonjakan Vol</span>
-						<span class="font-semibold text-amber-300">${item.volRatio.toFixed(2)}x</span>
+				
+				<!-- Trading Plan Matrix (Fibo) -->
+				<div class="grid grid-cols-2 gap-2 text-[10px] lg:text-xs mt-3">
+					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
+						<div class="absolute left-0 top-0 bottom-0 w-1 bg-amber-500/50"></div>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Sore (Closing)</span>
+						<span class="font-bold text-amber-400">Rp ${entryAman.toLocaleString('id-ID')} - ${entryAgresif.toLocaleString('id-ID')}</span>
 					</div>
-					<div class="text-right">
-						<span class="text-slate-500 block">Valuasi Transaksi</span>
-						<span class="font-semibold text-sky-300">Rp ${valBillion} M</span>
+					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
+						<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Pagi (TP1-TP2)</span>
+						<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
+					</div>
+					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
+						<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-coins text-[11px] text-blue-400"></i> Valuasi (Transaksi)</span>
+						<span class="font-bold text-blue-400">${formatValuationIDR(item.currentValuation)}</span>
+					</div>
+					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
+						<div class="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50"></div>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i> Stop Loss (Risk)</span>
+						<span class="font-bold text-rose-400">&lt; Rp ${stopLoss.toLocaleString('id-ID')} (-${riskPct}%)</span>
 					</div>
 				</div>
+				
+				<!-- Keterangan Detail Indikator -->
+				<div class="bg-slate-900/60 p-3 rounded-lg border border-slate-800 text-[10px] lg:text-[11px] text-slate-200 leading-relaxed space-y-2 mt-3">
+					<span class="text-blue-400 font-bold block flex items-center gap-1.5 border-b border-slate-800/80 pb-1.5">
+						<i class="fa-solid fa-chart-simple text-xs"></i> ANALISIS TEKNIKAL BSJP:
+					</span>
+					<ul class="space-y-1.5 mt-1 list-none">
+						<li class="flex gap-2">
+							<i class="fa-solid fa-bolt text-xs text-blue-400 mt-0.5 shrink-0"></i>
+							<span><strong class="text-blue-400">Lonjakan Volume:</strong> Terjadi akumulasi sebesar <strong>${item.volRatio}x</strong> dari rata-rata harian yang menjamin ketersediaan likuiditas paginya.</span>
+						</li>
+						<li class="flex gap-2">
+							<i class="fa-solid fa-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i>
+							<span><strong class="text-emerald-400">Posisi Tren:</strong> ${maTrendDesc}</span>
+						</li>
+						<li class="flex gap-2">
+							<i class="fa-solid fa-crosshairs text-xs text-orange-400 mt-0.5 shrink-0"></i>
+							<span><strong class="text-orange-400">Skema Eksekusi:</strong> Antre Beli sore hari di dekat harga <i>last</i>. Jika besok pagi terjadi <i>Gap Up</i>, langsung pasang <i>Trailing Stop</i> untuk mengunci profit.</span>
+						</li>
+					</ul>
+				</div>
+
+				<button onclick="selectTickerFromCustom('${item.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+					<span>Buka Chart & Detail AI</span>
+					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
+				</button>
 			</div>
 		`;
-	}).join('');
+	});
 
-	container.innerHTML = statusBanner + cardsHtml;
+	container.innerHTML = html;
 }
 
 // ==========================================
