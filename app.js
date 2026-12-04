@@ -3515,92 +3515,6 @@ function selectTickerFromCustom(ticker) {
 // ==========================================
 // 15. BSJP RADAR (BELI SORE JUAL PAGI)
 // ==========================================
-const BSJP_CACHE_STORAGE_KEY = 'stockid_bsjp_session_cache_v1';
-const BSJP_CACHE_TTL = 5 * 60 * 1000;
-let bsjpMemoryStore = null;
-
-// Komentar: Mengecek waktu WIB untuk menentukan mode Cache 5 Menit (09.00 - 15.30) atau Memori Sementara (15.30 - 09.00).
-function getBSJPSessionTimeInfo() {
-	const now = new Date();
-	const wibNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-	const day = wibNow.getDay();
-	const totalMinutes = (wibNow.getHours() * 60) + wibNow.getMinutes();
-	const isWeekday = day >= 1 && day <= 5;
-	const isCacheWindow = isWeekday && totalMinutes >= 540 && totalMinutes < 930;
-
-	const formatDateKey = (d) => {
-		const y = d.getFullYear();
-		const m = String(d.getMonth() + 1).padStart(2, '0');
-		const dt = String(d.getDate()).padStart(2, '0');
-		return `${y}-${m}-${dt}`;
-	};
-
-	const refDate = new Date(wibNow);
-	if (!isCacheWindow) {
-		if (day === 6) {
-			refDate.setDate(refDate.getDate() - 1);
-		} else if (day === 0) {
-			refDate.setDate(refDate.getDate() - 2);
-		} else if (day === 1 && totalMinutes < 540) {
-			refDate.setDate(refDate.getDate() - 3);
-		} else if (totalMinutes < 540) {
-			refDate.setDate(refDate.getDate() - 1);
-		}
-	}
-
-	return {
-		isCacheWindow,
-		sessionKey: formatDateKey(refDate)
-	};
-}
-
-// Komentar: Memuat cache 5 menit dan memori sementara BSJP sesuai sesi perdagangan aktif.
-function loadBSJPSessionStore(sessionKey) {
-	if (bsjpMemoryStore && bsjpMemoryStore.sessionKey === sessionKey && bsjpMemoryStore.items) {
-		return bsjpMemoryStore;
-	}
-
-	try {
-		const raw = localStorage.getItem(BSJP_CACHE_STORAGE_KEY);
-		if (raw) {
-			const parsed = JSON.parse(raw);
-			if (parsed && parsed.sessionKey === sessionKey && parsed.items && typeof parsed.items === 'object') {
-				bsjpMemoryStore = parsed;
-				return bsjpMemoryStore;
-			}
-		}
-	} catch (e) {
-		console.warn('Gagal membaca memori sementara BSJP:', e);
-	}
-
-	bsjpMemoryStore = {
-		sessionKey,
-		items: {}
-	};
-	return bsjpMemoryStore;
-}
-
-// Komentar: Menyimpan data saham hasil worker ke dalam memori sementara BSJP.
-function saveBSJPSessionStore(store) {
-	if (!store) return;
-	bsjpMemoryStore = store;
-	try {
-		localStorage.setItem(BSJP_CACHE_STORAGE_KEY, JSON.stringify(store));
-	} catch (e) {
-		console.warn('Gagal menyimpan memori sementara BSJP:', e);
-	}
-}
-
-// Komentar: Menyimpan data saham valid ke dalam entri cache dan memori sementara BSJP.
-function upsertBSJPStoreItem(store, item, timestamp = Date.now()) {
-	if (!store || !item || !item.ticker || !item.price) return;
-	const { historicalPrices, ...compactItem } = item;
-	store.items[item.ticker] = {
-		timestamp,
-		data: compactItem
-	};
-}
-
 // Komentar: Memindai emiten bursa di sore hari guna mencari potensi keuntungan di pembukaan esok (BSJP).
 async function startBSJPProcess() {
 	if (isBSJPScanning) return;
@@ -3636,123 +3550,48 @@ async function startBSJPProcess() {
 		const vol = item.volRatio || 0;
 		const valuasi = item.currentValuation || 0;
 		const chg = item.changePct || 0;
-		const ma5 = item.ma5 || 0;
-		const ma10 = item.ma10 || 0;
+		const ma10 = item.ma10 || price;
+		
+		const isTier1 = price > 0 && price <= 1000 && vol > 3 && valuasi > 5000000000 && chg > -2 && chg < 10 && price > ma10;
+		const isTier2 = price > 1000 && price <= 5000 && vol > 3 && valuasi > 8000000000 && chg > -2 && chg < 15 && price > ma10;
 
-		const isVolValid = vol > 3;
-		const isValuasiValid = valuasi > 5000000000;
-		const isPriceNotDropOver2Pct = chg >= -2;
-		const isAboveMA5OrMA10 = (ma5 > 0 && price > ma5) || (ma10 > 0 && price > ma10);
-
-		return isVolValid && isValuasiValid && isPriceNotDropOver2Pct && isAboveMA5OrMA10;
+		return isTier1 || isTier2;
 	};
 
-	const timeInfo = getBSJPSessionTimeInfo();
-	const sessionStore = loadBSJPSessionStore(timeInfo.sessionKey);
-	const nowTs = Date.now();
-	let isStoreUpdated = false;
-
 	try {
-		if (timeInfo.isCacheWindow) {
-			// Sesi 09.00 - 15.30 WIB: Gunakan sistem Cache 5 menit sekali dari hasil worker
-			const freshTickers = new Set();
-
-			for (const ticker of shuffledWatchlist) {
-				let validItem = null;
-				const cachedEntry = sessionStore.items[ticker];
-
-				if (cachedEntry && cachedEntry.data && (nowTs - cachedEntry.timestamp) < BSJP_CACHE_TTL) {
-					validItem = cachedEntry.data;
-				} else {
-					const workerCached = getCachedStockData(ticker);
-					if (workerCached && workerCached.price > 0) {
-						validItem = workerCached;
-						upsertBSJPStoreItem(sessionStore, workerCached, nowTs);
-						isStoreUpdated = true;
-					}
-				}
-
-				if (validItem) {
-					freshTickers.add(ticker);
-					if (isMatchBSJPCriteria(validItem) && !bsjpCandidates.some(c => c.ticker === ticker)) {
-						bsjpCandidates.push(validItem);
-					}
-				}
-				if (bsjpCandidates.length >= 30) break;
-			}
-
-			if (bsjpCandidates.length < 6) {
-				const remainingWatchlist = shuffledWatchlist.filter(t => !freshTickers.has(t));
-				const BATCH_SIZE = 20;
-				let maxBatchLimit = 0;
-
-				for (let i = 0; i < remainingWatchlist.length; i += BATCH_SIZE) {
-					maxBatchLimit++;
-					if (maxBatchLimit > 3) break;
-
-					const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
-					const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker, false, true)));
-
-					for (const item of fetchedData) {
-						if (item && item.price > 0) {
-							upsertBSJPStoreItem(sessionStore, item, Date.now());
-							isStoreUpdated = true;
-
-							if (isMatchBSJPCriteria(item) && !bsjpCandidates.some(c => c.ticker === item.ticker)) {
-								bsjpCandidates.push(item);
-							}
-						}
-					}
-					await new Promise(resolve => setTimeout(resolve, 50));
-					if (bsjpCandidates.length >= 10) break;
+		for (const ticker of shuffledWatchlist) {
+			const cachedItem = getCachedStockData(ticker);
+			if (isMatchBSJPCriteria(cachedItem)) {
+				if (!bsjpCandidates.some(c => c.ticker === ticker)) {
+					bsjpCandidates.push(cachedItem);
 				}
 			}
-		} else {
-			// Sesi 15.30 - 09.00 WIB besok pagi: Gunakan memori sementara dari sesi 09.00 - 15.30 tanpa tarik data baru
-			const storedTickers = Object.keys(sessionStore.items);
-
-			if (storedTickers.length > 0) {
-				const orderedTickers = [
-					...shuffledWatchlist.filter(t => sessionStore.items[t]),
-					...storedTickers.filter(t => !shuffledWatchlist.includes(t))
-				];
-
-				for (const ticker of orderedTickers) {
-					const storedItem = sessionStore.items[ticker]?.data;
-					if (isMatchBSJPCriteria(storedItem) && !bsjpCandidates.some(c => c.ticker === ticker)) {
-						bsjpCandidates.push(storedItem);
-					}
-				}
-			} else {
-				// Fallback 1x pengisian awal jika memori sementara sesi 09.00 - 15.30 belum pernah terisi sama sekali
-				const BATCH_SIZE = 20;
-				let maxBatchLimit = 0;
-
-				for (let i = 0; i < shuffledWatchlist.length; i += BATCH_SIZE) {
-					maxBatchLimit++;
-					if (maxBatchLimit > 3) break;
-
-					const batch = shuffledWatchlist.slice(i, i + BATCH_SIZE);
-					const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker, false, true)));
-
-					for (const item of fetchedData) {
-						if (item && item.price > 0) {
-							upsertBSJPStoreItem(sessionStore, item, Date.now());
-							isStoreUpdated = true;
-
-							if (isMatchBSJPCriteria(item) && !bsjpCandidates.some(c => c.ticker === item.ticker)) {
-								bsjpCandidates.push(item);
-							}
-						}
-					}
-					await new Promise(resolve => setTimeout(resolve, 50));
-					if (bsjpCandidates.length >= 10) break;
-				}
-			}
+			if (bsjpCandidates.length >= 30) break;
 		}
 
-		if (isStoreUpdated) {
-			saveBSJPSessionStore(sessionStore);
+		if (bsjpCandidates.length < 6) {
+			const candidateTickers = bsjpCandidates.map(c => c.ticker);
+			const remainingWatchlist = shuffledWatchlist.filter(t => !candidateTickers.includes(t));
+			const BATCH_SIZE = 20;
+			let maxBatchLimit = 0;
+
+			for (let i = 0; i < remainingWatchlist.length; i += BATCH_SIZE) {
+				maxBatchLimit++;
+				if (maxBatchLimit > 3) break; 
+
+				const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
+				const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker)));
+
+				for (const item of fetchedData) {
+					if (isMatchBSJPCriteria(item)) {
+						if (!bsjpCandidates.some(c => c.ticker === item.ticker)) {
+							bsjpCandidates.push(item);
+						}
+					}
+				}
+				await new Promise(resolve => setTimeout(resolve, 50));
+				if (bsjpCandidates.length >= 10) break;
+			}
 		}
 		
 		if (bsjpCandidates.length === 0) {
@@ -3812,17 +3651,6 @@ function renderBSJPItems(dataList) {
 		
 		const riskPct = price > stopLoss ? (((price - stopLoss) / price) * 100).toFixed(2) : 0;
 		const rewardPct = tp1 > price ? (((tp1 - price) / price) * 100).toFixed(2) : 0;
-
-		const isAboveMA5 = item.ma5 > 0 && price > item.ma5;
-		const isAboveMA10 = item.ma10 > 0 && price > item.ma10;
-		let maTrendDesc = '';
-		if (isAboveMA5 && isAboveMA10) {
-			maTrendDesc = `Harga ditutup di atas garis Moving Average 5 (Rp ${item.ma5.toLocaleString('id-ID')}) dan Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')}). Tren jangka pendek dan menengah valid ke atas.`;
-		} else if (isAboveMA5) {
-			maTrendDesc = `Harga ditutup di atas garis Moving Average 5 (Rp ${item.ma5.toLocaleString('id-ID')}). Momentum tren jangka pendek valid ke atas.`;
-		} else {
-			maTrendDesc = `Harga ditutup di atas garis Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')}). Tren jangka menengah valid ke atas.`;
-		}
 		
 		html += `
 			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
@@ -3888,7 +3716,7 @@ function renderBSJPItems(dataList) {
 						</li>
 						<li class="flex gap-2">
 							<i class="fa-solid fa-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i>
-							<span><strong class="text-emerald-400">Posisi Tren:</strong> ${maTrendDesc}</span>
+							<span><strong class="text-emerald-400">Posisi Tren:</strong> Harga ditutup di atas garis Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')}). Tren jangka menengah valid ke atas.</span>
 						</li>
 						<li class="flex gap-2">
 							<i class="fa-solid fa-crosshairs text-xs text-orange-400 mt-0.5 shrink-0"></i>
@@ -6869,6 +6697,77 @@ function toggleWhaleModal() {
 	}
 }
 
+// Komentar: Mengecek apakah waktu saat ini berada pada jam bursa aktif (09:00 - 16:00 WIB) untuk siklus cache 5 menit.
+function isWhaleIntradayCacheActive() {
+	const now = new Date();
+	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	const day = wibDate.getDay();
+	if (day === 0 || day === 6) return false;
+	const hours = wibDate.getHours();
+	return hours >= 9 && hours < 16;
+}
+
+// Komentar: Menghasilkan kunci tanggal sesi bursa WIB untuk penyimpanan data worker setelah jam 16.00.
+function getWhaleClosingSessionKey() {
+	const now = new Date();
+	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	if (wibDate.getHours() < 9) {
+		wibDate.setDate(wibDate.getDate() - 1);
+	}
+	const year = wibDate.getFullYear();
+	const month = String(wibDate.getMonth() + 1).padStart(2, '0');
+	const day = String(wibDate.getDate()).padStart(2, '0');
+	return `${year}-${month}-${day}`;
+}
+
+// Komentar: Mengambil data saham dari cache Whale Radar sesuai aturan jam 09.00-16.00 (5 menit) atau data worker setelah jam 16.00.
+function getWhaleWorkerCache() {
+	const CACHE_KEY = 'stockid_whale_worker_cache';
+	const FIVE_MINUTES = 5 * 60 * 1000;
+	const raw = localStorage.getItem(CACHE_KEY);
+	if (!raw) return null;
+
+	try {
+		const parsed = JSON.parse(raw);
+		if (!parsed || !Array.isArray(parsed.stocks) || parsed.stocks.length === 0) return null;
+
+		if (isWhaleIntradayCacheActive()) {
+			if (parsed.mode === 'intraday' && (Date.now() - parsed.timestamp) < FIVE_MINUTES) {
+				return parsed;
+			}
+			return null;
+		} else {
+			const sessionKey = getWhaleClosingSessionKey();
+			if (parsed.mode === 'closing' && parsed.sessionKey === sessionKey) {
+				return parsed;
+			}
+			return null;
+		}
+	} catch (e) {
+		localStorage.removeItem(CACHE_KEY);
+		return null;
+	}
+}
+
+// Komentar: Menyimpan hasil data saham dari worker ke dalam cache Whale Radar.
+function setWhaleWorkerCache(stocks, isComplete = false) {
+	if (!Array.isArray(stocks) || stocks.length === 0) return;
+	const CACHE_KEY = 'stockid_whale_worker_cache';
+	const isIntraday = isWhaleIntradayCacheActive();
+	const payload = {
+		timestamp: Date.now(),
+		mode: isIntraday ? 'intraday' : 'closing',
+		sessionKey: isIntraday ? null : getWhaleClosingSessionKey(),
+		isComplete: isComplete,
+		stocks: stocks
+	};
+	try {
+		localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+	} catch (e) {
+		console.warn('Gagal menyimpan cache Whale Radar:', e);
+	}
+}
+
 // Komentar: Memindai pergerakan pasar untuk menemukan anomali akumulasi volume besar secara otomatis.
 async function scanWhalesData() {
 	if (isWhaleScanning) return;
@@ -6914,25 +6813,25 @@ async function scanWhalesData() {
 		const ma20 = item.ma20 || price;
 		const valuasi = item.currentValuation || 0;
 
-		const isValidChange = chg >= -2 && chg <= 6;
+		const isValidChange = chg >= -3;
 		if (!isValidChange) return null;
 
-		if (vol > 3 && valuasi > 50000000000 && price > ma20) {
+		if (vol > 4 && valuasi > 7000000000 && price > ma20) {
 			return {
 				tier: 3,
 				tierName: "PAUS KUAT (STRONG WHALE)",
 				tierClass: "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
 			};
-		} else if (vol > 3 && valuasi > 50000000000 && price > ma10) {
+		} else if (vol > 4 && valuasi > 7000000000 && price > ma10) {
 			return {
 				tier: 2,
-				tierName: "PAUS AKUMULASI (MASSIVE WHALE)",
+				tierName: "PAUS AKUM (ACCUMULATION WHALE)",
 				tierClass: "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
 			};
-		} else if (vol > 3 && valuasi > 5000000000 && price > ma5) {
+		} else if (vol > 4 && valuasi > 7000000000 && price > ma5) {
 			return {
 				tier: 1,
-				tierName: "PAUS SIGN (ACC WHALE)",
+				tierName: "PAUS MASUK (WHALE ENTRY)",
 				tierClass: "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
 			};
 		}
@@ -6940,46 +6839,84 @@ async function scanWhalesData() {
 	};
 
 	try {
-		for (const ticker of scanList) {
-			const cachedItem = getCachedStockData(ticker);
-			const whaleMeta = evaluateWhaleTier(cachedItem);
-			if (whaleMeta) {
-				if (!foundWhales.some(c => c.ticker === ticker)) {
-					cachedItem.whaleTier = whaleMeta.tier;
-					cachedItem.whaleTierName = whaleMeta.tierName;
-					cachedItem.whaleTierClass = whaleMeta.tierClass;
-					foundWhales.push(cachedItem);
+		const isIntraday = isWhaleIntradayCacheActive();
+		const whaleCache = getWhaleWorkerCache();
+		const stockPoolMap = new Map();
+
+		if (whaleCache && Array.isArray(whaleCache.stocks)) {
+			whaleCache.stocks.forEach(item => {
+				if (item && item.ticker && item.price) {
+					stockPoolMap.set(item.ticker, item);
+				}
+			});
+		}
+
+		if (isIntraday) {
+			for (const ticker of scanList) {
+				if (!stockPoolMap.has(ticker)) {
+					const cachedItem = getCachedStockData(ticker);
+					if (cachedItem && cachedItem.price) {
+						stockPoolMap.set(ticker, cachedItem);
+					}
 				}
 			}
 		}
 
-		if (foundWhales.length < 10) {
-			const candidateTickers = foundWhales.map(c => c.ticker);
-			const remainingWatchlist = scanList.filter(t => !candidateTickers.includes(t));
-			const BATCH_SIZE = 20;
-			let maxBatchLimit = 0;
+		for (const item of stockPoolMap.values()) {
+			const whaleMeta = evaluateWhaleTier(item);
+			if (whaleMeta && !foundWhales.some(c => c.ticker === item.ticker)) {
+				const matchedItem = {
+					...item,
+					whaleTier: whaleMeta.tier,
+					whaleTierName: whaleMeta.tierName,
+					whaleTierClass: whaleMeta.tierClass
+				};
+				foundWhales.push(matchedItem);
+			}
+		}
+
+		const needWorkerFetch = isIntraday
+			? (!whaleCache || (!whaleCache.isComplete && foundWhales.length < 10))
+			: (!whaleCache || (!whaleCache.isComplete && foundWhales.length < 10));
+
+		if (needWorkerFetch) {
+			const remainingWatchlist = scanList.filter(t => !stockPoolMap.has(t));
+			const BATCH_SIZE = 25;
+			let scannedCount = stockPoolMap.size;
+			let isAllScanned = remainingWatchlist.length === 0;
 
 			for (let i = 0; i < remainingWatchlist.length; i += BATCH_SIZE) {
-				maxBatchLimit++;
-				if (maxBatchLimit > 3) break; 
-
 				const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
-				const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker)));
+				const fetchedData = await Promise.all(
+					batch.map(ticker => fetchRealtimeStockData(ticker, isIntraday && !whaleCache, true))
+				);
 
 				for (const item of fetchedData) {
+					if (!item || !item.price) continue;
+					stockPoolMap.set(item.ticker, item);
+
 					const whaleMeta = evaluateWhaleTier(item);
-					if (whaleMeta) {
-						if (!foundWhales.some(c => c.ticker === item.ticker)) {
-							item.whaleTier = whaleMeta.tier;
-							item.whaleTierName = whaleMeta.tierName;
-							item.whaleTierClass = whaleMeta.tierClass;
-							foundWhales.push(item);
-						}
+					if (whaleMeta && !foundWhales.some(c => c.ticker === item.ticker)) {
+						item.whaleTier = whaleMeta.tier;
+						item.whaleTierName = whaleMeta.tierName;
+						item.whaleTierClass = whaleMeta.tierClass;
+						foundWhales.push(item);
 					}
 				}
-				await new Promise(resolve => setTimeout(resolve, 50));
-				if (foundWhales.length >= 10) break;
+
+				scannedCount += batch.length;
+				if (i + BATCH_SIZE >= remainingWatchlist.length) {
+					isAllScanned = true;
+				}
+
+				await new Promise(resolve => setTimeout(resolve, 40));
+
+				if (foundWhales.length >= 10 && scannedCount >= 100) {
+					break;
+				}
 			}
+
+			setWhaleWorkerCache(Array.from(stockPoolMap.values()), isAllScanned);
 		}
 		
 		foundWhales.sort((a, b) => b.currentValuation - a.currentValuation);
