@@ -212,6 +212,10 @@ function setCachedStockData(ticker, data) {
 // ==========================================
 // 4. ENGINE PENGAMBILAN DATA (FETCH & PARSER BURSA)
 // ==========================================
+const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
+const WORKER_BATCH_LIMIT = 25;
+const activeBatchRequests = new Map();
+
 // Komentar: Menjalankan proses Fetch with timeout.
 async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
 	const controller = new AbortController();
@@ -226,79 +230,257 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
 	}
 }
 
-// Komentar: Menarik dan memproses data real-time harga saham maupun waran.
-async function fetchRealtimeStockData(ticker, forceFetch = false, skipFallback = false) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	if (!cleanTicker) return null;
+// Komentar: Menyimpan hasil olahan emiten ke sistem cache global frontend jika tersedia.
+function saveStockToGlobalCache(ticker, stockData) {
+	if (!ticker || !stockData) return;
+	if (typeof setCachedStockData === 'function') {
+		setCachedStockData(ticker, stockData);
+	} else if (typeof stockDataCache !== 'undefined') {
+		if (stockDataCache instanceof Map) {
+			stockDataCache.set(ticker, { timestamp: Date.now(), data: stockData });
+		} else if (typeof stockDataCache === 'object') {
+			stockDataCache[ticker] = { timestamp: Date.now(), data: stockData };
+		}
+	}
+}
 
-	const cachedData = getCachedStockData(cleanTicker);
-	if (cachedData && !forceFetch) return cachedData;
-	
-	const reqKey = `${cleanTicker}_${skipFallback}`;
-	if (pendingFetchRequests.has(reqKey)) {
-		return pendingFetchRequests.get(reqKey);
+// Komentar: Mengolah respon JSON mentah Yahoo Finance v8/chart menjadi metrik teknikal & bandarmologi BEI.
+function parseYahooChartResult(rawTicker, rawJson) {
+	const result = rawJson?.chart?.result?.[0];
+	if (!result || !result.meta) return null;
+
+	const ticker = rawTicker.replace(/\.JK$/i, '').toUpperCase();
+	const isWarrant = ticker.length > 4;
+	const meta = result.meta;
+	const timestamps = Array.isArray(result.timestamp) ? result.timestamp : [];
+	const quote = result.indicators?.quote?.[0] || {};
+
+	const opens = quote.open || [];
+	const highs = quote.high || [];
+	const lows = quote.low || [];
+	const closes = quote.close || [];
+	const volumes = quote.volume || [];
+
+	// Filter candle yang valid (tidak null) dan kelompokkan berdasarkan tanggal sesi WIB
+	const validCandles = [];
+	const dailySessionsMap = new Map();
+
+	for (let i = 0; i < timestamps.length; i++) {
+		const c = closes[i];
+		if (typeof c !== 'number' || isNaN(c) || c <= 0) continue;
+
+		const h = (typeof highs[i] === 'number' && highs[i] > 0) ? highs[i] : c;
+		const l = (typeof lows[i] === 'number' && lows[i] > 0) ? lows[i] : c;
+		const o = (typeof opens[i] === 'number' && opens[i] > 0) ? opens[i] : c;
+		const v = (typeof volumes[i] === 'number' && volumes[i] >= 0) ? volumes[i] : 0;
+
+		const wibDateStr = new Date(timestamps[i] * 1000).toLocaleDateString('en-CA', {
+			timeZone: 'Asia/Jakarta'
+		});
+
+		const candle = { ts: timestamps[i], date: wibDateStr, open: o, high: h, low: l, close: c, volume: v };
+		validCandles.push(candle);
+
+		if (!dailySessionsMap.has(wibDateStr)) {
+			dailySessionsMap.set(wibDateStr, {
+				date: wibDateStr,
+				open: o,
+				high: h,
+				low: l,
+				close: c,
+				volume: v,
+				turnover: ((h + l + c) / 3) * v
+			});
+		} else {
+			const dayData = dailySessionsMap.get(wibDateStr);
+			if (h > dayData.high) dayData.high = h;
+			if (l < dayData.low) dayData.low = l;
+			dayData.close = c;
+			dayData.volume += v;
+			dayData.turnover += ((h + l + c) / 3) * v;
+		}
 	}
 
-	const fetchPromise = (async () => {
-		const targetSymbol = toYahooTickerSymbol(cleanTicker);
-		const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
-		
-		const fetchWithTimeout = async (url, timeoutMs = 5000) => {
-			const controller = new AbortController();
-			const timerId = setTimeout(() => controller.abort(), timeoutMs);
-			try {
-				const res = await fetch(url, { signal: controller.signal });
-				clearTimeout(timerId);
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				return res;
-			} catch (err) {
-				clearTimeout(timerId);
-				throw err;
-			}
-		};
+	const sessions = Array.from(dailySessionsMap.values());
+	const lastCandle = validCandles[validCandles.length - 1];
+	const price = Number(meta.regularMarketPrice || lastCandle?.close || 0);
+	if (!price || price <= 0) return null;
 
-		let freshData = null;
-		
-		// 1. Eksekusi Cloudflare Worker Utama
+	// Hitung Previous Close & persentase perubahan harian
+	const prevSession = sessions.length >= 2 ? sessions[sessions.length - 2] : null;
+	const prevClose = Number(prevSession?.close || meta.chartPreviousClose || meta.previousClose || price);
+	const changePct = prevClose > 0 ? Number((((price - prevClose) / prevClose) * 100).toFixed(2)) : 0;
+
+	// Hitung Volume, Lot, Valuasi, dan Harga Rata-Rata Bandar (VWAP sesi terakhir)
+	const latestSession = sessions[sessions.length - 1];
+	const todayVolumeShares = latestSession?.volume || meta.regularMarketVolume || 0;
+	const bandarAvgPrice = (latestSession && latestSession.volume > 0)
+		? Math.round(latestSession.turnover / latestSession.volume)
+		: Math.round(price);
+
+	const currentLot = Math.round(todayVolumeShares / 100);
+	const currentValuation = Math.round(todayVolumeShares * (bandarAvgPrice || price));
+
+	// Hitung Rasio Lonjakan Volume & Valuasi terhadap rata-rata hari sebelumnya
+	const prevSessions = sessions.slice(0, -1);
+	const avgPrevVolume = prevSessions.length > 0
+		? prevSessions.reduce((acc, s) => acc + s.volume, 0) / prevSessions.length
+		: todayVolumeShares;
+	const avgPrevTurnover = prevSessions.length > 0
+		? prevSessions.reduce((acc, s) => acc + s.turnover, 0) / prevSessions.length
+		: currentValuation;
+
+	const volRatio = avgPrevVolume > 0 ? Number((todayVolumeShares / avgPrevVolume).toFixed(2)) : 1;
+	const valRatio = avgPrevTurnover > 0 ? Number((currentValuation / avgPrevTurnover).toFixed(2)) : 1;
+
+	// Hitung Moving Average (MA5, MA10, MA20) serta High20 & Low20 untuk level Fibonacci
+	const recentCloses = validCandles.slice(-20).map(c => c.close);
+	const calcSMA = (arr, period) => {
+		if (arr.length === 0) return price;
+		const slice = arr.slice(-period);
+		const sum = slice.reduce((a, b) => a + b, 0);
+		return Math.round(sum / slice.length);
+	};
+
+	const ma5 = calcSMA(recentCloses, 5);
+	const ma10 = calcSMA(recentCloses, 10);
+	const ma20 = calcSMA(recentCloses, 20);
+
+	const recent20Candles = validCandles.slice(-20);
+	const high20 = recent20Candles.length > 0
+		? Math.max(...recent20Candles.map(c => c.high), price)
+		: price;
+	const low20 = recent20Candles.length > 0
+		? Math.min(...recent20Candles.map(c => c.low), price)
+		: price;
+
+	return {
+		ticker,
+		isWarrant,
+		price,
+		prevClose,
+		changePct,
+		ma5,
+		ma10,
+		ma20,
+		volRatio,
+		valRatio,
+		high20,
+		low20,
+		currentLot,
+		currentValuation,
+		bandarAvgPrice
+	};
+}
+
+// Komentar: Mengambil data 1 emiten secara real-time (untuk Chart Detail, Kalkulator, atau pencarian tunggal).
+async function fetchRealtimeStockData(rawTicker, forceRefresh = false, silent = false) {
+	if (!rawTicker) return null;
+	const cleanTicker = rawTicker.replace(/\.JK$/i, '').trim().toUpperCase();
+
+	if (!forceRefresh && typeof getCachedStockData === 'function') {
+		const cached = getCachedStockData(cleanTicker);
+		if (cached && cached.price) return cached;
+	}
+
+	const yahooSymbol = `${cleanTicker}.JK`;
+	try {
+		const response = await fetch(`${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}`);
+		if (!response.ok) {
+			throw new Error(`HTTP ${response.status}`);
+		}
+
+		const rawJson = await response.json();
+		const parsedStock = parseYahooChartResult(cleanTicker, rawJson);
+
+		if (parsedStock) {
+			saveStockToGlobalCache(cleanTicker, parsedStock);
+		}
+		return parsedStock;
+	} catch (error) {
+		if (!silent && typeof showToast === 'function') {
+			showToast(`Gagal memuat data $${cleanTicker}: ${error.message}`, 'error');
+		}
+		return null;
+	}
+}
+
+// Komentar: Mengambil hingga 25 emiten sekaligus dalam 1 kali request ke endpoint ?symbols= Cloudflare Worker.
+async function fetchBatchRealtimeStockData(tickers = [], forceRefresh = false, silent = true) {
+	if (!Array.isArray(tickers) || tickers.length === 0) return [];
+
+	const cleanList = [...new Set(
+		tickers.map(t => String(t).replace(/\.JK$/i, '').trim().toUpperCase()).filter(Boolean)
+	)];
+
+	const finalMap = new Map();
+	const toFetch = [];
+
+	// 1. Cek cache lokal terlebih dahulu jika tidak dipaksa refresh
+	for (const ticker of cleanList) {
+		if (!forceRefresh && typeof getCachedStockData === 'function') {
+			const cached = getCachedStockData(ticker);
+			if (cached && cached.price) {
+				finalMap.set(ticker, cached);
+				continue;
+			}
+		}
+		toFetch.push(ticker);
+	}
+
+	if (toFetch.length === 0) {
+		return cleanList.map(t => finalMap.get(t)).filter(Boolean);
+	}
+
+	// 2. Pecah menjadi potongan maksimal 25 emiten sesuai batas subrequest Cloudflare Worker
+	for (let i = 0; i < toFetch.length; i += WORKER_BATCH_LIMIT) {
+		const chunk = toFetch.slice(i, i + WORKER_BATCH_LIMIT);
+		const yahooSymbols = chunk.map(t => `${t}.JK`).join(',');
+		const requestUrl = `${WORKER_URL}?symbols=${encodeURIComponent(yahooSymbols)}`;
+
 		try {
-			const res = await fetchWithTimeout(`${WORKER_URL}?symbol=${encodeURIComponent(targetSymbol)}`, 5000);
-			const json = await res.json();
-			freshData = parseYahooDataGlobal(json, cleanTicker);
-		} catch(e) {
-			if (!skipFallback) {
-				console.warn(`Worker Utama gagal untuk ${cleanTicker}, memanggil Fallback...`);
+			let batchPromise = activeBatchRequests.get(requestUrl);
+			if (!batchPromise) {
+				batchPromise = fetch(requestUrl).then(async (res) => {
+					if (!res.ok) throw new Error(`Batch HTTP ${res.status}`);
+					return res.json();
+				});
+				activeBatchRequests.set(requestUrl, batchPromise);
+			}
+
+			const payload = await batchPromise;
+			activeBatchRequests.delete(requestUrl);
+
+			if (payload && payload.results && typeof payload.results === 'object') {
+				for (const ticker of chunk) {
+					const symKey = `${ticker}.JK`;
+					const rawItem = payload.results[symKey];
+					if (rawItem && !rawItem.error) {
+						const parsed = parseYahooChartResult(ticker, rawItem);
+						if (parsed) {
+							saveStockToGlobalCache(ticker, parsed);
+							finalMap.set(ticker, parsed);
+						}
+					}
+				}
+			} else {
+				throw new Error('Format respon batch tidak dikenali.');
+			}
+		} catch (batchErr) {
+			activeBatchRequests.delete(requestUrl);
+			// Fallback otomatis ke mode single-request jika endpoint batch gagal
+			const fallbackResults = await Promise.all(
+				chunk.map(ticker => fetchRealtimeStockData(ticker, forceRefresh, silent))
+			);
+			for (const item of fallbackResults) {
+				if (item && item.ticker) {
+					finalMap.set(item.ticker, item);
+				}
 			}
 		}
+	}
 
-		// 2. Fallback Multi-Proxy Darurat
-		if (!freshData && !skipFallback) {
-			const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(targetSymbol)}?interval=15m&range=5d`;
-			const proxyUrls = [
-				`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`,
-				`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`,
-				`https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`
-			];
-
-			for (const pUrl of proxyUrls) {
-				try {
-					const res = await fetchWithTimeout(pUrl, 5500);
-					const json = await res.json();
-					freshData = parseYahooDataGlobal(json, cleanTicker);
-					if (freshData) break;
-				} catch(e) {}
-			}
-		}
-
-		if (freshData) {
-			setCachedStockData(cleanTicker, freshData);
-		}
-		
-		pendingFetchRequests.delete(reqKey);
-		return freshData || cachedData;
-	})();
-
-	pendingFetchRequests.set(reqKey, fetchPromise);
-	return fetchPromise;
+	return cleanList.map(t => finalMap.get(t)).filter(Boolean);
 }
 
 // Komentar: Membersihkan dan memetakan data mentah bursa (mendukung saham reguler & waran).
@@ -3690,8 +3872,10 @@ async function startBSJPProcess() {
 
 			for (let i = 0; i < remainingWatchlist.length; i += BATCH_SIZE) {
 				const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
-				const fetchedData = await Promise.all(
-					batch.map(ticker => fetchRealtimeStockData(ticker, isIntraday && !bsjpCache, true))
+				const fetchedData = await fetchBatchRealtimeStockData(
+					batch,
+					isIntraday && !bsjpCache,
+					true
 				);
 
 				for (const item of fetchedData) {
