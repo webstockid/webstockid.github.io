@@ -244,16 +244,13 @@ function saveStockToGlobalCache(ticker, stockData) {
 	}
 }
 
-// Komentar: Mengolah respon JSON mentah Yahoo Finance v8/chart menjadi metrik teknikal & bandarmologi BEI.
-function parseYahooChartResult(rawTicker, rawJson) {
-	const result = rawJson?.chart?.result?.[0];
+function parseYahooChartResult(result, symbolOverride = '') {
 	if (!result || !result.meta) return null;
 
-	const ticker = rawTicker.replace(/\.JK$/i, '').toUpperCase();
-	const isWarrant = ticker.length > 4;
 	const meta = result.meta;
 	const timestamps = Array.isArray(result.timestamp) ? result.timestamp : [];
 	const quote = result.indicators?.quote?.[0] || {};
+	const adjCloseArr = result.indicators?.adjclose?.[0]?.adjclose || [];
 
 	const opens = quote.open || [];
 	const highs = quote.high || [];
@@ -261,148 +258,149 @@ function parseYahooChartResult(rawTicker, rawJson) {
 	const closes = quote.close || [];
 	const volumes = quote.volume || [];
 
-	// Filter candle yang valid (tidak null) dan kelompokkan berdasarkan tanggal sesi WIB
-	const validCandles = [];
-	const dailySessionsMap = new Map();
+	const historicalPrices = [];
+	const validCloses = [];
+	const validHighs = [];
+	const validLows = [];
+	const validVolumes = [];
 
 	for (let i = 0; i < timestamps.length; i++) {
 		const c = closes[i];
-		if (typeof c !== 'number' || isNaN(c) || c <= 0) continue;
+		if (c === null || c === undefined || Number.isNaN(c) || c <= 0) continue;
 
-		const h = (typeof highs[i] === 'number' && highs[i] > 0) ? highs[i] : c;
-		const l = (typeof lows[i] === 'number' && lows[i] > 0) ? lows[i] : c;
-		const o = (typeof opens[i] === 'number' && opens[i] > 0) ? opens[i] : c;
-		const v = (typeof volumes[i] === 'number' && volumes[i] >= 0) ? volumes[i] : 0;
+		const o = (opens[i] !== null && opens[i] > 0) ? opens[i] : c;
+		const h = (highs[i] !== null && highs[i] > 0) ? highs[i] : c;
+		const l = (lows[i] !== null && lows[i] > 0) ? lows[i] : c;
+		const v = (volumes[i] !== null && volumes[i] >= 0) ? volumes[i] : 0;
+		const adj = (adjCloseArr[i] !== null && adjCloseArr[i] > 0) ? adjCloseArr[i] : c;
+		const tsMs = timestamps[i] * 1000;
 
-		const wibDateStr = new Date(timestamps[i] * 1000).toLocaleDateString('en-CA', {
-			timeZone: 'Asia/Jakarta'
+		historicalPrices.push({
+			timestamp: timestamps[i],
+			date: new Date(tsMs).toISOString().split('T')[0],
+			open: o,
+			high: h,
+			low: l,
+			close: c,
+			adjClose: adj,
+			volume: v
 		});
 
-		const candle = { ts: timestamps[i], date: wibDateStr, open: o, high: h, low: l, close: c, volume: v };
-		validCandles.push(candle);
-
-		if (!dailySessionsMap.has(wibDateStr)) {
-			dailySessionsMap.set(wibDateStr, {
-				date: wibDateStr,
-				open: o,
-				high: h,
-				low: l,
-				close: c,
-				volume: v,
-				turnover: ((h + l + c) / 3) * v
-			});
-		} else {
-			const dayData = dailySessionsMap.get(wibDateStr);
-			if (h > dayData.high) dayData.high = h;
-			if (l < dayData.low) dayData.low = l;
-			dayData.close = c;
-			dayData.volume += v;
-			dayData.turnover += ((h + l + c) / 3) * v;
-		}
+		validCloses.push(c);
+		validHighs.push(h);
+		validLows.push(l);
+		validVolumes.push(v);
 	}
 
-	const sessions = Array.from(dailySessionsMap.values());
-	const lastCandle = validCandles[validCandles.length - 1];
-	const price = Number(meta.regularMarketPrice || lastCandle?.close || 0);
-	if (!price || price <= 0) return null;
+	const lastCandle = historicalPrices[historicalPrices.length - 1] || null;
+	const prevCandle = historicalPrices.length >= 2 ? historicalPrices[historicalPrices.length - 2] : null;
 
-	// Hitung Previous Close & persentase perubahan harian
-	const prevSession = sessions.length >= 2 ? sessions[sessions.length - 2] : null;
-	const prevClose = Number(prevSession?.close || meta.chartPreviousClose || meta.previousClose || price);
-	const changePct = prevClose > 0 ? Number((((price - prevClose) / prevClose) * 100).toFixed(2)) : 0;
+	const price = (typeof meta.regularMarketPrice === 'number' && meta.regularMarketPrice > 0)
+		? meta.regularMarketPrice
+		: (lastCandle ? lastCandle.close : 0);
 
-	// Hitung Volume, Lot, Valuasi, dan Harga Rata-Rata Bandar (VWAP sesi terakhir)
-	const latestSession = sessions[sessions.length - 1];
-	const todayVolumeShares = latestSession?.volume || meta.regularMarketVolume || 0;
-	const bandarAvgPrice = (latestSession && latestSession.volume > 0)
-		? Math.round(latestSession.turnover / latestSession.volume)
-		: Math.round(price);
+	const prevClose = (typeof meta.chartPreviousClose === 'number' && meta.chartPreviousClose > 0)
+		? meta.chartPreviousClose
+		: (typeof meta.previousClose === 'number' && meta.previousClose > 0)
+			? meta.previousClose
+			: (prevCandle ? prevCandle.close : price);
 
-	const currentLot = Math.round(todayVolumeShares / 100);
-	const currentValuation = Math.round(todayVolumeShares * (bandarAvgPrice || price));
+	const change = price - prevClose;
+	const changePct = prevClose > 0 ? (change / prevClose) * 100 : 0;
 
-	// Hitung Rasio Lonjakan Volume & Valuasi terhadap rata-rata hari sebelumnya
-	const prevSessions = sessions.slice(0, -1);
-	const avgPrevVolume = prevSessions.length > 0
-		? prevSessions.reduce((acc, s) => acc + s.volume, 0) / prevSessions.length
-		: todayVolumeShares;
-	const avgPrevTurnover = prevSessions.length > 0
-		? prevSessions.reduce((acc, s) => acc + s.turnover, 0) / prevSessions.length
-		: currentValuation;
+	const todayOpen = (typeof meta.regularMarketOpen === 'number' && meta.regularMarketOpen > 0)
+		? meta.regularMarketOpen
+		: (lastCandle ? lastCandle.open : price);
 
-	const volRatio = avgPrevVolume > 0 ? Number((todayVolumeShares / avgPrevVolume).toFixed(2)) : 1;
-	const valRatio = avgPrevTurnover > 0 ? Number((currentValuation / avgPrevTurnover).toFixed(2)) : 1;
+	const todayHigh = (typeof meta.regularMarketDayHigh === 'number' && meta.regularMarketDayHigh > 0)
+		? meta.regularMarketDayHigh
+		: (lastCandle ? lastCandle.high : price);
 
-	// Hitung Moving Average (MA5, MA10, MA20) serta High20 & Low20 untuk level Fibonacci
-	const recentCloses = validCandles.slice(-20).map(c => c.close);
-	const calcSMA = (arr, period) => {
-		if (arr.length === 0) return price;
-		const slice = arr.slice(-period);
-		const sum = slice.reduce((a, b) => a + b, 0);
-		return Math.round(sum / slice.length);
-	};
+	const todayLow = (typeof meta.regularMarketDayLow === 'number' && meta.regularMarketDayLow > 0)
+		? meta.regularMarketDayLow
+		: (lastCandle ? lastCandle.low : price);
 
-	const ma5 = calcSMA(recentCloses, 5);
-	const ma10 = calcSMA(recentCloses, 10);
-	const ma20 = calcSMA(recentCloses, 20);
+	const todayVolume = (typeof meta.regularMarketVolume === 'number' && meta.regularMarketVolume >= 0)
+		? meta.regularMarketVolume
+		: (lastCandle ? lastCandle.volume : 0);
 
-	const recent20Candles = validCandles.slice(-20);
-	const high20 = recent20Candles.length > 0
-		? Math.max(...recent20Candles.map(c => c.high), price)
-		: price;
-	const low20 = recent20Candles.length > 0
-		? Math.min(...recent20Candles.map(c => c.low), price)
-		: price;
+	// Hitung 52-Week High/Low gabungan antara meta Yahoo dan riwayat candle
+	const histHighMax = validHighs.length > 0 ? Math.max(...validHighs, price) : price;
+	const histLowMin = validLows.length > 0 ? Math.min(...validLows, price) : price;
+
+	const fiftyTwoWeekHigh = (typeof meta.fiftyTwoWeekHigh === 'number' && meta.fiftyTwoWeekHigh > 0)
+		? Math.max(meta.fiftyTwoWeekHigh, histHighMax)
+		: histHighMax;
+
+	const fiftyTwoWeekLow = (typeof meta.fiftyTwoWeekLow === 'number' && meta.fiftyTwoWeekLow > 0)
+		? Math.min(meta.fiftyTwoWeekLow, histLowMin)
+		: histLowMin;
+
+	// Hitung rata-rata volume 20 hari sebelumnya (tanpa menyertakan bar intraday hari ini)
+	const priorVolumes = validVolumes.length > 1
+		? validVolumes.slice(Math.max(0, validVolumes.length - 21), validVolumes.length - 1)
+		: validVolumes;
+	const positivePriorVols = priorVolumes.filter(v => v > 0);
+	const avgVolume = positivePriorVols.length > 0
+		? positivePriorVols.reduce((sum, v) => sum + v, 0) / positivePriorVols.length
+		: todayVolume;
+
+	const volRatio = avgVolume > 0 ? Number((todayVolume / avgVolume).toFixed(2)) : 0;
+	const rawSymbol = symbolOverride || meta.symbol || '';
 
 	return {
-		ticker,
-		isWarrant,
+		symbol: rawSymbol.replace(/\.JK$/i, ''),
+		fullSymbol: rawSymbol,
+		name: meta.longName || meta.shortName || rawSymbol.replace(/\.JK$/i, ''),
+		currency: meta.currency || 'IDR',
+		exchangeName: meta.exchangeName || 'JKT',
 		price,
 		prevClose,
+		change,
 		changePct,
-		ma5,
-		ma10,
-		ma20,
+		open: todayOpen,
+		high: todayHigh,
+		low: todayLow,
+		volume: todayVolume,
+		avgVolume,
 		volRatio,
-		valRatio,
-		high20,
-		low20,
-		currentLot,
-		currentValuation,
-		bandarAvgPrice
+		fiftyTwoWeekHigh,
+		fiftyTwoWeekLow,
+		historicalPrices,
+		closes: validCloses,
+		highs: validHighs,
+		lows: validLows,
+		volumes: validVolumes,
+		timestamps
 	};
 }
 
-// Komentar: Mengambil data 1 emiten secara real-time (untuk Chart Detail, Kalkulator, atau pencarian tunggal).
-async function fetchRealtimeStockData(rawTicker, forceRefresh = false, silent = false) {
-	if (!rawTicker) return null;
-	const cleanTicker = rawTicker.replace(/\.JK$/i, '').trim().toUpperCase();
+async function fetchRealtimeStockData(rawTicker, options = {}) {
+	const cleanTicker = String(rawTicker || '').trim().toUpperCase();
+	if (!cleanTicker) return null;
 
-	if (!forceRefresh && typeof getCachedStockData === 'function') {
-		const cached = getCachedStockData(cleanTicker);
-		if (cached && cached.price) return cached;
+	const yahooSymbol = cleanTicker.endsWith('.JK') || cleanTicker.startsWith('^')
+		? cleanTicker
+		: `${cleanTicker}.JK`;
+
+	// Gunakan bar harian (1d) dengan rentang default 1y agar data 52W, backtest, dan volRatio simetris
+	const interval = options.interval || '1d';
+	const range = options.range || '1y';
+	const url = `${WORKER_BASE_URL}/?symbol=${encodeURIComponent(yahooSymbol)}&interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
+
+	const response = await fetch(url);
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status} saat memuat ${cleanTicker}`);
 	}
 
-	const yahooSymbol = `${cleanTicker}.JK`;
-	try {
-		const response = await fetch(`${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}`);
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status}`);
-		}
+	const payload = await response.json();
+	const chartResult = payload?.chart?.result?.[0];
 
-		const rawJson = await response.json();
-		const parsedStock = parseYahooChartResult(cleanTicker, rawJson);
-
-		if (parsedStock) {
-			saveStockToGlobalCache(cleanTicker, parsedStock);
-		}
-		return parsedStock;
-	} catch (error) {
-		if (!silent && typeof showToast === 'function') {
-			showToast(`Saham $${cleanTicker} Sudah Desleting: ${error.message}`, 'error');
-		}
-		return null;
+	if (!chartResult || payload?.chart?.error) {
+		throw new Error(`Emiten ${cleanTicker} tidak ditemukan atau Sudah Delisting`);
 	}
+
+	return parseYahooChartResult(chartResult, yahooSymbol);
 }
 
 // Komentar: Mengambil hingga 25 emiten sekaligus dalam 1 kali request ke endpoint ?symbols= Cloudflare Worker.
@@ -1964,8 +1962,8 @@ function updateGlobalAudioVibrateUI() {
 function toggleGlobalSound() {
 	if (typeof isSoundMuted !== "undefined" && isSoundMuted) return true;
 	if (localStorage.getItem("stockid_sound_muted") === "true") return true;
-	// isSoundMuted = !isSoundMuted;
-	// localStorage.setItem('stockid_sound_muted', isSoundMuted);
+	isSoundMuted = !isSoundMuted;
+	localStorage.setItem('stockid_sound_muted', isSoundMuted);
 	updateGlobalAudioVibrateUI();
 	if (!isSoundMuted && typeof AudioFX !== 'undefined') AudioFX.playClick();
 }
