@@ -3545,9 +3545,9 @@ async function startBSJPProcess() {
 		const valuasi = item.currentValuation || 0;
 		const chg = item.changePct || 0;
 		const ma10 = item.ma10 || price;
-
-		const isTier1 = price > 0 && price <= 300 && vol > 3 && valuasi > 5000000000 && chg > 0 && chg < 10 && price > ma10;
-		const isTier2 = price > 300 && price <= 5000 && vol > 3 && valuasi > 8000000000 && chg > 0 && chg < 15 && price > ma10;
+		
+		const isTier1 = price > 0 && price <= 1000 && vol > 3 && valuasi > 5000000000 && chg > -2 && chg < 10 && price > ma10;
+		const isTier2 = price > 1000 && price <= 5000 && vol > 3 && valuasi > 8000000000 && chg > -2 && chg < 15 && price > ma10;
 
 		return isTier1 || isTier2;
 	};
@@ -6739,19 +6739,19 @@ async function scanWhalesData() {
 		const isValidChange = chg >= -2 && chg <= 6;
 		if (!isValidChange) return null;
 
-		if (vol > 3 && valuasi > 10000000000 && price > ma20) {
+		if (vol > 3 && valuasi > 50000000000 && price > ma20) {
 			return {
 				tier: 3,
 				tierName: "PAUS KUAT (STRONG WHALE)",
 				tierClass: "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
 			};
-		} else if (vol > 4 && valuasi > 10000000000 && price > ma10) {
+		} else if (vol > 3 && valuasi > 50000000000 && price > ma10) {
 			return {
 				tier: 2,
 				tierName: "PAUS AKUMULASI (MASSIVE WHALE)",
 				tierClass: "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
 			};
-		} else if (vol > 5 && valuasi > 5000000000 && price > ma5) {
+		} else if (vol > 3 && valuasi > 5000000000 && price > ma5) {
 			return {
 				tier: 1,
 				tierName: "PAUS SIGN (ACC WHALE)",
@@ -6992,8 +6992,8 @@ function checkWhaleAlertRealtime(ticker, stockData) {
 	const chg = latestData.changePct || 0;
 	const ma5 = latestData.ma5 || price;
 
-	const isWhaleTier1 = price > 0 && price <= 300 && vol > 3 && valuasi > 3000000000 && chg >= 0 && chg <= 5 && price > ma5;
-	const isWhaleTier2 = price > 300 && price <= 8000 && vol > 3 && valuasi > 5000000000 && chg >= 0 && chg <= 5 && price > ma5;
+	const isWhaleTier1 = price > 0 && price <= 1000 && vol > 3 && valuasi > 3000000000 && chg >= -2 && chg <= 6 && price > ma10;
+	const isWhaleTier2 = price > 1000 && price <= 8000 && vol > 3 && valuasi > 5000000000 && chg >= -2 && chg <= 15 && price > ma10;
 
 	if (isWhaleTier1 || isWhaleTier2) {
 		const lastAlertKey = `whale_alert_${cleanTicker}`;
