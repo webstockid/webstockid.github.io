@@ -3515,6 +3515,99 @@ function selectTickerFromCustom(ticker) {
 // ==========================================
 // 15. BSJP RADAR (BELI SORE JUAL PAGI)
 // ==========================================
+// Komentar: Mengecek apakah waktu saat ini berada pada jam bursa aktif (09:00 - 16:00 WIB) untuk siklus cache 5 menit BSJP.
+function isBSJPIntradayCacheActive() {
+	const now = new Date();
+	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	const day = wibDate.getDay();
+	if (day === 0 || day === 6) return false;
+	const hours = wibDate.getHours();
+	return hours >= 9 && hours < 16;
+}
+
+// Komentar: Menghasilkan kunci tanggal sesi bursa WIB untuk penyimpanan data worker setelah jam 16.00.
+function getBSJPClosingSessionKey() {
+	const now = new Date();
+	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	if (wibDate.getHours() < 9) {
+		wibDate.setDate(wibDate.getDate() - 1);
+	}
+	if (wibDate.getDay() === 0) {
+		wibDate.setDate(wibDate.getDate() - 2);
+	} else if (wibDate.getDay() === 6) {
+		wibDate.setDate(wibDate.getDate() - 1);
+	}
+	const year = wibDate.getFullYear();
+	const month = String(wibDate.getMonth() + 1).padStart(2, '0');
+	const day = String(wibDate.getDate()).padStart(2, '0');
+	return `${year}-${month}-${day}`;
+}
+
+// Komentar: Mengambil data saham dari cache BSJP Radar sesuai aturan jam 09.00-16.00 (5 menit) atau data worker setelah jam 16.00.
+function getBSJPWorkerCache() {
+	const CACHE_KEY = 'stockid_bsjp_worker_cache';
+	const FIVE_MINUTES = 5 * 60 * 1000;
+	const raw = localStorage.getItem(CACHE_KEY);
+	if (!raw) return null;
+
+	try {
+		const parsed = JSON.parse(raw);
+		if (!parsed || !Array.isArray(parsed.stocks) || parsed.stocks.length === 0) return null;
+
+		if (isBSJPIntradayCacheActive()) {
+			if (parsed.mode === 'intraday' && (Date.now() - parsed.timestamp) < FIVE_MINUTES) {
+				return parsed;
+			}
+			return null;
+		} else {
+			const sessionKey = getBSJPClosingSessionKey();
+			if (parsed.mode === 'closing' && parsed.sessionKey === sessionKey) {
+				return parsed;
+			}
+			return null;
+		}
+	} catch (e) {
+		localStorage.removeItem(CACHE_KEY);
+		return null;
+	}
+}
+
+// Komentar: Menyimpan hasil data saham dari worker ke dalam cache BSJP Radar.
+function setBSJPWorkerCache(stocks, isComplete = false, customTimestamp = null) {
+	if (!Array.isArray(stocks) || stocks.length === 0) return;
+	const CACHE_KEY = 'stockid_bsjp_worker_cache';
+	const isIntraday = isBSJPIntradayCacheActive();
+	const compactStocks = stocks.map(item => ({
+		ticker: item.ticker,
+		isWarrant: item.isWarrant || false,
+		price: item.price,
+		prevClose: item.prevClose,
+		changePct: item.changePct,
+		ma5: item.ma5,
+		ma10: item.ma10,
+		ma20: item.ma20,
+		volRatio: item.volRatio,
+		valRatio: item.valRatio,
+		high20: item.high20,
+		low20: item.low20,
+		currentLot: item.currentLot,
+		currentValuation: item.currentValuation,
+		bandarAvgPrice: item.bandarAvgPrice
+	}));
+	const payload = {
+		timestamp: customTimestamp || Date.now(),
+		mode: isIntraday ? 'intraday' : 'closing',
+		sessionKey: isIntraday ? null : getBSJPClosingSessionKey(),
+		isComplete: isComplete,
+		stocks: compactStocks
+	};
+	try {
+		localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+	} catch (e) {
+		console.warn('Gagal menyimpan cache BSJP Radar:', e);
+	}
+}
+
 // Komentar: Memindai emiten bursa di sore hari guna mencari potensi keuntungan di pembukaan esok (BSJP).
 async function startBSJPProcess() {
 	if (isBSJPScanning) return;
@@ -3545,53 +3638,89 @@ async function startBSJPProcess() {
 	let bsjpCandidates = [];
 
 	const isMatchBSJPCriteria = (item) => {
-		if (!item || !item.price) return false;
+		if (!item || !item.price || item.price <= 0) return false;
 		const price = item.price;
 		const vol = item.volRatio || 0;
 		const valuasi = item.currentValuation || 0;
-		const chg = item.changePct || 0;
-		const ma10 = item.ma10 || price;
-		
-		const isTier1 = price > 0 && price <= 1000 && vol > 3 && valuasi > 5000000000 && chg > -2 && chg < 10 && price > ma10;
-		const isTier2 = price > 1000 && price <= 5000 && vol > 3 && valuasi > 8000000000 && chg > -2 && chg < 15 && price > ma10;
+		const chg = typeof item.changePct === 'number' ? item.changePct : 0;
+		const ma5 = typeof item.ma5 === 'number' ? item.ma5 : price;
+		const ma10 = typeof item.ma10 === 'number' ? item.ma10 : price;
 
-		return isTier1 || isTier2;
+		return vol > 3 && valuasi > 5000000000 && chg >= -2 && (price > ma5 || price > ma10);
 	};
 
 	try {
-		for (const ticker of shuffledWatchlist) {
-			const cachedItem = getCachedStockData(ticker);
-			if (isMatchBSJPCriteria(cachedItem)) {
-				if (!bsjpCandidates.some(c => c.ticker === ticker)) {
-					bsjpCandidates.push(cachedItem);
+		const isIntraday = isBSJPIntradayCacheActive();
+		const bsjpCache = getBSJPWorkerCache();
+		const stockPoolMap = new Map();
+
+		if (bsjpCache && Array.isArray(bsjpCache.stocks)) {
+			bsjpCache.stocks.forEach(item => {
+				if (item && item.ticker && item.price) {
+					stockPoolMap.set(item.ticker, item);
 				}
-			}
-			if (bsjpCandidates.length >= 30) break;
+			});
 		}
 
-		if (bsjpCandidates.length < 6) {
-			const candidateTickers = bsjpCandidates.map(c => c.ticker);
-			const remainingWatchlist = shuffledWatchlist.filter(t => !candidateTickers.includes(t));
-			const BATCH_SIZE = 20;
-			let maxBatchLimit = 0;
+		if (isIntraday) {
+			for (const ticker of shuffledWatchlist) {
+				if (!stockPoolMap.has(ticker)) {
+					const cachedItem = getCachedStockData(ticker);
+					if (cachedItem && cachedItem.price) {
+						stockPoolMap.set(ticker, cachedItem);
+					}
+				}
+			}
+		}
+
+		for (const item of stockPoolMap.values()) {
+			if (isMatchBSJPCriteria(item)) {
+				if (!bsjpCandidates.some(c => c.ticker === item.ticker)) {
+					bsjpCandidates.push(item);
+				}
+			}
+		}
+
+		const needWorkerFetch = !bsjpCache || (!bsjpCache.isComplete && bsjpCandidates.length < 6);
+
+		if (needWorkerFetch) {
+			const remainingWatchlist = shuffledWatchlist.filter(t => !stockPoolMap.has(t));
+			const BATCH_SIZE = 25;
+			let isAllScanned = remainingWatchlist.length === 0;
 
 			for (let i = 0; i < remainingWatchlist.length; i += BATCH_SIZE) {
-				maxBatchLimit++;
-				if (maxBatchLimit > 3) break; 
-
 				const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
-				const fetchedData = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker)));
+				const fetchedData = await Promise.all(
+					batch.map(ticker => fetchRealtimeStockData(ticker, isIntraday && !bsjpCache, true))
+				);
 
 				for (const item of fetchedData) {
+					if (!item || !item.price) continue;
+					stockPoolMap.set(item.ticker, item);
+
 					if (isMatchBSJPCriteria(item)) {
 						if (!bsjpCandidates.some(c => c.ticker === item.ticker)) {
 							bsjpCandidates.push(item);
 						}
 					}
 				}
-				await new Promise(resolve => setTimeout(resolve, 50));
-				if (bsjpCandidates.length >= 10) break;
+
+				if (i + BATCH_SIZE >= remainingWatchlist.length) {
+					isAllScanned = true;
+				}
+
+				await new Promise(resolve => setTimeout(resolve, 40));
+
+				if (bsjpCandidates.length >= 12) {
+					break;
+				}
 			}
+
+			setBSJPWorkerCache(
+				Array.from(stockPoolMap.values()),
+				isAllScanned,
+				bsjpCache ? bsjpCache.timestamp : null
+			);
 		}
 		
 		if (bsjpCandidates.length === 0) {
@@ -3651,6 +3780,14 @@ function renderBSJPItems(dataList) {
 		
 		const riskPct = price > stopLoss ? (((price - stopLoss) / price) * 100).toFixed(2) : 0;
 		const rewardPct = tp1 > price ? (((tp1 - price) / price) * 100).toFixed(2) : 0;
+
+		const isAboveMA5 = item.price > (item.ma5 || item.price);
+		const isAboveMA10 = item.price > (item.ma10 || item.price);
+		const maDesc = (isAboveMA5 && isAboveMA10)
+			? `garis Moving Average 5 (Rp ${item.ma5.toLocaleString('id-ID')}) &amp; MA10 (Rp ${item.ma10.toLocaleString('id-ID')})`
+			: isAboveMA5
+			? `garis Moving Average 5 (Rp ${item.ma5.toLocaleString('id-ID')})`
+			: `garis Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')})`;
 		
 		html += `
 			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
@@ -3716,7 +3853,7 @@ function renderBSJPItems(dataList) {
 						</li>
 						<li class="flex gap-2">
 							<i class="fa-solid fa-arrow-trend-up text-xs text-emerald-400 mt-0.5 shrink-0"></i>
-							<span><strong class="text-emerald-400">Posisi Tren:</strong> Harga ditutup di atas garis Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')}). Tren jangka menengah valid ke atas.</span>
+							<span><strong class="text-emerald-400">Posisi Tren:</strong> Harga ditutup di atas ${maDesc}. Tren jangka pendek–menengah valid ke atas.</span>
 						</li>
 						<li class="flex gap-2">
 							<i class="fa-solid fa-crosshairs text-xs text-orange-400 mt-0.5 shrink-0"></i>
