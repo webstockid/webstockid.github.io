@@ -399,7 +399,7 @@ async function fetchRealtimeStockData(rawTicker, forceRefresh = false, silent = 
 		return parsedStock;
 	} catch (error) {
 		if (!silent && typeof showToast === 'function') {
-			showToast(`Gagal memuat data $${cleanTicker}: ${error.message}`, 'error');
+			showToast(`Saham $${cleanTicker} Sudah Desleting: ${error.message}`, 'error');
 		}
 		return null;
 	}
