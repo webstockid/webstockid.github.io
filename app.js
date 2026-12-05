@@ -354,11 +354,20 @@ function parseYahooChartResult(rawTicker, rawJson) {
 		? Math.min(...recent20Candles.map(c => c.low), price)
 		: price;
 
+	// Tambahan properti untuk Asing Flow (CLV), Valuasi Matrix (52W), Custom Radar (RSI) & Backtest
+	const dayHigh = Number(meta.regularMarketDayHigh || latestSession?.high || price);
+	const dayLow = Number(meta.regularMarketDayLow || latestSession?.low || price);
+	const fiftyTwoWeekHigh = Number(meta.fiftyTwoWeekHigh || high20);
+	const fiftyTwoWeekLow = Number(meta.fiftyTwoWeekLow || low20);
+	const historicalPrices = validCandles.map(c => c.close);
+
 	return {
 		ticker,
 		isWarrant,
 		price,
 		prevClose,
+		dayHigh,
+		dayLow,
 		changePct,
 		ma5,
 		ma10,
@@ -367,9 +376,12 @@ function parseYahooChartResult(rawTicker, rawJson) {
 		valRatio,
 		high20,
 		low20,
+		fiftyTwoWeekHigh,
+		fiftyTwoWeekLow,
 		currentLot,
 		currentValuation,
-		bandarAvgPrice
+		bandarAvgPrice,
+		historicalPrices
 	};
 }
 
@@ -625,8 +637,10 @@ function normalizeStockPayload(raw, ticker) {
 			ma10: raw.ma10 || raw.price,
 			ma20: raw.ma20 || raw.price,
 			bandarAvgPrice: raw.bandarAvgPrice || raw.ma20 || raw.price,
-			high52w: raw.fiftyTwoWeekHigh || raw.high52w || raw.high20 || raw.high || raw.price,
-			low52w: raw.fiftyTwoWeekLow || raw.low52w || raw.low20 || raw.low || raw.price,
+			high: raw.dayHigh || raw.high || raw.high20 || raw.price,
+			low: raw.dayLow || raw.low || raw.low20 || raw.price,
+			// high52w: raw.fiftyTwoWeekHigh || raw.high52w || raw.high20 || raw.high || raw.price,
+			// low52w: raw.fiftyTwoWeekLow || raw.low52w || raw.low20 || raw.low || raw.price,
 			historicalPrices: Array.isArray(raw.historicalPrices) ? raw.historicalPrices : [],
 			changePercent: typeof raw.changePercent === 'number'
 				? raw.changePercent
