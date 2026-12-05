@@ -1675,13 +1675,40 @@ function normalizeStockPayload(raw, ticker) {
 		const vol = raw.volume || (raw.currentLot ? raw.currentLot * 100 : raw.currentVolume) || 0;
 		const avgVol = raw.avgVolume || raw.averageDailyVolume10Day || raw.volYesterday || vol || 1;
 		const volRatio = typeof raw.volRatio === 'number' ? raw.volRatio : (vol / (avgVol || 1));
+		const histPrices = Array.isArray(raw.historicalPrices)
+			? raw.historicalPrices.filter(p => typeof p === 'number' && !isNaN(p) && p > 0)
+			: [];
+
+		const dayHighVal = raw.dayHigh || raw.high || raw.high20 || raw.price;
+		const dayLowVal = raw.dayLow || raw.low || raw.low20 || raw.price;
+		const high20Val = raw.high20 || dayHighVal;
+		const low20Val = raw.low20 || dayLowVal;
+
+		const raw52High = Number(raw.fiftyTwoWeekHigh || raw.high52w || 0);
+		const raw52Low = Number(raw.fiftyTwoWeekLow || raw.low52w || 0);
+		const histHigh = histPrices.length > 0 ? Math.max(...histPrices, raw.price) : raw.price;
+		const histLow = histPrices.length > 0 ? Math.min(...histPrices, raw.price) : raw.price;
+
+		const high52wVal = raw52High > 0
+			? Math.max(raw52High, histHigh, high20Val, raw.price)
+			: Math.max(histHigh, high20Val, dayHighVal, raw.price);
+
+		const low52Candidates = [raw52Low, histLow, low20Val, dayLowVal, raw.price].filter(v => typeof v === 'number' && v > 0);
+		const low52wVal = low52Candidates.length > 0 ? Math.min(...low52Candidates) : raw.price;
+
 		return {
 			ticker,
 			price: raw.price,
 			prevClose: prev,
 			open: raw.open || raw.price,
-			high: raw.high || raw.high20 || raw.price,
-			low: raw.low || raw.low20 || raw.price,
+			high: dayHighVal,
+			low: dayLowVal,
+			high20: high20Val,
+			low20: low20Val,
+			high52w: high52wVal,
+			low52w: low52wVal,
+			fiftyTwoWeekHigh: high52wVal,
+			fiftyTwoWeekLow: low52wVal,
 			volume: vol,
 			avgVolume: avgVol,
 			volRatioDirect: typeof raw.volRatio === 'number' ? raw.volRatio : null,
@@ -1691,11 +1718,7 @@ function normalizeStockPayload(raw, ticker) {
 			ma10: raw.ma10 || raw.price,
 			ma20: raw.ma20 || raw.price,
 			bandarAvgPrice: raw.bandarAvgPrice || raw.ma20 || raw.price,
-			high: raw.dayHigh || raw.high || raw.high20 || raw.price,
-			low: raw.dayLow || raw.low || raw.low20 || raw.price,
-			// high52w: raw.fiftyTwoWeekHigh || raw.high52w || raw.high20 || raw.high || raw.price,
-			// low52w: raw.fiftyTwoWeekLow || raw.low52w || raw.low20 || raw.low || raw.price,
-			historicalPrices: Array.isArray(raw.historicalPrices) ? raw.historicalPrices : [],
+			historicalPrices: histPrices,
 			changePercent: typeof raw.changePercent === 'number'
 				? raw.changePercent
 				: (typeof raw.changePct === 'number' ? raw.changePct : ((raw.price - prev) / (prev || 1)) * 100)
@@ -1710,6 +1733,8 @@ function normalizeStockPayload(raw, ticker) {
 	const prevClose = meta.chartPreviousClose || meta.previousClose || price;
 	const quote = result?.indicators?.quote?.[0] || {};
 	const validCloses = (quote.close || []).filter(c => c != null && c > 0);
+	const validHighs = (quote.high || []).filter(h => h != null && h > 0);
+	const validLows = (quote.low || []).filter(l => l != null && l > 0);
 	const validVols = (quote.volume || []).filter(v => v != null && v > 0);
 	const avgVol = validVols.length
 		? validVols.reduce((sum, v) => sum + v, 0) / validVols.length
@@ -1721,6 +1746,11 @@ function normalizeStockPayload(raw, ticker) {
 		return slice.reduce((a, b) => a + b, 0) / slice.length;
 	};
 
+	const high20Val = validHighs.length > 0 ? Math.max(...validHighs.slice(-20), price) : price;
+	const low20Val = validLows.length > 0 ? Math.min(...validLows.slice(-20), price) : price;
+	const high52wVal = meta.fiftyTwoWeekHigh || (validHighs.length > 0 ? Math.max(...validHighs, price) : high20Val);
+	const low52wVal = meta.fiftyTwoWeekLow || (validLows.length > 0 ? Math.min(...validLows, price) : low20Val);
+
 	return {
 		ticker,
 		price,
@@ -1728,6 +1758,12 @@ function normalizeStockPayload(raw, ticker) {
 		open: meta.regularMarketOpen || price,
 		high: meta.regularMarketDayHigh || price,
 		low: meta.regularMarketDayLow || price,
+		high20: high20Val,
+		low20: low20Val,
+		high52w: high52wVal,
+		low52w: low52wVal,
+		fiftyTwoWeekHigh: high52wVal,
+		fiftyTwoWeekLow: low52wVal,
 		volume: lastVol,
 		avgVolume: avgVol,
 		volRatio: lastVol / (avgVol || 1),
@@ -1736,8 +1772,6 @@ function normalizeStockPayload(raw, ticker) {
 		ma10: calcMA(10),
 		ma20: calcMA(20),
 		bandarAvgPrice: calcMA(20),
-		high52w: meta.fiftyTwoWeekHigh || price,
-		low52w: meta.fiftyTwoWeekLow || price,
 		historicalPrices: validCloses,
 		changePercent: ((price - prevClose) / (prevClose || 1)) * 100
 	};
