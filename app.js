@@ -7407,12 +7407,9 @@ function refreshTVScreener() {
 }
 
 // Komentar: Menganalisa lompatan akumulasi dan memberikan notifikasi Whale Radar lengkap dengan harga saham saat ini.
-function checkWhaleAlertRealtime(ticker, stockData) {
+async function checkWhaleAlertRealtime(ticker, stockData) {
 	const cleanTicker = normalizeTickerSymbol(ticker);
 	if (!cleanTicker) return;
-
-	const latestData = getCachedStockData(cleanTicker) || stockData;
-	if (!latestData || !latestData.price) return;
 
 	const snoozeTarget = parseInt(localStorage.getItem('stockid_notif_snooze_target') || '0');
 	if (snoozeTarget > Date.now()) return;
@@ -7422,53 +7419,83 @@ function checkWhaleAlertRealtime(ticker, stockData) {
 
 	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
 
+	// Sistem Cache 5 menit sekali selama 24 jam penuh untuk mengambil data worker dengan cepat
+	const FIVE_MINUTES = 5 * 60 * 1000;
+	const cacheKey = `stock_cache_${cleanTicker}`;
+	let latestData = null;
+
+	const cachedRaw = localStorage.getItem(cacheKey);
+	if (cachedRaw) {
+		try {
+			const parsedCache = JSON.parse(cachedRaw);
+			if (parsedCache && parsedCache.data && (Date.now() - parsedCache.timestamp) < FIVE_MINUTES) {
+				latestData = parsedCache.data;
+			}
+		} catch (e) {
+			localStorage.removeItem(cacheKey);
+		}
+	}
+
+	if (!latestData || !latestData.price) {
+		if (typeof fetchRealtimeStockData === 'function') {
+			latestData = await fetchRealtimeStockData(cleanTicker, false, true);
+		}
+		if ((!latestData || !latestData.price) && stockData && stockData.price) {
+			latestData = stockData;
+			if (typeof setCachedStockData === 'function') {
+				setCachedStockData(cleanTicker, latestData);
+			}
+		}
+	}
+
+	if (!latestData || !latestData.price) return;
+
 	const price = latestData.price;
 	const vol = latestData.volRatio || 0;
 	const valuasi = latestData.currentValuation || 0;
 	const chg = latestData.changePct || 0;
-	// const ma5 = latestData.ma5 || price;
-	const ma10 = latestData.ma10 || ma5;
 
-	const isWhaleTier1 = price > 0 && price <= 1000 && vol > 3 && valuasi > 3000000000 && chg >= -2 && chg <= 6 && price > ma10;
-	const isWhaleTier2 = price > 1000 && price <= 8000 && vol > 3 && valuasi > 5000000000 && chg >= -2 && chg <= 15 && price > ma10;
+	// Kriteria: Volume > 2x, Valuasi > 3 Miliar, Harga turun maks -2% dan naik maks +3%
+	const isWhaleSignal = price > 0 && vol > 2 && valuasi > 3000000000 && chg >= -2 && chg <= 3;
 
-	if (isWhaleTier1 || isWhaleTier2) {
+	if (isWhaleSignal) {
 		const lastAlertKey = `whale_alert_${cleanTicker}`;
 		const lastAlertRaw = localStorage.getItem(lastAlertKey);
 
-		let lastAlert = { time: 0, volRatio: 0, sessionId: null };
+		let lastAlert = { time: 0, volRatio: 0, valuation: 0 };
 
 		if (lastAlertRaw) {
 			try {
-				lastAlert = JSON.parse(lastAlertRaw);
-				if (typeof lastAlert !== 'object') {
-					lastAlert = { time: parseInt(lastAlertRaw) || 0, volRatio: 0, sessionId: null };
+				const parsedAlert = JSON.parse(lastAlertRaw);
+				if (typeof parsedAlert === 'object' && parsedAlert !== null) {
+					lastAlert = {
+						time: Number(parsedAlert.time) || 0,
+						volRatio: Number(parsedAlert.volRatio) || 0,
+						valuation: Number(parsedAlert.valuation) || 0
+					};
+				} else {
+					lastAlert.time = parseInt(lastAlertRaw) || 0;
 				}
 			} catch (e) {
-				lastAlert = { time: parseInt(lastAlertRaw) || 0, volRatio: 0, sessionId: null };
+				lastAlert.time = parseInt(lastAlertRaw) || 0;
 			}
 		}
 
 		const now = Date.now();
-		const FOUR_HOURS = 4 * 60 * 60 * 1000;
-		const marketOpen = isMarketOpen();
-
+		const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
 		let shouldAlert = false;
-		let currentSessionId = null;
 
-		if (!marketOpen) {
-			const d = new Date();
-			d.setHours(d.getHours() - 9);
-			currentSessionId = d.toISOString().split('T')[0] + "_closed";
-
-			if (lastAlert.sessionId !== currentSessionId) {
-				shouldAlert = true;
-			}
+		if (!lastAlert.time || (now - lastAlert.time) >= TWENTY_FOUR_HOURS || lastAlert.volRatio === 0) {
+			shouldAlert = true;
 		} else {
-			if (now - lastAlert.time >= FOUR_HOURS) {
-				if (latestData.volRatio > lastAlert.volRatio || lastAlert.volRatio === 0) {
-					shouldAlert = true;
-				}
+			// Hanya tampilkan kembali jika volume dan valuasi sama-sama naik minimal 0.5x dari sebelumnya
+			const isVolStepUp = Number((vol - lastAlert.volRatio).toFixed(2)) >= 0.5;
+			const isValStepUp = lastAlert.valuation > 0
+				? Number(((valuasi - lastAlert.valuation) / lastAlert.valuation).toFixed(2)) >= 0.5
+				: valuasi > 0;
+
+			if (isVolStepUp && isValStepUp) {
+				shouldAlert = true;
 			}
 		}
 
@@ -7493,8 +7520,8 @@ function checkWhaleAlertRealtime(ticker, stockData) {
 
 			const newAlertData = {
 				time: now,
-				volRatio: latestData.volRatio,
-				sessionId: currentSessionId
+				volRatio: vol,
+				valuation: valuasi
 			};
 			localStorage.setItem(lastAlertKey, JSON.stringify(newAlertData));
 		}
