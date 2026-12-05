@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
 	<!-- ====================================================================== -->
-	<!-- 1. HEAD: METADATA, PWA, DEPENDENSI EKSTERNAL & CUSTOM STYLING          -->
+	<!-- 1. HEAD: METADATA, PWA, DEPENDENSI EKSTERNAL & STYLING KUSTOM          -->
 	<!-- ====================================================================== -->
 	<head>
 		<!-- 1.1 Metadata Dasar, SEO, Open Graph & Konfigurasi PWA -->
+		<!-- Komentar: Mengatur encoding UTF-8, judul aplikasi, kata kunci SEO, viewport responsif, tag Open Graph media sosial, ikon PWA, dan warna tema browser. -->
 		<meta charset="UTF-8">
 		<title>Stock's ID Screener - Premium Trading & Learning Community</title>
 		<meta name="keywords" content="stock id vip, stockid vip, stockidvip, stock id, stockid, stock id screener, stockid screener, screener saham, saham indonesia, kelas saham">
@@ -21,6 +22,7 @@
 		<meta name="theme-color" content="#0b0f19">
 
 		<!-- 1.2 Dependensi Eksternal (Tailwind CSS, HTML2Canvas, Fonts & Icons) -->
+		<!-- Komentar: Memuat framework Tailwind CSS, HTML2Canvas untuk ekspor kartu gambar, Google Fonts, ikon Font Awesome 6.7.2, dan favicon aplikasi. -->
 		<script src="https://cdn.tailwindcss.com"></script>
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 		<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,8 +33,11 @@
 		<link rel="icon" type="image/png" href="stockid_gambar/stockidscreener.jpeg" sizes="60x60">
 		<link rel="apple-touch-icon" href="stockid_gambar/stockidscreener.jpeg" sizes="180x180">
 
-		<!-- 1.3 Styling Kustom, Variabel Font, Animasi Keyframes & Light Mode -->
+		<!-- 1.3 Styling Kustom (Variabel Font, Glassmorphism, Animasi & Light Mode) -->
+		<!-- Komentar: Mendefinisikan aturan CSS kustom untuk tipografi dinamis, efek glassmorphism, animasi keyframes, scrollbar, mode terang, dan state modal VIP. -->
 		<style>
+			/* 1.3.1 Variabel Tipografi Dinamis & Reset Font Global */
+			/* Komentar: Mengatur variabel keluarga dan ketebalan font default serta menerapkannya ke elemen antarmuka. */
 			:root {
 				--app-font-family: "Chakra Petch", sans-serif;
 				--app-font-weight: 600;
@@ -68,6 +73,8 @@
 				font-weight: var(--app-font-weight) !important;
 			}
 
+			/* 1.3.2 Efek Visual Glassmorphism */
+			/* Komentar: Memberikan efek latar transparan buram (backdrop-blur) pada header navigasi dan bilah pencarian. */
 			.glassmorphism {
 				background: rgba(17, 24, 39, 0.75);
 				backdrop-filter: blur(12px);
@@ -75,6 +82,8 @@
 				border: 1px solid rgba(255, 255, 255, 0.08);
 			}
 
+			/* 1.3.3 Keyframe Animasi UI (Progress Bar, Pulse, Shimmer, Marquee, Float) */
+			/* Komentar: Mendefinisikan animasi loading skeleton, teks berjalan marquee, tombol mengambang, dan indikator pulse. */
 			@keyframes progress-bar-stripes {
 				0% {
 					background-position: 0 0;
@@ -163,6 +172,8 @@
 				animation: float-bounce 2s infinite ease-in-out;
 			}
 
+			/* 1.3.4 Kustomisasi Scrollbar Pelangi (Webkit Scrollbar) */
+			/* Komentar: Mengatur tampilan bilah gulir tipis dengan gradasi warna animasi pada browser berbasis WebKit. */
 			@keyframes rainbowScroll {
 				0% {
 					background-position: 0% 50%;
@@ -218,6 +229,8 @@
 				font-family: var(--app-font-family) !important;
 			}
 
+			/* 1.3.5 Override Tema Terang (Light Mode) */
+			/* Komentar: Menyesuaikan warna latar belakang, teks, input, dan border saat pengguna memilih Mode Terang di Pengaturan. */
 			body.light-mode {
 				background-color: #fafafa !important;
 				color: #0f172a !important;
@@ -277,6 +290,8 @@
 				color: #0f172a !important;
 			}
 
+			/* 1.3.6 Lencana Kuota Limit & Animasi Modal Gateway VIP */
+			/* Komentar: Mengatur bayangan badge kuota harian serta animasi masuk, keluar, getar error, dan status input token VIP. */
 			.limit-circle-badge,
 			.limit-badge-circle {
 				box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
@@ -373,13 +388,14 @@
 	</head>
 
 	<!-- ====================================================================== -->
-	<!-- 2. BODY: ANTARMUKA UTAMA STOCK ID SCREENER (#ANDAIMOLOGY EDITION)      -->
+	<!-- 2. BODY: STRUKTUR ANTARMUKA UTAMA STOCK ID SCREENER (#ANDAIMOLOGY)      -->
 	<!-- ====================================================================== -->
 	<body class="overflow-x-hidden text-slate-200 antialiased">
 
 		<!-- ================================================================== -->
-		<!-- 2.1 HEADER NAVIGASI UTAMA & MENU APLIKASI                          -->
+		<!-- 2.1 HEADER NAVIGASI UTAMA & MENU APLIKASI STOCK ID                 -->
 		<!-- ================================================================== -->
+		<!-- Komentar: Baris navigasi paling atas (sticky) berisi logo Stock ID Screener dan dropdown akses cepat ke seluruh layanan Stock ID. -->
 		<nav class="sticky top-0 z-40 w-full border-b border-slate-800 glassmorphism">
 			<div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 2xl:max-w-[1600px]">
 				<div class="flex items-center gap-3">
@@ -452,8 +468,9 @@
 		</nav>
 
 		<!-- ================================================================== -->
-		<!-- 2.2 DASHBOARD STATUS AKUN PREMIUM (VIP)                            -->
+		<!-- 2.2 DASHBOARD STATUS AKUN PREMIUM (VIP BANNER)                     -->
 		<!-- ================================================================== -->
+		<!-- Komentar: Menampilkan status verifikasi akun VIP, nama member dari token aktif, sisa masa aktif harian, dan tombol logout sesi. -->
 		<div id="vipDashboard" class="hidden w-full border-b border-emerald-500/20 bg-slate-900 px-4 py-3 shadow-lg transition-all">
 			<div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-xs sm:flex-row sm:text-sm lg:text-base 2xl:max-w-[1600px]">
 				<div class="flex flex-wrap items-center gap-3">
@@ -474,13 +491,15 @@
 		</div>
 
 		<!-- ================================================================== -->
-		<!-- 2.3 RUNNING TAPE TICKER BURSA (TRADINGVIEW)                        -->
+		<!-- 2.3 RUNNING TAPE TICKER BURSA GLOBAL & BEI                         -->
 		<!-- ================================================================== -->
+		<!-- Komentar: Kontainer pita ticker berjalan yang diisi secara otomatis oleh initGlobalMarketMarquee() untuk memantau pergerakan indeks dan saham utama. -->
 		<div class="relative z-30 select-none overflow-hidden border-b border-slate-800/80 bg-slate-950/10"></div>
 
 		<!-- ================================================================== -->
 		<!-- 2.4 STICKY SEARCH BAR, AUTO-SUGGEST & PENCARIAN SUARA              -->
 		<!-- ================================================================== -->
+		<!-- Komentar: Kolom pencarian saham/waran BEI dengan fitur auto-suggest daftar emiten, pencarian suara (Web Speech API), dan lencana kuota pencarian. -->
 		<div class="sticky top-20 left-0 z-30 w-full border-b border-slate-800/80 glassmorphism px-4 py-3">
 			<div id="searchContainer" class="mx-auto flex max-w-md items-center gap-2 lg:max-w-xl">
 				<!-- Input Wrapper -->
@@ -503,12 +522,17 @@
 		</div>
 
 		<!-- ================================================================== -->
-		<!-- 3. MAIN WORKSPACE: CHART UTAMA, METERAN TEKNIKAL & TAB FITUR       -->
+		<!-- 3. MAIN WORKSPACE: GRAFIK UTAMA, METERAN TEKNIKAL & 19 TAB FITUR   -->
 		<!-- ================================================================== -->
 		<main class="mx-auto max-w-7xl space-y-6 px-4 pb-12 pt-6 lg:space-y-8 lg:px-8 lg:pt-8 2xl:max-w-[1600px]">
 
-			<!-- 3.1 Baris Atas: Chart Saham Utama & Meteran Analisa Teknikal -->
+			<!-- ============================================================== -->
+			<!-- 3.1 BARIS ATAS: GRAFIK SAHAM UTAMA & METERAN ANALISA TEKNIKAL  -->
+			<!-- ============================================================== -->
+			<!-- Komentar: Area visual utama saat halaman dibuka yang memuat chart interaktif TradingView (8 kolom) dan meteran analisa teknikal real-time (4 kolom). -->
 			<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+				<!-- 3.1.1 Panel Kiri (8 Kolom): Header Emiten, Export Card, Bagikan, Status Live & Grafik Utama TradingView -->
+				<!-- Komentar: Menampilkan judul emiten aktif, tombol ekspor kartu trading, tombol salin tautan, badge status jam bursa, dan chart interaktif TradingView. -->
 				<section class="space-y-4 lg:col-span-8">
 					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 lg:p-5">
 						<div>
@@ -534,6 +558,8 @@
 						<div id="tv_chart_container" class="h-full w-full"></div>
 					</div>
 				</section>
+				<!-- 3.1.2 Panel Kanan (4 Kolom): Widget Analisa Teknikal Real-Time (TradingView Engine) -->
+				<!-- Komentar: Menampilkan ringkasan indikator teknikal real-time (Moving Average & Oscillator) untuk emiten yang sedang dipantau. -->
 				<section class="h-full lg:col-span-4">
 					<div class="flex h-full flex-col justify-between rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-xl lg:p-5">
 						<h3 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-200 lg:text-base">
@@ -547,10 +573,13 @@
 				</section>
 			</div>
 
-			<!-- 3.2 Baris Bawah: Navigasi Tab & Konten Fitur (Utama ke Pendukung) -->
+			<!-- ============================================================== -->
+			<!-- 3.2 BARIS BAWAH: NAVIGASI TAB & KONTEN 19 FITUR (UTAMA -> LAIN) -->
+			<!-- ============================================================== -->
 			<section class="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-xl lg:p-6">
 
-				<!-- 3.2.0 Baris Menu Navigasi Tab (19 Fitur Terurut) -->
+				<!-- 3.2.0 Baris Menu Navigasi Tab (19 Fitur Terurut dari Utama ke Pendukung) -->
+				<!-- Komentar: Menu tab horizontal sticky untuk berpindah antar 19 modul analisa saham dari fitur inti hingga pengaturan sistem. -->
 				<div class="scrollbar-thin sticky top-[133px] z-20 mb-6 flex gap-1.5 overflow-x-auto rounded-xl border border-slate-800 glassmorphism p-2 shadow-xl lg:top-[140px] lg:gap-3 lg:p-2.5">
 					<button id="tabBtn-ai" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-emerald-400 transition lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('ai')">
 						<i class="fa-solid fa-wand-magic-sparkles text-base text-blue-400"></i>
@@ -630,7 +659,8 @@
 					</button>
 				</div>
 
-				<!-- 3.2.1 Tab 1 (Fitur Utama): AI Signal & Trading Map -->
+				<!-- 3.2.1 Tab 1 (Fitur Utama Saat Dibuka): AI Signal, Trading Map & ARA/ARB -->
+				<!-- Komentar: Tab default pertama saat web dibuka; menampilkan Trading Map (Entry, Resistance, TP, SL), Verdik & Skor AI, bukti katalis teknikal, batas ARA/ARB BEI, berita relevan, skenario harga, dan kesimpulan AI. -->
 				<div id="tabContent-ai" class="min-h-[300px] space-y-4 text-xs lg:text-sm">
 					<!-- Row 1: Posisi 1 (TRADING MAP) & Posisi 2 ([MDIA] — KONDISI TEKNIKAL) -->
 					<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
@@ -761,7 +791,8 @@
 					<p class="rounded-lg border border-slate-900 bg-slate-950/50 p-3 text-[10px] italic leading-normal text-slate-200 lg:text-[11px]">⚠️ <strong>DISCLAIMER INVESTASI:</strong> Seluruh kalkulasi berasal dari data bursa harian. Pengambilan keputusan investasi sepenuhnya menjadi tanggung jawab independen Anda.</p>
 				</div>
 
-				<!-- 3.2.2 Tab 2 (Fitur Utama): Radar Saham Otomatis -->
+				<!-- 3.2.2 Tab 2 (Pemindaian Otomatis): Radar Saham Otomatis -->
+				<!-- Komentar: Memindai emiten BEI secara otomatis untuk mendeteksi peluang breakout, lonjakan volume, dan momentum teknikal. -->
 				<div id="tabContent-bigmoney" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
@@ -781,7 +812,8 @@
 					</div>
 				</div>
 
-				<!-- 3.2.3 Tab 3 (Fitur Utama): Custom Radar & Filter Manual -->
+				<!-- 3.2.3 Tab 3 (Pemindaian Manual): Custom Radar & Filter Multi-Indikator -->
+				<!-- Komentar: Menyediakan filter screening manual dengan kombinasi kriteria Tren Harga/MA, Rasio Volume, dan Persentase Pergerakan Harian. -->
 				<div id="tabContent-custom" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
@@ -986,6 +1018,7 @@
 				</div>
 
 				<!-- 3.2.4 Tab 4 (Strategi Harian): BSJP Radar (Beli Sore Jual Pagi) -->
+				<!-- Komentar: Menyaring saham berlikuiditas tinggi dengan akumulasi kuat menjelang penutupan bursa untuk strategi Beli Sore Jual Pagi. -->
 				<div id="tabContent-bsjp" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
@@ -1006,6 +1039,7 @@
 				</div>
 
 				<!-- 3.2.5 Tab 5 (Aliran Dana): Foreign Net Flow & Bandarmology Asing -->
+				<!-- Komentar: Memantau estimasi aliran dana masuk/keluar (Net Buy / Net Sell) harian lengkap dengan filter arah flow dan skala nominal transaksi. -->
 				<div id="tabContent-foreign" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
@@ -1043,7 +1077,8 @@
 					</div>
 				</div>
 
-				<!-- 3.2.6 Tab 6 (Screening Valuasi): Valuation Matrix & 52-Week Range -->
+				<!-- 3.2.6 Tab 6 (Valuasi Harga): Valuation Matrix & 52-Week Range Screener -->
+				<!-- Komentar: Memetakan posisi harga saham relatif terhadap rentang tertinggi dan terendah 52 minggu (Undervalued, Fair Value, Premium). -->
 				<div id="tabContent-valuation" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
@@ -1063,7 +1098,8 @@
 					</div>
 				</div>
 
-				<!-- 3.2.7 Tab 7 (Komparasi): Peer Komparasi Saham Harga Serupa -->
+				<!-- 3.2.7 Tab 7 (Komparasi Emiten): Peer Komparasi Saham Harga Serupa -->
+				<!-- Komentar: Membandingkan performa teknikal emiten aktif dengan saham lain yang memiliki rentang harga transaksi serupa (±25%). -->
 				<div id="tabContent-peer" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
@@ -1101,6 +1137,7 @@
 				</div>
 
 				<!-- 3.2.8 Tab 8 (Uji Strategi): Custom Screener Backtesting Engine -->
+				<!-- Komentar: Menguji performa historis strategi screening (Golden Cross, Volume Spike, Breakout, Volume Accumulation, Curi Start) pada periode 7–90 hari bursa. -->
 				<div id="tabContent-backtest" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
@@ -1187,6 +1224,7 @@
 				</div>
 
 				<!-- 3.2.9 Tab 9 (Derivatif BEI): Warrant & Structured Warrant Tracker -->
+				<!-- Komentar: Memindai daftar waran aktif (-W) di BEI beserta volume perdagangan dan rasio harganya terhadap saham induk. -->
 				<div id="tabContent-warrant" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div class="flex items-start gap-3">
@@ -1215,6 +1253,7 @@
 				</div>
 
 				<!-- 3.2.10 Tab 10 (Manajemen Trade): Journal Trading & Kanban Board -->
+				<!-- Komentar: Mencatat dan mengevaluasi trading plan (Open, Win/TP, Loss/SL) dalam tampilan Tabel maupun Kanban Board drag-and-drop serta ekspor CSV. -->
 				<div id="tabContent-journal" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
 					<div class="grid grid-cols-2 gap-3 text-center md:grid-cols-4">
 						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
@@ -1307,7 +1346,8 @@
 					</div>
 				</div>
 
-				<!-- 3.2.11 Tab 11 (Manajemen Risiko): Smart RRR & Position Sizing -->
+				<!-- 3.2.11 Tab 11 (Manajemen Risiko & Kalkulator): Smart RRR, Averaging, Trailing Stop & Dividen -->
+				<!-- Komentar: Kumpulan 4 kalkulator trading: Smart RRR & Position Sizing, Averaging Down/Up, Trailing Stop & Jual Parsial, serta Dividen & Trap Detector. -->
 				<div id="tabContent-rrr" class="hidden min-h-[250px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4">
 						<div class="space-y-1">
@@ -1556,7 +1596,8 @@
 					</div>
 				</div>
 
-				<!-- 3.2.12 Tab 12 (Notifikasi): Smart Alert & Push Notification System -->
+				<!-- 3.2.12 Tab 12 (Sistem Peringatan): Smart Alert & Push Notification (Browser & Telegram) -->
+				<!-- Komentar: Mengelola sistem notifikasi harga otomatis (Entry, Resistance, TP, SL) via Push Browser dan Webhook Bot Telegram. -->
 				<div id="tabContent-alert" class="hidden min-h-[350px] space-y-4 text-xs lg:text-sm">
 					<!-- Header Banner Smart Alert -->
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
@@ -1653,7 +1694,8 @@
 					</p>
 				</div>
 
-				<!-- 3.2.13 Tab 13 (Simulasi): Paper Trade Virtual Simulator -->
+				<!-- 3.2.13 Tab 13 (Simulasi Trading): Paper Trade Virtual Simulator -->
+				<!-- Komentar: Simulator latihan trading saham BEI dengan modal virtual Rp 100 Juta, fitur Auto TP/SL, perhitungan floating P&L, dan peringkat trader. -->
 				<div id="tabContent-paper" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
 					<!-- Ringkasan Akun Virtual (4 Kartu Metrik Kalem & Profesional) -->
 					<div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
@@ -1835,6 +1877,7 @@
 				</div>
 
 				<!-- 3.2.14 Tab 14 (Informasi Pasar): Berita Saham Terkini -->
+				<!-- Komentar: Menampilkan berita pasar modal terkini yang relevan dengan emiten aktif melalui live news aggregator. -->
 				<div id="tabContent-news" class="hidden min-h-[250px] space-y-3">
 					<div class="mb-2 flex items-center justify-between">
 						<span class="text-xs text-slate-200 lg:text-sm">Update Terkini: <strong id="newsTickerLabel" class="text-slate-200">MDIA</strong></span>
@@ -1846,6 +1889,7 @@
 				</div>
 
 				<!-- 3.2.15 Tab 15 (Jadwal Emiten): Aksi Korporasi BEI (Dividen, RUPS, Split) -->
+				<!-- Komentar: Menampilkan jadwal dan informasi aksi korporasi emiten seperti dividen tunai, RUPS, stock split, dan right issue. -->
 				<div id="tabContent-corporate" class="hidden min-h-[250px] space-y-3.5 text-xs lg:text-sm">
 					<div class="mb-2 flex items-center justify-between">
 						<span class="text-xs text-slate-200 lg:text-sm">Aksi Korporasi: <strong id="corpTickerLabel" class="text-slate-200">MDIA</strong></span>
@@ -1860,6 +1904,7 @@
 				</div>
 
 				<!-- 3.2.16 Tab 16 (Data Emiten): Profil & Fundamental Keuangan -->
+				<!-- Komentar: Menampilkan profil perusahaan dan data fundamental keuangan emiten dari Yahoo Finance serta widget TradingView. -->
 				<div id="tabContent-fundamental" class="hidden min-h-[300px] space-y-4">
 					<div class="mb-2 flex items-center justify-between">
 						<span class="text-xs text-slate-200 lg:text-sm">Profil &amp; Fundamental Keuangan: <strong id="fundTickerLabel" class="text-fuchsia-400">MDIA</strong></span>
@@ -1872,6 +1917,7 @@
 				</div>
 
 				<!-- 3.2.17 Tab 17 (Institusi Global): Portofolio Institusi 13F (SEC/FMP) -->
+				<!-- Komentar: Menampilkan data kepemilikan saham institusi global raksasa (Berkshire Hathaway, Bridgewater, JPMorgan, dll.) berdasarkan laporan Form 13F SEC. -->
 				<div id="tabContent-insider" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
 						<div class="space-y-1">
@@ -1954,6 +2000,7 @@
 				</div>
 
 				<!-- 3.2.18 Tab 18 (Makro & Sektoral): Live Macro Komoditas & IDX Heatmap -->
+				<!-- Komentar: Menampilkan indikator makro ekonomi dan harga komoditas global secara live beserta peta panas (heatmap) sektoral BEI. -->
 				<div id="tabContent-heatmap" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
 					<!-- LIVE MACRO & KOMODITAS GLOBAL -->
 					<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-lg lg:p-5">
@@ -1992,7 +2039,8 @@
 					</div>
 				</div>
 
-				<!-- 3.2.19 Tab 19 (Sistem): Pengaturan Aplikasi, Audio, Cache & Reset -->
+				<!-- 3.2.19 Tab 19 (Konfigurasi Sistem): Pengaturan Tampilan, Notifikasi, Audio & Info Perangkat -->
+				<!-- Komentar: Mengatur tema gelap/terang, ukuran/gaya/ketebalan font, penundaan & filter kategori notifikasi, efek audio & haptic, serta info hardware perangkat. -->
 				<div id="tabContent-setting" class="hidden min-h-[500px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
 						<div>
@@ -2233,9 +2281,11 @@
 
 		<!-- ================================================================== -->
 		<!-- 4. KOMPONEN MODAL, OVERLAY, FLOATING TOOLS & EXPORT CARD           -->
+		<!--    (Diurutkan dari Pop-up Awal Saat Web Dibuka ke Fitur On-Demand) -->
 		<!-- ================================================================== -->
 
-		<!-- 4.1 Modal Gateway Autentikasi Token VIP -->
+		<!-- 4.1 Modal Gateway Autentikasi Token VIP (Gerbang Utama Saat Web Dibuka) -->
+		<!-- Komentar: Overlay autentikasi pertama yang ditampilkan oleh checkVIPAuth() untuk memverifikasi token VIP pengguna sebelum mengakses dashboard screener. -->
 		<div id="vipGatewayModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 p-3 backdrop-blur-md transition-opacity duration-300 sm:p-6">
 			<div class="flex min-h-full items-center justify-center">
 				<div id="vipModalCard" class="vip-modal-card relative my-4 w-full max-w-2xl space-y-6 rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:p-8">
@@ -2422,7 +2472,8 @@
 			</div>
 		</div>
 
-		<!-- 4.2 Modal Informasi Layanan & Welcome Disclaimer -->
+		<!-- 4.2 Modal Informasi Layanan & Welcome Disclaimer (Pop-up Awal Sesi) -->
+		<!-- Komentar: Pop-up informasi layanan real-time cache dan disclaimer AI yang otomatis muncul setelah login VIP jika pengguna belum memilih "Jangan Tampilkan Lagi". -->
 		<div id="welcomeModal" class="fixed inset-0 z-40 hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md">
 			<div class="w-full max-w-md space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center shadow-2xl sm:p-8">
 				<div class="mb-1 inline-flex rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3">
@@ -2441,7 +2492,66 @@
 			</div>
 		</div>
 
-		<!-- 4.3 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
+		<!-- 4.3 Floating AI Assistant Chatbox & Tombol Aksi Kanan Bawah -->
+		<!-- Komentar: Tombol mengambang dan jendela chat interaktif Stock ID AI Assistant di sudut kanan bawah untuk tanya jawab analisa saham secara cepat. -->
+		<div class="fixed bottom-6 right-6 z-40 flex flex-col items-end">
+			<!-- Jendela Chat Modal (Hidden by default) -->
+			<div id="aiChatWindow" class="mb-4 hidden flex h-[450px] w-80 scale-95 flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 opacity-0 shadow-2xl transition-all duration-300 ease-out sm:w-96">
+				<!-- Header Chat -->
+				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/10 px-4 py-3">
+					<div class="flex items-center gap-2">
+						<div class="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/20 text-emerald-400">
+							<i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+						</div>
+						<div>
+							<h4 class="text-xs font-bold text-slate-200">Stock ID AI Assistant</h4>
+							<span class="text-[9px] text-emerald-400">Online • Analis Pasar Aktif</span>
+						</div>
+					</div>
+					<button type="button" class="p-1 text-slate-300 transition hover:text-slate-200" onclick="toggleAIChat()">
+						<i class="fa-solid fa-xmark text-sm"></i>
+					</button>
+				</div>
+				<!-- Area Percakapan (Messages Body) -->
+				<div id="aiChatMessages" class="scrollbar-thin flex-1 space-y-3 overflow-y-auto p-3 text-xs">
+					<div class="flex items-start gap-2">
+						<div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/20 text-emerald-400">
+							<i class="fa-solid fa-robot text-[11px]"></i>
+						</div>
+						<div class="rounded-xl rounded-tl-none border border-slate-700/60 bg-slate-800/80 p-2.5 leading-relaxed text-slate-200">Halo! Saya asisten AI Stock ID. Ada yang bisa Saya bantu analisa hari ini? Kamu bisa tanyakan saham apa saja (contoh: <i>"Bagaimana prospek MDIA?"</i> atau <i>"Volume MDIA?"</i>).</div>
+					</div>
+				</div>
+				<!-- Footer Input Chat -->
+				<div class="flex items-center gap-2 border-t border-slate-800 bg-slate-950/10 p-3">
+					<input id="aiChatInput" type="text" placeholder="Ketik pertanyaan saham..." class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
+					<button type="button" class="flex shrink-0 items-center justify-center rounded-xl bg-emerald-500 p-2 font-bold text-slate-950 transition hover:bg-emerald-400" onclick="sendAIChatMessage()">
+						<i class="fa-solid fa-paper-plane text-xs"></i>
+					</button>
+				</div>
+			</div>
+			<!-- Tombol Mengambang (Floating Action Button) -->
+			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-emerald-300/40 bg-gradient-to-tr from-emerald-500 to-teal-400 p-3.5 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.4)] transition hover:scale-110 active:scale-95" title="Tanya AI Assistant" onclick="toggleAIChat()">
+				<i class="fa-solid fa-robot text-xl text-slate-950 transition-transform group-hover:rotate-12"></i>
+			</button>
+		</div>
+
+		<!-- 4.4 Floating Quick Tools Kiri Bawah & Toast Notification Container -->
+		<!-- Komentar: Tombol pintasan cepat di sudut kiri bawah untuk membuka Market Screener Global dan Whale Detector Radar, serta kontainer notifikasi toast. -->
+		<div class="fixed bottom-6 left-6 z-40 flex flex-col items-center gap-4">
+			<!-- Tombol TV Screener Modal (Baru) -->
+			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-blue-300/40 bg-gradient-to-tr from-blue-400 to-indigo-500 p-3.5 shadow-[0_0_25px_rgba(59,130,246,0.4)] transition hover:scale-110 active:scale-95" title="TradingView Market Screener" onclick="toggleTVScreenerModal()">
+				<i class="fa-solid fa-table-columns text-xl text-slate-950 transition-transform group-hover:rotate-12"></i>
+			</button>
+			<!-- Tombol Whale Detector Modal (Eksisting) -->
+			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-fuchsia-300/40 bg-gradient-to-tr from-fuchsia-500 to-fuchsia-600 p-3.5 shadow-[0_0_25px_rgba(192,38,211,0.4)] transition hover:scale-110 active:scale-95" title="Whale Detector Radar" onclick="toggleWhaleModal()">
+				<i class="fa-solid fa-tower-broadcast text-xl text-slate-950 transition-transform group-hover:rotate-12"></i>
+			</button>
+		</div>
+
+		<div id="toastContainer" class="pointer-events-none fixed bottom-10 left-4 z-[100] flex flex-col gap-3"></div>
+
+		<!-- 4.5 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
+		<!-- Komentar: Dialog modal untuk menyesuaikan target harga Entry, Resistance, Take Profit, dan Stop Loss sebelum disimpan ke daftar pantauan Smart Alert. -->
 		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity" onclick="if (event.target === this) closeEditAlertModal()">
 			<div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
 				<!-- Header Modal -->
@@ -2497,33 +2607,9 @@
 				</div>
 			</div>
 		</div>
-		
-		<!-- 4.4 Modal Selebrasi Take Profit (Cuan) & Evaluasi Stop Loss -->
-		<div id="cuanModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeCuanCelebration()">
-			<div id="cuanModalContent" class="flex w-full max-w-md scale-50 transform flex-col items-center transition-transform duration-500 ease-out">
-				<div class="relative w-full rounded-2xl border-4 border-emerald-400 bg-slate-900 p-3 shadow-[0_0_40px_rgba(16,185,129,0.5)]">
-					<!-- Container Gambar Tunggal -->
-					<div id="cuanImageContainer" class="flex w-full justify-center"></div>
-					<button type="button" class="absolute -right-4 -top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-rose-500 font-bold text-slate-200 shadow-lg transition hover:scale-110" onclick="closeCuanCelebration()">✕</button>
-				</div>
-				<h2 id="cuanTitle" class="mt-5 animate-bounce bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-center text-2xl font-extrabold text-transparent drop-shadow-lg md:text-4xl">TAKE PROFIT TERCAPAI! 🚀</h2>
-				<p id="cuanDesc" class="mt-2 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-4 py-1.5 text-center text-xs text-slate-200 md:text-sm">Saya bilang juga apa, cuan luber kan lo!</p>
-			</div>
-		</div>
-		
-		<div id="lossModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeLossCelebration()">
-			<div id="lossModalContent" class="flex w-full max-w-md scale-50 transform flex-col items-center transition-transform duration-500 ease-out">
-				<div class="relative w-full rounded-2xl border-4 border-rose-500 bg-slate-900 p-3 shadow-[0_0_40px_rgba(244,63,94,0.5)]">
-					<!-- Container Gambar Tunggal -->
-					<div id="lossImageContainer" class="flex w-full justify-center"></div>
-					<button type="button" class="absolute -right-4 -top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-rose-500 font-bold text-slate-200 shadow-lg transition hover:scale-110" onclick="closeLossCelebration()">✕</button>
-				</div>
-				<h2 id="lossTitle" class="mt-5 animate-pulse bg-gradient-to-r from-rose-400 to-amber-400 bg-clip-text text-center text-xl font-extrabold text-transparent drop-shadow-lg md:text-3xl">STOP LOSS TERCAPAI 🛡️</h2>
-				<p id="lossDesc" class="mt-2 rounded-full border border-rose-500/30 bg-rose-500/20 px-4 py-1.5 text-center text-xs text-slate-200 md:text-sm">Gapapa ya, masih ada rezeki di saham lain!</p>
-			</div>
-		</div>
 
-		<!-- 4.5 Modal Market Screener Global (TradingView Widget) -->
+		<!-- 4.6 Modal Market Screener Global (TradingView Widget) -->
+		<!-- Komentar: Overlay layar lebar berisi widget penyaring pasar saham global TradingView untuk memantau momentum dan rasio fundamental secara menyeluruh. -->
 		<div id="tvScreenerModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center bg-slate-950/90 p-4 opacity-0 backdrop-blur-md transition-opacity duration-300">
 			<div id="tvScreenerModalContent" class="flex h-[85vh] w-full max-w-5xl scale-95 transform flex-col overflow-hidden rounded-2xl border border-blue-500/20 bg-slate-900/95 shadow-[0_0_50px_rgba(59,130,246,0.15)] transition-transform duration-300 ease-out">
 				<!-- Modal Header -->
@@ -2558,7 +2644,8 @@
 			</div>
 		</div>
 
-		<!-- 4.6 Modal Whale Detector Radar (Smart Money Scanner) -->
+		<!-- 4.7 Modal Whale Detector Radar (Smart Money Scanner) -->
+		<!-- Komentar: Overlay pemindai jejak akumulasi bandar (Smart Money) berdasarkan anomali lonjakan volume dan valuasi transaksi besar. -->
 		<div id="whaleModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center bg-slate-950/90 p-4 opacity-0 backdrop-blur-md transition-opacity duration-300">
 			<div id="whaleModalContent" class="flex max-h-[90vh] w-full max-w-4xl scale-95 transform flex-col overflow-hidden rounded-2xl border border-fuchsia-500/20 bg-slate-900/95 shadow-[0_0_50px_rgba(192,38,211,0.15)] transition-transform duration-300 ease-out">
 				<!-- Modal Header -->
@@ -2602,63 +2689,34 @@
 			</div>
 		</div>
 
-		<!-- 4.7 Floating AI Assistant Chatbox & Tombol Aksi Kanan Bawah -->
-		<div class="fixed bottom-6 right-6 z-40 flex flex-col items-end">
-			<!-- Jendela Chat Modal (Hidden by default) -->
-			<div id="aiChatWindow" class="mb-4 hidden flex h-[450px] w-80 scale-95 flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 opacity-0 shadow-2xl transition-all duration-300 ease-out sm:w-96">
-				<!-- Header Chat -->
-				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/10 px-4 py-3">
-					<div class="flex items-center gap-2">
-						<div class="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/20 text-emerald-400">
-							<i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
-						</div>
-						<div>
-							<h4 class="text-xs font-bold text-slate-200">Stock ID AI Assistant</h4>
-							<span class="text-[9px] text-emerald-400">Online • Analis Pasar Aktif</span>
-						</div>
-					</div>
-					<button type="button" class="p-1 text-slate-300 transition hover:text-slate-200" onclick="toggleAIChat()">
-						<i class="fa-solid fa-xmark text-sm"></i>
-					</button>
+		<!-- 4.8 Modal Selebrasi Take Profit (Cuan) & Evaluasi Stop Loss -->
+		<!-- Komentar: Pop-up visual dan audio feedback otomatis saat harga saham menyentuh target Take Profit (cuan) atau batas Stop Loss. -->
+		<div id="cuanModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeCuanCelebration()">
+			<div id="cuanModalContent" class="flex w-full max-w-md scale-50 transform flex-col items-center transition-transform duration-500 ease-out">
+				<div class="relative w-full rounded-2xl border-4 border-emerald-400 bg-slate-900 p-3 shadow-[0_0_40px_rgba(16,185,129,0.5)]">
+					<!-- Container Gambar Tunggal -->
+					<div id="cuanImageContainer" class="flex w-full justify-center"></div>
+					<button type="button" class="absolute -right-4 -top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-rose-500 font-bold text-slate-200 shadow-lg transition hover:scale-110" onclick="closeCuanCelebration()">✕</button>
 				</div>
-				<!-- Area Percakapan (Messages Body) -->
-				<div id="aiChatMessages" class="scrollbar-thin flex-1 space-y-3 overflow-y-auto p-3 text-xs">
-					<div class="flex items-start gap-2">
-						<div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/20 text-emerald-400">
-							<i class="fa-solid fa-robot text-[11px]"></i>
-						</div>
-						<div class="rounded-xl rounded-tl-none border border-slate-700/60 bg-slate-800/80 p-2.5 leading-relaxed text-slate-200">Halo! Saya asisten AI Stock ID. Ada yang bisa Saya bantu analisa hari ini? Kamu bisa tanyakan saham apa saja (contoh: <i>"Bagaimana prospek MDIA?"</i> atau <i>"Volume MDIA?"</i>).</div>
-					</div>
-				</div>
-				<!-- Footer Input Chat -->
-				<div class="flex items-center gap-2 border-t border-slate-800 bg-slate-950/10 p-3">
-					<input id="aiChatInput" type="text" placeholder="Ketik pertanyaan saham..." class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
-					<button type="button" class="flex shrink-0 items-center justify-center rounded-xl bg-emerald-500 p-2 font-bold text-slate-950 transition hover:bg-emerald-400" onclick="sendAIChatMessage()">
-						<i class="fa-solid fa-paper-plane text-xs"></i>
-					</button>
-				</div>
+				<h2 id="cuanTitle" class="mt-5 animate-bounce bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-center text-2xl font-extrabold text-transparent drop-shadow-lg md:text-4xl">TAKE PROFIT TERCAPAI! 🚀</h2>
+				<p id="cuanDesc" class="mt-2 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-4 py-1.5 text-center text-xs text-slate-200 md:text-sm">Saya bilang juga apa, cuan luber kan lo!</p>
 			</div>
-			<!-- Tombol Mengambang (Floating Action Button) -->
-			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-emerald-300/40 bg-gradient-to-tr from-emerald-500 to-teal-400 p-3.5 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.4)] transition hover:scale-110 active:scale-95" title="Tanya AI Assistant" onclick="toggleAIChat()">
-				<i class="fa-solid fa-robot text-xl text-slate-950 transition-transform group-hover:rotate-12"></i>
-			</button>
 		</div>
-
-		<!-- 4.8 Floating Quick Tools Kiri Bawah & Toast Notification -->
-		<div class="fixed bottom-6 left-6 z-40 flex flex-col items-center gap-4">
-			<!-- Tombol TV Screener Modal (Baru) -->
-			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-blue-300/40 bg-gradient-to-tr from-blue-400 to-indigo-500 p-3.5 shadow-[0_0_25px_rgba(59,130,246,0.4)] transition hover:scale-110 active:scale-95" title="TradingView Market Screener" onclick="toggleTVScreenerModal()">
-				<i class="fa-solid fa-table-columns text-xl text-slate-950 transition-transform group-hover:rotate-12"></i>
-			</button>
-			<!-- Tombol Whale Detector Modal (Eksisting) -->
-			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-fuchsia-300/40 bg-gradient-to-tr from-fuchsia-500 to-fuchsia-600 p-3.5 shadow-[0_0_25px_rgba(192,38,211,0.4)] transition hover:scale-110 active:scale-95" title="Whale Detector Radar" onclick="toggleWhaleModal()">
-				<i class="fa-solid fa-tower-broadcast text-xl text-slate-950 transition-transform group-hover:rotate-12"></i>
-			</button>
+		
+		<div id="lossModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeLossCelebration()">
+			<div id="lossModalContent" class="flex w-full max-w-md scale-50 transform flex-col items-center transition-transform duration-500 ease-out">
+				<div class="relative w-full rounded-2xl border-4 border-rose-500 bg-slate-900 p-3 shadow-[0_0_40px_rgba(244,63,94,0.5)]">
+					<!-- Container Gambar Tunggal -->
+					<div id="lossImageContainer" class="flex w-full justify-center"></div>
+					<button type="button" class="absolute -right-4 -top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-rose-500 font-bold text-slate-200 shadow-lg transition hover:scale-110" onclick="closeLossCelebration()">✕</button>
+				</div>
+				<h2 id="lossTitle" class="mt-5 animate-pulse bg-gradient-to-r from-rose-400 to-amber-400 bg-clip-text text-center text-xl font-extrabold text-transparent drop-shadow-lg md:text-3xl">STOP LOSS TERCAPAI 🛡️</h2>
+				<p id="lossDesc" class="mt-2 rounded-full border border-rose-500/30 bg-rose-500/20 px-4 py-1.5 text-center text-xs text-slate-200 md:text-sm">Gapapa ya, masih ada rezeki di saham lain!</p>
+			</div>
 		</div>
-
-		<div id="toastContainer" class="pointer-events-none fixed bottom-10 left-4 z-[100] flex flex-col gap-3"></div>
 
 		<!-- 4.9 Offscreen Export Trading Card (Target Render HTML2Canvas) -->
+		<!-- Komentar: Elemen kartu ringkasan trading plan tersembunyi di luar layar yang di-render menjadi gambar PNG saat tombol Export Card diklik. -->
 		<div id="exportCardContainer" class="fixed -left-[9999px] top-0 w-[620px] space-y-5 rounded-3xl border-2 border-emerald-500/40 bg-slate-950/10 p-7 text-slate-200 shadow-2xl">
 			<div class="flex items-center justify-between border-b border-slate-800/80 pb-4">
 				<div class="flex items-center gap-3">
@@ -2726,8 +2784,9 @@
 		</div>
 
 		<!-- ================================================================== -->
-		<!-- 5. SKRIP EKSTERNAL, LOGIKA APLIKASI & SERVICE WORKER               -->
+		<!-- 5. SKRIP EKSTERNAL, ENGINE LOGIKA UTAMA & SERVICE WORKER           -->
 		<!-- ================================================================== -->
+		<!-- Komentar: Memuat library TradingView (tv.js), database watchlist saham & waran (ticker.js), engine logika aplikasi (app.js), dan registrasi Service Worker notifikasi. -->
 		<!-- Script CDN TradingView -->
 		<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 		<!-- Data Watchlist yang Dipisah -->

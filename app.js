@@ -144,7 +144,7 @@ function targetCleanTicker(arr) {
 }
 
 // ==========================================
-// 3. SISTEM CACHE & WAKTU PASAR BEI
+// 3. SISTEM CACHE, WAKTU PASAR BEI & UTILITAS MATEMATIKA/UI DASAR
 // ==========================================
 // Komentar: Menjalankan proses Is market open.
 function isMarketOpen() {
@@ -209,8 +209,1062 @@ function setCachedStockData(ticker, data) {
 	localStorage.setItem(cacheKey, JSON.stringify(cachePayload));
 }
 
+// Komentar: Mengonversi nominal angka besar menjadi teks valuasi Rupiah (Juta/Miliar/Triliun).
+function formatValuationIDR(val) {
+	if (!val || val <= 0) return "Rp 0";
+	if (val >= 1e12) {
+		return `Rp ${(val / 1e12).toFixed(2)} Triliun`;
+	} else if (val >= 1e9) {
+		return `Rp ${(val / 1e9).toFixed(2)} Miliar`;
+	} else if (val >= 1e6) {
+		return `Rp ${(val / 1e6).toFixed(2)} Juta`;
+	}
+	return `Rp ${val.toLocaleString('id-ID')}`;
+}
+
+// Komentar: Menjalankan proses Round to beitick.
+function roundToBEITick(price, mode = 'round') {
+	if (!price || isNaN(price) || price < 1) return 1;
+
+	let tick = 1;
+	if (price <= 200) tick = 1;
+	else if (price > 200 && price <= 500) tick = 2;
+	else if (price > 500 && price <= 2000) tick = 5;
+	else if (price > 2000 && price <= 5000) tick = 10;
+	else tick = 25;
+
+	if (mode === 'floor') return Math.floor(price / tick) * tick;
+	if (mode === 'ceil') return Math.ceil(price / tick) * tick;
+	return Math.round(price / tick) * tick;
+}
+
+// Komentar: Menghitung batas persentase Auto Rejection Atas (ARA) dan Bawah (ARB) harian.
+function calculateARA_ARB(prevClose) {
+	if (!prevClose || prevClose <= 0) return null;
+	
+	let araRaw = 0;
+	let arbRaw = 0;
+	let araLimitPct = 0;
+	let arbLimitPct = 0;
+	
+	let isAraNominal = false;
+	let isArbNominal = false;
+
+	// Peraturan Auto Rejection Simetris BEI & Papan Pemantauan Khusus (FCA)
+	if (prevClose >= 1 && prevClose <= 10) {
+		// Khusus saham FCA harga Rp 1 - Rp 10 (Mutlak Rp 1)
+		araRaw = prevClose + 1;
+		arbRaw = Math.max(1, prevClose - 1);
+		isAraNominal = true;
+		isArbNominal = true;
+	} else if (prevClose > 10 && prevClose < 50) {
+		// Khusus saham FCA harga Rp 11 - Rp 49 (Limit 10%)
+		araLimitPct = 0.10;
+		arbLimitPct = 0.10;
+		araRaw = prevClose + (prevClose * araLimitPct);
+		arbRaw = prevClose - (prevClose * arbLimitPct);
+	} else if (prevClose >= 50 && prevClose <= 200) {
+		// Papan Reguler/Pengembangan harga Rp 50 - Rp 200 (Simetris 35%)
+		araLimitPct = 0.35;
+		arbLimitPct = 0.35;
+		araRaw = prevClose + (prevClose * araLimitPct);
+		arbRaw = prevClose - (prevClose * arbLimitPct);
+	} else if (prevClose > 200 && prevClose <= 5000) {
+		// Papan Reguler/Pengembangan harga > Rp 200 - Rp 5.000 (Simetris 25%)
+		araLimitPct = 0.25;
+		arbLimitPct = 0.25;
+		araRaw = prevClose + (prevClose * araLimitPct);
+		arbRaw = prevClose - (prevClose * arbLimitPct);
+	} else if (prevClose > 5000) {
+		// Papan Reguler/Pengembangan harga > Rp 5.000 (Simetris 20%)
+		araLimitPct = 0.20;
+		arbLimitPct = 0.20;
+		araRaw = prevClose + (prevClose * araLimitPct);
+		arbRaw = prevClose - (prevClose * arbLimitPct);
+	}
+
+	// Format teks presentase atau nominal untuk UI
+	const araText = isAraNominal ? "Rp 1" : `${(araLimitPct * 100).toFixed(0)}%`;
+	const arbText = isArbNominal ? "Rp 1" : `${(arbLimitPct * 100).toFixed(0)}%`;
+
+	return {
+		ara: roundToBEITick(araRaw, 'floor'),
+		arb: Math.max(1, roundToBEITick(arbRaw, 'ceil')), // Memastikan harga tidak tembus ke angka 0
+		araText: araText,
+		arbText: arbText
+	};
+}
+
+// Komentar: Menampilkan informasi batas harga ARA dan ARB ke antarmuka aplikasi.
+function renderAraArbUI(prevClose) {
+	const container = document.getElementById('araArbContainer');
+	if (!container) return;
+	
+	const limits = calculateARA_ARB(prevClose);
+	if (!limits) {
+		container.innerHTML = "";
+		return;
+	}
+
+	container.innerHTML = `
+		<div class="flex justify-between items-center bg-slate-900/80 p-3 rounded-lg border border-slate-700 shadow-inner">
+			<div>
+				<span class="text-[10px] text-slate-300 block mb-1 flex items-center gap-1">
+					<i class="fa-solid fa-circle-arrow-down text-xs text-rose-400"></i> Batas ARB (-${limits.arbText})
+				</span>
+				<span class="font-bold text-rose-400 text-sm">Rp ${limits.arb.toLocaleString('id-ID')}</span>
+			</div>
+			<div class="text-right">
+				<span class="text-[10px] text-slate-300 block mb-1 flex items-center gap-1 justify-end">
+					<i class="fa-solid fa-circle-arrow-up text-xs text-emerald-400"></i> Batas ARA (+${limits.araText})
+				</span>
+				<span class="font-bold text-emerald-400 text-sm">Rp ${limits.ara.toLocaleString('id-ID')}</span>
+			</div>
+		</div>
+	`;
+	
+}
+
+// Komentar: Menghitung titik support dan resistance dinamis menggunakan deret Fibonacci.
+function getDynamicFiboLevels(high, low, currentPrice) {
+	// Fallback
+	if (!high || !low || high <= low || !currentPrice) {
+		return {
+			entryLow: roundToBEITick(currentPrice * 0.95, 'floor'),
+			entryHigh: roundToBEITick(currentPrice * 0.98, 'floor'),
+			sl: roundToBEITick(currentPrice * 0.92, 'floor'),
+			res1: roundToBEITick(currentPrice * 1.04, 'ceil'),
+			res2: roundToBEITick(currentPrice * 1.08, 'ceil'),
+			tp1: roundToBEITick(currentPrice * 1.04, 'ceil'),
+			tp2: roundToBEITick(currentPrice * 1.08, 'ceil')
+		};
+	}
+
+	const diff = high - low;
+	// Koleksi seluruh titik rasio Fibonacci klasik (Retracement & Ekstensi)
+	const levels = [
+		low - (diff * 0.618),  // Ekstensi Bawah 2
+		low - (diff * 0.272),  // Ekstensi Bawah 1
+		low,                   // 0% (Low)
+		low + (diff * 0.236),  // 23.6%
+		low + (diff * 0.382),  // 38.2%
+		low + (diff * 0.500),  // 50.0% (Pivot)
+		low + (diff * 0.618),  // 61.8%
+		low + (diff * 0.786),  // 78.6%
+		high,                  // 100% (High)
+		low + (diff * 1.272),  // 127.2% (Ekstensi Atas 1)
+		low + (diff * 1.618),  // 161.8% (Ekstensi Atas 2)
+		low + (diff * 2.618)   // 261.8% (Ekstensi Atas 3)
+	];
+
+	// Filter Fibo adaptif
+	const belowLevels = levels.filter(l => l < currentPrice).sort((a, b) => b - a); 
+	const aboveLevels = levels.filter(l => l > currentPrice).sort((a, b) => a - b); 
+
+	// Penentuan Mutlak
+	let entryHighRaw = belowLevels.length > 0 ? belowLevels[0] : currentPrice * 0.96; //98
+	let entryLowRaw = belowLevels.length > 1 ? belowLevels[1] : entryHighRaw * 0.95; //97
+	let slRaw = belowLevels.length > 2 ? belowLevels[2] : entryLowRaw * 0.93; //96
+
+	// Penentuan Mutlak
+	let res1Raw = aboveLevels.length > 0 ? aboveLevels[0] : currentPrice * 1.04;
+	let res2Raw = aboveLevels.length > 1 ? aboveLevels[1] : res1Raw * 1.04;
+	
+	let tp1Raw = res1Raw; 
+	let tp2Raw = aboveLevels.length > 2 ? aboveLevels[2] : res2Raw * 1.04; 
+
+	return {
+		entryLow: roundToBEITick(entryLowRaw, 'floor'),
+		entryHigh: roundToBEITick(entryHighRaw, 'floor'),
+		sl: roundToBEITick(slRaw, 'floor'),
+		res1: roundToBEITick(res1Raw, 'ceil'),
+		res2: roundToBEITick(res2Raw, 'ceil'),
+		tp1: roundToBEITick(tp1Raw, 'ceil'),
+		tp2: roundToBEITick(tp2Raw, 'ceil')
+	};
+}
+
+// Komentar: Mengecek dan menampilkan pop-up selamat datang jika pertama kali dibuka.
+function checkWelcomeModal() {
+	const hideModal = localStorage.getItem('hide_welcome_modal');
+	if (!hideModal) {
+		const modal = document.getElementById('welcomeModal');
+		if (modal) modal.classList.remove('hidden');
+	}
+}
+
+// Komentar: Menutup pop-up selamat datang dan menyimpannya di preferensi lokal.
+function closeWelcomeModal(dontShowAgain) {
+	const modal = document.getElementById('welcomeModal');
+	if (modal) modal.classList.add('hidden');
+	if (dontShowAgain) {
+		localStorage.setItem('hide_welcome_modal', 'true');
+	}
+}
+
+// Komentar: Menampilkan kotak dialog konfirmasi kustom dengan opsi Ya/Batal.
+function showConfirm(message) {
+	return new Promise((resolve) => {
+		let modal = document.getElementById('customConfirmModal');
+		if (!modal) {
+			modal = document.createElement('div');
+			modal.id = 'customConfirmModal';
+			modal.className = 'fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm transition-opacity duration-300 opacity-0 hidden';
+			modal.innerHTML = `
+				<div id="customConfirmContent" class="transform scale-90 transition-all duration-300 bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
+					<div class="inline-flex p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-400 mb-1">
+						<i class="fa-solid fa-triangle-exclamation text-xl"></i>
+					</div>
+					<h3 class="text-base font-bold text-slate-200">Konfirmasi Tindakan</h3>
+					<p id="customConfirmMsg" class="text-xs text-slate-200 leading-relaxed"></p>
+					<div class="flex gap-3 pt-2">
+						<button id="customConfirmBtnCancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition">Batal</button>
+						<button id="customConfirmBtnOk" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-200 text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-rose-500/20">Ya, Lanjutkan</button>
+					</div>
+				</div>
+			`;
+			document.body.appendChild(modal);
+		}
+		document.getElementById('customConfirmMsg').innerText = message;
+		modal.classList.remove('hidden');
+		setTimeout(() => {
+			modal.classList.remove('opacity-0');
+			document.getElementById('customConfirmContent').classList.remove('scale-90');
+			document.getElementById('customConfirmContent').classList.add('scale-100');
+		}, 10);
+		const btnOk = document.getElementById('customConfirmBtnOk');
+		const btnCancel = document.getElementById('customConfirmBtnCancel');
+		// Komentar: Fungsi untuk Menutup model.
+		const closeModel = (result) => {
+			modal.classList.remove('opacity-100');
+			modal.classList.add('opacity-0');
+			document.getElementById('customConfirmContent').classList.remove('scale-100');
+			document.getElementById('customConfirmContent').classList.add('scale-90');
+			setTimeout(() => {
+				modal.classList.add('hidden');
+				resolve(result);
+			}, 300);
+		};
+		btnOk.onclick = () => closeModel(true);
+		btnCancel.onclick = () => closeModel(false);
+	});
+}
+
+// Komentar: Menampilkan pesan notifikasi singkat (toast) di sudut layar yang dapat diklik untuk membuka saham.
+function showToast(message, type = 'success', duration = 5000, onClickCallback = null) {
+	const container = document.getElementById('toastContainer');
+	if (!container) return;
+	const toastId = 'toast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+	let borderColor = 'border-emerald-500/40';
+	let bgColor = 'bg-slate-900/95';
+	let iconColor = 'text-emerald-400';
+	let iconClass = 'fa-circle-check';
+
+	if (type === 'error' || type === 'loss') {
+		borderColor = 'border-rose-500/40';
+		iconColor = 'text-rose-400';
+		iconClass = 'fa-circle-exclamation';
+	} else if (type === 'warning') {
+		borderColor = 'border-amber-500/40';
+		iconColor = 'text-amber-400';
+		iconClass = 'fa-triangle-exclamation';
+	} else if (type === 'info') {
+		borderColor = 'border-teal-500/40';
+		iconColor = 'text-teal-400';
+		iconClass = 'fa-circle-info';
+	}
+
+	const clickableClass = typeof onClickCallback === 'function' ? 'cursor-pointer hover:border-cyan-400/70' : '';
+	const toast = document.createElement('div');
+	toast.id = toastId;
+	toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl ${bgColor} border ${borderColor} ${clickableClass} shadow-2xl backdrop-blur-xl text-slate-200 text-xs sm:text-sm font-bold transform translate-y-4 opacity-0 transition-all duration-300 max-w-sm`;
+	toast.innerHTML = `
+		<i class="fa-solid ${iconClass} ${iconColor} text-base shrink-0"></i>
+		<div class="flex-1 leading-relaxed whitespace-pre-line">${message}</div>
+		<button type="button" class="toast-close-btn text-slate-300 hover:text-slate-200 transition p-1 shrink-0">
+			<i class="fa-solid fa-xmark text-xs"></i>
+		</button>
+	`;
+
+	const closeBtn = toast.querySelector('.toast-close-btn');
+	if (closeBtn) {
+		closeBtn.addEventListener('click', (e) => {
+			e.stopPropagation();
+			toast.remove();
+		});
+	}
+
+	if (typeof onClickCallback === 'function') {
+		toast.addEventListener('click', () => {
+			onClickCallback();
+			toast.remove();
+		});
+	}
+
+	container.appendChild(toast);
+	setTimeout(() => { toast.classList.remove('translate-y-4', 'opacity-0'); }, 10);
+	setTimeout(() => {
+		if (document.getElementById(toastId)) {
+			toast.classList.add('translate-y-4', 'opacity-0');
+			setTimeout(() => toast.remove(), 500);
+		}
+	}, duration);
+}
+
+// Komentar: Menyalin tautan saham aktif ke clipboard untuk dibagikan.
+function shareStockUrl() {
+	const shareUrl = `${window.location.origin}${window.location.pathname}?ticker=${currentTicker}`;
+	navigator.clipboard.writeText(shareUrl).then(() => {
+		AudioFX.playSuccess();
+	}).catch(() => {});
+}
+
 // ==========================================
-// 4. ENGINE PENGAMBILAN DATA (FETCH & PARSER BURSA)
+// 4. SISTEM AUTENTIKASI VIP TOKEN & LIMITASI HARIAN
+// ==========================================
+const UNLIMITED_TOKENS = ["VIPKING", "SULTANVIP", "AEZAKMI"];
+ // 2 Token khusus tanpa limit
+
+const databaseVIP = {
+	"HARDIGANTENG": { "tanggalExpired": "2026-10-15" },
+	"DIMAS1928": { "tanggalExpired": "2040-08-01" },
+	"IRAM1827": { "tanggalExpired": "2040-01-01" },
+	"ZULIA1307": { "tanggalExpired": "2027-09-17" },
+	"ANGGORO1462": { "tanggalExpired": "2027-09-16" },
+	"ANNUR1276": { "tanggalExpired": "2027-06-20" },
+	"KAYLA1102": { "tanggalExpired": "2027-06-10" },
+	"YAYAT1502": { "tanggalExpired": "2027-03-08" },
+	"YOGA1692": { "tanggalExpired": "2027-02-28" },
+	"OFENG1730": { "tanggalExpired": "2027-01-19" },
+	"PUSPITA1083": { "tanggalExpired": "2026-12-31" },
+	"DIKA2018": { "tanggalExpired": "2026-12-30" },
+	"ARIF2196": { "tanggalExpired": "2026-12-25" },
+	"DHIO2317": { "tanggalExpired": "2026-12-23" },
+	"IZZUDIN2285": { "tanggalExpired": "2026-12-15" },
+	"ZAKI2410": { "tanggalExpired": "2026-12-08" },
+	"RAFLI2591": { "tanggalExpired": "2026-12-05" },
+	"JOKOWI4PERIODE": { "tanggalExpired": "2026-12-01" },
+	"RESKY2701": { "tanggalExpired": "2026-12-04" },
+	"AGUNG2810": { "tanggalExpired": "2026-11-30" },
+	"LUKITA2957": { "tanggalExpired": "2026-11-27" },
+	"TITO3012": { "tanggalExpired": "2026-11-15" },
+	"SARAH3175": { "tanggalExpired": "2026-11-14" },
+	"PUTRI3270": { "tanggalExpired": "2026-11-09" },
+	"AHMAD3387": { "tanggalExpired": "2026-11-09" },
+	"NANDA3489": { "tanggalExpired": "2026-11-05" },
+	"DEVAN3561": { "tanggalExpired": "2026-11-02" },
+	"IRHAM3670": { "tanggalExpired": "2026-10-24" },
+	"DWIKY3792": { "tanggalExpired": "2026-10-23" },
+	"ERICK3826": { "tanggalExpired": "2026-10-21" },
+	// Free
+	"RAFAEL": { "tanggalExpired": "2026-10-01" },
+	"FASYA7384": { "tanggalExpired": "2026-11-05" },
+	// Unlimited
+	"AEZAKMI": { "tanggalExpired": "2090-01-01" },
+	"VIPKING": { "tanggalExpired": "2040-12-31" },
+	"SULTANVIP": { "tanggalExpired": "2040-12-31" }
+};
+
+// Komentar: Mengekstrak nama pengguna dari string token VIP.
+function getExtractName(token) {
+	const match = token.match(/^[A-Za-z]+/);
+	return match ? match[0] : token;
+}
+
+// Komentar: Menghitung sisa hari masa aktif dari token akses VIP.
+function calculateDaysLeft(expiredDateStr) {
+	const today = new Date();
+	today.setHours(0, 0, 0, 0);
+	const expDate = new Date(expiredDateStr);
+	expDate.setHours(0, 0, 0, 0);
+	const diffTime = expDate - today;
+	return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+}
+
+// Komentar: Mengambil batas pemakaian harian fitur berdasarkan jenis token VIP.
+function getDailyLimits(token) {
+	if (!token) return null;
+	const dateStr = new Date().toLocaleDateString('id-ID');
+	const key = `stockid_limits_${token}_${dateStr}`;
+	let limits = localStorage.getItem(key);
+	
+	const defaultLimits = {
+		search: 100,
+		radar: 50,
+		customRadar: 50,
+		bsjpRadar: 50,
+		whaleRadar: 50,
+		peer: 50
+	};
+
+	if (limits) {
+		try {
+			return JSON.parse(limits);
+		} catch (e) {
+			return defaultLimits;
+		}
+	} else {
+		for (let i = localStorage.length - 1; i >= 0; i--) {
+			const k = localStorage.key(i);
+			if (k && k.startsWith(`stockid_limits_${token}_`) && k !== key) {
+				localStorage.removeItem(k);
+			}
+		}
+		localStorage.setItem(key, JSON.stringify(defaultLimits));
+		return defaultLimits;
+	}
+}
+
+// Komentar: Mengecek ketersediaan batas (limit) harian pengguna dan memotongnya jika digunakan.
+function checkAndUpdateLimit(feature, deductNow = true) {
+	const token = localStorage.getItem('vip_token');
+	if (!token) return false;
+	
+	if (UNLIMITED_TOKENS.includes(token)) return true;
+
+	let limits = getDailyLimits(token);
+	if (!limits) return false;
+
+	if (limits[feature] > 0) {
+		// Jika deductNow true, potong sekarang. Jika false, hanya verifikasi apakah limit tersedia
+		if (deductNow) {
+			limits[feature] -= 1;
+			const dateStr = new Date().toLocaleDateString('id-ID');
+			const key = `stockid_limits_${token}_${dateStr}`;
+			localStorage.setItem(key, JSON.stringify(limits));
+			updateDashboardLimitsUI();
+		}
+		return true;
+	} else {
+		return false;
+	}
+}
+
+// Fungsi baru untuk memotong token limit secara manual saat pencarian/scan berhasil
+function deductFeatureLimit(feature) {
+	const token = localStorage.getItem('vip_token');
+	if (!token || UNLIMITED_TOKENS.includes(token)) return;
+	
+	let limits = getDailyLimits(token);
+	if (limits && limits[feature] > 0) {
+		limits[feature] -= 1;
+		const dateStr = new Date().toLocaleDateString('id-ID');
+		const key = `stockid_limits_${token}_${dateStr}`;
+		localStorage.setItem(key, JSON.stringify(limits));
+		updateDashboardLimitsUI();
+	}
+}
+
+// Komentar: Memperbarui lencana jumlah sisa token pada tombol menu fitur di antarmuka.
+function updateDashboardLimitsUI() {
+	const token = localStorage.getItem('vip_token');
+	if (!token) return;
+
+	const isUnlimited = UNLIMITED_TOKENS.includes(token);
+	const limits = isUnlimited ? {} : (getDailyLimits(token) || {});
+
+	// 1. Bersihkan kontainer header lama agar area status tetap rapi
+	let limitUIContainer = document.getElementById('vipLimitsContainer');
+	if (limitUIContainer) {
+		limitUIContainer.innerHTML = '';
+	}
+
+	// 2. Helper function untuk menyuntikkan badge lingkaran di pojok kanan atas elemen
+	const applyBadgeToElement = (element, count) => {
+		if (!element) return;
+
+		// Pastikan elemen memiliki positioning relative agar badge terikat di pojok kanan atas
+		if (!element.classList.contains('relative')) {
+			element.classList.add('relative');
+		}
+
+		let badge = element.querySelector('.limit-circle-badge');
+		if (!badge) {
+			badge = document.createElement('span');
+			element.appendChild(badge);
+		}
+
+		if (isUnlimited) {
+			badge.innerText = '∞';
+			badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center bg-fuchsia-500 text-slate-200 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
+			badge.title = 'Akses Tanpa Batas';
+		} else {
+			const val = count !== undefined && count !== null ? count : 0;
+			badge.innerText = val;
+			if (val > 0) {
+				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-emerald-500 text-slate-950 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
+			} else {
+				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-rose-500 text-slate-200 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300 animate-pulse';
+			}
+			badge.title = `Sisa Token / Limit: ${val}`;
+		}
+	};
+
+	// 3. Injeksi Badge ke Tombol & Tab Target
+	// A. Pencarian (Cari)
+	const searchBtn = document.querySelector("button[onclick='searchStock()']") || document.querySelector("button[onclick='searchStock(true)']");
+	applyBadgeToElement(searchBtn, limits.search);
+
+	// B. Radar Saham
+	//applyBadgeToElement(document.getElementById('tabBtn-bigmoney'), limits.radar);
+	applyBadgeToElement(document.getElementById('btnStartRadar'), limits.radar);
+
+	// C. Custom Radar
+	//applyBadgeToElement(document.getElementById('tabBtn-custom'), limits.customRadar);
+	applyBadgeToElement(document.getElementById('btnRunCustomScreener'), limits.customRadar);
+
+	// D. BSJP Radar
+	//applyBadgeToElement(document.getElementById('tabBtn-bsjp'), limits.bsjpRadar);
+	applyBadgeToElement(document.getElementById('btnStartBSJP'), limits.bsjpRadar);
+
+	// E. Peer Komparasi
+	//applyBadgeToElement(document.getElementById('tabBtn-peer'), limits.peer);
+	applyBadgeToElement(document.getElementById('btnRefreshPeer'), limits.peer);
+
+	// F. Whale Detector Radar
+	applyBadgeToElement(document.getElementById('btnScanWhales'), limits.whaleRadar);
+	//const whaleTriggers = document.querySelectorAll("[onclick*='toggleWhaleModal'], [onclick*='scanWhales']");
+	//whaleTriggers.forEach(btn => applyBadgeToElement(btn, limits.whaleRadar));
+
+}
+
+// Komentar: Mengatur tampilan visual input token VIP berdasarkan status (default, valid, atau error).
+function setVipInputState(state = 'default') {
+	const inputEl = document.getElementById('tokenInput');
+	const errEl = document.getElementById('loginErrorMsg');
+	if (!inputEl) return;
+
+	inputEl.classList.remove(
+		'border-emerald-500', 'ring-2', 'ring-emerald-500/30',
+		'border-rose-500', 'ring-rose-500/30'
+	);
+
+	if (state === 'valid') {
+		inputEl.classList.add('border-emerald-500', 'ring-2', 'ring-emerald-500/30');
+		if (errEl) errEl.classList.add('hidden');
+	} else if (state === 'error') {
+		inputEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/30');
+	} else {
+		if (errEl) errEl.classList.add('hidden');
+	}
+}
+
+// Komentar: Memverifikasi status masa aktif dan hak akses token VIP pengguna.
+function checkVIPAuth() {
+	const savedToken = localStorage.getItem('vip_token');
+	const modal = document.getElementById('vipGatewayModal');
+	const dashboard = document.getElementById('vipDashboard');
+	if (!savedToken || !databaseVIP[savedToken]) {
+		setVipInputState('default');
+		if (modal) modal.classList.remove('hidden');
+		if (dashboard) dashboard.classList.add('hidden');
+		return;
+	}
+	const account = databaseVIP[savedToken];
+	const daysLeft = calculateDaysLeft(account.tanggalExpired);
+	if (daysLeft < 0) {
+		showError("Masa aktif Akses Token kamu telah habis. Silakan minta ke Admin.");
+		localStorage.removeItem('vip_token');
+		if (modal) modal.classList.remove('hidden');
+		if (dashboard) dashboard.classList.add('hidden');
+		return;
+	}
+	setVipInputState('valid');
+	if (modal) modal.classList.add('hidden');
+	if (dashboard) dashboard.classList.remove('hidden');
+	const name = getExtractName(savedToken);
+	document.getElementById('vipUserName').innerText = name;
+	document.getElementById('vipDaysLeft').innerText = `${daysLeft} Hari Lagi`;
+	document.getElementById('vipAccountStatus').innerText = `Status: VIP Aktif (${account.tanggalExpired})`;
+	
+	updateDashboardLimitsUI();
+}
+
+// Komentar: Memproses aktivitas masuk (login) pengguna menggunakan token akses VIP.
+function loginVIP() {
+	const tokenInput = document.getElementById('tokenInput').value.trim().toUpperCase();
+	if (!tokenInput) return showError("Silakan masukan token terlebih dahulu!");
+	if (!databaseVIP[tokenInput]) return showError("Akses Token tidak terdaftar / salah!");
+	const daysLeft = calculateDaysLeft(databaseVIP[tokenInput].tanggalExpired);
+	if (daysLeft < 0) return showError("Akses Token ini sudah kedaluwarsa!");
+
+	localStorage.setItem('vip_token', tokenInput);
+	setVipInputState('valid');
+	AudioFX.playSuccess();
+	checkVIPAuth();
+}
+
+// Komentar: Mengakhiri sesi akses VIP pengguna dan menghapus token dari perangkat.
+function logoutVIP() {
+	localStorage.removeItem('vip_token');
+	const inputEl = document.getElementById('tokenInput');
+	if (inputEl) inputEl.value = '';
+	setVipInputState('default');
+	checkVIPAuth();
+}
+
+// Komentar: Menampilkan pesan kesalahan atau peringatan pada proses tertentu.
+function showError(msg) {
+	AudioFX.playTokenExpired();
+	setVipInputState('error');
+	const errEl = document.getElementById('loginErrorMsg');
+	if (errEl) {
+		errEl.innerText = msg;
+		errEl.classList.remove('hidden');
+	}
+}
+
+
+// Komentar: Mengembalikan tampilan kolom input token VIP ke kondisi awal saat pengguna mengetik ulang.
+function resetVipInputState() {
+	setVipInputState('default');
+}
+window.resetVipInputState = resetVipInputState;
+
+// Komentar: Menandai status aktif pada tautan navigasi Stock ID VIP saat halaman screener dibuka.
+function initVIPNavBadge() {
+	const path = window.location.pathname;
+	const isExpPage = path.includes("screener_ok.html") || path.endsWith("/screener_ok") || path.includes("screener.html");
+	if (isExpPage) {
+		const linkVIP = document.getElementById("navLinkVIP");
+		if (linkVIP) {
+			linkVIP.className = "flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-xs transition-all duration-200 group cursor-pointer";
+			const statusContainer = linkVIP.querySelector(".nav-status-container");
+			if (statusContainer) {
+				statusContainer.innerHTML = `
+					<span class="flex items-center gap-1.5 bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold px-2 py-0.5 rounded-md border border-emerald-500/30">
+						<span class="relative flex h-2 w-2">
+							<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+							<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+						</span>
+						Aktif
+					</span>
+				`;
+			}
+		}
+	}
+	updateGlobalAudioVibrateUI();
+}
+
+// ==========================================
+// 5. SISTEM AUDIO FX, HAPTIC & GLOBAL BUTTON GRADIENT
+// ==========================================
+const AudioFX = {
+	ctx: null,
+
+	init() {
+		if (!this.ctx) {
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			if (AudioCtx) {
+				this.ctx = new AudioCtx();
+			}
+		}
+		if (this.ctx && this.ctx.state === "suspended") {
+			this.ctx.resume().catch(() => {});
+		}
+		return this.ctx;
+	},
+
+	isMuted() {
+		try {
+			const globalSoundLS = localStorage.getItem("stockid_sound_enabled");
+			if (globalSoundLS === "false" || globalSoundLS === "0") return true;
+
+			const btnSound = document.getElementById("settingBtnSound");
+			if (btnSound && btnSound.textContent.trim().toLowerCase() === "mati") return true;
+
+			if (typeof isSoundEnabled !== "undefined" && !isSoundEnabled) return true;
+			if (typeof globalSoundEnabled !== "undefined" && !globalSoundEnabled) return true;
+		} catch (e) {}
+		return false;
+	},
+
+	isNotifMuted() {
+		try {
+			const notifMuteLS = localStorage.getItem("stockid_notif_mute_sound");
+			if (notifMuteLS === "true" || notifMuteLS === "1") return true;
+
+			const chkMute = document.getElementById("settingNotifMuteSound");
+			if (chkMute && chkMute.checked) return true;
+
+			if (typeof notifMuteSound !== "undefined" && notifMuteSound) return true;
+		} catch (e) {}
+		return false;
+	},
+
+	playRetroSequence(notes, options = {}) {
+		if (this.isMuted()) return;
+		if (options.isNotification && this.isNotifMuted()) return;
+
+		const ctx = this.init();
+		if (!ctx) return;
+
+		const now = ctx.currentTime;
+		const cutoff = options.cutoff || 1250;
+		const baseGain = options.gain || 0.055;
+
+		const filter = ctx.createBiquadFilter();
+		filter.type = "lowpass";
+		filter.frequency.setValueAtTime(cutoff, now);
+		filter.Q.setValueAtTime(1.1, now);
+		filter.connect(ctx.destination);
+
+		notes.forEach((n) => {
+			const start = now + (n.delay || 0);
+			const dur = n.dur || 0.09;
+			const osc = ctx.createOscillator();
+			const gainNode = ctx.createGain();
+
+			osc.type = n.type || "triangle";
+			osc.frequency.setValueAtTime(n.freq, start);
+			if (n.slideTo) {
+				osc.frequency.exponentialRampToValueAtTime(n.slideTo, start + dur);
+			}
+
+			const peakGain = n.gain !== undefined ? n.gain : baseGain;
+			gainNode.gain.setValueAtTime(0.0001, start);
+			gainNode.gain.linearRampToValueAtTime(peakGain, start + 0.014);
+			gainNode.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+			osc.connect(gainNode);
+			gainNode.connect(filter);
+
+			osc.start(start);
+			osc.stop(start + dur + 0.02);
+		});
+	},
+
+	playSoundKey(key = "click") {
+		const k = String(key || "click").toLowerCase();
+
+		switch (k) {
+			case "click":
+			case "tap":
+				this.playRetroSequence(
+					[{ freq: 587.33, slideTo: 739.99, dur: 0.055, type: "triangle" }],
+					{ cutoff: 1150, gain: 0.05 }
+				);
+				break;
+
+			case "tab":
+			case "switch":
+				this.playRetroSequence(
+					[
+						{ freq: 440.0, dur: 0.055, delay: 0, type: "triangle" },
+						{ freq: 554.37, dur: 0.075, delay: 0.045, type: "triangle" }
+					],
+					{ cutoff: 1150, gain: 0.05 }
+				);
+				break;
+
+			case "success":
+			case "scan":
+			case "done":
+				this.playRetroSequence(
+					[
+						{ freq: 523.25, dur: 0.09, delay: 0, type: "triangle" },
+						{ freq: 659.25, dur: 0.09, delay: 0.065, type: "triangle" },
+						{ freq: 783.99, dur: 0.11, delay: 0.13, type: "triangle" },
+						{ freq: 987.77, dur: 0.22, delay: 0.195, type: "sine", gain: 0.045 }
+					],
+					{ cutoff: 1350, gain: 0.055 }
+				);
+				break;
+
+			case "buy":
+			case "coin":
+			case "order":
+				this.playRetroSequence(
+					[
+						{ freq: 987.77, dur: 0.065, delay: 0, type: "triangle" },
+						{ freq: 1318.51, dur: 0.18, delay: 0.06, type: "triangle" }
+					],
+					{ cutoff: 1400, gain: 0.055 }
+				);
+				break;
+
+			case "sell":
+			case "cuan":
+			case "profit":
+			case "win":
+				this.playRetroSequence(
+					[
+						{ freq: 523.25, dur: 0.08, delay: 0, type: "triangle" },
+						{ freq: 659.25, dur: 0.08, delay: 0.07, type: "triangle" },
+						{ freq: 783.99, dur: 0.09, delay: 0.14, type: "triangle" },
+						{ freq: 1046.5, dur: 0.28, delay: 0.21, type: "sine", gain: 0.05 }
+					],
+					{ cutoff: 1450, gain: 0.06 }
+				);
+				break;
+
+			case "alert":
+			case "notif":
+			case "notification":
+				this.playRetroSequence(
+					[
+						{ freq: 783.99, dur: 0.11, delay: 0, type: "sine" },
+						{ freq: 587.33, dur: 0.11, delay: 0.11, type: "triangle" },
+						{ freq: 783.99, dur: 0.22, delay: 0.22, type: "sine" }
+					],
+					{ cutoff: 1250, gain: 0.06, isNotification: true }
+				);
+				break;
+
+			case "warning":
+			case "snooze":
+				this.playRetroSequence(
+					[
+						{ freq: 392.0, dur: 0.09, delay: 0, type: "triangle" },
+						{ freq: 349.23, dur: 0.14, delay: 0.09, type: "triangle" }
+					],
+					{ cutoff: 950, gain: 0.05 }
+				);
+				break;
+
+			case "error":
+			case "loss":
+			case "delete":
+				this.playRetroSequence(
+					[
+						{ freq: 329.63, dur: 0.11, delay: 0, type: "triangle" },
+						{ freq: 261.63, dur: 0.13, delay: 0.10, type: "triangle" },
+						{ freq: 220.0, dur: 0.22, delay: 0.21, type: "sine", gain: 0.045 }
+					],
+					{ cutoff: 800, gain: 0.055 }
+				);
+				break;
+
+			default:
+				this.playRetroSequence(
+					[{ freq: 587.33, slideTo: 739.99, dur: 0.055, type: "triangle" }],
+					{ cutoff: 1150, gain: 0.05 }
+				);
+				break;
+		}
+	},
+
+	play(key) {
+		this.playSoundKey(key);
+	},
+	playClick() {
+		this.playSoundKey("click");
+	},
+	playTab() {
+		this.playSoundKey("tab");
+	},
+	playSuccess() {
+		this.playSoundKey("success");
+	},
+	playBuy() {
+		this.playSoundKey("buy");
+	},
+	playSell() {
+		this.playSoundKey("sell");
+	},
+	playCuan() {
+		this.playSoundKey("cuan");
+	},
+	playWinJournal() {
+		this.playSoundKey("win");
+	},
+	playAlert() {
+		this.playSoundKey("alert");
+	},
+	playNotif() {
+		this.playSoundKey("notif");
+	},
+	playWarning() {
+		this.playSoundKey("warning");
+	},
+	playTokenExpired() {
+		this.playSoundKey("warning");
+	},
+	playError() {
+		this.playSoundKey("error");
+	},
+	playLoss() {
+		this.playSoundKey("loss");
+	},
+	playLossJournal() {
+		this.playSoundKey("loss");
+	},
+	playDelete() {
+		this.playSoundKey("delete");
+	},
+	playHover() {
+		this.playRetroSequence(
+			[{ freq: 520, dur: 0.03, type: "sine" }],
+			{ cutoff: 1000, gain: 0.025 }
+		);
+	},
+	playSearch() {
+		this.playRetroSequence(
+			[{ freq: 659.25, dur: 0.045, type: "sine" }],
+			{ cutoff: 1100, gain: 0.035 }
+		);
+	}
+};
+
+function playSound(key = "click") {
+	AudioFX.playSoundKey(key);
+}
+
+function playSoundKey(key = "click") {
+	AudioFX.playSoundKey(key);
+}
+
+// Komentar: Memperbarui status UI untuk pengaturan suara dan getaran global.
+function updateGlobalAudioVibrateUI() {
+	const settingSoundBtn = document.getElementById('settingBtnSound');
+	if (settingSoundBtn) {
+		settingSoundBtn.innerText = isSoundMuted ? 'Mati' : 'Menyala';
+		settingSoundBtn.className = isSoundMuted 
+			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition" 
+			: "px-4 py-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[10px] font-bold transition";
+	}
+	const settingVibrateBtn = document.getElementById('settingBtnVibrate');
+	if (settingVibrateBtn) {
+		settingVibrateBtn.innerText = isVibrateMuted ? 'Mati' : 'Menyala';
+		settingVibrateBtn.className = isVibrateMuted 
+			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition" 
+			: "px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-[10px] font-bold transition";
+	}
+}
+
+// Komentar: Mengaktifkan atau menonaktifkan efek suara (audio) aplikasi.
+function toggleGlobalSound() {
+	if (typeof isSoundMuted !== "undefined" && isSoundMuted) return true;
+	if (localStorage.getItem("stockid_sound_muted") === "true") return true;
+	isSoundMuted = !isSoundMuted;
+	localStorage.setItem('stockid_sound_muted', isSoundMuted);
+	updateGlobalAudioVibrateUI();
+	if (!isSoundMuted && typeof AudioFX !== 'undefined') AudioFX.playClick();
+}
+
+// Komentar: Mengaktifkan atau menonaktifkan efek getaran (haptic) aplikasi.
+function toggleGlobalVibrate() {
+	isVibrateMuted = !isVibrateMuted;
+	localStorage.setItem('stockid_vibrate_muted', isVibrateMuted);
+	updateGlobalAudioVibrateUI();
+	if (!isVibrateMuted && 'vibrate' in navigator) navigator.vibrate(100);
+}
+
+document.addEventListener('click', function(e) {
+	const target = e.target.closest('button, a, [onclick]');
+	if (target) {
+		const onclickAttr = target.getAttribute('onclick') || '';
+		const textContent = target.innerText ? target.innerText.trim() : '';
+		const hasTrashIcon = target.querySelector('.fa-trash') !== null || e.target.classList.contains('fa-trash');
+		const isNormalDelete = hasTrashIcon || onclickAttr.includes('deleteJournalItem') || onclickAttr.includes('removePriceAlert');
+		const isPopupAction = !isNormalDelete && (
+			textContent.includes('Hapus Semua') || 
+			textContent.includes('Bersihkan Semua') || 
+			textContent.includes('Reset Akun') || 
+			onclickAttr.includes('clearJournalHistory') || 
+			onclickAttr.includes('clearAllAlerts') ||
+			onclickAttr.includes('ptResetAccount') ||
+			onclickAttr.includes('closeCuanCelebration') ||
+			onclickAttr.includes('closeLossCelebration') ||
+			textContent === '✕' || 
+			textContent === 'X'
+		);
+		if (isPopupAction) {
+			AudioFX.playDelete(true); 
+		} else if (isNormalDelete) {
+			AudioFX.playDelete(false);
+		} else if (!onclickAttr.includes('toggleGlobalSound') && !onclickAttr.includes('toggleGlobalVibrate')) {
+			AudioFX.playClick();
+		}
+		if (!isVibrateMuted && 'vibrate' in navigator) {
+			navigator.vibrate(100);
+		}
+	}
+});
+
+document.addEventListener('mouseover', function(e) {
+	const target = e.target.closest('button, a, [onclick]');
+	if (target && (!e.relatedTarget || !target.contains(e.relatedTarget))) {
+		if (typeof AudioFX !== 'undefined' && !isSoundMuted) {
+			AudioFX.playHover();
+		}
+	}
+});
+
+// Komentar: Menjalankan proses Apply global button gradients.
+function applyGlobalButtonGradients() {
+	const buttons = document.querySelectorAll('button, a[class*="bg-"]');
+	
+	buttons.forEach(btn => {
+		if (btn.classList.contains('bg-gradient-to-r') || btn.classList.contains('bg-gradient-to-tr') || btn.classList.contains('bg-gradient-to-l')) return;
+		
+		const bgClassMatch = Array.from(btn.classList).find(c => /^bg-([a-z]+)-(\d+)(\/\d+)?$/.test(c));
+		
+		if (bgClassMatch) {
+			const match = bgClassMatch.match(/^bg-([a-z]+)-(\d+)(\/\d+)?$/);
+			const color = match[1];
+			const shade = parseInt(match[2]);
+			const opacity = match[3] || '';
+			
+			let toShade = shade - 100;
+			
+			if (toShade < 100) toShade = 200;
+			if (color === 'slate' || color === 'black') {
+				toShade = shade >= 800 ? shade - 100 : shade + 100;
+			}
+			
+			const fromClass = `from-${color}-${shade}${opacity}`;
+			const toClass = `to-${color}-${toShade}${opacity}`;
+			
+			btn.classList.remove(bgClassMatch);
+			btn.classList.add('bg-gradient-to-r', fromClass, toClass);
+			
+			const hoverClassMatch = Array.from(btn.classList).find(c => /^hover:bg-([a-z]+)-(\d+)(\/\d+)?$/.test(c));
+			if (hoverClassMatch) {
+				const hMatch = hoverClassMatch.match(/^hover:bg-([a-z]+)-(\d+)(\/\d+)?$/);
+				const hColor = hMatch[1];
+				const hShade = parseInt(hMatch[2]);
+				const hOpacity = hMatch[3] || '';
+				
+				let hToShade = hShade - 100;
+				if (hToShade < 100) hToShade = 200;
+				if (hColor === 'slate' || hColor === 'black') {
+					hToShade = hShade >= 800 ? hShade - 100 : hShade + 100;
+				}
+				
+				btn.classList.remove(hoverClassMatch);
+				btn.classList.add(`hover:from-${hColor}-${hShade}${hOpacity}`, `hover:to-${hColor}-${hToShade}${hOpacity}`);
+			}
+		}
+	});
+}
+
+
+// Komentar: Mengaktifkan pemantau perubahan DOM untuk menerapkan gaya gradien tombol secara otomatis.
+function initGlobalButtonGradientObserver() {
+	if (typeof applyGlobalButtonGradients === 'function') {
+		applyGlobalButtonGradients();
+	}
+
+	if (!document.body) return;
+	const observer = new MutationObserver((mutations) => {
+		let shouldUpdate = false;
+		for (let m of mutations) {
+			if (m.addedNodes.length > 0) {
+				shouldUpdate = true;
+				break;
+			}
+		}
+		if (shouldUpdate && typeof applyGlobalButtonGradients === 'function') {
+			setTimeout(applyGlobalButtonGradients, 1000);
+		}
+	});
+
+	observer.observe(document.body, { childList: true, subtree: true });
+}
+
+// ==========================================
+// 6. ENGINE PENGAMBILAN DATA REAL-TIME (FETCH & PARSER BURSA)
 // ==========================================
 const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
 const WORKER_BATCH_LIMIT = 25;
@@ -689,1424 +1743,643 @@ function normalizeStockPayload(raw, ticker) {
 	};
 }
 
-// Komentar: Mengonversi nominal angka besar menjadi teks valuasi Rupiah (Juta/Miliar/Triliun).
-function formatValuationIDR(val) {
-	if (!val || val <= 0) return "Rp 0";
-	if (val >= 1e12) {
-		return `Rp ${(val / 1e12).toFixed(2)} Triliun`;
-	} else if (val >= 1e9) {
-		return `Rp ${(val / 1e9).toFixed(2)} Miliar`;
-	} else if (val >= 1e6) {
-		return `Rp ${(val / 1e6).toFixed(2)} Juta`;
-	}
-	return `Rp ${val.toLocaleString('id-ID')}`;
-}
-
 // ==========================================
-// 5. UTILITAS MATEMATIKA BEI, FIBONACCI & MODAL UI
+// 7. GLOBAL MARKET MARQUEE & RADAR SAHAM TRENDING (HEADER LIVE)
 // ==========================================
-// Komentar: Menjalankan proses Round to beitick.
-function roundToBEITick(price, mode = 'round') {
-	if (!price || isNaN(price) || price < 1) return 1;
-
-	let tick = 1;
-	if (price <= 200) tick = 1;
-	else if (price > 200 && price <= 500) tick = 2;
-	else if (price > 500 && price <= 2000) tick = 5;
-	else if (price > 2000 && price <= 5000) tick = 10;
-	else tick = 25;
-
-	if (mode === 'floor') return Math.floor(price / tick) * tick;
-	if (mode === 'ceil') return Math.ceil(price / tick) * tick;
-	return Math.round(price / tick) * tick;
-}
-
-// Komentar: Menghitung batas persentase Auto Rejection Atas (ARA) dan Bawah (ARB) harian.
-function calculateARA_ARB(prevClose) {
-	if (!prevClose || prevClose <= 0) return null;
-	
-	let araRaw = 0;
-	let arbRaw = 0;
-	let araLimitPct = 0;
-	let arbLimitPct = 0;
-	
-	let isAraNominal = false;
-	let isArbNominal = false;
-
-	// Peraturan Auto Rejection Simetris BEI & Papan Pemantauan Khusus (FCA)
-	if (prevClose >= 1 && prevClose <= 10) {
-		// Khusus saham FCA harga Rp 1 - Rp 10 (Mutlak Rp 1)
-		araRaw = prevClose + 1;
-		arbRaw = Math.max(1, prevClose - 1);
-		isAraNominal = true;
-		isArbNominal = true;
-	} else if (prevClose > 10 && prevClose < 50) {
-		// Khusus saham FCA harga Rp 11 - Rp 49 (Limit 10%)
-		araLimitPct = 0.10;
-		arbLimitPct = 0.10;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
-	} else if (prevClose >= 50 && prevClose <= 200) {
-		// Papan Reguler/Pengembangan harga Rp 50 - Rp 200 (Simetris 35%)
-		araLimitPct = 0.35;
-		arbLimitPct = 0.35;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
-	} else if (prevClose > 200 && prevClose <= 5000) {
-		// Papan Reguler/Pengembangan harga > Rp 200 - Rp 5.000 (Simetris 25%)
-		araLimitPct = 0.25;
-		arbLimitPct = 0.25;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
-	} else if (prevClose > 5000) {
-		// Papan Reguler/Pengembangan harga > Rp 5.000 (Simetris 20%)
-		araLimitPct = 0.20;
-		arbLimitPct = 0.20;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
+const GLOBAL_MARQUEE_CACHE_KEY = 'stockid_global_market_marquee_v1';
+const GLOBAL_MARQUEE_CACHE_TTL = 3 * 60 * 1000;
+// Komentar: Daftar instrumen indeks bursa dunia, kripto, dan komoditas beserta konfigurasi logo SVG.
+const GLOBAL_MARKET_INSTRUMENTS = [
+	// INDONESIA
+	{
+		symbol: '^JKSE',
+		name: 'IHSG',
+		region: 'INDO',
+		regionColor: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_id'
+	},
+	// UNITED STATES
+	{
+		symbol: '^GSPC',
+		name: 'S&P 500',
+		region: 'US',
+		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_us'
+	},
+	{
+		symbol: '^IXIC',
+		name: 'NASDAQ',
+		region: 'US',
+		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_us'
+	},
+	{
+		symbol: '^DJI',
+		name: 'DOW JONES',
+		region: 'US',
+		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_us'
+	},
+	// KOREA SELATAN
+	{
+		symbol: '^KS11',
+		name: 'KOSPI',
+		region: 'KOREA',
+		regionColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_kr'
+	},
+	// JEPANG
+	{
+		symbol: '^N225',
+		name: 'NIKKEI 225',
+		region: 'JEPANG',
+		regionColor: 'text-rose-400 bg-red-500/10 border-red-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_jp'
+	},
+	// CHINA & HONG KONG
+	{
+		symbol: '000001.SS',
+		name: 'SHANGHAI',
+		region: 'CHINA',
+		regionColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_cn'
+	},
+	{
+		symbol: '^HSI',
+		name: 'HANG SENG',
+		region: 'CHINA',
+		regionColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_hk'
+	},
+	// NEGARA EROPA
+	{
+		symbol: '^FTSE',
+		name: 'FTSE 100',
+		region: 'EROPA',
+		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_uk'
+	},
+	{
+		symbol: '^GDAXI',
+		name: 'DAX',
+		region: 'EROPA',
+		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_de'
+	},
+	{
+		symbol: '^FCHI',
+		name: 'CAC 40',
+		region: 'EROPA',
+		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
+		prefix: '',
+		decimals: 2,
+		logoKey: 'flag_fr'
+	},
+	// KRIPTO
+	{
+		symbol: 'BTC-USD',
+		name: 'BITCOIN',
+		region: 'KRIPTO',
+		regionColor: 'text-orange-400 bg-orange-500/10 border-orange-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'crypto_btc'
+	},
+	{
+		symbol: 'ETH-USD',
+		name: 'ETHEREUM',
+		region: 'KRIPTO',
+		regionColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'crypto_eth'
+	},
+	{
+		symbol: 'SOL-USD',
+		name: 'SOLANA',
+		region: 'KRIPTO',
+		regionColor: 'text-teal-400 bg-teal-500/10 border-teal-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'crypto_sol'
+	},
+	// HARGA KOMODITAS
+	{
+		symbol: 'GC=F',
+		name: 'GOLD (EMAS)',
+		region: 'KOMODITAS',
+		regionColor: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'comm_gold'
+	},
+	{
+		symbol: 'SI=F',
+		name: 'SILVER (PERAK)',
+		region: 'KOMODITAS',
+		regionColor: 'text-slate-200 bg-slate-500/15 border-slate-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'comm_silver'
+	},
+	{
+		symbol: 'CL=F',
+		name: 'WTI OIL',
+		region: 'KOMODITAS',
+		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'comm_oil'
+	},
+	{
+		symbol: 'HG=F',
+		name: 'COPPER',
+		region: 'KOMODITAS',
+		regionColor: 'text-amber-500 bg-amber-500/10 border-amber-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'comm_copper'
+	},
+	{
+		symbol: 'NG=F',
+		name: 'NATURAL GAS',
+		region: 'KOMODITAS',
+		regionColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
+		prefix: '$',
+		decimals: 2,
+		logoKey: 'comm_gas'
 	}
+];
 
-	// Format teks presentase atau nominal untuk UI
-	const araText = isAraNominal ? "Rp 1" : `${(araLimitPct * 100).toFixed(0)}%`;
-	const arbText = isArbNominal ? "Rp 1" : `${(arbLimitPct * 100).toFixed(0)}%`;
-
-	return {
-		ara: roundToBEITick(araRaw, 'floor'),
-		arb: Math.max(1, roundToBEITick(arbRaw, 'ceil')), // Memastikan harga tidak tembus ke angka 0
-		araText: araText,
-		arbText: arbText
+// Komentar: Menghasilkan ikon SVG bulat yang tajam dan konsisten untuk setiap negara, kripto, dan komoditas.
+function getGlobalMarketLogoSVG(logoKey) {
+	const logos = {
+		flag_id: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="16" fill="#E11D48"/>
+				<rect y="16" width="32" height="16" fill="#F8FAFC"/>
+			</svg>`,
+		flag_us: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#F8FAFC"/>
+				<rect width="32" height="4.5" y="0" fill="#DC2626"/>
+				<rect width="32" height="4.5" y="9" fill="#DC2626"/>
+				<rect width="32" height="4.5" y="18" fill="#DC2626"/>
+				<rect width="32" height="5" y="27" fill="#DC2626"/>
+				<rect width="16" height="17" fill="#1D4ED8"/>
+				<circle cx="5" cy="5" r="1.2" fill="#FFFFFF"/>
+				<circle cx="11" cy="5" r="1.2" fill="#FFFFFF"/>
+				<circle cx="8" cy="8.5" r="1.2" fill="#FFFFFF"/>
+				<circle cx="5" cy="12" r="1.2" fill="#FFFFFF"/>
+				<circle cx="11" cy="12" r="1.2" fill="#FFFFFF"/>
+			</svg>`,
+		flag_kr: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#FFFFFF"/>
+				<circle cx="16" cy="16" r="7.5" fill="#DC2626"/>
+				<path d="M8.5 16a7.5 7.5 0 0 0 15 0a3.75 3.75 0 0 1-7.5 0a3.75 3.75 0 0 0-7.5 0z" fill="#1D4ED8"/>
+				<rect x="5" y="6" width="4.5" height="1.8" transform="rotate(-35 5 6)" fill="#0F172A"/>
+				<rect x="22.5" y="5" width="4.5" height="1.8" transform="rotate(35 22.5 5)" fill="#0F172A"/>
+				<rect x="5" y="24" width="4.5" height="1.8" transform="rotate(35 5 24)" fill="#0F172A"/>
+				<rect x="22.5" y="25" width="4.5" height="1.8" transform="rotate(-35 22.5 25)" fill="#0F172A"/>
+			</svg>`,
+		flag_jp: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#FFFFFF"/>
+				<circle cx="16" cy="16" r="7.5" fill="#DC2626"/>
+			</svg>`,
+		flag_cn: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#DC2626"/>
+				<polygon points="9,5 10.4,9.2 14.8,9.2 11.2,11.8 12.6,16 9,13.4 5.4,16 6.8,11.8 3.2,9.2 7.6,9.2" fill="#FACC15"/>
+				<circle cx="17.5" cy="6.5" r="1.2" fill="#FACC15"/>
+				<circle cx="20" cy="9.5" r="1.2" fill="#FACC15"/>
+				<circle cx="20" cy="13.5" r="1.2" fill="#FACC15"/>
+				<circle cx="17.5" cy="16.5" r="1.2" fill="#FACC15"/>
+			</svg>`,
+		flag_hk: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#E11D48"/>
+				<circle cx="16" cy="11" r="3" fill="#FFFFFF"/>
+				<circle cx="20.8" cy="14.5" r="3" fill="#FFFFFF"/>
+				<circle cx="19" cy="20.2" r="3" fill="#FFFFFF"/>
+				<circle cx="13" cy="20.2" r="3" fill="#FFFFFF"/>
+				<circle cx="11.2" cy="14.5" r="3" fill="#FFFFFF"/>
+				<circle cx="16" cy="16" r="2" fill="#E11D48"/>
+			</svg>`,
+		flag_uk: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#1E3A8A"/>
+				<path d="M0 0L32 32M32 0L0 32" stroke="#FFFFFF" stroke-width="5"/>
+				<path d="M0 0L32 32M32 0L0 32" stroke="#DC2626" stroke-width="2.5"/>
+				<rect x="13" width="6" height="32" fill="#FFFFFF"/>
+				<rect y="13" width="32" height="6" fill="#FFFFFF"/>
+				<rect x="14.2" width="3.6" height="32" fill="#DC2626"/>
+				<rect y="14.2" width="32" height="3.6" fill="#DC2626"/>
+			</svg>`,
+		flag_de: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="10.7" y="0" fill="#0F172A"/>
+				<rect width="32" height="10.7" y="10.7" fill="#DC2626"/>
+				<rect width="32" height="10.7" y="21.3" fill="#FACC15"/>
+			</svg>`,
+		flag_fr: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="10.7" height="32" x="0" fill="#1D4ED8"/>
+				<rect width="10.7" height="32" x="10.7" fill="#FFFFFF"/>
+				<rect width="10.7" height="32" x="21.3" fill="#DC2626"/>
+			</svg>`,
+		crypto_btc: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#F97316"/>
+				<text x="16" y="22" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="900" font-family="sans-serif">&#8383;</text>
+			</svg>`,
+		crypto_eth: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#4F46E5"/>
+				<polygon points="16,5 23,16.5 16,20.5 9,16.5" fill="#E0E7FF"/>
+				<polygon points="16,22.2 23,18.2 16,27 9,18.2" fill="#A5B4FC"/>
+			</svg>`,
+		crypto_sol: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#0F172A"/>
+				<polygon points="8,9 25,9 22,12.5 5,12.5" fill="#14F195"/>
+				<polygon points="5,14.5 22,14.5 25,18 8,18" fill="#00C2FF"/>
+				<polygon points="8,20 25,20 22,23.5 5,23.5" fill="#9945FF"/>
+			</svg>`,
+		comm_gold: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#422006"/>
+				<polygon points="8,22 11,11 21,11 24,22" fill="#FACC15"/>
+				<polygon points="11,11 21,11 19,14 13,14" fill="#FEF08A"/>
+			</svg>`,
+		comm_silver: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#1E293B"/>
+				<polygon points="8,22 11,11 21,11 24,22" fill="#CBD5E1"/>
+				<polygon points="11,11 21,11 19,14 13,14" fill="#F8FAFC"/>
+			</svg>`,
+		comm_oil: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#064E3B"/>
+				<path d="M16 6C16 6 9 14.5 9 19.5A7 7 0 0 0 23 19.5C23 14.5 16 6 16 6Z" fill="#34D399"/>
+			</svg>`,
+		comm_copper: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#451A03"/>
+				<circle cx="16" cy="16" r="8" fill="none" stroke="#F59E0B" stroke-width="3.5"/>
+				<circle cx="16" cy="16" r="3" fill="#FBBF24"/>
+			</svg>`,
+		comm_gas: `
+			<svg viewBox="0 0 32 32" class="w-full h-full">
+				<rect width="32" height="32" fill="#083344"/>
+				<path d="M16.5 6C17.5 10.5 22 12.5 22 18.5A6 6 0 0 1 10 18.5C10 15.5 11.8 13 13.5 11.5C13.2 14 14.8 15 15.5 14C14.8 11.2 15.5 8.5 16.5 6Z" fill="#22D3EE"/>
+			</svg>`
 	};
+
+	return logos[logoKey] || `
+		<svg viewBox="0 0 32 32" class="w-full h-full">
+			<rect width="32" height="32" fill="#1E293B"/>
+			<circle cx="16" cy="16" r="7" fill="#10B981"/>
+		</svg>`;
 }
 
-// Komentar: Menampilkan informasi batas harga ARA dan ARB ke antarmuka aplikasi.
-function renderAraArbUI(prevClose) {
-	const container = document.getElementById('araArbContainer');
-	if (!container) return;
-	
-	const limits = calculateARA_ARB(prevClose);
-	if (!limits) {
-		container.innerHTML = "";
-		return;
+// Komentar: Menyuntikkan stylesheet animasimarquee berjalan mulus tanpa jeda ke halaman.
+function ensureGlobalMarqueeStyles() {
+	if (document.getElementById('globalMarketMarqueeStyle')) return;
+	const style = document.createElement('style');
+	style.id = 'globalMarketMarqueeStyle';
+	style.textContent = `
+		@keyframes stockidGlobalMarqueeFlow {
+			0% {
+				transform: translate3d(0, 0, 0);
+			}
+			100% {
+				transform: translate3d(-50%, 0, 0);
+			}
+		}
+		.global-marquee-track {
+			display: flex;
+			width: max-content;
+			animation: stockidGlobalMarqueeFlow 48s linear infinite;
+			will-change: transform;
+		}
+		.global-marquee-wrapper:hover .global-marquee-track {
+			animation-play-state: paused;
+		}
+		body.light-mode #globalMarketMarquee {
+			background: rgba(255, 255, 255, 0.92) !important;
+			border-color: rgba(203, 213, 225, 0.9) !important;
+		}
+		body.light-mode #globalMarketMarquee .gm-item-card {
+			background: rgba(248, 250, 252, 0.95) !important;
+			border-color: rgba(226, 232, 240, 1) !important;
+		}
+		body.light-mode #globalMarketMarquee .gm-title-text {
+			color: #0f172a !important;
+		}
+	`;
+	document.head.appendChild(style);
+}
+
+// Komentar: Menempatkan kontainer marquee tepat di bawah Dashboard Profil/Status dan di atas Kolom Pencarian.
+function mountGlobalMarketMarqueeContainer() {
+	const existing = document.getElementById('globalMarketMarquee');
+	if (existing) return existing;
+
+	const vipDashboard = document.getElementById('vipDashboard');
+	const searchAnchor = document.getElementById('searchContainer')
+		|| (document.getElementById('stockSearch')
+			? document.getElementById('stockSearch').closest('div.bg-slate-900, div.rounded-2xl, div.rounded-xl, section, form')
+			: null);
+
+	// Bersihkan marquee saham atau widget ticker-tape lama di antara vipDashboard dan kolom pencarian
+	if (vipDashboard && vipDashboard.parentElement) {
+		let sibling = vipDashboard.nextElementSibling;
+		while (sibling && sibling !== searchAnchor && !sibling.contains(searchAnchor)) {
+			const nextSib = sibling.nextElementSibling;
+			const idClass = `${sibling.id || ''} ${sibling.className || ''}`.toLowerCase();
+			const inner = (sibling.innerHTML || '').toLowerCase();
+			const isOldTicker = sibling.tagName === 'MARQUEE'
+				|| idClass.includes('marquee')
+				|| idClass.includes('ticker')
+				|| inner.includes('ticker-tape')
+				|| inner.includes('embed-widget-ticker');
+
+			if (isOldTicker) {
+				sibling.remove();
+			}
+			sibling = nextSib;
+		}
 	}
 
-	container.innerHTML = `
-		<div class="flex justify-between items-center bg-slate-900/80 p-3 rounded-lg border border-slate-700 shadow-inner">
-			<div>
-				<span class="text-[10px] text-slate-300 block mb-1 flex items-center gap-1">
-					<i class="fa-solid fa-circle-arrow-down text-xs text-rose-400"></i> Batas ARB (-${limits.arbText})
+	const wrapper = document.createElement('div');
+	wrapper.id = 'globalMarketMarquee';
+	wrapper.className = 'global-marquee-wrapper w-full bg-slate-900/90 border border-slate-800/90 rounded-xl shadow-lg backdrop-blur-md overflow-hidden my-3 relative select-none';
+	wrapper.innerHTML = `
+		<div class="flex items-center">
+			<div class="shrink-0 z-20 bg-slate-950/95 border-r border-slate-800 px-3 py-2.5 flex items-center gap-2 shadow-md">
+				<span class="relative flex h-2 w-2">
+					<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+					<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
 				</span>
-				<span class="font-bold text-rose-400 text-sm">Rp ${limits.arb.toLocaleString('id-ID')}</span>
+				<span class="text-[10px] lg:text-xs font-extrabold tracking-wider text-emerald-400 uppercase whitespace-nowrap">
+					Global Market
+				</span>
 			</div>
-			<div class="text-right">
-				<span class="text-[10px] text-slate-300 block mb-1 flex items-center gap-1 justify-end">
-					<i class="fa-solid fa-circle-arrow-up text-xs text-emerald-400"></i> Batas ARA (+${limits.araText})
-				</span>
-				<span class="font-bold text-emerald-400 text-sm">Rp ${limits.ara.toLocaleString('id-ID')}</span>
+			<div class="relative flex-1 overflow-hidden py-1.5">
+				<div class="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-slate-900/95 to-transparent z-10"></div>
+				<div class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-900/95 to-transparent z-10"></div>
+				<div id="globalMarketMarqueeTrack" class="global-marquee-track items-center gap-2.5 px-2">
+					<div class="text-[11px] text-slate-300 px-4 py-1 flex items-center gap-2">
+						<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i>
+						<span>Memuat indikator Bursa Dunia, Kripto &amp; Komoditas...</span>
+					</div>
+				</div>
 			</div>
 		</div>
 	`;
-	
-}
 
-// Komentar: Menghitung titik support dan resistance dinamis menggunakan deret Fibonacci.
-function getDynamicFiboLevels(high, low, currentPrice) {
-	// Fallback
-	if (!high || !low || high <= low || !currentPrice) {
-		return {
-			entryLow: roundToBEITick(currentPrice * 0.95, 'floor'),
-			entryHigh: roundToBEITick(currentPrice * 0.98, 'floor'),
-			sl: roundToBEITick(currentPrice * 0.92, 'floor'),
-			res1: roundToBEITick(currentPrice * 1.04, 'ceil'),
-			res2: roundToBEITick(currentPrice * 1.08, 'ceil'),
-			tp1: roundToBEITick(currentPrice * 1.04, 'ceil'),
-			tp2: roundToBEITick(currentPrice * 1.08, 'ceil')
-		};
+	if (vipDashboard && vipDashboard.parentNode) {
+		vipDashboard.insertAdjacentElement('afterend', wrapper);
+	} else if (searchAnchor && searchAnchor.parentNode) {
+		searchAnchor.parentNode.insertBefore(wrapper, searchAnchor);
+	} else {
+		const mainContainer = document.querySelector('main') || document.body;
+		mainContainer.prepend(wrapper);
 	}
 
-	const diff = high - low;
-	// Koleksi seluruh titik rasio Fibonacci klasik (Retracement & Ekstensi)
-	const levels = [
-		low - (diff * 0.618),  // Ekstensi Bawah 2
-		low - (diff * 0.272),  // Ekstensi Bawah 1
-		low,                   // 0% (Low)
-		low + (diff * 0.236),  // 23.6%
-		low + (diff * 0.382),  // 38.2%
-		low + (diff * 0.500),  // 50.0% (Pivot)
-		low + (diff * 0.618),  // 61.8%
-		low + (diff * 0.786),  // 78.6%
-		high,                  // 100% (High)
-		low + (diff * 1.272),  // 127.2% (Ekstensi Atas 1)
-		low + (diff * 1.618),  // 161.8% (Ekstensi Atas 2)
-		low + (diff * 2.618)   // 261.8% (Ekstensi Atas 3)
+	return wrapper;
+}
+
+// Komentar: Menarik data harga real-time satu instrumen global via Cloudflare Worker dengan fallback multi-proxy.
+async function fetchGlobalInstrumentQuote(item) {
+	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
+	const encodedSym = encodeURIComponent(item.symbol);
+
+	const parseChartResult = (json) => {
+		const result = json?.chart?.result?.[0];
+		if (!result) return null;
+		const quote = result.indicators?.quote?.[0];
+		const closes = (quote?.close || []).filter(p => typeof p === 'number' && !isNaN(p) && p > 0);
+		const metaPrice = result.meta?.regularMarketPrice;
+		const metaPrev = result.meta?.previousClose || result.meta?.chartPreviousClose;
+
+		const price = (metaPrice && metaPrice > 0)
+			? metaPrice
+			: (closes.length > 0 ? closes[closes.length - 1] : 0);
+		if (!price || price <= 0) return null;
+
+		const prevClose = (metaPrev && metaPrev > 0)
+			? metaPrev
+			: (closes.length >= 2 ? closes[closes.length - 2] : price);
+		const changePct = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
+
+		return {
+			...item,
+			price,
+			prevClose,
+			changePct
+		};
+	};
+
+	const fetchTimeoutJson = async (url, timeoutMs = 5000) => {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), timeoutMs);
+		try {
+			const res = await fetch(url, { signal: controller.signal });
+			clearTimeout(timer);
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			return await res.json();
+		} catch (e) {
+			clearTimeout(timer);
+			throw e;
+		}
+	};
+
+	// 1. Worker Utama
+	try {
+		const json = await fetchTimeoutJson(`${WORKER_URL}?symbol=${encodedSym}`, 5000);
+		const parsed = parseChartResult(json);
+		if (parsed) return parsed;
+	} catch (e) {}
+
+	// 2. Fallback Multi-Proxy Yahoo Finance
+	const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodedSym}?interval=1d&range=5d`;
+	const fallbacks = [
+		`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`,
+		`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`
 	];
 
-	// Filter Fibo adaptif
-	const belowLevels = levels.filter(l => l < currentPrice).sort((a, b) => b - a); 
-	const aboveLevels = levels.filter(l => l > currentPrice).sort((a, b) => a - b); 
-
-	// Penentuan Mutlak
-	let entryHighRaw = belowLevels.length > 0 ? belowLevels[0] : currentPrice * 0.96; //98
-	let entryLowRaw = belowLevels.length > 1 ? belowLevels[1] : entryHighRaw * 0.95; //97
-	let slRaw = belowLevels.length > 2 ? belowLevels[2] : entryLowRaw * 0.93; //96
-
-	// Penentuan Mutlak
-	let res1Raw = aboveLevels.length > 0 ? aboveLevels[0] : currentPrice * 1.04;
-	let res2Raw = aboveLevels.length > 1 ? aboveLevels[1] : res1Raw * 1.04;
-	
-	let tp1Raw = res1Raw; 
-	let tp2Raw = aboveLevels.length > 2 ? aboveLevels[2] : res2Raw * 1.04; 
-
-	return {
-		entryLow: roundToBEITick(entryLowRaw, 'floor'),
-		entryHigh: roundToBEITick(entryHighRaw, 'floor'),
-		sl: roundToBEITick(slRaw, 'floor'),
-		res1: roundToBEITick(res1Raw, 'ceil'),
-		res2: roundToBEITick(res2Raw, 'ceil'),
-		tp1: roundToBEITick(tp1Raw, 'ceil'),
-		tp2: roundToBEITick(tp2Raw, 'ceil')
-	};
-}
-
-// Komentar: Mengecek dan menampilkan pop-up selamat datang jika pertama kali dibuka.
-function checkWelcomeModal() {
-	const hideModal = localStorage.getItem('hide_welcome_modal');
-	if (!hideModal) {
-		const modal = document.getElementById('welcomeModal');
-		if (modal) modal.classList.remove('hidden');
+	for (const proxyUrl of fallbacks) {
+		try {
+			const json = await fetchTimeoutJson(proxyUrl, 5000);
+			const parsed = parseChartResult(json);
+			if (parsed) return parsed;
+		} catch (e) {}
 	}
+
+	return null;
 }
 
-// Komentar: Menutup pop-up selamat datang dan menyimpannya di preferensi lokal.
-function closeWelcomeModal(dontShowAgain) {
-	const modal = document.getElementById('welcomeModal');
-	if (modal) modal.classList.add('hidden');
-	if (dontShowAgain) {
-		localStorage.setItem('hide_welcome_modal', 'true');
-	}
-}
+// Komentar: Merender deretan kartu indikator Bursa Dunia, Kripto, dan Komoditas ke dalam track marquee berjalan.
+function renderGlobalMarketMarqueeItems(items) {
+	const track = document.getElementById('globalMarketMarqueeTrack');
+	if (!track || !Array.isArray(items) || items.length === 0) return;
 
-// Komentar: Menampilkan kotak dialog konfirmasi kustom dengan opsi Ya/Batal.
-function showConfirm(message) {
-	return new Promise((resolve) => {
-		let modal = document.getElementById('customConfirmModal');
-		if (!modal) {
-			modal = document.createElement('div');
-			modal.id = 'customConfirmModal';
-			modal.className = 'fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm transition-opacity duration-300 opacity-0 hidden';
-			modal.innerHTML = `
-				<div id="customConfirmContent" class="transform scale-90 transition-all duration-300 bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
-					<div class="inline-flex p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-400 mb-1">
-						<i class="fa-solid fa-triangle-exclamation text-xl"></i>
-					</div>
-					<h3 class="text-base font-bold text-slate-200">Konfirmasi Tindakan</h3>
-					<p id="customConfirmMsg" class="text-xs text-slate-200 leading-relaxed"></p>
-					<div class="flex gap-3 pt-2">
-						<button id="customConfirmBtnCancel" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-xl border border-slate-700 transition">Batal</button>
-						<button id="customConfirmBtnOk" class="flex-1 bg-rose-500 hover:bg-rose-400 text-slate-200 text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-rose-500/20">Ya, Lanjutkan</button>
-					</div>
+	const buildSingleLoopHTML = () => items.map(item => {
+		const isUp = item.changePct > 0;
+		const isDown = item.changePct < 0;
+		const changeColor = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
+		const changeBg = isUp
+			? 'bg-emerald-500/10 border-emerald-500/25'
+			: (isDown ? 'bg-rose-500/10 border-rose-500/25' : 'bg-slate-800/80 border-slate-700');
+		const arrowIcon = isUp ? '▲' : (isDown ? '▼' : '•');
+		const sign = isUp ? '+' : '';
+
+		const formattedPrice = item.price.toLocaleString('en-US', {
+			minimumFractionDigits: item.decimals,
+			maximumFractionDigits: item.decimals
+		});
+
+		return `
+			<div class="gm-item-card flex items-center gap-2.5 bg-slate-950/75 hover:bg-slate-800/90 border border-slate-800/90 hover:border-emerald-500/40 rounded-lg px-3 py-1.5 transition-colors duration-200 shrink-0 shadow-sm">
+				<div class="w-6 h-6 rounded-full overflow-hidden border border-slate-700/80 shrink-0 shadow-inner flex items-center justify-center bg-slate-900">
+					${getGlobalMarketLogoSVG(item.logoKey)}
 				</div>
-			`;
-			document.body.appendChild(modal);
-		}
-		document.getElementById('customConfirmMsg').innerText = message;
-		modal.classList.remove('hidden');
-		setTimeout(() => {
-			modal.classList.remove('opacity-0');
-			document.getElementById('customConfirmContent').classList.remove('scale-90');
-			document.getElementById('customConfirmContent').classList.add('scale-100');
-		}, 10);
-		const btnOk = document.getElementById('customConfirmBtnOk');
-		const btnCancel = document.getElementById('customConfirmBtnCancel');
-		// Komentar: Fungsi untuk Menutup model.
-		const closeModel = (result) => {
-			modal.classList.remove('opacity-100');
-			modal.classList.add('opacity-0');
-			document.getElementById('customConfirmContent').classList.remove('scale-100');
-			document.getElementById('customConfirmContent').classList.add('scale-90');
-			setTimeout(() => {
-				modal.classList.add('hidden');
-				resolve(result);
-			}, 300);
-		};
-		btnOk.onclick = () => closeModel(true);
-		btnCancel.onclick = () => closeModel(false);
-	});
-}
-
-// Komentar: Menampilkan pesan notifikasi singkat (toast) di sudut layar yang dapat diklik untuk membuka saham.
-function showToast(message, type = 'success', duration = 5000, onClickCallback = null) {
-	const container = document.getElementById('toastContainer');
-	if (!container) return;
-	const toastId = 'toast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-	let borderColor = 'border-emerald-500/40';
-	let bgColor = 'bg-slate-900/95';
-	let iconColor = 'text-emerald-400';
-	let iconClass = 'fa-circle-check';
-
-	if (type === 'error' || type === 'loss') {
-		borderColor = 'border-rose-500/40';
-		iconColor = 'text-rose-400';
-		iconClass = 'fa-circle-exclamation';
-	} else if (type === 'warning') {
-		borderColor = 'border-amber-500/40';
-		iconColor = 'text-amber-400';
-		iconClass = 'fa-triangle-exclamation';
-	} else if (type === 'info') {
-		borderColor = 'border-teal-500/40';
-		iconColor = 'text-teal-400';
-		iconClass = 'fa-circle-info';
-	}
-
-	const clickableClass = typeof onClickCallback === 'function' ? 'cursor-pointer hover:border-cyan-400/70' : '';
-	const toast = document.createElement('div');
-	toast.id = toastId;
-	toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl ${bgColor} border ${borderColor} ${clickableClass} shadow-2xl backdrop-blur-xl text-slate-200 text-xs sm:text-sm font-bold transform translate-y-4 opacity-0 transition-all duration-300 max-w-sm`;
-	toast.innerHTML = `
-		<i class="fa-solid ${iconClass} ${iconColor} text-base shrink-0"></i>
-		<div class="flex-1 leading-relaxed whitespace-pre-line">${message}</div>
-		<button type="button" class="toast-close-btn text-slate-300 hover:text-slate-200 transition p-1 shrink-0">
-			<i class="fa-solid fa-xmark text-xs"></i>
-		</button>
-	`;
-
-	const closeBtn = toast.querySelector('.toast-close-btn');
-	if (closeBtn) {
-		closeBtn.addEventListener('click', (e) => {
-			e.stopPropagation();
-			toast.remove();
-		});
-	}
-
-	if (typeof onClickCallback === 'function') {
-		toast.addEventListener('click', () => {
-			onClickCallback();
-			toast.remove();
-		});
-	}
-
-	container.appendChild(toast);
-	setTimeout(() => { toast.classList.remove('translate-y-4', 'opacity-0'); }, 10);
-	setTimeout(() => {
-		if (document.getElementById(toastId)) {
-			toast.classList.add('translate-y-4', 'opacity-0');
-			setTimeout(() => toast.remove(), 500);
-		}
-	}, duration);
-}
-
-// Komentar: Menyalin tautan saham aktif ke clipboard untuk dibagikan.
-function shareStockUrl() {
-	const shareUrl = `${window.location.origin}${window.location.pathname}?ticker=${currentTicker}`;
-	navigator.clipboard.writeText(shareUrl).then(() => {
-		AudioFX.playSuccess();
-	}).catch(() => {});
-}
-
-// ==========================================
-// 6. SISTEM AUTENTIKASI VIP TOKEN & LIMITASI HARIAN
-// ==========================================
-const UNLIMITED_TOKENS = ["VIPKING", "SULTANVIP", "AEZAKMI"];
- // 2 Token khusus tanpa limit
-
-const databaseVIP = {
-	"HARDIGANTENG": { "tanggalExpired": "2026-10-15" },
-	"DIMAS1928": { "tanggalExpired": "2040-08-01" },
-	"IRAM1827": { "tanggalExpired": "2040-01-01" },
-	"ZULIA1307": { "tanggalExpired": "2027-09-17" },
-	"ANGGORO1462": { "tanggalExpired": "2027-09-16" },
-	"ANNUR1276": { "tanggalExpired": "2027-06-20" },
-	"KAYLA1102": { "tanggalExpired": "2027-06-10" },
-	"YAYAT1502": { "tanggalExpired": "2027-03-08" },
-	"YOGA1692": { "tanggalExpired": "2027-02-28" },
-	"OFENG1730": { "tanggalExpired": "2027-01-19" },
-	"PUSPITA1083": { "tanggalExpired": "2026-12-31" },
-	"DIKA2018": { "tanggalExpired": "2026-12-30" },
-	"ARIF2196": { "tanggalExpired": "2026-12-25" },
-	"DHIO2317": { "tanggalExpired": "2026-12-23" },
-	"IZZUDIN2285": { "tanggalExpired": "2026-12-15" },
-	"ZAKI2410": { "tanggalExpired": "2026-12-08" },
-	"RAFLI2591": { "tanggalExpired": "2026-12-05" },
-	"JOKOWI4PERIODE": { "tanggalExpired": "2026-12-01" },
-	"RESKY2701": { "tanggalExpired": "2026-12-04" },
-	"AGUNG2810": { "tanggalExpired": "2026-11-30" },
-	"LUKITA2957": { "tanggalExpired": "2026-11-27" },
-	"TITO3012": { "tanggalExpired": "2026-11-15" },
-	"SARAH3175": { "tanggalExpired": "2026-11-14" },
-	"PUTRI3270": { "tanggalExpired": "2026-11-09" },
-	"AHMAD3387": { "tanggalExpired": "2026-11-09" },
-	"NANDA3489": { "tanggalExpired": "2026-11-05" },
-	"DEVAN3561": { "tanggalExpired": "2026-11-02" },
-	"IRHAM3670": { "tanggalExpired": "2026-10-24" },
-	"DWIKY3792": { "tanggalExpired": "2026-10-23" },
-	"ERICK3826": { "tanggalExpired": "2026-10-21" },
-	// Free
-	"RAFAEL": { "tanggalExpired": "2026-10-01" },
-	"FASYA7384": { "tanggalExpired": "2026-11-05" },
-	// Unlimited
-	"AEZAKMI": { "tanggalExpired": "2090-01-01" },
-	"VIPKING": { "tanggalExpired": "2040-12-31" },
-	"SULTANVIP": { "tanggalExpired": "2040-12-31" }
-};
-
-// Komentar: Mengekstrak nama pengguna dari string token VIP.
-function getExtractName(token) {
-	const match = token.match(/^[A-Za-z]+/);
-	return match ? match[0] : token;
-}
-
-// Komentar: Menghitung sisa hari masa aktif dari token akses VIP.
-function calculateDaysLeft(expiredDateStr) {
-	const today = new Date();
-	today.setHours(0, 0, 0, 0);
-	const expDate = new Date(expiredDateStr);
-	expDate.setHours(0, 0, 0, 0);
-	const diffTime = expDate - today;
-	return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-}
-
-// Komentar: Mengambil batas pemakaian harian fitur berdasarkan jenis token VIP.
-function getDailyLimits(token) {
-	if (!token) return null;
-	const dateStr = new Date().toLocaleDateString('id-ID');
-	const key = `stockid_limits_${token}_${dateStr}`;
-	let limits = localStorage.getItem(key);
-	
-	const defaultLimits = {
-		search: 100,
-		radar: 50,
-		customRadar: 50,
-		bsjpRadar: 50,
-		whaleRadar: 50,
-		peer: 50
-	};
-
-	if (limits) {
-		try {
-			return JSON.parse(limits);
-		} catch (e) {
-			return defaultLimits;
-		}
-	} else {
-		for (let i = localStorage.length - 1; i >= 0; i--) {
-			const k = localStorage.key(i);
-			if (k && k.startsWith(`stockid_limits_${token}_`) && k !== key) {
-				localStorage.removeItem(k);
-			}
-		}
-		localStorage.setItem(key, JSON.stringify(defaultLimits));
-		return defaultLimits;
-	}
-}
-
-// Komentar: Mengecek ketersediaan batas (limit) harian pengguna dan memotongnya jika digunakan.
-function checkAndUpdateLimit(feature, deductNow = true) {
-	const token = localStorage.getItem('vip_token');
-	if (!token) return false;
-	
-	if (UNLIMITED_TOKENS.includes(token)) return true;
-
-	let limits = getDailyLimits(token);
-	if (!limits) return false;
-
-	if (limits[feature] > 0) {
-		// Jika deductNow true, potong sekarang. Jika false, hanya verifikasi apakah limit tersedia
-		if (deductNow) {
-			limits[feature] -= 1;
-			const dateStr = new Date().toLocaleDateString('id-ID');
-			const key = `stockid_limits_${token}_${dateStr}`;
-			localStorage.setItem(key, JSON.stringify(limits));
-			updateDashboardLimitsUI();
-		}
-		return true;
-	} else {
-		return false;
-	}
-}
-
-// Fungsi baru untuk memotong token limit secara manual saat pencarian/scan berhasil
-function deductFeatureLimit(feature) {
-	const token = localStorage.getItem('vip_token');
-	if (!token || UNLIMITED_TOKENS.includes(token)) return;
-	
-	let limits = getDailyLimits(token);
-	if (limits && limits[feature] > 0) {
-		limits[feature] -= 1;
-		const dateStr = new Date().toLocaleDateString('id-ID');
-		const key = `stockid_limits_${token}_${dateStr}`;
-		localStorage.setItem(key, JSON.stringify(limits));
-		updateDashboardLimitsUI();
-	}
-}
-
-// Komentar: Memperbarui lencana jumlah sisa token pada tombol menu fitur di antarmuka.
-function updateDashboardLimitsUI() {
-	const token = localStorage.getItem('vip_token');
-	if (!token) return;
-
-	const isUnlimited = UNLIMITED_TOKENS.includes(token);
-	const limits = isUnlimited ? {} : (getDailyLimits(token) || {});
-
-	// 1. Bersihkan kontainer header lama agar area status tetap rapi
-	let limitUIContainer = document.getElementById('vipLimitsContainer');
-	if (limitUIContainer) {
-		limitUIContainer.innerHTML = '';
-	}
-
-	// 2. Helper function untuk menyuntikkan badge lingkaran di pojok kanan atas elemen
-	const applyBadgeToElement = (element, count) => {
-		if (!element) return;
-
-		// Pastikan elemen memiliki positioning relative agar badge terikat di pojok kanan atas
-		if (!element.classList.contains('relative')) {
-			element.classList.add('relative');
-		}
-
-		let badge = element.querySelector('.limit-circle-badge');
-		if (!badge) {
-			badge = document.createElement('span');
-			element.appendChild(badge);
-		}
-
-		if (isUnlimited) {
-			badge.innerText = '∞';
-			badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center bg-fuchsia-500 text-slate-200 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
-			badge.title = 'Akses Tanpa Batas';
-		} else {
-			const val = count !== undefined && count !== null ? count : 0;
-			badge.innerText = val;
-			if (val > 0) {
-				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-emerald-500 text-slate-950 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300';
-			} else {
-				badge.className = 'limit-circle-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-rose-500 text-slate-200 border border-slate-900 shadow-md z-20 pointer-events-none transition-all duration-300 animate-pulse';
-			}
-			badge.title = `Sisa Token / Limit: ${val}`;
-		}
-	};
-
-	// 3. Injeksi Badge ke Tombol & Tab Target
-	// A. Pencarian (Cari)
-	const searchBtn = document.querySelector("button[onclick='searchStock()']") || document.querySelector("button[onclick='searchStock(true)']");
-	applyBadgeToElement(searchBtn, limits.search);
-
-	// B. Radar Saham
-	//applyBadgeToElement(document.getElementById('tabBtn-bigmoney'), limits.radar);
-	applyBadgeToElement(document.getElementById('btnStartRadar'), limits.radar);
-
-	// C. Custom Radar
-	//applyBadgeToElement(document.getElementById('tabBtn-custom'), limits.customRadar);
-	applyBadgeToElement(document.getElementById('btnRunCustomScreener'), limits.customRadar);
-
-	// D. BSJP Radar
-	//applyBadgeToElement(document.getElementById('tabBtn-bsjp'), limits.bsjpRadar);
-	applyBadgeToElement(document.getElementById('btnStartBSJP'), limits.bsjpRadar);
-
-	// E. Peer Komparasi
-	//applyBadgeToElement(document.getElementById('tabBtn-peer'), limits.peer);
-	applyBadgeToElement(document.getElementById('btnRefreshPeer'), limits.peer);
-
-	// F. Whale Detector Radar
-	applyBadgeToElement(document.getElementById('btnScanWhales'), limits.whaleRadar);
-	//const whaleTriggers = document.querySelectorAll("[onclick*='toggleWhaleModal'], [onclick*='scanWhales']");
-	//whaleTriggers.forEach(btn => applyBadgeToElement(btn, limits.whaleRadar));
-
-}
-
-// Komentar: Mengatur tampilan visual input token VIP berdasarkan status (default, valid, atau error).
-function setVipInputState(state = 'default') {
-	const inputEl = document.getElementById('tokenInput');
-	const errEl = document.getElementById('loginErrorMsg');
-	if (!inputEl) return;
-
-	inputEl.classList.remove(
-		'border-emerald-500', 'ring-2', 'ring-emerald-500/30',
-		'border-rose-500', 'ring-rose-500/30'
-	);
-
-	if (state === 'valid') {
-		inputEl.classList.add('border-emerald-500', 'ring-2', 'ring-emerald-500/30');
-		if (errEl) errEl.classList.add('hidden');
-	} else if (state === 'error') {
-		inputEl.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/30');
-	} else {
-		if (errEl) errEl.classList.add('hidden');
-	}
-}
-
-// Komentar: Memverifikasi status masa aktif dan hak akses token VIP pengguna.
-function checkVIPAuth() {
-	const savedToken = localStorage.getItem('vip_token');
-	const modal = document.getElementById('vipGatewayModal');
-	const dashboard = document.getElementById('vipDashboard');
-	if (!savedToken || !databaseVIP[savedToken]) {
-		setVipInputState('default');
-		if (modal) modal.classList.remove('hidden');
-		if (dashboard) dashboard.classList.add('hidden');
-		return;
-	}
-	const account = databaseVIP[savedToken];
-	const daysLeft = calculateDaysLeft(account.tanggalExpired);
-	if (daysLeft < 0) {
-		showError("Masa aktif Akses Token kamu telah habis. Silakan minta ke Admin.");
-		localStorage.removeItem('vip_token');
-		if (modal) modal.classList.remove('hidden');
-		if (dashboard) dashboard.classList.add('hidden');
-		return;
-	}
-	setVipInputState('valid');
-	if (modal) modal.classList.add('hidden');
-	if (dashboard) dashboard.classList.remove('hidden');
-	const name = getExtractName(savedToken);
-	document.getElementById('vipUserName').innerText = name;
-	document.getElementById('vipDaysLeft').innerText = `${daysLeft} Hari Lagi`;
-	document.getElementById('vipAccountStatus').innerText = `Status: VIP Aktif (${account.tanggalExpired})`;
-	
-	updateDashboardLimitsUI();
-}
-
-// Komentar: Memproses aktivitas masuk (login) pengguna menggunakan token akses VIP.
-function loginVIP() {
-	const tokenInput = document.getElementById('tokenInput').value.trim().toUpperCase();
-	if (!tokenInput) return showError("Silakan masukan token terlebih dahulu!");
-	if (!databaseVIP[tokenInput]) return showError("Akses Token tidak terdaftar / salah!");
-	const daysLeft = calculateDaysLeft(databaseVIP[tokenInput].tanggalExpired);
-	if (daysLeft < 0) return showError("Akses Token ini sudah kedaluwarsa!");
-
-	localStorage.setItem('vip_token', tokenInput);
-	setVipInputState('valid');
-	AudioFX.playSuccess();
-	checkVIPAuth();
-}
-
-// Komentar: Mengakhiri sesi akses VIP pengguna dan menghapus token dari perangkat.
-function logoutVIP() {
-	localStorage.removeItem('vip_token');
-	const inputEl = document.getElementById('tokenInput');
-	if (inputEl) inputEl.value = '';
-	setVipInputState('default');
-	checkVIPAuth();
-}
-
-// Komentar: Menampilkan pesan kesalahan atau peringatan pada proses tertentu.
-function showError(msg) {
-	AudioFX.playTokenExpired();
-	setVipInputState('error');
-	const errEl = document.getElementById('loginErrorMsg');
-	if (errEl) {
-		errEl.innerText = msg;
-		errEl.classList.remove('hidden');
-	}
-}
-
-
-// Komentar: Mengembalikan tampilan kolom input token VIP ke kondisi awal saat pengguna mengetik ulang.
-function resetVipInputState() {
-	setVipInputState('default');
-}
-window.resetVipInputState = resetVipInputState;
-
-// Komentar: Menandai status aktif pada tautan navigasi Stock ID VIP saat halaman screener dibuka.
-function initVIPNavBadge() {
-	const path = window.location.pathname;
-	const isExpPage = path.includes("screener_ok.html") || path.endsWith("/screener_ok") || path.includes("screener.html");
-	if (isExpPage) {
-		const linkVIP = document.getElementById("navLinkVIP");
-		if (linkVIP) {
-			linkVIP.className = "flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-xs transition-all duration-200 group cursor-pointer";
-			const statusContainer = linkVIP.querySelector(".nav-status-container");
-			if (statusContainer) {
-				statusContainer.innerHTML = `
-					<span class="flex items-center gap-1.5 bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold px-2 py-0.5 rounded-md border border-emerald-500/30">
-						<span class="relative flex h-2 w-2">
-							<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-							<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-						</span>
-						Aktif
+				<div class="flex items-center gap-2">
+					<div class="flex flex-col leading-tight">
+						<div class="flex items-center gap-1.5">
+							<span class="gm-title-text text-[11px] lg:text-xs font-extrabold text-slate-200 tracking-tight whitespace-nowrap">${item.name}</span>
+							<span class="text-[8px] font-extrabold px-1.5 py-0.2 rounded border ${item.regionColor} tracking-wider whitespace-nowrap">${item.region}</span>
+						</div>
+						<span class="text-[10px] lg:text-[11px] font-bold text-slate-200 tabular-nums whitespace-nowrap">${item.prefix}${formattedPrice}</span>
+					</div>
+					<span class="text-[10px] font-extrabold ${changeColor} ${changeBg} border px-1.5 py-0.5 rounded-md tabular-nums whitespace-nowrap">
+						${arrowIcon} ${sign}${item.changePct.toFixed(2)}%
 					</span>
-				`;
-			}
-		}
-	}
-	updateGlobalAudioVibrateUI();
-}
-
-// ==========================================
-// 7. NAVIGASI, DROPDOWN & PENGATURAN PREFERENSI
-// ==========================================
-// Komentar: Menjalankan proses Toggle nav dropdown.
-function toggleNavDropdown() {
-	const menu = document.getElementById("navDropdownMenu");
-	const chevron = document.getElementById("dropdownChevron");
-	const isHidden = menu.classList.contains("hidden");
-	if (isHidden) {
-		menu.classList.remove("hidden");
-		setTimeout(() => {
-			menu.classList.remove("opacity-0", "scale-95");
-			menu.classList.add("opacity-100", "scale-100");
-		}, 10);
-		chevron.classList.add("rotate-180");
-	} else {
-		closeNavDropdown();
-	}
-}
-
-// Komentar: Menutup menu dropdown navigasi.
-function closeNavDropdown() {
-	const menu = document.getElementById("navDropdownMenu");
-	const chevron = document.getElementById("dropdownChevron");
-	if (menu && chevron) {
-		menu.classList.remove("opacity-100", "scale-100");
-		menu.classList.add("opacity-0", "scale-95");
-		chevron.classList.remove("rotate-180");
-		setTimeout(() => {
-			menu.classList.add("hidden");
-		}, 200);
-	}
-}
-
-document.addEventListener("click", function(event) {
-	const container = document.getElementById("navDropdownContainer");
-	if (container && !container.contains(event.target)) {
-		closeNavDropdown();
-	}
-});
-
-// Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna.
-function switchTab(tabName) {
-	const tabs = ['ai','bigmoney','custom','bsjp','peer','news','fundamental','paper','rrr','journal','alert','corporate','insider','heatmap','setting','foreign','backtest','valuation','warrant'];
-	tabs.forEach(tab => {
-		const btn = document.getElementById(`tabBtn-${tab}`);
-		const content = document.getElementById(`tabContent-${tab}`);
-		if (tab === tabName) {
-			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-emerald-400 bg-slate-800 border border-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
-			if (content) content.classList.remove('hidden');
-		} else {
-			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-slate-200 hover:text-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
-			if (content) content.classList.add('hidden');
-		}
-	});
-
-	// Re-apply badge setelah perpindahan tab
-	updateDashboardLimitsUI();
-
-	if (tabName === 'journal') renderJournalTable();
-	if (tabName === 'alert') renderAllAlerts();
-	if (tabName === 'paper') renderPaperTradingUI();
-	// 2 & 3. Di dalam switchTab(tabName)
-	if (tabName === 'heatmap') {
-		renderSectorHeatmap();
-		loadLiveMacro();
-	}
-	if (tabName === 'fundamental') {
-		fetchRealtimeFundamentals(currentTicker);
-	}
-	//if (tabName === 'foreign') loadForeignFlowData();
-	//if (tabName === 'valuation') runValuationScreener();
-	//if (tabName === 'warrant') loadWarrantData();
-}
-
-const NOTIF_CATEGORY_META = {
-	both: {
-		label: 'Keduanya (Smart Alert & Whale Radar)',
-		icon: 'fa-solid fa-bell',
-		iconClass: 'text-emerald-400',
-		activeOptionClass: 'bg-emerald-500/10 text-emerald-400',
-		badgeText: 'Semua Aktif',
-		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-	},
-	smart_alert: {
-		label: 'Hanya Smart Alert (Target Harga)',
-		icon: 'fa-solid fa-crosshairs',
-		iconClass: 'text-amber-400',
-		activeOptionClass: 'bg-amber-500/10 text-amber-400',
-		badgeText: 'Smart Alert',
-		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30'
-	},
-	whales: {
-		label: 'Hanya Whale Radar (Akumulasi Bandar)',
-		icon: 'fa-solid fa-satellite-dish',
-		iconClass: 'text-fuchsia-400',
-		activeOptionClass: 'bg-fuchsia-500/10 text-fuchsia-400',
-		badgeText: 'Whale Radar',
-		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-fuchsia-500/10 text-fuchsia-400 border border-fuchsia-500/30'
-	}
-};
-
-// Komentar: Memuat seluruh preferensi pengaturan pengguna dari LocalStorage saat aplikasi dibuka.
-function initSystemSettings() {
-	const savedTheme = localStorage.getItem('stockid_theme') || 'dark';
-	applyTheme(savedTheme);
-	const themeRadio = document.querySelector(`input[name="settingTheme"][value="${savedTheme}"]`);
-	if (themeRadio) themeRadio.checked = true;
-
-	const savedFontSize = localStorage.getItem('stockid_font_size') || '14';
-	applyFontSize(savedFontSize);
-	const fontInput = document.getElementById('settingFontSize');
-	if (fontInput) fontInput.value = savedFontSize;
-
-	const savedFontStyle = localStorage.getItem('stockid_font_style') || 'Chakra Petch';
-	applyFontStyle(savedFontStyle);
-
-	const savedFontWeight = localStorage.getItem('stockid_font_weight') || '600';
-	applyFontWeight(savedFontWeight);
-
-	const savedSnoozeVal = localStorage.getItem('stockid_notif_snooze_val') || '0';
-	const snoozeInput = document.getElementById('settingNotifSnooze');
-	if (snoozeInput) {
-		snoozeInput.value = savedSnoozeVal;
-		applyNotifSnooze(savedSnoozeVal, true);
-	}
-
-	const savedNotifMute = localStorage.getItem('stockid_notif_mute_sound') === 'true';
-	const notifMuteInput = document.getElementById('settingNotifMuteSound');
-	if (notifMuteInput) notifMuteInput.checked = savedNotifMute;
-
-	const savedNotifType = localStorage.getItem('stockid_notif_type') || 'both';
-	applyNotifType(savedNotifType, true);
-}
-
-// Komentar: Membuka atau menutup menu dropdown kostum kategori notifikasi.
-function toggleSettingNotifDropdown(dropdownId, evt) {
-	const ev = evt || window.event;
-	if (ev) ev.stopPropagation();
-
-	const dropdown = document.getElementById(dropdownId);
-	const chevron = document.getElementById('iconSettingNotifType');
-	if (!dropdown) return;
-
-	const isHidden = dropdown.classList.contains('hidden');
-	if (isHidden) {
-		dropdown.classList.remove('hidden');
-		if (chevron) chevron.classList.add('rotate-180');
-		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	} else {
-		dropdown.classList.add('hidden');
-		if (chevron) chevron.classList.remove('rotate-180');
-	}
-}
-
-// Komentar: Menerapkan waktu penundaan (snooze) untuk notifikasi.
-function applyNotifSnooze(val, isInit = false) {
-	const value = parseInt(val);
-	const statusEl = document.getElementById('notifSnoozeStatus');
-	const estimateContainer = document.getElementById('notifSnoozeEstimate');
-	const resumeTimeEl = document.getElementById('notifResumeTime');
-	
-	if (!isInit) {
-		let target = 0;
-		const now = Date.now();
-		if (value === 1) target = now + (1 * 60 * 60 * 1000); // 1 Jam
-		else if (value === 2) target = now + (3 * 60 * 60 * 1000); // 3 Jam
-		else if (value === 3) target = now + (8 * 60 * 60 * 1000); // 8 Jam
-		else if (value === 4) target = now + (24 * 60 * 60 * 1000); // 1 Hari
-		
-		localStorage.setItem('stockid_notif_snooze_val', value);
-		localStorage.setItem('stockid_notif_snooze_target', target);
-		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	}
-
-	const currentTarget = parseInt(localStorage.getItem('stockid_notif_snooze_target') || '0');
-	
-	if (value === 0 || currentTarget < Date.now()) {
-		if (statusEl) {
-			statusEl.innerText = "Aktif";
-			statusEl.className = "text-emerald-400 font-bold text-[10px] lg:text-[11px] bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/30";
-		}
-		if (estimateContainer) estimateContainer.classList.add('hidden');
-		
-		// Auto reset UI jika expired
-		if (isInit && currentTarget > 0 && currentTarget < Date.now()) {
-			const snoozeInput = document.getElementById('settingNotifSnooze');
-			if (snoozeInput) snoozeInput.value = 0;
-			localStorage.setItem('stockid_notif_snooze_val', 0);
-			localStorage.setItem('stockid_notif_snooze_target', 0);
-		}
-	} else {
-		if (statusEl) {
-			statusEl.innerText = "Ditunda";
-			statusEl.className = "text-amber-400 font-bold text-[10px] lg:text-[11px] bg-amber-500/10 px-2 py-1 rounded border border-amber-500/30";
-		}
-		if (estimateContainer) estimateContainer.classList.remove('hidden');
-		
-		const dateObj = new Date(currentTarget);
-		const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-		const dateStr = dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-		if (resumeTimeEl) resumeTimeEl.innerText = `${timeStr} WIB (${dateStr})`;
-	}
-}
-
-// Komentar: Menerapkan pengaturan bisu untuk suara notifikasi.
-function applyNotifMuteSound(isChecked) {
-	localStorage.setItem('stockid_notif_mute_sound', isChecked);
-	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-}
-
-// Komentar: Menyimpan dan menyinkronkan tampilan UI kategori notifikasi yang dipilih pengguna.
-function applyNotifType(typeVal, isInit = false) {
-	const selectedKey = NOTIF_CATEGORY_META[typeVal] ? typeVal : 'both';
-	const meta = NOTIF_CATEGORY_META[selectedKey];
-
-	if (!isInit) {
-		localStorage.setItem('stockid_notif_type', selectedKey);
-		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	}
-
-	const inputEl = document.getElementById('settingNotifType');
-	if (inputEl) inputEl.value = selectedKey;
-
-	const labelContainer = document.getElementById('settingNotifType_Label');
-	if (labelContainer) {
-		labelContainer.innerHTML = `
-			<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
-			<span class="truncate">${meta.label}</span>
+				</div>
+			</div>
 		`;
-	}
+	}).join('');
 
-	const badgeEl = document.getElementById('notifCategoryBadge');
-	if (badgeEl) {
-		badgeEl.innerText = meta.badgeText;
-		badgeEl.className = meta.badgeClass;
-	}
-
-	const options = document.querySelectorAll('#dropdownSettingNotifType .notif-dropdown-option');
-	options.forEach(opt => {
-		const optVal = opt.getAttribute('data-notif-value');
-		const checkIcon = opt.querySelector('.notif-check-icon');
-		const optMeta = NOTIF_CATEGORY_META[optVal] || NOTIF_CATEGORY_META.both;
-
-		opt.className = 'notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5';
-		if (optVal === selectedKey) {
-			opt.classList.add(...optMeta.activeOptionClass.split(' '));
-			if (checkIcon) checkIcon.classList.remove('hidden');
-		} else {
-			opt.classList.add('text-slate-200', 'hover:bg-slate-800/80');
-			if (checkIcon) checkIcon.classList.add('hidden');
-		}
-	});
-
+	const singleLoop = buildSingleLoopHTML();
+	// Duplikasi 2x agar pergerakan horizontal berjalan mulus tanpa putus
+	track.innerHTML = singleLoop + singleLoop;
 }
 
-// Komentar: Memilih opsi kategori notifikasi pada dropdown kostum dan menyimpannya.
-function selectSettingNotifOption(value, label, dropdownId, evt) {
-	const ev = evt || window.event;
-	if (ev) ev.stopPropagation();
+// Komentar: Memuat cache instan lalu menyegarkan data seluruh indikator pasar global secara berkala.
+async function initGlobalMarketMarquee(forceRefresh = false) {
+	ensureGlobalMarqueeStyles();
+	mountGlobalMarketMarqueeContainer();
 
-	applyNotifType(value, false);
-
-	const dropdown = document.getElementById(dropdownId);
-	const chevron = document.getElementById('iconSettingNotifType');
-	if (dropdown) dropdown.classList.add('hidden');
-	if (chevron) chevron.classList.remove('rotate-180');
-}
-
-document.addEventListener('click', function(e) {
-	const dropdown = document.getElementById('dropdownSettingNotifType');
-	const chevron = document.getElementById('iconSettingNotifType');
-	if (dropdown && !dropdown.classList.contains('hidden')) {
-		if (!e.target.closest('.custom-dropdown-wrapper')) {
-			dropdown.classList.add('hidden');
-			if (chevron) chevron.classList.remove('rotate-180');
-		}
-	}
-});
-
-window.toggleSettingNotifDropdown = toggleSettingNotifDropdown;
-window.selectSettingNotifOption = selectSettingNotifOption;
-window.applyNotifType = applyNotifType;
-// Komentar: Mengganti tema antarmuka aplikasi (gelap/terang).
-function applyTheme(theme) {
-	if (theme === 'light') {
-		document.body.classList.add('light-mode');
-	} else {
-		document.body.classList.remove('light-mode');
-	}
-	localStorage.setItem('stockid_theme', theme);
-	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-}
-
-// Komentar: Mengubah ukuran teks (font size) dasar pada elemen aplikasi.
-function applyFontSize(size) {
-	document.documentElement.style.setProperty('font-size', `${size}px`, 'important');
-	const label = document.getElementById('fontSizeLabel');
-	if (label) label.innerText = `${size}px`;
-	localStorage.setItem('stockid_font_size', size);
-}
-
-// Komentar: Mengubah jenis huruf (font family) yang digunakan.
-const VALID_APP_FONTS = {
-	'Plus Jakarta Sans': '"Plus Jakarta Sans", sans-serif',
-	'Outfit': '"Outfit", sans-serif',
-	'Space Grotesk': '"Space Grotesk", sans-serif',
-	'Chakra Petch': '"Chakra Petch", sans-serif',
-	'JetBrains Mono': '"JetBrains Mono", monospace',
-	'Playfair Display': '"Playfair Display", serif',
-	'Syne': '"Syne", sans-serif'
-};
-
-const FONT_WEIGHT_LABELS = {
-	'300': '300 (Tipis)',
-	'400': '400 (Normal)',
-	'500': '500 (Sedang)',
-	'600': '600 (Semi Tebal)',
-	'700': '700 (Tebal)',
-	'800': '800 (Sangat Tebal)'
-};
-
-// Komentar: Menjalankan proses Apply font style.
-function applyFontStyle(fontName) {
-	const selectedFont = VALID_APP_FONTS[fontName] ? fontName : 'Chakra Petch';
-	document.documentElement.style.setProperty('--app-font-family', VALID_APP_FONTS[selectedFont]);
-	localStorage.setItem('stockid_font_style', selectedFont);
-
-	const selectEl = document.getElementById('settingFontStyle');
-	if (selectEl && selectEl.value !== selectedFont) {
-		selectEl.value = selectedFont;
-	}
-}
-
-// Komentar: Menjalankan proses Apply font weight.
-function applyFontWeight(weight) {
-	const validWeight = FONT_WEIGHT_LABELS[String(weight)] ? String(weight) : '600';
-	document.documentElement.style.setProperty('--app-font-weight', validWeight);
-	localStorage.setItem('stockid_font_weight', validWeight);
-
-	const labelEl = document.getElementById('fontWeightLabel');
-	if (labelEl) {
-		labelEl.innerText = FONT_WEIGHT_LABELS[validWeight];
-	}
-
-	const sliderEl = document.getElementById('settingFontWeight');
-	if (sliderEl && sliderEl.value !== validWeight) {
-		sliderEl.value = validWeight;
-	}
-}
-
-// Komentar: Menjalankan proses Init typography settings.
-function initTypographySettings() {
-	const savedFont = localStorage.getItem('stockid_font_style') || 'Chakra Petch';
-	const savedWeight = localStorage.getItem('stockid_font_weight') || '600';
-	applyFontStyle(savedFont);
-	applyFontWeight(savedWeight);
-}
-
-// ==========================================
-// 8. SISTEM AUDIO FX, HAPTIC & GLOBAL BUTTON GRADIENT
-// ==========================================
-const AudioFX = {
-	ctx: null,
-
-	init() {
-		if (!this.ctx) {
-			const AudioCtx = window.AudioContext || window.webkitAudioContext;
-			if (AudioCtx) {
-				this.ctx = new AudioCtx();
-			}
-		}
-		if (this.ctx && this.ctx.state === "suspended") {
-			this.ctx.resume().catch(() => {});
-		}
-		return this.ctx;
-	},
-
-	isMuted() {
-		try {
-			const globalSoundLS = localStorage.getItem("stockid_sound_enabled");
-			if (globalSoundLS === "false" || globalSoundLS === "0") return true;
-
-			const btnSound = document.getElementById("settingBtnSound");
-			if (btnSound && btnSound.textContent.trim().toLowerCase() === "mati") return true;
-
-			if (typeof isSoundEnabled !== "undefined" && !isSoundEnabled) return true;
-			if (typeof globalSoundEnabled !== "undefined" && !globalSoundEnabled) return true;
-		} catch (e) {}
-		return false;
-	},
-
-	isNotifMuted() {
-		try {
-			const notifMuteLS = localStorage.getItem("stockid_notif_mute_sound");
-			if (notifMuteLS === "true" || notifMuteLS === "1") return true;
-
-			const chkMute = document.getElementById("settingNotifMuteSound");
-			if (chkMute && chkMute.checked) return true;
-
-			if (typeof notifMuteSound !== "undefined" && notifMuteSound) return true;
-		} catch (e) {}
-		return false;
-	},
-
-	playRetroSequence(notes, options = {}) {
-		if (this.isMuted()) return;
-		if (options.isNotification && this.isNotifMuted()) return;
-
-		const ctx = this.init();
-		if (!ctx) return;
-
-		const now = ctx.currentTime;
-		const cutoff = options.cutoff || 1250;
-		const baseGain = options.gain || 0.055;
-
-		const filter = ctx.createBiquadFilter();
-		filter.type = "lowpass";
-		filter.frequency.setValueAtTime(cutoff, now);
-		filter.Q.setValueAtTime(1.1, now);
-		filter.connect(ctx.destination);
-
-		notes.forEach((n) => {
-			const start = now + (n.delay || 0);
-			const dur = n.dur || 0.09;
-			const osc = ctx.createOscillator();
-			const gainNode = ctx.createGain();
-
-			osc.type = n.type || "triangle";
-			osc.frequency.setValueAtTime(n.freq, start);
-			if (n.slideTo) {
-				osc.frequency.exponentialRampToValueAtTime(n.slideTo, start + dur);
-			}
-
-			const peakGain = n.gain !== undefined ? n.gain : baseGain;
-			gainNode.gain.setValueAtTime(0.0001, start);
-			gainNode.gain.linearRampToValueAtTime(peakGain, start + 0.014);
-			gainNode.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-
-			osc.connect(gainNode);
-			gainNode.connect(filter);
-
-			osc.start(start);
-			osc.stop(start + dur + 0.02);
-		});
-	},
-
-	playSoundKey(key = "click") {
-		const k = String(key || "click").toLowerCase();
-
-		switch (k) {
-			case "click":
-			case "tap":
-				this.playRetroSequence(
-					[{ freq: 587.33, slideTo: 739.99, dur: 0.055, type: "triangle" }],
-					{ cutoff: 1150, gain: 0.05 }
-				);
-				break;
-
-			case "tab":
-			case "switch":
-				this.playRetroSequence(
-					[
-						{ freq: 440.0, dur: 0.055, delay: 0, type: "triangle" },
-						{ freq: 554.37, dur: 0.075, delay: 0.045, type: "triangle" }
-					],
-					{ cutoff: 1150, gain: 0.05 }
-				);
-				break;
-
-			case "success":
-			case "scan":
-			case "done":
-				this.playRetroSequence(
-					[
-						{ freq: 523.25, dur: 0.09, delay: 0, type: "triangle" },
-						{ freq: 659.25, dur: 0.09, delay: 0.065, type: "triangle" },
-						{ freq: 783.99, dur: 0.11, delay: 0.13, type: "triangle" },
-						{ freq: 987.77, dur: 0.22, delay: 0.195, type: "sine", gain: 0.045 }
-					],
-					{ cutoff: 1350, gain: 0.055 }
-				);
-				break;
-
-			case "buy":
-			case "coin":
-			case "order":
-				this.playRetroSequence(
-					[
-						{ freq: 987.77, dur: 0.065, delay: 0, type: "triangle" },
-						{ freq: 1318.51, dur: 0.18, delay: 0.06, type: "triangle" }
-					],
-					{ cutoff: 1400, gain: 0.055 }
-				);
-				break;
-
-			case "sell":
-			case "cuan":
-			case "profit":
-			case "win":
-				this.playRetroSequence(
-					[
-						{ freq: 523.25, dur: 0.08, delay: 0, type: "triangle" },
-						{ freq: 659.25, dur: 0.08, delay: 0.07, type: "triangle" },
-						{ freq: 783.99, dur: 0.09, delay: 0.14, type: "triangle" },
-						{ freq: 1046.5, dur: 0.28, delay: 0.21, type: "sine", gain: 0.05 }
-					],
-					{ cutoff: 1450, gain: 0.06 }
-				);
-				break;
-
-			case "alert":
-			case "notif":
-			case "notification":
-				this.playRetroSequence(
-					[
-						{ freq: 783.99, dur: 0.11, delay: 0, type: "sine" },
-						{ freq: 587.33, dur: 0.11, delay: 0.11, type: "triangle" },
-						{ freq: 783.99, dur: 0.22, delay: 0.22, type: "sine" }
-					],
-					{ cutoff: 1250, gain: 0.06, isNotification: true }
-				);
-				break;
-
-			case "warning":
-			case "snooze":
-				this.playRetroSequence(
-					[
-						{ freq: 392.0, dur: 0.09, delay: 0, type: "triangle" },
-						{ freq: 349.23, dur: 0.14, delay: 0.09, type: "triangle" }
-					],
-					{ cutoff: 950, gain: 0.05 }
-				);
-				break;
-
-			case "error":
-			case "loss":
-			case "delete":
-				this.playRetroSequence(
-					[
-						{ freq: 329.63, dur: 0.11, delay: 0, type: "triangle" },
-						{ freq: 261.63, dur: 0.13, delay: 0.10, type: "triangle" },
-						{ freq: 220.0, dur: 0.22, delay: 0.21, type: "sine", gain: 0.045 }
-					],
-					{ cutoff: 800, gain: 0.055 }
-				);
-				break;
-
-			default:
-				this.playRetroSequence(
-					[{ freq: 587.33, slideTo: 739.99, dur: 0.055, type: "triangle" }],
-					{ cutoff: 1150, gain: 0.05 }
-				);
-				break;
-		}
-	},
-
-	play(key) {
-		this.playSoundKey(key);
-	},
-	playClick() {
-		this.playSoundKey("click");
-	},
-	playTab() {
-		this.playSoundKey("tab");
-	},
-	playSuccess() {
-		this.playSoundKey("success");
-	},
-	playBuy() {
-		this.playSoundKey("buy");
-	},
-	playSell() {
-		this.playSoundKey("sell");
-	},
-	playCuan() {
-		this.playSoundKey("cuan");
-	},
-	playWinJournal() {
-		this.playSoundKey("win");
-	},
-	playAlert() {
-		this.playSoundKey("alert");
-	},
-	playNotif() {
-		this.playSoundKey("notif");
-	},
-	playWarning() {
-		this.playSoundKey("warning");
-	},
-	playTokenExpired() {
-		this.playSoundKey("warning");
-	},
-	playError() {
-		this.playSoundKey("error");
-	},
-	playLoss() {
-		this.playSoundKey("loss");
-	},
-	playLossJournal() {
-		this.playSoundKey("loss");
-	},
-	playDelete() {
-		this.playSoundKey("delete");
-	},
-	playHover() {
-		this.playRetroSequence(
-			[{ freq: 520, dur: 0.03, type: "sine" }],
-			{ cutoff: 1000, gain: 0.025 }
-		);
-	},
-	playSearch() {
-		this.playRetroSequence(
-			[{ freq: 659.25, dur: 0.045, type: "sine" }],
-			{ cutoff: 1100, gain: 0.035 }
-		);
-	}
-};
-
-function playSound(key = "click") {
-	AudioFX.playSoundKey(key);
-}
-
-function playSoundKey(key = "click") {
-	AudioFX.playSoundKey(key);
-}
-
-// Komentar: Memperbarui status UI untuk pengaturan suara dan getaran global.
-function updateGlobalAudioVibrateUI() {
-	const settingSoundBtn = document.getElementById('settingBtnSound');
-	if (settingSoundBtn) {
-		settingSoundBtn.innerText = isSoundMuted ? 'Mati' : 'Menyala';
-		settingSoundBtn.className = isSoundMuted 
-			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition" 
-			: "px-4 py-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[10px] font-bold transition";
-	}
-	const settingVibrateBtn = document.getElementById('settingBtnVibrate');
-	if (settingVibrateBtn) {
-		settingVibrateBtn.innerText = isVibrateMuted ? 'Mati' : 'Menyala';
-		settingVibrateBtn.className = isVibrateMuted 
-			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition" 
-			: "px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-[10px] font-bold transition";
-	}
-}
-
-// Komentar: Mengaktifkan atau menonaktifkan efek suara (audio) aplikasi.
-function toggleGlobalSound() {
-	if (typeof isSoundMuted !== "undefined" && isSoundMuted) return true;
-	if (localStorage.getItem("stockid_sound_muted") === "true") return true;
-	isSoundMuted = !isSoundMuted;
-	localStorage.setItem('stockid_sound_muted', isSoundMuted);
-	updateGlobalAudioVibrateUI();
-	if (!isSoundMuted && typeof AudioFX !== 'undefined') AudioFX.playClick();
-}
-
-// Komentar: Mengaktifkan atau menonaktifkan efek getaran (haptic) aplikasi.
-function toggleGlobalVibrate() {
-	isVibrateMuted = !isVibrateMuted;
-	localStorage.setItem('stockid_vibrate_muted', isVibrateMuted);
-	updateGlobalAudioVibrateUI();
-	if (!isVibrateMuted && 'vibrate' in navigator) navigator.vibrate(100);
-}
-
-document.addEventListener('click', function(e) {
-	const target = e.target.closest('button, a, [onclick]');
-	if (target) {
-		const onclickAttr = target.getAttribute('onclick') || '';
-		const textContent = target.innerText ? target.innerText.trim() : '';
-		const hasTrashIcon = target.querySelector('.fa-trash') !== null || e.target.classList.contains('fa-trash');
-		const isNormalDelete = hasTrashIcon || onclickAttr.includes('deleteJournalItem') || onclickAttr.includes('removePriceAlert');
-		const isPopupAction = !isNormalDelete && (
-			textContent.includes('Hapus Semua') || 
-			textContent.includes('Bersihkan Semua') || 
-			textContent.includes('Reset Akun') || 
-			onclickAttr.includes('clearJournalHistory') || 
-			onclickAttr.includes('clearAllAlerts') ||
-			onclickAttr.includes('ptResetAccount') ||
-			onclickAttr.includes('closeCuanCelebration') ||
-			onclickAttr.includes('closeLossCelebration') ||
-			textContent === '✕' || 
-			textContent === 'X'
-		);
-		if (isPopupAction) {
-			AudioFX.playDelete(true); 
-		} else if (isNormalDelete) {
-			AudioFX.playDelete(false);
-		} else if (!onclickAttr.includes('toggleGlobalSound') && !onclickAttr.includes('toggleGlobalVibrate')) {
-			AudioFX.playClick();
-		}
-		if (!isVibrateMuted && 'vibrate' in navigator) {
-			navigator.vibrate(100);
-		}
-	}
-});
-
-document.addEventListener('mouseover', function(e) {
-	const target = e.target.closest('button, a, [onclick]');
-	if (target && (!e.relatedTarget || !target.contains(e.relatedTarget))) {
-		if (typeof AudioFX !== 'undefined' && !isSoundMuted) {
-			AudioFX.playHover();
-		}
-	}
-});
-
-// Komentar: Menjalankan proses Apply global button gradients.
-function applyGlobalButtonGradients() {
-	const buttons = document.querySelectorAll('button, a[class*="bg-"]');
-	
-	buttons.forEach(btn => {
-		if (btn.classList.contains('bg-gradient-to-r') || btn.classList.contains('bg-gradient-to-tr') || btn.classList.contains('bg-gradient-to-l')) return;
-		
-		const bgClassMatch = Array.from(btn.classList).find(c => /^bg-([a-z]+)-(\d+)(\/\d+)?$/.test(c));
-		
-		if (bgClassMatch) {
-			const match = bgClassMatch.match(/^bg-([a-z]+)-(\d+)(\/\d+)?$/);
-			const color = match[1];
-			const shade = parseInt(match[2]);
-			const opacity = match[3] || '';
-			
-			let toShade = shade - 100;
-			
-			if (toShade < 100) toShade = 200;
-			if (color === 'slate' || color === 'black') {
-				toShade = shade >= 800 ? shade - 100 : shade + 100;
-			}
-			
-			const fromClass = `from-${color}-${shade}${opacity}`;
-			const toClass = `to-${color}-${toShade}${opacity}`;
-			
-			btn.classList.remove(bgClassMatch);
-			btn.classList.add('bg-gradient-to-r', fromClass, toClass);
-			
-			const hoverClassMatch = Array.from(btn.classList).find(c => /^hover:bg-([a-z]+)-(\d+)(\/\d+)?$/.test(c));
-			if (hoverClassMatch) {
-				const hMatch = hoverClassMatch.match(/^hover:bg-([a-z]+)-(\d+)(\/\d+)?$/);
-				const hColor = hMatch[1];
-				const hShade = parseInt(hMatch[2]);
-				const hOpacity = hMatch[3] || '';
-				
-				let hToShade = hShade - 100;
-				if (hToShade < 100) hToShade = 200;
-				if (hColor === 'slate' || hColor === 'black') {
-					hToShade = hShade >= 800 ? hShade - 100 : hShade + 100;
+	// 1. Tampilkan cache terlebih dahulu agar tidak blank saat halaman dibuka
+	try {
+		const cachedRaw = localStorage.getItem(GLOBAL_MARQUEE_CACHE_KEY);
+		if (cachedRaw) {
+			const cached = JSON.parse(cachedRaw);
+			if (Array.isArray(cached.data) && cached.data.length > 0) {
+				renderGlobalMarketMarqueeItems(cached.data);
+				if (!forceRefresh && (Date.now() - cached.timestamp) < GLOBAL_MARQUEE_CACHE_TTL) {
+					return;
 				}
-				
-				btn.classList.remove(hoverClassMatch);
-				btn.classList.add(`hover:from-${hColor}-${hShade}${hOpacity}`, `hover:to-${hColor}-${hToShade}${hOpacity}`);
 			}
 		}
-	});
-}
+	} catch (e) {}
 
+	// 2. Ambil data real-time seluruh instrumen secara paralel
+	const results = await Promise.all(
+		GLOBAL_MARKET_INSTRUMENTS.map(item => fetchGlobalInstrumentQuote(item))
+	);
+	const validItems = results.filter(Boolean);
 
-// Komentar: Mengaktifkan pemantau perubahan DOM untuk menerapkan gaya gradien tombol secara otomatis.
-function initGlobalButtonGradientObserver() {
-	if (typeof applyGlobalButtonGradients === 'function') {
-		applyGlobalButtonGradients();
+	if (validItems.length > 0) {
+		renderGlobalMarketMarqueeItems(validItems);
+		try {
+			localStorage.setItem(GLOBAL_MARQUEE_CACHE_KEY, JSON.stringify({
+				timestamp: Date.now(),
+				data: validItems
+			}));
+		} catch (e) {}
 	}
 
-	if (!document.body) return;
-	const observer = new MutationObserver((mutations) => {
-		let shouldUpdate = false;
-		for (let m of mutations) {
-			if (m.addedNodes.length > 0) {
-				shouldUpdate = true;
+	// 3. Jadwalkan pembaruan otomatis setiap 60 detik
+	if (!globalMarqueeRefreshTimer) {
+		globalMarqueeRefreshTimer = setInterval(() => {
+			initGlobalMarketMarquee(true);
+		}, 60 * 1000);
+	}
+}
+
+// Komentar: Menjalankan proses Fetch yahoo trending.
+async function fetchYahooTrending() {
+	const container = document.getElementById('yahooTrendingContainer');
+	if (!container) return;
+
+	container.innerHTML = `<div class="flex items-center gap-2 text-[10px] text-slate-300 animate-pulse"><i class="fa-solid fa-circle-notch text-xs animate-spin text-amber-400"></i> Memuat Radar Trending...</div>`;
+
+	const url = `https://query1.finance.yahoo.com/v1/finance/trending/ID?count=5`;
+	const proxies = [
+		`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+		`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+		`https://corsproxy.io/?${encodeURIComponent(url)}`
+	];
+
+	let quotes = [];
+	for (let i = 0; i < proxies.length; i++) {
+		try {
+			const response = await fetch(proxies[i], { signal: AbortSignal.timeout(3000) });
+			if (!response.ok) continue;
+			let data = await response.json();
+			if (proxies[i].includes('allorigins')) data = JSON.parse(data.contents);
+			if (data.finance?.result?.[0]?.quotes?.length > 0) {
+				quotes = data.finance.result[0].quotes;
 				break;
 			}
-		}
-		if (shouldUpdate && typeof applyGlobalButtonGradients === 'function') {
-			setTimeout(applyGlobalButtonGradients, 1000);
-		}
-	});
+		} catch (e) {}
+	}
 
-	observer.observe(document.body, { childList: true, subtree: true });
+	if (quotes.length === 0) {
+		quotes = [ { symbol: 'BBCA.JK' }, { symbol: 'BBRI.JK' }, { symbol: 'BMRI.JK' }, { symbol: 'AMMN.JK' }, { symbol: 'TLKM.JK' } ];
+	}
+
+	let html = `<div class="flex flex-wrap items-center gap-2 pt-1">
+		<span class="text-[10px] font-bold text-amber-400 uppercase flex items-center gap-1.5 border-r border-slate-700 pr-2 py-0.5">
+			<i class="fa-solid fa-fire-flame-curved text-xs"></i> Trending ID:
+		</span>`;
+	
+	quotes.forEach(q => {
+		const cleanTicker = q.symbol.replace('.JK', '');
+		html += `<button onclick="document.getElementById('stockSearch').value='${cleanTicker}'; searchStock(true);" class="text-[9px] lg:text-[10px] bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-md transition font-bold cursor-pointer shadow-sm">
+			&dollar;${cleanTicker}
+		</button>`;
+	});
+	html += `</div>`;
+	container.innerHTML = html;
 }
 
 // ==========================================
-// 9. PENCARIAN AUTOCOMPLETE, SEARCH & VOICE SEARCH
+// 8. PENCARIAN SAHAM, AUTOCOMPLETE & VOICE SEARCH
 // ==========================================
 // Komentar: Menjalankan proses Init search suggestions.
 function initSearchSuggestions() {
@@ -2319,7 +2592,7 @@ function startVoiceSearch() {
 }
 
 // ==========================================
-// 10. WIDGET TRADINGVIEW & ANALISA TEKNIKAL 3-IN-1
+// 9. WIDGET GRAFIK TRADINGVIEW & ANALISA TEKNIKAL 3-IN-1
 // ==========================================
 // Komentar: Menjalankan proses Update market badge.
 function updateMarketBadge() {
@@ -2539,7 +2812,7 @@ function renderTechnicalGauge(ticker) {
 window.switchTechnicalEngineMode = switchTechnicalEngineMode;
 
 // ==========================================
-// 11. AI SIGNAL, TRADING MAP & MULTI-TIMEFRAME AI
+// 10. AI SIGNAL, TRADING MAP & MULTI-TIMEFRAME AI (TAB UTAMA DEFAULT)
 // ==========================================
 // Komentar: Menjalankan proses Show aiskeleton loading.
 function showAISkeletonLoading() {
@@ -3073,7 +3346,7 @@ async function analyzeAITimeframe(tfLabel) {
 }
 
 // ==========================================
-// 12. EXPORT TRADING CARD (HTML2CANVAS)
+// 11. EXPORT TRADING CARD (HTML2CANVAS)
 // ==========================================
 // Komentar: Menjalankan proses Start export card cooldown.
 function startExportCardCooldown(seconds = 15) {
@@ -3158,7 +3431,358 @@ function exportTradingCard() {
 }
 
 // ==========================================
-// 13. RADAR SAHAM OTOMATIS (AUTO SCREENER)
+// 12. BERITA EMITEN, FUNDAMENTAL & AKSI KORPORASI
+// ==========================================
+// Komentar: Memuat dan memasang widget rasio kesehatan finansial perusahaan dari TradingView.
+async function fetchRealtimeFundamentals(ticker) {
+	const customContainer = document.getElementById('yahooFundamentalContainer');
+	const tvContainer = document.getElementById('tv_fundamental_container');
+	
+	// Sembunyikan UI custom lama karena kita beralih ke Widget TradingView
+	if (customContainer) {
+		customContainer.classList.add('hidden');
+		customContainer.innerHTML = '';
+	}
+	
+	if (!tvContainer) return;
+	
+	// Update label tab agar sesuai dengan sumber data
+	const labelMetrik = document.querySelector('#tabContent-fundamental .text-fuchsia-400.font-bold:not(#fundTickerLabel)');
+	if (labelMetrik) {
+		labelMetrik.innerHTML = '<i class="fa-solid fa-chart-simple text-xs inline"></i> TradingView Financials';
+	}
+	
+	// Tampilkan container utama TradingView dan bersihkan isi sebelumnya
+	tvContainer.classList.remove('hidden');
+	tvContainer.innerHTML = '';
+	
+	// Setup format simbol khusus untuk Bursa Efek Indonesia (contoh: IDX:BBCA)
+	// 1. Pada fetchRealtimeFundamentals(ticker) — ubah baris setup simbol TradingView:
+	const tvSymbol = toTradingViewSymbol(ticker);
+	
+	const profileWrapper = document.createElement('div');
+	profileWrapper.className = "tradingview-widget-container w-full mb-4 rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
+	
+	const profileInner = document.createElement('div');
+	profileInner.className = "tradingview-widget-container__widget w-full";
+	profileWrapper.appendChild(profileInner);
+	tvContainer.appendChild(profileWrapper);
+	
+	const scriptProfile = document.createElement('script');
+	scriptProfile.type = 'text/javascript';
+	scriptProfile.src = 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-profile.js';
+	scriptProfile.async = true;
+	
+	const configProfile = {
+		"width": "100%",
+		"height": "200",
+		"colorTheme": "dark",
+		"isTransparent": true,
+		"symbol": tvSymbol,
+		"locale": "id"
+	};
+	
+	scriptProfile.innerHTML = JSON.stringify(configProfile);
+	profileInner.appendChild(scriptProfile);
+	
+	const financialWrapper = document.createElement('div');
+	financialWrapper.className = "tradingview-widget-container h-[600px] w-full rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
+	
+	const financialInner = document.createElement('div');
+	financialInner.className = "tradingview-widget-container__widget h-full w-full";
+	financialWrapper.appendChild(financialInner);
+	tvContainer.appendChild(financialWrapper);
+	
+	const scriptFinancials = document.createElement('script');
+	scriptFinancials.type = 'text/javascript';
+	scriptFinancials.src = 'https://s3.tradingview.com/external-embedding/embed-widget-financials.js';
+	scriptFinancials.async = true;
+	
+	const configFinancials = {
+		"colorTheme": "dark",
+		"isTransparent": true,
+		"largeChartUrl": "",
+		"displayMode": "regular",
+		"width": "100%",
+		"height": "100%",
+		"symbol": tvSymbol,
+		"locale": "id"
+	};
+	
+	scriptFinancials.innerHTML = JSON.stringify(configFinancials);
+	financialInner.appendChild(scriptFinancials);
+	
+	// Render ikon dan jalankan audio jika fungsi tersedia di global
+	if (typeof AudioFX !== 'undefined') {
+		AudioFX.playSuccess();
+	}
+}
+
+// Komentar: Membersihkan dan memformat satu item berita dari format JSON rss2json maupun XML RSS standar.
+function formatParsedNewsEntry(rawTitle, link, pubDateRaw, rawSource) {
+	let title = (rawTitle || '').replace(/<[^>]*>/g, '').trim();
+	let source = (rawSource || 'Bursa & Finansial').replace(/<[^>]*>/g, '').trim();
+
+	if (title.includes(' - ')) {
+		const parts = title.split(' - ');
+		if (parts.length > 1) {
+			const tail = parts.pop().trim();
+			if (tail && tail.length <= 45) {
+				source = tail;
+				title = parts.join(' - ').trim();
+			}
+		}
+	}
+
+	let date = '-';
+	if (pubDateRaw) {
+		const parsedDate = new Date(pubDateRaw);
+		if (!isNaN(parsedDate.getTime())) {
+			date = parsedDate.toLocaleDateString('id-ID', {
+				day: 'numeric',
+				month: 'short',
+				year: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit'
+			});
+		}
+	}
+
+	return {
+		title,
+		link: link || '#',
+		source,
+		date
+	};
+}
+
+// Komentar: Mengekstrak daftar item dari respons teks XML RSS standar.
+function parseRSSXmlItems(xmlText) {
+	const parser = new DOMParser();
+	const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+	const items = Array.from(xmlDoc.querySelectorAll("item"));
+
+	return items.map(item => {
+		const title = item.querySelector("title")?.textContent || '';
+		const link = item.querySelector("link")?.textContent || '#';
+		const pubDateRaw = item.querySelector("pubDate")?.textContent || '';
+		const source = item.querySelector("source")?.textContent || 'Bursa & Finansial';
+		return formatParsedNewsEntry(title, link, pubDateRaw, source);
+	}).filter(entry => entry.title.length > 0);
+}
+
+// Komentar: Menarik ringkasan berita terbaru emiten untuk disisipkan ke panel konteks AI.
+async function fetchStockNewsForAI(ticker) {
+	const aiNewsList = document.getElementById('aiBeritaList');
+	if (!aiNewsList) return;
+
+	try {
+		const items = await fetchGoogleNewsRSS(`${ticker} saham IDX`, 'ai_news');
+		if (items.length > 0) {
+			let beritaHTML = '';
+			items.slice(0, 4).forEach(item => {
+				beritaHTML += `<div class="bg-slate-900/50 p-2 rounded border border-slate-800/80">• <strong>${item.source} (${item.date}):</strong> ${item.title}</div>`;
+			});
+			aiNewsList.innerHTML = beritaHTML;
+		} else {
+			aiNewsList.innerHTML = `<div>Belum ada rilis berita khusus untuk saham ${ticker} saat ini.</div>`;
+		}
+	} catch (e) {
+		aiNewsList.innerHTML = `<div>Belum ada rilis berita terkini. Gunakan indikator teknikal pada chart.</div>`;
+	}
+}
+
+// Komentar: Mengambil feed RSS secara paralel dari berbagai proxy/API (rss2json, allorigins, codetabs, corsproxy) dengan fallback Bing News.
+async function fetchGoogleNewsRSS(query, cacheType = 'news') {
+	const cacheKey = `${cacheType}_cache_${query.replace(/[^a-zA-Z0-9]/g, '_')}`;
+	const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+	try {
+		const cachedRaw = localStorage.getItem(cacheKey);
+		if (cachedRaw) {
+			const cache = JSON.parse(cachedRaw);
+			if (Date.now() - cache.timestamp < FIFTEEN_MINUTES && Array.isArray(cache.data) && cache.data.length > 0) {
+				return cache.data;
+			}
+		}
+	} catch (e) {
+		console.warn("Gagal membaca cache berita RSS:", e);
+	}
+
+	const fetchFromFeedUrl = async (targetRssUrl) => {
+		const fetchWithAbort = async (url, timeoutMs = 7000) => {
+			const controller = new AbortController();
+			const timer = setTimeout(() => controller.abort(), timeoutMs);
+			try {
+				const res = await fetch(url, { signal: controller.signal });
+				clearTimeout(timer);
+				if (!res.ok) throw new Error(`HTTP ${res.status}`);
+				return res;
+			} catch (err) {
+				clearTimeout(timer);
+				throw err;
+			}
+		};
+
+		const endpoints = [
+			async () => {
+				const res = await fetchWithAbort(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(targetRssUrl)}`, 7000);
+				const json = await res.json();
+				if (json?.status !== 'ok' || !Array.isArray(json.items) || json.items.length === 0) {
+					throw new Error("rss2json kosong");
+				}
+				return json.items.map(it => formatParsedNewsEntry(it.title, it.link, it.pubDate, it.author || json.feed?.title)).filter(x => x.title.length > 0);
+			},
+			async () => {
+				const res = await fetchWithAbort(`https://api.allorigins.win/get?url=${encodeURIComponent(targetRssUrl)}`, 7000);
+				const json = await res.json();
+				if (!json?.contents || !json.contents.includes('<item')) throw new Error("allorigins kosong");
+				const parsed = parseRSSXmlItems(json.contents);
+				if (parsed.length === 0) throw new Error("allorigins item 0");
+				return parsed;
+			},
+			async () => {
+				const res = await fetchWithAbort(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetRssUrl)}`, 7000);
+				const text = await res.text();
+				if (!text || !text.includes('<item')) throw new Error("codetabs kosong");
+				const parsed = parseRSSXmlItems(text);
+				if (parsed.length === 0) throw new Error("codetabs item 0");
+				return parsed;
+			},
+			async () => {
+				const res = await fetchWithAbort(`https://corsproxy.io/?url=${encodeURIComponent(targetRssUrl)}`, 7000);
+				const text = await res.text();
+				if (!text || !text.includes('<item')) throw new Error("corsproxy kosong");
+				const parsed = parseRSSXmlItems(text);
+				if (parsed.length === 0) throw new Error("corsproxy item 0");
+				return parsed;
+			}
+		];
+
+		return await Promise.any(endpoints.map(fn => fn()));
+	};
+
+	const googleRssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=id&gl=ID&ceid=ID:id`;
+	const bingRssUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss`;
+
+	let parsedItems = [];
+	try {
+		parsedItems = await fetchFromFeedUrl(googleRssUrl);
+	} catch (googleErr) {
+		try {
+			parsedItems = await fetchFromFeedUrl(bingRssUrl);
+		} catch (bingErr) {
+			throw new Error("Koneksi feed berita sedang sibuk/dibatasi. Silakan klik tombol muat ulang.");
+		}
+	}
+
+	if (parsedItems.length > 0) {
+		try {
+			localStorage.setItem(cacheKey, JSON.stringify({
+				timestamp: Date.now(),
+				data: parsedItems
+			}));
+		} catch (e) {
+			console.warn("Gagal menyimpan cache berita:", e);
+		}
+	}
+
+	return parsedItems;
+}
+
+// Komentar: Memuat daftar berita terbaru saham yang sedang dipantau.
+async function fetchStockNews(ticker) {
+	const container = document.getElementById('newsContainer');
+	if (!container) return;
+
+	container.className = 'w-full rounded-xl border border-slate-800 bg-slate-900/60 mt-2 p-4';
+	container.innerHTML = `<div class="flex flex-col items-center justify-center h-32 gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span class="text-xs text-slate-300">Menghubungkan Berita Realtime ${ticker}...</span></div>`;
+
+	try {
+		const query = `${ticker} saham IDX`;
+		const newsItems = await fetchGoogleNewsRSS(query, 'news');
+
+		if (newsItems.length > 0) {
+			let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+			newsItems.slice(0, 8).forEach(item => {
+				html += `
+					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-4 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800/80 hover:border-emerald-500/40 rounded-xl transition duration-200 shadow-sm flex flex-col justify-between group">
+						<div>
+							<div class="flex items-center justify-between mb-2">
+								<span class="text-[10px] lg:text-xs bg-emerald-500/10 text-emerald-400 font-bold px-2 py-0.5 rounded border border-emerald-500/20">${item.source}</span>
+								<span class="text-[10px] lg:text-xs text-slate-300 font-medium">${item.date}</span>
+							</div>
+							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-emerald-400 transition-colors line-clamp-2 leading-relaxed">${item.title}</h4>
+						</div>
+					</a>
+				`;
+			});
+			html += '</div>';
+			container.innerHTML = html;
+			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+		} else {
+			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8">Belum ada rilis berita terkini untuk emiten $${ticker}.</div>`;
+		}
+	} catch (e) {
+		console.warn("Gagal memuat Berita RSS:", e);
+		container.innerHTML = `
+			<div class="text-center py-8 space-y-3">
+				<p class="text-rose-400 text-xs lg:text-sm font-semibold">${e.message}</p>
+				<button onclick="fetchStockNews('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
+					<i class="fa-solid fa-rotate-right text-xs inline mr-1"></i> Coba Lagi
+				</button>
+			</div>
+		`;
+	}
+}
+
+// Komentar: Memuat agenda aksi korporasi (dividen, RUPS, laporan keuangan, buyback, rights issue) saham terkait.
+async function fetchCorporateAction(ticker) {
+	const container = document.getElementById('corporateContainer');
+	if (!container) return;
+
+	container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
+	container.innerHTML = `<div class="text-center text-slate-200 text-xs lg:text-sm py-10 lg:col-span-3 flex flex-col items-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto text-fuchsia-400"></i><span class="text-xs text-slate-300">Menyisir Aksi Korporasi $${ticker}...</span></div>`;
+
+	try {
+		const query = `${ticker} saham dividen OR RUPS OR laporan keuangan OR buyback OR rights issue`;
+		const corpItems = await fetchGoogleNewsRSS(query, 'corp');
+
+		if (corpItems.length > 0) {
+			let html = '';
+			corpItems.slice(0, 6).forEach(item => {
+				html += `
+					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-3.5 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800 hover:border-fuchsia-500/40 rounded-xl transition duration-150 shadow-sm col-span-1 flex flex-col justify-between group">
+						<div>
+							<div class="flex items-center justify-between gap-1.5 mb-2">
+								<span class="text-[9px] lg:text-[10px] bg-fuchsia-500/10 text-fuchsia-400 font-bold px-2 py-0.5 rounded border border-fuchsia-500/20 truncate max-w-[150px]">${item.source}</span>
+								<span class="text-[10px] lg:text-xs text-slate-300 shrink-0 font-medium">${item.date}</span>
+							</div>
+							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-fuchsia-400 transition-colors line-clamp-3 leading-relaxed">${item.title}</h4>
+						</div>
+					</a>
+				`;
+			});
+			container.innerHTML = html;
+			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+		} else {
+			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-3">Belum ada agenda aksi korporasi / dividen tercatat untuk $${ticker}.</div>`;
+		}
+	} catch (e) {
+		console.warn("Gagal memuat Aksi Korporasi RSS:", e);
+		container.innerHTML = `
+			<div class="text-center py-8 lg:col-span-3 space-y-3">
+				<p class="text-rose-400 text-xs lg:text-sm font-semibold">${e.message}</p>
+				<button onclick="fetchCorporateAction('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-fuchsia-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
+					<i class="fa-solid fa-rotate-right text-xs inline mr-1"></i> Coba Cek Ulang
+				</button>
+			</div>
+		`;
+	}
+}
+
+// ==========================================
+// 13. RADAR SAHAM OTOMATIS (AUTO SCREENER / BIG MONEY RADAR)
 // ==========================================
 // Komentar: Menjalankan proses Start radar process.
 async function startRadarProcess() {
@@ -5442,7 +6066,386 @@ window.setValuationFilter = setValuationFilter;
 window.restoreValuationActionButton = restoreValuationActionButton;
 
 // ==========================================
-// 18. BACKTESTING ENGINE
+// 18. PEER KOMPARASI EMITEN
+// ==========================================
+// Komentar: Menyisipkan tombol filter sortir atas/bawah di sebelah kanan header kolom target.
+function initPeerTableSortHeaders() {
+	const body = document.getElementById('peerTableBody');
+	const table = body ? body.closest('table') : null;
+	const thead = table ? table.querySelector('thead') : null;
+	if (!thead) return;
+
+	const headers = thead.querySelectorAll('th');
+	const sortableMap = {
+		1: 'price',
+		2: 'changePct',
+		3: 'ma5Trend',
+		4: 'volRatio'
+	};
+
+	Object.entries(sortableMap).forEach(([indexStr, colKey]) => {
+		const th = headers[Number(indexStr)];
+		if (!th) return;
+
+		if (th.dataset.peerSortInit !== 'true') {
+			const originalLabel = th.textContent.trim();
+			th.dataset.peerSortInit = 'true';
+			th.innerHTML = `
+				<div class="inline-flex items-center gap-1.5 select-none">
+					<span onclick="togglePeerSortColumn('${colKey}')" class="cursor-pointer hover:text-slate-100 transition-colors">${originalLabel}</span>
+					<div class="inline-flex flex-col items-center justify-center -space-y-1 ml-0.5" role="group" aria-label="Sortir ${originalLabel}">
+						<button type="button" data-peer-sort-btn="${colKey}-asc" onclick="setPeerSort('${colKey}', 'asc', event)" title="Urutkan Terendah / Terkecil" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
+							<i class="fa-solid fa-caret-up text-[10px] block"></i>
+						</button>
+						<button type="button" data-peer-sort-btn="${colKey}-desc" onclick="setPeerSort('${colKey}', 'desc', event)" title="Urutkan Tertinggi / Terbesar" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
+							<i class="fa-solid fa-caret-down text-[10px] block"></i>
+						</button>
+					</div>
+				</div>
+			`;
+		}
+	});
+
+	updatePeerSortHeaderUI();
+}
+
+// Komentar: Memperbarui warna indikator aktif pada tombol sortir atas/bawah di header tabel.
+function updatePeerSortHeaderUI() {
+	const buttons = document.querySelectorAll('[data-peer-sort-btn]');
+	buttons.forEach(btn => {
+		const [btnKey, btnDir] = btn.getAttribute('data-peer-sort-btn').split('-');
+		const isActive = peerSortState.key === btnKey && peerSortState.dir === btnDir;
+		btn.classList.toggle('text-blue-400', isActive);
+		btn.classList.toggle('scale-110', isActive);
+		btn.classList.toggle('text-slate-500', !isActive);
+	});
+}
+
+// Komentar: Mengatur arah penyortiran kolom tabel Peer Komparasi (asc / desc / default).
+function setPeerSort(key, dir, evt) {
+	if (evt) evt.stopPropagation();
+
+	if (peerSortState.key === key && peerSortState.dir === dir) {
+		peerSortState = { key: null, dir: 'default' };
+	} else {
+		peerSortState = { key, dir };
+	}
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
+
+	updatePeerSortHeaderUI();
+	if (peerComparisonList.length > 0) {
+		renderPeerComparisonTable();
+	}
+}
+
+// Komentar: Mengubah urutan sortir saat teks judul kolom diklik langsung.
+function togglePeerSortColumn(key) {
+	if (peerSortState.key !== key) {
+		setPeerSort(key, 'asc');
+	} else if (peerSortState.dir === 'asc') {
+		setPeerSort(key, 'desc');
+	} else {
+		setPeerSort(key, 'default');
+	}
+}
+
+// Komentar: Mengembalikan daftar saham peer yang sudah diurutkan sesuai filter kolom aktif.
+function getSortedPeerList() {
+	const list = [...peerComparisonList];
+	if (!peerSortState.key || peerSortState.dir === 'default') {
+		return list;
+	}
+
+	const factor = peerSortState.dir === 'asc' ? 1 : -1;
+	const getMetricValue = (item) => {
+		if (peerSortState.key === 'price') {
+			return roundToBEITick(item.price || 0);
+		}
+		if (peerSortState.key === 'changePct') {
+			return Number(item.changePct || 0);
+		}
+		if (peerSortState.key === 'ma5Trend') {
+			const baseMa5 = Number(item.ma5 || item.price || 1);
+			return ((Number(item.price || 0) - baseMa5) / baseMa5) * 100;
+		}
+		if (peerSortState.key === 'volRatio') {
+			return Number(item.volRatio || 0);
+		}
+		return 0;
+	};
+
+	return list.sort((a, b) => {
+		const diff = getMetricValue(a) - getMetricValue(b);
+		if (diff !== 0) return diff * factor;
+		return a.ticker.localeCompare(b.ticker);
+	});
+}
+
+// Komentar: Merender daftar saham Peer Komparasi dalam tampilan tabel yang minimalis dan rapi.
+function renderPeerComparisonTable() {
+	const body = document.getElementById('peerTableBody');
+	if (!body) return;
+
+	initPeerTableSortHeaders();
+	const sortedData = getSortedPeerList();
+
+	if (sortedData.length === 0) {
+		body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-300">Tidak ditemukan saham peer yang aktif saat ini.</td></tr>`;
+		return;
+	}
+
+	let rowsHTML = '';
+	sortedData.forEach(data => {
+		const isCurrent = data.ticker === peerActiveTarget;
+		const changePct = Number(data.changePct || 0);
+		const isPlus = changePct > 0;
+		const isMinus = changePct < 0;
+		const isBullishMA5 = Number(data.price || 0) >= Number(data.ma5 || data.price || 0);
+		const volRatioVal = Number(data.volRatio || 0);
+
+		const rowClass = isCurrent
+			? 'bg-blue-500/[0.08] border-l-2 border-l-blue-400'
+			: 'hover:bg-slate-800/40 border-l-2 border-l-transparent transition-colors duration-150';
+
+		const changeBadgeClass = isPlus
+			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+			: (isMinus
+				? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
+				: 'text-slate-300 bg-slate-800/60 border-slate-700/50');
+
+		const ma5BadgeClass = isBullishMA5
+			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+			: 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+
+		const volTextClass = volRatioVal >= 1.5
+			? 'text-emerald-400 font-bold'
+			: (volRatioVal >= 1.0 ? 'text-cyan-400 font-semibold' : 'text-slate-300 font-medium');
+
+		rowsHTML += `
+			<tr class="${rowClass} border-b border-slate-800/50 last:border-b-0 group">
+				<td class="py-2.5 px-3.5 align-middle">
+					<div class="flex items-center gap-2.5">
+						<div class="w-7 h-7 rounded-lg bg-slate-800/90 border border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0 p-0.5">
+							<img 
+								src="https://assets.stockbit.com/logos/companies/${data.ticker}.png" 
+								alt="${data.ticker}" 
+								class="w-full h-full object-contain" 
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${data.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black text-slate-300\\'>${data.ticker.substring(0, 3)}</span>';};"
+							>
+						</div>
+						<div class="flex items-center gap-1.5 min-w-0">
+							<span class="font-bold text-slate-200 text-xs tracking-wide">&dollar;${data.ticker}</span>
+							${isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 leading-none">UTAMA</span>' : ''}
+						</div>
+					</div>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="text-slate-200 font-semibold text-xs tabular-nums whitespace-nowrap">
+						Rp ${roundToBEITick(data.price).toLocaleString('id-ID')}
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="${changeBadgeClass} inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold tabular-nums whitespace-nowrap">
+						${isPlus ? '+' : ''}${changePct.toFixed(2)}%
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="${ma5BadgeClass} inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap" title="MA5: Rp ${roundToBEITick(data.ma5 || data.price).toLocaleString('id-ID')}">
+						<span class="w-1.5 h-1.5 rounded-full ${isBullishMA5 ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
+						${isBullishMA5 ? 'Bullish' : 'Bearish'}
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle">
+					<span class="${volTextClass} text-xs tabular-nums whitespace-nowrap">
+						${volRatioVal.toFixed(2)}x
+					</span>
+				</td>
+				<td class="py-2.5 px-3.5 align-middle text-center">
+					<button type="button" onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700/80 hover:border-blue-500 transition-colors whitespace-nowrap cursor-pointer">
+						Chart <i class="fa-solid fa-chevron-right text-[9px] opacity-75"></i>
+					</button>
+				</td>
+			</tr>
+		`;
+	});
+
+	body.innerHTML = rowsHTML;
+}
+
+// Komentar: Memuat 20 hingga 30 saham pembanding (Peer Komparasi) secara real-time.
+async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
+	const btn = document.getElementById('btnRefreshPeer');
+	const MIN_PEERS = 20;
+	const MAX_PEERS = 30;
+	const cleanTarget = normalizeTickerSymbol(targetTicker || currentTicker);
+
+	if (isManualRefresh && btn) {
+		if (btn.disabled) return;
+
+		if (!checkAndUpdateLimit('peer', false)) {
+			showToast("Limit harian Peer Komparasi Kamu telah habis (25x/hari).", "error");
+			if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+			return;
+		}
+
+		btn.disabled = true;
+		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
+		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memuat Peer...`;
+	}
+
+	try {
+		const body = document.getElementById('peerTableBody');
+		const peerLabel = document.getElementById('peerTickerLabel');
+		const refLabel = document.getElementById('peerTickerRef');
+		if (peerLabel) peerLabel.innerText = cleanTarget;
+		if (refLabel) refLabel.innerText = cleanTarget;
+
+		initPeerTableSortHeaders();
+		peerActiveTarget = cleanTarget;
+		peerSortState = { key: null, dir: 'default' };
+		updatePeerSortHeaderUI();
+
+		if (body) {
+			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-300"><p><i class="fa-solid fa-circle-notch text-base animate-spin mx-auto mb-1.5 text-blue-400"></i></p>Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
+		}
+
+		let baseData = (globalStockData && normalizeTickerSymbol(globalStockData.ticker) === cleanTarget)
+			? globalStockData
+			: await fetchRealtimeStockData(cleanTarget);
+
+		const basePrice = baseData && baseData.price > 0 ? baseData.price : 500;
+		const collectedMap = new Map();
+		if (baseData && baseData.price > 0) {
+			collectedMap.set(cleanTarget, baseData);
+		}
+
+		// 1. Ambil rekomendasi simbol serupa dari Yahoo Finance
+		let recommendedTickers = [];
+		const targetYahoo = toYahooTickerSymbol(cleanTarget);
+		const recUrl = `https://query2.finance.yahoo.com/v6/finance/recommendationsbysymbol/${encodeURIComponent(targetYahoo)}`;
+		const proxies = [
+			`https://api.allorigins.win/get?url=${encodeURIComponent(recUrl)}`,
+			`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(recUrl)}`,
+			`https://corsproxy.io/?${encodeURIComponent(recUrl)}`
+		];
+
+		for (const p of proxies) {
+			try {
+				const res = await fetch(p, { signal: AbortSignal.timeout(3500) });
+				if (res.ok) {
+					let data = await res.json();
+					if (p.includes('allorigins')) data = JSON.parse(data.contents);
+					const recs = data?.finance?.result?.[0]?.recommendedSymbols || [];
+					recommendedTickers = recs
+						.map(r => normalizeTickerSymbol(r.symbol))
+						.filter(t => t && t !== cleanTarget && !isWarrantTicker(t));
+					if (recommendedTickers.length > 0) break;
+				}
+			} catch (e) {}
+		}
+
+		// 2. Kumpulkan kandidat dari cache lokal terlebih dahulu (eksekusi instan)
+		const regPeers = getRegularStockTickers();
+		const watchlist = regPeers.length > 0
+			? regPeers
+			: (typeof uniqueRadarWatchlist !== 'undefined' ? uniqueRadarWatchlist : [cleanTarget]);
+
+		const otherTickers = watchlist
+			.map(t => normalizeTickerSymbol(t))
+			.filter(t => t && t !== cleanTarget && !isWarrantTicker(t))
+			.sort(() => 0.5 - Math.random());
+
+		const uncachedTickers = [];
+		const nearCached = [];
+		const widerCached = [];
+		const fallbackCached = [];
+
+		otherTickers.forEach(t => {
+			const cached = getCachedStockData(t);
+			if (cached && cached.price > 0) {
+				if (cached.price >= basePrice * 0.65 && cached.price <= basePrice * 1.35) {
+					nearCached.push(cached);
+				} else if (cached.price >= basePrice * 0.35 && cached.price <= basePrice * 1.85) {
+					widerCached.push(cached);
+				} else {
+					fallbackCached.push(cached);
+				}
+			} else {
+				uncachedTickers.push(t);
+			}
+		});
+
+		[...nearCached, ...widerCached].forEach(item => {
+			if (collectedMap.size < MAX_PEERS && !collectedMap.has(item.ticker)) {
+				collectedMap.set(item.ticker, item);
+			}
+		});
+
+		// 3. Tarik data real-time secara batch sampai mencapai minimal 20 - 30 saham
+		const fetchQueue = [...new Set([...recommendedTickers, ...uncachedTickers])].filter(t => !collectedMap.has(t));
+		const BATCH_SIZE = 15;
+		let batchCount = 0;
+
+		for (let i = 0; i < fetchQueue.length; i += BATCH_SIZE) {
+			if (collectedMap.size >= MAX_PEERS || batchCount >= 4) break;
+			batchCount++;
+
+			const batch = fetchQueue.slice(i, i + BATCH_SIZE);
+			const results = await Promise.all(batch.map(t => fetchRealtimeStockData(t, false, true)));
+
+			results.forEach(item => {
+				if (!item || !item.price || item.price <= 0 || collectedMap.has(item.ticker)) return;
+				if (collectedMap.size < MAX_PEERS) {
+					const inReasonableBand = item.price >= basePrice * 0.30 && item.price <= basePrice * 2.00;
+					if (inReasonableBand || recommendedTickers.includes(item.ticker) || collectedMap.size < MIN_PEERS) {
+						collectedMap.set(item.ticker, item);
+					}
+				}
+			});
+
+			if (collectedMap.size >= 26) break;
+		}
+
+		// 4. Jaminan minimal 20 saham terisi dari sisa cache terdekat jika masih kurang
+		if (collectedMap.size < MIN_PEERS && fallbackCached.length > 0) {
+			fallbackCached
+				.sort((a, b) => Math.abs(a.price - basePrice) - Math.abs(b.price - basePrice))
+				.forEach(item => {
+					if (collectedMap.size < MIN_PEERS && !collectedMap.has(item.ticker)) {
+						collectedMap.set(item.ticker, item);
+					}
+				});
+		}
+
+		const finalPeers = Array.from(collectedMap.values()).slice(0, MAX_PEERS);
+		peerComparisonList = finalPeers;
+
+		if (finalPeers.length > 0) {
+			renderPeerComparisonTable();
+			if (isManualRefresh) deductFeatureLimit('peer');
+			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+		} else if (body) {
+			body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-300">Tidak ditemukan saham peer yang aktif saat ini. (Limit tidak dikurangi)</td></tr>`;
+		}
+	} catch (error) {
+		console.error("Error loading peers:", error);
+		const body = document.getElementById('peerTableBody');
+		if (body) body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-rose-400">Terjadi kesalahan saat memuat data peer.</td></tr>`;
+	} finally {
+		if (isManualRefresh && btn) {
+			btn.disabled = false;
+			btn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
+			btn.innerHTML = `<i class="fa-solid fa-play text-sm"></i> Mulai Bandingkan`;
+		}
+	}
+}
+
+// ==========================================
+// 19. BACKTESTING ENGINE
 // ==========================================
 const BACKTEST_STRATEGY_META = {
 	golden_cross: {
@@ -6183,7 +7186,7 @@ async function runBacktestEngine() {
 }
 
 // ==========================================
-// 19. WARRANT TRACKER ENGINE (-W BEI)
+// 20. WARRANT TRACKER ENGINE (-W BEI)
 // ==========================================
 const IDX_WARRANT_PARENT_CANDIDATES = [
 	"INET", "WIFI", "COIN", "FUTR", "CYBR", "VKTR", "STRK", "TOSK", "MPIX", "LMAX",
@@ -6468,384 +7471,1721 @@ async function loadWarrantData(customQuery = "") {
 }
 
 // ==========================================
-// 20. PEER KOMPARASI & INSIDER SEC 13F
+// 21. JOURNAL TRADING & KANBAN BOARD
 // ==========================================
-// Komentar: Menyisipkan tombol filter sortir atas/bawah di sebelah kanan header kolom target.
-function initPeerTableSortHeaders() {
-	const body = document.getElementById('peerTableBody');
-	const table = body ? body.closest('table') : null;
-	const thead = table ? table.querySelector('thead') : null;
-	if (!thead) return;
-
-	const headers = thead.querySelectorAll('th');
-	const sortableMap = {
-		1: 'price',
-		2: 'changePct',
-		3: 'ma5Trend',
-		4: 'volRatio'
-	};
-
-	Object.entries(sortableMap).forEach(([indexStr, colKey]) => {
-		const th = headers[Number(indexStr)];
-		if (!th) return;
-
-		if (th.dataset.peerSortInit !== 'true') {
-			const originalLabel = th.textContent.trim();
-			th.dataset.peerSortInit = 'true';
-			th.innerHTML = `
-				<div class="inline-flex items-center gap-1.5 select-none">
-					<span onclick="togglePeerSortColumn('${colKey}')" class="cursor-pointer hover:text-slate-100 transition-colors">${originalLabel}</span>
-					<div class="inline-flex flex-col items-center justify-center -space-y-1 ml-0.5" role="group" aria-label="Sortir ${originalLabel}">
-						<button type="button" data-peer-sort-btn="${colKey}-asc" onclick="setPeerSort('${colKey}', 'asc', event)" title="Urutkan Terendah / Terkecil" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
-							<i class="fa-solid fa-caret-up text-[10px] block"></i>
-						</button>
-						<button type="button" data-peer-sort-btn="${colKey}-desc" onclick="setPeerSort('${colKey}', 'desc', event)" title="Urutkan Tertinggi / Terbesar" class="px-0.5 text-slate-500 hover:text-blue-400 transition-colors leading-none cursor-pointer">
-							<i class="fa-solid fa-caret-down text-[10px] block"></i>
-						</button>
-					</div>
-				</div>
-			`;
-		}
-	});
-
-	updatePeerSortHeaderUI();
+// Komentar: Menjalankan proses Get journal data.
+function getJournalData() {
+	return JSON.parse(localStorage.getItem('stockid_trading_journal') || '[]');
 }
 
-// Komentar: Memperbarui warna indikator aktif pada tombol sortir atas/bawah di header tabel.
-function updatePeerSortHeaderUI() {
-	const buttons = document.querySelectorAll('[data-peer-sort-btn]');
-	buttons.forEach(btn => {
-		const [btnKey, btnDir] = btn.getAttribute('data-peer-sort-btn').split('-');
-		const isActive = peerSortState.key === btnKey && peerSortState.dir === btnDir;
-		btn.classList.toggle('text-blue-400', isActive);
-		btn.classList.toggle('scale-110', isActive);
-		btn.classList.toggle('text-slate-500', !isActive);
-	});
+// Komentar: Menyimpan pembaruan data riwayat jurnal trading ke dalam LocalStorage.
+function saveJournalData(data) {
+	localStorage.setItem('stockid_trading_journal', JSON.stringify(data));
+	renderJournalTable();
 }
 
-// Komentar: Mengatur arah penyortiran kolom tabel Peer Komparasi (asc / desc / default).
-function setPeerSort(key, dir, evt) {
-	if (evt) evt.stopPropagation();
+// Komentar: Menyimpan rencana trading (Smart RRR) pengguna sebagai entri baru di jurnal.
+function saveTradingPlanToJournal() {
+	const entry = parseFloat(document.getElementById('rrrEntry').value) || 0;
+	const sl = parseFloat(document.getElementById('rrrSL').value) || 0;
+	const tp = parseFloat(document.getElementById('rrrTP').value) || 0;
+	const rrrText = document.getElementById('rrrResult').innerText;
 
-	if (peerSortState.key === key && peerSortState.dir === dir) {
-		peerSortState = { key: null, dir: 'default' };
-	} else {
-		peerSortState = { key, dir };
-	}
-
-	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
-		navigator.vibrate(100);
-	}
-
-	updatePeerSortHeaderUI();
-	if (peerComparisonList.length > 0) {
-		renderPeerComparisonTable();
-	}
-}
-
-// Komentar: Mengubah urutan sortir saat teks judul kolom diklik langsung.
-function togglePeerSortColumn(key) {
-	if (peerSortState.key !== key) {
-		setPeerSort(key, 'asc');
-	} else if (peerSortState.dir === 'asc') {
-		setPeerSort(key, 'desc');
-	} else {
-		setPeerSort(key, 'default');
-	}
-}
-
-// Komentar: Mengembalikan daftar saham peer yang sudah diurutkan sesuai filter kolom aktif.
-function getSortedPeerList() {
-	const list = [...peerComparisonList];
-	if (!peerSortState.key || peerSortState.dir === 'default') {
-		return list;
-	}
-
-	const factor = peerSortState.dir === 'asc' ? 1 : -1;
-	const getMetricValue = (item) => {
-		if (peerSortState.key === 'price') {
-			return roundToBEITick(item.price || 0);
-		}
-		if (peerSortState.key === 'changePct') {
-			return Number(item.changePct || 0);
-		}
-		if (peerSortState.key === 'ma5Trend') {
-			const baseMa5 = Number(item.ma5 || item.price || 1);
-			return ((Number(item.price || 0) - baseMa5) / baseMa5) * 100;
-		}
-		if (peerSortState.key === 'volRatio') {
-			return Number(item.volRatio || 0);
-		}
-		return 0;
-	};
-
-	return list.sort((a, b) => {
-		const diff = getMetricValue(a) - getMetricValue(b);
-		if (diff !== 0) return diff * factor;
-		return a.ticker.localeCompare(b.ticker);
-	});
-}
-
-// Komentar: Merender daftar saham Peer Komparasi dalam tampilan tabel yang minimalis dan rapi.
-function renderPeerComparisonTable() {
-	const body = document.getElementById('peerTableBody');
-	if (!body) return;
-
-	initPeerTableSortHeaders();
-	const sortedData = getSortedPeerList();
-
-	if (sortedData.length === 0) {
-		body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-300">Tidak ditemukan saham peer yang aktif saat ini.</td></tr>`;
+	if (!entry || !sl || !tp || sl >= entry || tp <= entry) {
+		AudioFX.playAlert();
+		showToast("Silakan lengkapi Entry, SL, dan TP yang valid terlebih dahulu!");
 		return;
 	}
 
-	let rowsHTML = '';
-	sortedData.forEach(data => {
-		const isCurrent = data.ticker === peerActiveTarget;
-		const changePct = Number(data.changePct || 0);
-		const isPlus = changePct > 0;
-		const isMinus = changePct < 0;
-		const isBullishMA5 = Number(data.price || 0) >= Number(data.ma5 || data.price || 0);
-		const volRatioVal = Number(data.volRatio || 0);
+	const journal = getJournalData();
+	const now = new Date();
+	const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit' });
 
-		const rowClass = isCurrent
-			? 'bg-blue-500/[0.08] border-l-2 border-l-blue-400'
-			: 'hover:bg-slate-800/40 border-l-2 border-l-transparent transition-colors duration-150';
+	journal.unshift({
+		id: Date.now(),
+		date: dateStr,
+		ticker: currentTicker,
+		entry: entry,
+		sl: sl,
+		tp: tp,
+		rrr: rrrText,
+		status: 'OPEN'
+	});
 
-		const changeBadgeClass = isPlus
-			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-			: (isMinus
-				? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
-				: 'text-slate-300 bg-slate-800/60 border-slate-700/50');
+	saveJournalData(journal);
+	AudioFX.playSuccess();
+	showToast(`Trading Plan untuk $${currentTicker} berhasil disimpan ke Journal Trading!`);
+}
 
-		const ma5BadgeClass = isBullishMA5
-			? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-			: 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+// Komentar: Memperbarui status transaksi dalam jurnal menjadi posisi WIN (Profit) atau LOSS (Rugi).
+function updateJournalStatus(id, newStatus) {
+	let journal = getJournalData();
+	let isWinning = false;
+	let isLosing = false;
 
-		const volTextClass = volRatioVal >= 1.5
-			? 'text-emerald-400 font-bold'
-			: (volRatioVal >= 1.0 ? 'text-cyan-400 font-semibold' : 'text-slate-300 font-medium');
+	journal = journal.map(item => {
+		if (String(item.id) === String(id)) {
+			item.status = newStatus;
+			if (newStatus === 'WIN') isWinning = true;
+			if (newStatus === 'LOSS') isLosing = true;
+		}
+		return item;
+	});
 
-		rowsHTML += `
-			<tr class="${rowClass} border-b border-slate-800/50 last:border-b-0 group">
-				<td class="py-2.5 px-3.5 align-middle">
-					<div class="flex items-center gap-2.5">
-						<div class="w-7 h-7 rounded-lg bg-slate-800/90 border border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0 p-0.5">
+	saveJournalData(journal);
+
+	if (isWinning) {
+		if (typeof AudioFX !== 'undefined') AudioFX.playWinJournal();
+		triggerCuanCelebration();
+	} else if (isLosing) {
+		if (typeof AudioFX !== 'undefined') AudioFX.playLossJournal();
+		triggerLossCelebration();
+	}
+}
+
+// Komentar: Menghapus satu entri catatan yang dipilih dari daftar jurnal trading.
+function deleteJournalItem(id) {
+	let journal = getJournalData();
+	journal = journal.filter(item => item.id !== id);
+	saveJournalData(journal);
+}
+
+// Komentar: Menghapus bersih seluruh catatan riwayat transaksi dari jurnal trading.
+async function clearJournalHistory() {
+	const isConfirmed = await showConfirm("Apakah Kamu yakin ingin menghapus seluruh riwayat Journal Trading?");
+	if (isConfirmed) {
+		localStorage.removeItem('stockid_trading_journal');
+		renderJournalTable();
+		showToast("Riwayat Journal Trading berhasil dibersihkan.");
+		AudioFX.playTokenExpired();
+	}
+}
+
+// Komentar: Mengekspor data rekaman jurnal trading pengguna ke dalam format file spreadsheet (CSV).
+function exportJournalToCSV() {
+	const journal = getJournalData();
+	if (journal.length === 0) {
+		AudioFX.playAlert();
+		showToast("Belum ada riwayat Trading Plan yang tersimpan untuk diexport!");
+		return;
+	}
+
+	let csvContent = "data:text/csv;charset=utf-8,ID,Tanggal,Ticker,Harga Entry,Stop Loss,Target Profit,Rasio RRR,Status\r\n";
+	journal.forEach(item => {
+		csvContent += `"${item.id}","${item.date}","${item.ticker}","${item.entry}","${item.sl}","${item.tp}","${item.rrr}","${item.status}"\r\n`;
+	});
+
+	const encodedUri = encodeURI(csvContent);
+	const link = document.createElement("a");
+	link.setAttribute("href", encodedUri);
+	link.setAttribute("download", `StockID_Trading_Journal_${Date.now()}.csv`);
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+
+	AudioFX.playSuccess();
+}
+
+// Komentar: Mengalihkan mode tampilan jurnal antara bentuk tabel rincian atau papan Kanban.
+function switchJournalView(view) {
+	currentJournalView = view;
+	const tv = document.getElementById('journalTableView');
+	const kv = document.getElementById('journalKanbanView');
+	const btnT = document.getElementById('journalBtnTable');
+	const btnK = document.getElementById('journalBtnKanban');
+
+	if (view === 'table') {
+		tv.classList.remove('hidden');
+		kv.classList.add('hidden');
+		btnT.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
+		btnK.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
+	} else {
+		tv.classList.add('hidden');
+		kv.classList.remove('hidden');
+		btnK.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
+		btnT.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
+		renderKanbanBoard();
+	}
+	AudioFX.playClick();
+}
+
+// Komentar: Membangun ulang struktur baris tabel untuk menampilkan riwayat jurnal.
+function renderJournalTable() {
+	const body = document.getElementById('journalTableBody');
+	const journal = getJournalData();
+
+	const totalCount = journal.length;
+	const winCount = journal.filter(j => j.status === 'WIN').length;
+	const lossCount = journal.filter(j => j.status === 'LOSS').length;
+	const closedCount = winCount + lossCount;
+	const winRate = closedCount > 0 ? Math.round((winCount / closedCount) * 100) : 0;
+
+	document.getElementById('journalTotalCount').innerText = totalCount;
+	document.getElementById('journalWinRate').innerText = `${winRate}%`;
+	document.getElementById('journalWinCount').innerText = winCount;
+	document.getElementById('journalLossCount').innerText = lossCount;
+
+	if (journal.length === 0) {
+		body.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td></tr>`;
+		return;
+	}
+	
+	if (currentJournalView === 'kanban') renderKanbanBoard();
+
+	let rows = '';
+	journal.forEach(item => {
+		let statusBadge = '<span class="text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded text-[10px]">OPEN</span>';
+		if (item.status === 'WIN') statusBadge = '<span class="text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">WIN (TP)</span>';
+		if (item.status === 'LOSS') statusBadge = '<span class="text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded text-[10px]">LOSS (SL)</span>';
+
+		rows += `
+			<tr class="hover:bg-slate-800/40">
+				<td class="p-3.5 text-slate-300">${item.date}</td>
+				<td class="p-3.5 font-bold">
+					<div class="flex items-center gap-2">
+						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
 							<img 
-								src="https://assets.stockbit.com/logos/companies/${data.ticker}.png" 
-								alt="${data.ticker}" 
-								class="w-full h-full object-contain" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${data.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black text-slate-300\\'>${data.ticker.substring(0, 3)}</span>';};"
+								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
+								alt="${item.ticker}" 
+								class="w-full h-full object-contain drop-shadow-sm" 
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
 							>
 						</div>
-						<div class="flex items-center gap-1.5 min-w-0">
-							<span class="font-bold text-slate-200 text-xs tracking-wide">&dollar;${data.ticker}</span>
-							${isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 leading-none">UTAMA</span>' : ''}
-						</div>
+						<span class="text-slate-200">&dollar;${item.ticker}</span>
 					</div>
 				</td>
-				<td class="py-2.5 px-3.5 align-middle">
-					<span class="text-slate-200 font-semibold text-xs tabular-nums whitespace-nowrap">
-						Rp ${roundToBEITick(data.price).toLocaleString('id-ID')}
-					</span>
-				</td>
-				<td class="py-2.5 px-3.5 align-middle">
-					<span class="${changeBadgeClass} inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold tabular-nums whitespace-nowrap">
-						${isPlus ? '+' : ''}${changePct.toFixed(2)}%
-					</span>
-				</td>
-				<td class="py-2.5 px-3.5 align-middle">
-					<span class="${ma5BadgeClass} inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap" title="MA5: Rp ${roundToBEITick(data.ma5 || data.price).toLocaleString('id-ID')}">
-						<span class="w-1.5 h-1.5 rounded-full ${isBullishMA5 ? 'bg-emerald-400' : 'bg-rose-400'}"></span>
-						${isBullishMA5 ? 'Bullish' : 'Bearish'}
-					</span>
-				</td>
-				<td class="py-2.5 px-3.5 align-middle">
-					<span class="${volTextClass} text-xs tabular-nums whitespace-nowrap">
-						${volRatioVal.toFixed(2)}x
-					</span>
-				</td>
-				<td class="py-2.5 px-3.5 align-middle text-center">
-					<button type="button" onclick="document.getElementById('stockSearch').value='${data.ticker}'; searchStock(true);" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700/80 hover:border-blue-500 transition-colors whitespace-nowrap cursor-pointer">
-						Chart <i class="fa-solid fa-chevron-right text-[9px] opacity-75"></i>
-					</button>
+				<td class="p-3.5 text-amber-400">Rp ${item.entry.toLocaleString('id-ID')}</td>
+				<td class="p-3.5 text-rose-400">Rp ${item.sl.toLocaleString('id-ID')}</td>
+				<td class="p-3.5 text-emerald-400">Rp ${item.tp.toLocaleString('id-ID')}</td>
+				<td class="p-3.5 text-sky-400">${item.rrr}</td>
+				<td class="p-3.5">${statusBadge}</td>
+				<td class="p-3.5 text-center space-x-1">
+					<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[9px] bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 font-bold px-2 py-1 rounded-md border border-emerald-500/30 transition">WIN</button>
+					<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[9px] bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-slate-200 font-bold px-2 py-1 rounded-md border border-rose-500/30 transition">LOSS</button>
+					<button onclick="deleteJournalItem(${item.id})" class="text-[9px] bg-slate-800 text-slate-300 hover:text-rose-400 px-2 py-1 rounded-md transition">✕</button>
 				</td>
 			</tr>
 		`;
 	});
-
-	body.innerHTML = rowsHTML;
+	body.innerHTML = rows;
 }
 
-// Komentar: Memuat 20 hingga 30 saham pembanding (Peer Komparasi) secara real-time.
-async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
-	const btn = document.getElementById('btnRefreshPeer');
-	const MIN_PEERS = 20;
-	const MAX_PEERS = 30;
-	const cleanTarget = normalizeTickerSymbol(targetTicker || currentTicker);
+// Komentar: Mengizinkan operasi seret objek (drag) pada papan Kanban jurnal.
+function allowDrop(ev) { ev.preventDefault(); }
 
-	if (isManualRefresh && btn) {
-		if (btn.disabled) return;
+// Komentar: Menangkap data ID saat pengguna menyeret (drag) kartu di papan Kanban.
+function dragJournalCard(ev, id) { ev.dataTransfer.setData("text/plain", id); }
 
-		if (!checkAndUpdateLimit('peer', false)) {
-			showToast("Limit harian Peer Komparasi Kamu telah habis (25x/hari).", "error");
-			if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+// Komentar: Memproses pemindahan kartu status saat dilepas (drop) di kolom Kanban yang baru.
+function dropJournalCard(ev, newStatus) {
+	ev.preventDefault();
+	const id = parseInt(ev.dataTransfer.getData("text/plain"));
+	if (id) updateJournalStatus(id, newStatus);
+}
+
+// Komentar: Merender daftar entri jurnal dalam bentuk papan Kanban interaktif.
+function renderKanbanBoard() {
+	const journal = getJournalData();
+	const colOpen = document.getElementById('kanbanColOpen');
+	const colWin = document.getElementById('kanbanColWin');
+	const colLoss = document.getElementById('kanbanColLoss');
+
+	let htmlOpen = '', htmlWin = '', htmlLoss = '';
+	let countOpen = 0, countWin = 0, countLoss = 0;
+
+	journal.forEach(item => {
+		const cardHTML = `
+			<div draggable="true" ondragstart="dragJournalCard(event, ${item.id})" class="bg-slate-900 border border-slate-800 p-3 rounded-xl cursor-grab active:cursor-grabbing hover:border-slate-700 transition space-y-2 shadow-sm">
+				<div class="flex items-center justify-between">
+					<div class="flex items-center gap-2">
+						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+							<img 
+								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
+								alt="${item.ticker}" 
+								class="w-full h-full object-contain drop-shadow-sm" 
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+							>
+						</div>
+						<span class="font-bold text-slate-200 text-xs">&dollar;${item.ticker}</span>
+					</div>
+					<span class="text-[9px] text-slate-300">${item.date}</span>
+				</div>
+				<div class="grid grid-cols-3 gap-1 text-[10px] text-slate-200 bg-slate-950/10 p-2 rounded border border-slate-900 text-center">
+					<div class="text-amber-400"><span class="text-[7px] text-amber-400 block">ENTRY</span>Rp ${item.entry.toLocaleString('id-ID')}</div>
+					<div class="text-rose-400"><span class="text-[7px] text-rose-400 block">SL</span>Rp ${item.sl.toLocaleString('id-ID')}</div>
+					<div class="text-emerald-400"><span class="text-[7px] text-emerald-400 block">TP</span>Rp ${item.tp.toLocaleString('id-ID')}</div>
+				</div>
+				<div class="flex items-center justify-between pt-1">
+					<span class="text-[9px] text-sky-400 font-bold">RRR: ${item.rrr}</span>
+					<div class="flex items-center gap-1">
+						${item.status !== 'OPEN' ? `<button onclick="updateJournalStatus(${item.id}, 'OPEN')" class="text-[8px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-bold transition">Open</button>` : ''}
+						${item.status !== 'WIN' ? `<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[8px] bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold transition">WIN</button>` : ''}
+						${item.status !== 'LOSS' ? `<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[8px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-200 text-rose-400 px-1.5 py-0.5 rounded font-bold transition">LOSS</button>` : ''}
+						<button onclick="deleteJournalItem(${item.id})" class="text-[8px] text-slate-500 hover:text-rose-400 px-1 py-0.5 transition" title="Hapus">✕</button>
+					</div>
+				</div>
+			</div>
+		`;
+
+		if (item.status === 'WIN') { htmlWin += cardHTML; countWin++; } 
+		else if (item.status === 'LOSS') { htmlLoss += cardHTML; countLoss++; } 
+		else { htmlOpen += cardHTML; countOpen++; }
+	});
+
+	colOpen.innerHTML = htmlOpen || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Tidak ada plan open.</div>`;
+	colWin.innerHTML = htmlWin || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Belum ada take profit.</div>`;
+	colLoss.innerHTML = htmlLoss || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Belum ada stop loss.</div>`;
+
+	document.getElementById('kanbanCountOpen').innerText = countOpen;
+	document.getElementById('kanbanCountWin').innerText = countWin;
+	document.getElementById('kanbanCountLoss').innerText = countLoss;
+}
+
+// ==========================================
+// 22. SMART RRR & KALKULATOR TRADING (AVERAGING, TRAILING STOP, DIVIDEN)
+// ==========================================
+// Komentar: Menyinkronkan nilai Smart RRR dengan proyeksi AI Signal secara presisi.
+function autoFillRRRFromAI() {
+	if (!globalStockData || !globalStockData.price) {
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+		showToast("Data saham belum tersedia. Silakan cari saham terlebih dahulu!", "warning");
+		return;
+	}
+
+	const basePrice = globalStockData.price;
+	const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, basePrice);
+	
+	const entryLow = roundToBEITick(fibo.entryLow * 0.97, 'floor');
+	let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
+	const res1 = fibo.res1;
+	let tp1 = roundToBEITick(res1 * 1.02, 'ceil');
+
+	if (sl >= entryLow) {
+		sl = roundToBEITick(entryLow * 0.95, 'floor');
+	}
+	if (tp1 <= entryLow) {
+		tp1 = roundToBEITick(entryLow * 1.05, 'ceil');
+	}
+
+	document.getElementById('rrrEntry').value = entryLow;
+	document.getElementById('rrrSL').value = sl;
+	document.getElementById('rrrTP').value = tp1;
+	
+	calculateSmartRRR();
+	
+	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+	showToast(`Berhasil menyinkronkan sinyal AI untuk saham $${globalStockData.ticker}!`, "success");
+}
+
+// Komentar: Mengkalkulasi tingkat risiko (Risk/Reward Ratio) dan merekomendasikan jumlah lot pembelian.
+function calculateSmartRRR() {
+	const capital = parseFloat(document.getElementById('rrrTotalCapital').value) || 0;
+	const maxRiskPct = parseFloat(document.getElementById('rrrRiskPercent').value) || 0;
+	const rawEntry = parseFloat(document.getElementById('rrrEntry').value) || 0;
+	const rawSL = parseFloat(document.getElementById('rrrSL').value) || 0;
+	const rawTP = parseFloat(document.getElementById('rrrTP').value) || 0;
+
+	const entry = roundToBEITick(rawEntry);
+	const sl = roundToBEITick(rawSL, 'floor');
+	const tp = roundToBEITick(rawTP, 'ceil');
+
+	const resEl = document.getElementById('rrrResult');
+	const maxRiskAmountEl = document.getElementById('rrrMaxRiskAmount');
+	const maxLotsEl = document.getElementById('rrrMaxLots');
+	const capitalNeededEl = document.getElementById('rrrCapitalNeeded');
+	const rewardEl = document.getElementById('rrrPotentialReward');
+	const evalEl = document.getElementById('rrrEvaluationBadge');
+
+	if (!entry || !sl || !tp || entry <= 0 || sl >= entry || tp <= entry) {
+		resEl.innerText = "1 : -";
+		maxRiskAmountEl.innerText = "Rp 0";
+		maxLotsEl.innerText = "0 Lot";
+		capitalNeededEl.innerText = "Rp 0";
+		rewardEl.innerText = "Rp 0";
+		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-slate-900 text-slate-200";
+		evalEl.innerText = "Masukkan harga Entry, SL (>0 & < Entry), dan TP (> Entry) untuk evaluasi AI.";
+		return;
+	}
+
+	const riskPerShare = entry - sl;
+	const rewardPerShare = tp - entry;
+	const rrr = (rewardPerShare / riskPerShare).toFixed(2);
+
+	const maxRiskAmount = capital * (maxRiskPct / 100);
+	const maxShares = Math.floor(maxRiskAmount / riskPerShare);
+	const maxLots = Math.floor(maxShares / 100);
+	const totalCapitalRequired = maxLots * 100 * entry;
+	const totalRewardAmount = maxLots * 100 * rewardPerShare;
+
+	resEl.innerText = `1 : ${rrr}`;
+	maxRiskAmountEl.innerText = `Rp ${Math.round(maxRiskAmount).toLocaleString('id-ID')}`;
+	maxLotsEl.innerText = `${maxLots.toLocaleString('id-ID')} Lot`; 
+	capitalNeededEl.innerText = `Rp ${Math.round(totalCapitalRequired).toLocaleString('id-ID')}`;
+	rewardEl.innerText = `Rp ${Math.round(totalRewardAmount).toLocaleString('id-ID')}`;
+
+	if (rrr >= 2.0) {
+		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+		evalEl.innerHTML = `✓ <strong>Rencana Trading Sangat Layak Eksekusi (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Potensi profit jauh melebihi toleransi risiko batas modal Kamu.</span>`;
+	} else if (rrr >= 1.5) {
+		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-amber-500/10 text-amber-400 border border-amber-500/30";
+		evalEl.innerHTML = `⚠ <strong>Rencana Trading Cukup Layak (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Memenuhi standar minimal, namun disarankan memperketat entry dekat support.</span>`;
+	} else {
+		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-rose-500/10 text-rose-400 border border-rose-500/30";
+		evalEl.innerHTML = `✕ <strong>Risiko Terlalu Tinggi / Kurang Ideal (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Potensi keuntungan tidak sebanding dengan risiko penurunan modal.</span>`;
+	}
+}
+
+// Komentar: Menjalankan proses Calculate averaging.
+function calculateAveraging() {
+	const currentPrice = parseFloat(document.getElementById('avg-current-price').value) || 0;
+	const currentLot = parseFloat(document.getElementById('avg-current-lot').value) || 0;
+	const newPrice = parseFloat(document.getElementById('avg-new-price').value) || 0;
+	const newLot = parseFloat(document.getElementById('avg-new-lot').value) || 0;
+
+	if (currentPrice === 0 && newPrice === 0) {
+		document.getElementById('avg-result-price').innerText = "Rp 0";
+		document.getElementById('avg-result-lot').innerText = "0 Lot";
+		document.getElementById('avg-result-fund').innerText = "Rp 0";
+		return;
+	}
+
+	const currentTotalValue = currentPrice * (currentLot * 100);
+	const newTotalValue = newPrice * (newLot * 100);
+	const totalValue = currentTotalValue + newTotalValue;
+	const totalLot = currentLot + newLot;
+	
+	let newAvgPrice = 0;
+	if (totalLot > 0) {
+		newAvgPrice = totalValue / (totalLot * 100);
+	}
+
+	document.getElementById('avg-result-price').innerText = `Rp ${Math.round(newAvgPrice).toLocaleString('id-ID')}`;
+	document.getElementById('avg-result-lot').innerText = `${totalLot.toLocaleString('id-ID')} Lot`;
+	document.getElementById('avg-result-fund').innerText = `Rp ${Math.round(newTotalValue).toLocaleString('id-ID')}`;
+}
+
+// Komentar: Menjalankan proses Calculate trailing stop.
+function calculateTrailingStop() {
+	const avgPrice = parseFloat(document.getElementById('ts-avg-price').value) || 0;
+	const totalLot = parseFloat(document.getElementById('ts-total-lot').value) || 0;
+	const tp1Price = parseFloat(document.getElementById('ts-tp1-price').value) || 0;
+	const tp2Price = parseFloat(document.getElementById('ts-tp2-price').value) || 0;
+
+	const resProfit1 = document.getElementById('ts-result-profit1');
+	const resLotHold = document.getElementById('ts-result-lot-hold');
+	const resNewSL = document.getElementById('ts-result-new-sl');
+	const resTotalProfit = document.getElementById('ts-result-total-profit');
+	const descEl = document.getElementById('ts-scenario-desc');
+
+	if (avgPrice <= 0 || totalLot <= 0 || tp1Price <= avgPrice) {
+		resProfit1.innerText = "Rp 0";
+		resLotHold.innerText = "0 Lot";
+		resNewSL.innerText = "Rp 0";
+		resTotalProfit.innerText = "Rp 0";
+		descEl.innerHTML = "Masukkan harga modal, total lot, dan 2 titik target profit (TP) untuk melihat kalkulasi skenario pengamanan modal <i>Risk-Free</i>.";
+		return;
+	}
+	
+	const lotTP1 = Math.floor(totalLot / 2);
+	const lotTP2 = totalLot - lotTP1;
+	
+	const profitTP1 = (tp1Price - avgPrice) * (lotTP1 * 100);
+	
+	const newTrailingStop = avgPrice;
+	
+	let profitTP2 = 0;
+	if (tp2Price > avgPrice) {
+		profitTP2 = (tp2Price - avgPrice) * (lotTP2 * 100);
+	}
+	
+	const totalProfit = profitTP1 + profitTP2;
+
+	resProfit1.innerText = `Rp ${Math.round(profitTP1).toLocaleString('id-ID')}`;
+	resLotHold.innerText = `${lotTP2.toLocaleString('id-ID')} Lot`;
+	resNewSL.innerText = `Rp ${newTrailingStop.toLocaleString('id-ID')}`;
+	resTotalProfit.innerText = `Rp ${Math.round(totalProfit).toLocaleString('id-ID')}`;
+
+	descEl.innerHTML = `
+		<strong class="text-emerald-400">Skenario Risk-Free:</strong> Saat harga menyentuh TP1 (Rp ${tp1Price.toLocaleString('id-ID')}), jual <strong class="text-slate-200">${lotTP1} Lot</strong> untuk mengamankan modal dan profit. 
+		Sisa <strong class="text-slate-200">${lotTP2} Lot</strong> di-<i>hold</i> menuju TP2 (Rp ${tp2Price.toLocaleString('id-ID')}) dengan memindahkan Stop Loss menjadi Trailing Stop ke titik impas di <strong class="text-slate-200">Rp ${newTrailingStop.toLocaleString('id-ID')}</strong>. 
+		Jika harga gagal naik dan berbalik menyentuh modal, sisa posisi tertutup tanpa ada risiko kerugian tambahan.
+	`;
+}
+
+// Komentar: Menjalankan proses Init dividend calculator.
+function initDividendCalculator() {
+	const inputPrice = document.getElementById('divInputPrice');
+	const inputDPS = document.getElementById('divInputDPS');
+	
+	if (!inputPrice || !inputDPS) return;
+
+	// Komentar: Fungsi untuk Menghitung dividend.
+	function calculateDividend() {
+		const price = parseFloat(inputPrice.value) || 0;
+		const dps = parseFloat(inputDPS.value) || 0;
+
+		const yieldGrossEl = document.getElementById('divYieldGross');
+		const taxNominalEl = document.getElementById('divTaxNominal');
+		const yieldNetEl = document.getElementById('divYieldNet');
+		const trapAlertEl = document.getElementById('divTrapAlert');
+		const trapTitleEl = document.getElementById('divTrapTitle');
+		const trapMessageEl = document.getElementById('divTrapMessage');
+		const trapIconEl = document.getElementById('divTrapIcon');
+
+		// Reset UI jika input kosong
+		if (price <= 0 || dps <= 0) {
+			yieldGrossEl.textContent = '0.00%';
+			taxNominalEl.textContent = 'Rp 0';
+			yieldNetEl.textContent = '0.00%';
+			trapAlertEl.classList.add('hidden');
 			return;
 		}
 
-		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memuat Peer...`;
+		// Rumus Kalkulasi Dividen
+		const grossYield = (dps / price) * 100;
+		const tax = dps * 0.10; // Asumsi pajak final 10%
+		const netDPS = dps - tax;
+		const netYield = (netDPS / price) * 100;
+
+		// Render Hasil ke UI
+		yieldGrossEl.textContent = `${grossYield.toFixed(2)}%`;
+		taxNominalEl.textContent = `Rp ${tax.toLocaleString('id-ID')}`;
+		yieldNetEl.textContent = `${netYield.toFixed(2)}%`;
+
+		// Logika Trap Detector (Berdasarkan besaran Yield)
+		if (grossYield >= 10) {
+			trapAlertEl.classList.remove('hidden');
+			trapAlertEl.className = 'flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 p-2.5 rounded-lg transition-all duration-300';
+			trapTitleEl.className = 'text-[11px] font-bold text-rose-400 block mb-0.5';
+			trapTitleEl.textContent = 'Awas, Ekstrem Dividend Trap!';
+			trapIconEl.className = 'w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5';
+			trapMessageEl.innerHTML = `Yield tembus <b>${grossYield.toFixed(1)}%</b>. Saham ini sangat rawan diguyur ARB berjilid-jilid pada saat Ex-Date.`;
+			trapIconEl.className = 'fa-solid fa-triangle-exclamation text-sm text-rose-400 flex-shrink-0 mt-0.5';
+		
+		} else if (grossYield >= 5 && grossYield < 10) {
+			trapAlertEl.classList.remove('hidden');
+			trapAlertEl.className = 'flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-lg transition-all duration-300';
+			trapTitleEl.className = 'text-[11px] font-bold text-amber-400 block mb-0.5';
+			trapTitleEl.textContent = 'Waspada Penurunan Ex-Date';
+			trapIconEl.className = 'w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5';
+			trapMessageEl.innerHTML = `Yield moderat <b>(${grossYield.toFixed(1)}%)</b>. Penurunan harga saat Ex-Date berpotensi setara dengan yield yang dibagikan.`;
+			trapIconEl.className = 'fa-solid fa-circle-info text-sm text-amber-400 flex-shrink-0 mt-0.5';
+		
+		} else {
+			// Aman / Yield Kecil
+			trapAlertEl.classList.add('hidden');
+		}
 	}
 
-	try {
-		const body = document.getElementById('peerTableBody');
-		const peerLabel = document.getElementById('peerTickerLabel');
-		const refLabel = document.getElementById('peerTickerRef');
-		if (peerLabel) peerLabel.innerText = cleanTarget;
-		if (refLabel) refLabel.innerText = cleanTarget;
+	// Event listener: hitung otomatis setiap kali user mengetik
+	inputPrice.addEventListener('input', calculateDividend);
+	inputDPS.addEventListener('input', calculateDividend);
+}
 
-		initPeerTableSortHeaders();
-		peerActiveTarget = cleanTarget;
-		peerSortState = { key: null, dir: 'default' };
-		updatePeerSortHeaderUI();
+// ==========================================
+// 23. SMART ALERT, PUSH NOTIFICATION & TELEGRAM BOT
+// ==========================================
+// Komentar: Menjalankan proses Check notification status.
+function checkNotificationStatus() {
+	const btn = document.getElementById('btnToggleNotification');
+	if (!btn) return;
+	if (!("Notification" in window)) {
+		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs"></i> Browser Tidak Mendukung Push`;
+		btn.disabled = true;
+		btn.className = "text-[10px] lg:text-xs bg-slate-900 text-slate-500 border border-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-not-allowed";
+		return;
+	}
+	if (Notification.permission === "granted") {
+		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-cyan-400"></i> Notifikasi Push Aktif`;
+		btn.className = "text-[10px] lg:text-xs bg-emerald-500/10 text-cyan-400 border border-emerald-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm cursor-default";
+	} else if (Notification.permission === "denied") {
+		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs text-rose-400"></i> Izin Notifikasi Ditolak`;
+		btn.className = "text-[10px] lg:text-xs bg-rose-500/10 text-rose-400 border border-rose-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
+	} else {
+		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-amber-400"></i> Aktifkan Notifikasi Push`;
+		btn.className = "text-[10px] lg:text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
+	}
+}
 
-		if (body) {
-			body.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-300"><p><i class="fa-solid fa-circle-notch text-base animate-spin mx-auto mb-1.5 text-blue-400"></i></p>Menyusun daftar 20–30 saham pembanding untuk $${cleanTarget}...</td></tr>`;
-		}
+// Komentar: Menunda sementara (snooze) masuknya pengiriman peringatan dari bot Telegram.
+function toggleTelegramSnooze() {
+	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
+	
+	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
+		// Batalkan Snooze
+		localStorage.removeItem('telegram_snooze_until');
+		showToast("Notifikasi Telegram diaktifkan kembali.", "success");
+		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	} else {
+		// Aktifkan Snooze (1 Jam)
+		const snoozeTime = Date.now() + (60 * 60 * 1000); 
+		localStorage.setItem('telegram_snooze_until', snoozeTime.toString());
+		showToast("Notifikasi Telegram ditunda selama 1 Jam.", "info");
+		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	}
+	updateTelegramSnoozeUI();
+}
 
-		let baseData = (globalStockData && normalizeTickerSymbol(globalStockData.ticker) === cleanTarget)
-			? globalStockData
-			: await fetchRealtimeStockData(cleanTarget);
+// Komentar: Mengganti tampilan tombol jeda Telegram sesuai dengan durasi sisa penundaan.
+function updateTelegramSnoozeUI() {
+	const btnSnooze = document.getElementById('btnSnoozeTelegram');
+	if (!btnSnooze) return;
 
-		const basePrice = baseData && baseData.price > 0 ? baseData.price : 500;
-		const collectedMap = new Map();
-		if (baseData && baseData.price > 0) {
-			collectedMap.set(cleanTarget, baseData);
-		}
+	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
+	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
+		const dateObj = new Date(parseInt(snoozeUntil));
+		const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+		
+		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Ditunda s/d ${timeStr}`;
+		btnSnooze.className = "w-full sm:w-auto bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
+	} else {
+		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Tunda Notif 1 Jam`;
+		btnSnooze.className = "w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
+	}
+}
 
-		// 1. Ambil rekomendasi simbol serupa dari Yahoo Finance
-		let recommendedTickers = [];
-		const targetYahoo = toYahooTickerSymbol(cleanTarget);
-		const recUrl = `https://query2.finance.yahoo.com/v6/finance/recommendationsbysymbol/${encodeURIComponent(targetYahoo)}`;
-		const proxies = [
-			`https://api.allorigins.win/get?url=${encodeURIComponent(recUrl)}`,
-			`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(recUrl)}`,
-			`https://corsproxy.io/?${encodeURIComponent(recUrl)}`
-		];
+// Komentar: Memuat pengaturan ID pengguna dan token bot Telegram yang telah disimpan.
+function initTelegramConfig() {
+	const tokenInput = document.getElementById('inputTeleToken');
+	const chatInput = document.getElementById('inputTeleChat');
+	
+	if (tokenInput && chatInput) {
+		tokenInput.value = localStorage.getItem('telegram_bot_token') || '';
+		chatInput.value = localStorage.getItem('telegram_chat_id') || '';
+	}
+	updateTelegramSnoozeUI();
+}
 
-		for (const p of proxies) {
-			try {
-				const res = await fetch(p, { signal: AbortSignal.timeout(3500) });
-				if (res.ok) {
-					let data = await res.json();
-					if (p.includes('allorigins')) data = JSON.parse(data.contents);
-					const recs = data?.finance?.result?.[0]?.recommendedSymbols || [];
-					recommendedTickers = recs
-						.map(r => normalizeTickerSymbol(r.symbol))
-						.filter(t => t && t !== cleanTarget && !isWarrantTicker(t));
-					if (recommendedTickers.length > 0) break;
-				}
-			} catch (e) {}
-		}
+// Komentar: Menyimpan konfigurasi akses bot Telegram dan memulai pengujian jaringan.
+async function saveTelegramConfig() {
+	const tokenInput = document.getElementById('inputTeleToken');
+	const chatInput = document.getElementById('inputTeleChat');
+	
+	if (!tokenInput || !chatInput) return;
 
-		// 2. Kumpulkan kandidat dari cache lokal terlebih dahulu (eksekusi instan)
-		const regPeers = getRegularStockTickers();
-		const watchlist = regPeers.length > 0
-			? regPeers
-			: (typeof uniqueRadarWatchlist !== 'undefined' ? uniqueRadarWatchlist : [cleanTarget]);
+	//const token = tokenInput.value.trim();
+	//const chatId = chatInput.value.trim();
+	
+	const token = tokenInput.value.trim();
+	let chatId = chatInput.value.trim();
+	chatId = chatId.replace(/\s+/g, '');
+	
+	if (!token || !chatId) {
+		showToast("Harap isi Token Bot dan Chat ID terlebih dahulu!", "warning");
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+		return;
+	}
+	
+	localStorage.setItem('telegram_bot_token', token);
+	localStorage.setItem('telegram_chat_id', chatId);
+	
+	showToast("Konfigurasi disimpan! Menguji koneksi Telegram...", "info", 5000);
+	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+	
+	await testTelegramConnection(token, chatId);
+}
 
-		const otherTickers = watchlist
-			.map(t => normalizeTickerSymbol(t))
-			.filter(t => t && t !== cleanTarget && !isWarrantTicker(t))
-			.sort(() => 0.5 - Math.random());
-
-		const uncachedTickers = [];
-		const nearCached = [];
-		const widerCached = [];
-		const fallbackCached = [];
-
-		otherTickers.forEach(t => {
-			const cached = getCachedStockData(t);
-			if (cached && cached.price > 0) {
-				if (cached.price >= basePrice * 0.65 && cached.price <= basePrice * 1.35) {
-					nearCached.push(cached);
-				} else if (cached.price >= basePrice * 0.35 && cached.price <= basePrice * 1.85) {
-					widerCached.push(cached);
-				} else {
-					fallbackCached.push(cached);
-				}
-			} else {
-				uncachedTickers.push(t);
-			}
-		});
-
-		[...nearCached, ...widerCached].forEach(item => {
-			if (collectedMap.size < MAX_PEERS && !collectedMap.has(item.ticker)) {
-				collectedMap.set(item.ticker, item);
-			}
-		});
-
-		// 3. Tarik data real-time secara batch sampai mencapai minimal 20 - 30 saham
-		const fetchQueue = [...new Set([...recommendedTickers, ...uncachedTickers])].filter(t => !collectedMap.has(t));
-		const BATCH_SIZE = 15;
-		let batchCount = 0;
-
-		for (let i = 0; i < fetchQueue.length; i += BATCH_SIZE) {
-			if (collectedMap.size >= MAX_PEERS || batchCount >= 4) break;
-			batchCount++;
-
-			const batch = fetchQueue.slice(i, i + BATCH_SIZE);
-			const results = await Promise.all(batch.map(t => fetchRealtimeStockData(t, false, true)));
-
-			results.forEach(item => {
-				if (!item || !item.price || item.price <= 0 || collectedMap.has(item.ticker)) return;
-				if (collectedMap.size < MAX_PEERS) {
-					const inReasonableBand = item.price >= basePrice * 0.30 && item.price <= basePrice * 2.00;
-					if (inReasonableBand || recommendedTickers.includes(item.ticker) || collectedMap.size < MIN_PEERS) {
-						collectedMap.set(item.ticker, item);
-					}
-				}
+// Komentar: Mengirimkan sinyal uji coba untuk memastikan bot Telegram terhubung dengan perangkat pengguna.
+async function testTelegramConnection(token, chatId) {
+		try {
+			const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ 
+					chat_id: chatId, 
+					text: "🤖 <b>STOCK ID RADAR:</b> Integrasi Bot Telegram Berhasil Terhubung!", 
+					parse_mode: 'HTML' 
+				})
 			});
-
-			if (collectedMap.size >= 26) break;
+			
+			const data = await response.json();
+			if (data.ok) {
+				showToast("Sukses! Pesan tes berhasil dikirim ke Telegram Kamu.", "success", 5000);
+			} else {
+				let errorMsg = data.description || "Token/Chat ID salah";
+				if (errorMsg.toLowerCase().includes('chat not found')) {
+					errorMsg = "Chat not found! Pastikan Kamu sudah menekan tombol START / kirim pesan minimal 1x ke Bot Kamu di aplikasi Telegram terlebih dahulu.";
+				}
+				showToast(`Gagal terhubung: ${errorMsg}`, "error", 5000);
+			}
+		} catch (error) {
+			showToast("Gagal mengirim pesan tes. Periksa koneksi internet Kamu.", "error", 5000);
+			console.error("Telegram Test Error:", error);
 		}
+	}
 
-		// 4. Jaminan minimal 20 saham terisi dari sisa cache terdekat jika masih kurang
-		if (collectedMap.size < MIN_PEERS && fallbackCached.length > 0) {
-			fallbackCached
-				.sort((a, b) => Math.abs(a.price - basePrice) - Math.abs(b.price - basePrice))
-				.forEach(item => {
-					if (collectedMap.size < MIN_PEERS && !collectedMap.has(item.ticker)) {
-						collectedMap.set(item.ticker, item);
-					}
+// Komentar: Mengirim pesan teks peringatan (alert) harga secara langsung ke aplikasi Telegram.
+async function sendTelegramAlert(message) {
+	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
+	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
+		return;
+	}
+
+	const botToken = localStorage.getItem('telegram_bot_token')?.trim();
+	const chatId = localStorage.getItem('telegram_chat_id')?.trim();
+	
+	if (!botToken || !chatId) return;
+
+	try {
+		const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'HTML' })
+		});
+		
+		const data = await response.json();
+		if (!data.ok) console.error("Telegram API Error:", data.description);
+	} catch (error) { 
+		console.error("Gagal mengirim Telegram Alert:", error); 
+	}
+}
+
+// Komentar: Mendesak pengguna untuk memberikan izin penampilan notifikasi pop-up di browser.
+function requestNotificationPermission() {
+	if (!("Notification" in window)) return showToast("Browser Kamu tidak mendukung Web Push Notification.");
+	Notification.requestPermission().then(permission => {
+		checkNotificationStatus();
+		if (permission === "granted") {
+			sendBrowserPushNotification("Stock ID Screener Alert", `System push notification berhasil diaktifkan!`);
+			AudioFX.playSuccess();
+		} else if (permission === "denied") {
+			AudioFX.playAlert();
+			showToast("Izin notifikasi telah ditolak. Silakan izinkan melalui pengaturan browser Kamu.");
+		}
+	});
+}
+
+// Komentar: Menerbitkan notifikasi sistem (Push Notification) yang langsung membuka saham saat diklik.
+function sendBrowserPushNotification(title, message, ticker = null) {
+	if ("Notification" in window && Notification.permission === "granted") {
+		const cleanTicker = ticker ? normalizeTickerSymbol(ticker) : null;
+		const targetUrl = cleanTicker
+			? `${window.location.origin}${window.location.pathname}?ticker=${encodeURIComponent(cleanTicker)}`
+			: window.location.href;
+
+		if (navigator.serviceWorker) {
+			navigator.serviceWorker.ready.then(registration => {
+				registration.showNotification(title, {
+					body: message,
+					icon: 'stockid_gambar/stockicon.jpg',
+					vibrate: [200, 100, 200, 100, 200, 100, 200],
+					tag: 'stockid-alert-' + (cleanTicker || Date.now()),
+					data: { ticker: cleanTicker, url: targetUrl },
+					requireInteraction: true
 				});
-		}
-
-		const finalPeers = Array.from(collectedMap.values()).slice(0, MAX_PEERS);
-		peerComparisonList = finalPeers;
-
-		if (finalPeers.length > 0) {
-			renderPeerComparisonTable();
-			if (isManualRefresh) deductFeatureLimit('peer');
-			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-		} else if (body) {
-			body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-300">Tidak ditemukan saham peer yang aktif saat ini. (Limit tidak dikurangi)</td></tr>`;
-		}
-	} catch (error) {
-		console.error("Error loading peers:", error);
-		const body = document.getElementById('peerTableBody');
-		if (body) body.innerHTML = `<tr><td colspan="6" class="p-5 text-center text-xs text-rose-400">Terjadi kesalahan saat memuat data peer.</td></tr>`;
-	} finally {
-		if (isManualRefresh && btn) {
-			btn.disabled = false;
-			btn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
-			btn.innerHTML = `<i class="fa-solid fa-play text-sm"></i> Mulai Bandingkan`;
+			}).catch(() => {
+				const notif = new Notification(title, { body: message, icon: 'stockid_gambar/stockicon.jpg' });
+				notif.onclick = function() {
+					window.focus();
+					if (cleanTicker) openTickerFromNotification(cleanTicker);
+					notif.close();
+				};
+			});
+		} else {
+			const notif = new Notification(title, { body: message, icon: 'stockid_gambar/stockicon.jpg' });
+			notif.onclick = function() {
+				window.focus();
+				if (cleanTicker) openTickerFromNotification(cleanTicker);
+				notif.close();
+			};
 		}
 	}
 }
 
+// Komentar: Mengambil daftar lengkap target harga yang sedang dipantau untuk sebuah saham.
+function getAlerts(ticker) {
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	return JSON.parse(localStorage.getItem(`alerts_${cleanTicker}`) || '[]');
+}
+
+// Komentar: Menyimpan daftar target harga saham ke LocalStorage dan memperbarui tampilan daftar alert.
+function saveAlerts(ticker, alerts) {
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	if (!cleanTicker) return;
+	localStorage.setItem(`alerts_${cleanTicker}`, JSON.stringify(alerts));
+	renderAllAlerts();
+}
+
+// Komentar: Mengembangkan atau menyusutkan daftar rincian alert harga pada tampilan Smart Alert.
+function toggleAlertAccordion(ticker) {
+	const body = document.getElementById(`alert-body-${ticker}`);
+	const icon = document.getElementById(`alert-icon-${ticker}`);
+	if (body) {
+		if (body.classList.contains('hidden')) {
+			body.classList.remove('hidden');
+			openAlertDropdowns.add(ticker);
+			if (icon) icon.style.transform = "rotate(180deg)";
+		} else {
+			body.classList.add('hidden');
+			openAlertDropdowns.delete(ticker);
+			if (icon) icon.style.transform = "rotate(0deg)";
+		}
+	}
+}
+
+// Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang tersimpan di LocalStorage.
+function renderAllAlerts() {
+	const container = document.getElementById("alertListContainer");
+	if (!container) return;
+
+	const groupedAlerts = [];
+
+	for (let i = 0; i < localStorage.length; i++) {
+		const key = localStorage.key(i);
+		if (!key || !key.startsWith("alerts_")) continue;
+
+		const ticker = normalizeTickerSymbol(key.replace("alerts_", ""));
+		if (!ticker) continue;
+
+		try {
+			const items = JSON.parse(localStorage.getItem(key) || "[]");
+			if (!Array.isArray(items) || items.length === 0) continue;
+
+			let entry = 0;
+			let resistance = 0;
+			let tp = 0;
+			let sl = 0;
+			let createdAt = "Aktif Dipantau";
+			let hasActive = false;
+			let hasTriggered = false;
+
+			items.forEach((item) => {
+				if (!item || typeof item !== "object") return;
+				const label = String(item.label || "").toLowerCase();
+				const price = Number(item.price) || 0;
+
+				if (label.includes("entry") || label.includes("support")) entry = price;
+				else if (label.includes("resistance")) resistance = price;
+				else if (label.includes("take profit") || label === "tp") tp = price;
+				else if (label.includes("stop loss") || label === "sl") sl = price;
+
+				if (item.date) createdAt = item.date;
+				if (item.active) hasActive = true;
+				if (item.triggered) hasTriggered = true;
+			});
+
+			groupedAlerts.push({
+				ticker,
+				entry,
+				resistance,
+				tp,
+				sl,
+				createdAt,
+				hasActive,
+				hasTriggered
+			});
+		} catch (e) {}
+	}
+
+	groupedAlerts.sort((a, b) => a.ticker.localeCompare(b.ticker));
+
+	if (groupedAlerts.length === 0) {
+		container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>`;
+		return;
+	}
+
+	const formatRp = (val) => (val && Number(val) > 0 ? `Rp ${new Intl.NumberFormat("id-ID").format(Number(val))}` : "-");
+
+	container.innerHTML = groupedAlerts.map((item) => {
+		let statusBadge = `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">Aktif</span>`;
+		if (!item.hasActive && item.hasTriggered) {
+			statusBadge = `<span class="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">Terpicu</span>`;
+		} else if (!item.hasActive) {
+			statusBadge = `<span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-400">Nonaktif</span>`;
+		}
+
+		return `
+			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm transition hover:border-blue-500/40">
+				<div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+					<div class="flex flex-wrap items-center gap-1.5">
+						<button type="button" class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-extrabold text-blue-400 transition hover:bg-blue-500 hover:text-slate-950" title="Muat Analisis ${item.ticker}" onclick="openTickerFromNotification('${item.ticker}')">${item.ticker}</button>
+						${statusBadge}
+						<span class="text-[10px] text-slate-400">${item.createdAt}</span>
+					</div>
+					<div class="flex items-center gap-1">
+						<button type="button" class="rounded-lg border border-blue-500/25 bg-blue-500/10 px-2 py-1 text-[10px] font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" title="Edit Target Alert" onclick="openEditAlertModal('${item.ticker}')">
+							<i class="fa-solid fa-pen-to-square"></i>
+						</button>
+						<button type="button" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" title="Hapus Alert" onclick="deleteSmartAlert('${item.ticker}')">
+							<i class="fa-solid fa-trash-can"></i>
+						</button>
+					</div>
+				</div>
+				<div class="grid grid-cols-2 gap-2 text-[11px]">
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Target Entry</span>
+						<span class="font-bold text-amber-400">${formatRp(item.entry)}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Resistance</span>
+						<span class="font-bold text-blue-400">${formatRp(item.resistance)}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Take Profit</span>
+						<span class="font-bold text-emerald-400">${formatRp(item.tp)}</span>
+					</div>
+					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
+						<span class="block text-[9px] text-slate-400">Stop Loss</span>
+						<span class="font-bold text-rose-400">${formatRp(item.sl)}</span>
+					</div>
+				</div>
+			</div>
+		`;
+	}).join("");
+}
+
+function renderAlertList() {
+	renderAllAlerts();
+}
+
+// Komentar: Menghapus konfigurasi Smart Alert untuk emiten tertentu dari LocalStorage.
+function deleteSmartAlert(ticker) {
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	if (!cleanTicker) return;
+
+	localStorage.removeItem(`alerts_${cleanTicker}`);
+	openAlertDropdowns.delete(cleanTicker);
+	renderAllAlerts();
+	showToast(`Alert saham $${cleanTicker} berhasil dihapus.`, "info");
+	if (typeof AudioFX !== "undefined") AudioFX.playDelete();
+}
+
+// Komentar: Membersihkan dan menghapus seluruh konfigurasi alarm pemantau dari semua saham.
+async function clearAllAlerts() {
+	const isConfirmed = await showConfirm("Apakah Kamu yakin ingin menghapus seluruh riwayat Alert pada seluruh saham?");
+	if (isConfirmed) {
+		const keysToRemove = [];
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i);
+			if (key && key.startsWith('alerts_')) keysToRemove.push(key);
+		}
+		keysToRemove.forEach(k => localStorage.removeItem(k));
+		localStorage.removeItem("stockid_smart_alerts");
+		localStorage.removeItem("smartAlerts");
+		openAlertDropdowns.clear();
+		renderAllAlerts();
+		showToast("Semua Alert berhasil dibersihkan.");
+		if (typeof AudioFX !== "undefined") AudioFX.playTokenExpired();
+	}
+}
+
+// Komentar: Membuka modal konfigurasi Smart Alert dengan nilai existing atau kalkulasi AI Signal.
+function openEditAlertModal(targetTicker = null) {
+	const rawTicker = targetTicker || currentTicker || document.getElementById('alertTickerLabel')?.innerText || '';
+	const ticker = normalizeTickerSymbol(rawTicker);
+
+	let price = 100;
+	let sl = 0, entry = 0, resist = 0, tp = 0;
+
+	const existingAlerts = ticker ? getAlerts(ticker) : [];
+	if (existingAlerts.length > 0) {
+		existingAlerts.forEach((item) => {
+			if (!item || typeof item !== 'object') return;
+			const label = String(item.label || '').toLowerCase();
+			const val = Number(item.price) || 0;
+			if (label.includes('entry') || label.includes('support')) entry = val;
+			else if (label.includes('resistance')) resist = val;
+			else if (label.includes('take profit') || label === 'tp') tp = val;
+			else if (label.includes('stop loss') || label === 'sl') sl = val;
+		});
+	} else {
+		const stockRef = (globalStockData && normalizeTickerSymbol(globalStockData.ticker || ticker) === ticker)
+			? globalStockData
+			: (typeof getCachedStockData === 'function' ? getCachedStockData(ticker) : globalStockData);
+
+		if (stockRef && stockRef.price) {
+			price = roundToBEITick(stockRef.price);
+			const fibo = getDynamicFiboLevels(stockRef.high20, stockRef.low20, price);
+
+			entry = roundToBEITick(fibo.entryLow * 0.97, 'floor');
+			resist = fibo.res1;
+			sl = roundToBEITick(fibo.sl * 0.96, 'floor');
+			tp = roundToBEITick(fibo.res1 * 1.02, 'ceil');
+		}
+	}
+
+	document.getElementById('alertModalTicker').value = ticker;
+	document.getElementById('alertModalEntry').value = entry || 0;
+	document.getElementById('alertModalResistance').value = resist || 0;
+	document.getElementById('alertModalTP').value = tp || 0;
+	document.getElementById('alertModalSL').value = sl || 0;
+
+	const modal = document.getElementById('editAlertModal');
+	if (modal) modal.classList.remove('hidden');
+}
+
+// Komentar: Menutup paksa jendela form pengubahan pengaturan alert.
+function closeEditAlertModal() {
+	const modal = document.getElementById('editAlertModal');
+	if (modal) modal.classList.add('hidden');
+}
+
+// Komentar: Menerapkan dan menyimpan nilai peringatan batas harga saham dari hasil penyuntingan.
+function saveFinalEditedAlert() {
+	const tickerInput = normalizeTickerSymbol(document.getElementById('alertModalTicker')?.value || '');
+	const entryInput = parseFloat(document.getElementById('alertModalEntry')?.value) || 0;
+	const resistanceInput = parseFloat(document.getElementById('alertModalResistance')?.value) || 0;
+	const tpInput = parseFloat(document.getElementById('alertModalTP')?.value) || 0;
+	const slInput = parseFloat(document.getElementById('alertModalSL')?.value) || 0;
+
+	if (!tickerInput) {
+		showToast('Simbol saham tidak valid! Gagal menyimpan.', 'error');
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+		return;
+	}
+
+	const now = new Date();
+	const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
+
+	const newAlerts = [
+		{ price: slInput, label: 'Stop Loss', active: slInput > 0, triggered: false, date: dateStr },
+		{ price: entryInput, label: 'Entry / Support', active: entryInput > 0, triggered: false, date: dateStr },
+		{ price: resistanceInput, label: 'Resistance', active: resistanceInput > 0, triggered: false, date: dateStr },
+		{ price: tpInput, label: 'Take Profit', active: tpInput > 0, triggered: false, date: dateStr }
+	];
+
+	saveAlerts(tickerInput, newAlerts);
+	openAlertDropdowns.add(tickerInput);
+
+	showToast(`Alert saham $${tickerInput} berhasil disesuaikan dan disimpan.`, 'success');
+	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+
+	closeEditAlertModal();
+}
+
+// Komentar: Menyelaraskan form nilai pengaturan Smart Alert secara otomatis menggunakan hasil AI.
+function syncAlertsFromAI() {
+	let price = 100;
+	let sl = 92, sup2 = 96, res2 = 108, tp2 = 110;
+
+	if (globalStockData && globalStockData.price) {
+		price = roundToBEITick(globalStockData.price);
+		const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
+		
+		sup2 = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
+		res2 = fibo.res2;
+		sl = roundToBEITick(fibo.sl * 0.96, 'floor');
+		tp2 = roundToBEITick(res2 * 1.02, 'ceil');
+	}
+
+	const now = new Date();
+	const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
+
+	const syncTargets = [
+		{ price: sl, label: 'Stop Loss', active: true, triggered: false, date: dateStr },
+		{ price: sup2, label: 'Entry / Support', active: true, triggered: false, date: dateStr },
+		{ price: res2, label: 'Resistance', active: true, triggered: false, date: dateStr },
+		{ price: tp2, label: 'Take Profit', active: true, triggered: false, date: dateStr }
+	];
+
+	saveAlerts(currentTicker, syncTargets);
+	openAlertDropdowns.add(currentTicker); 
+	renderAllAlerts();
+	AudioFX.playSuccess();
+	showToast(`4 Target Harga AI ($${currentTicker}) berhasil disinkronkan ke Push Notification Alert!`);
+}
+
+// Komentar: Mengaktifkan atau menonaktifkan status pantauan target harga (alert) pada entri spesifik.
+function toggleAlertStatus(ticker, index) {
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	let alerts = getAlerts(cleanTicker);
+	if (alerts[index]) {
+		if (typeof alerts[index] === 'object') {
+			if (alerts[index].triggered) {
+				alerts[index].triggered = false;
+				alerts[index].active = true;
+			} else {
+				alerts[index].active = !alerts[index].active;
+			}
+		} else {
+			alerts[index] = { price: alerts[index], active: false, triggered: false };
+		}
+		saveAlerts(cleanTicker, alerts);
+	}
+}
+
+// Komentar: Menjalankan proses Remove price alert.
+function removePriceAlert(ticker, index) {
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	let alerts = getAlerts(cleanTicker);
+	alerts.splice(index, 1);
+	saveAlerts(cleanTicker, alerts);
+}
+
+// Komentar: Menjalankan proses Check price alerts realtime.
+function checkPriceAlertsRealtime(ticker, currentPrice) {
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	if (!cleanTicker || !currentPrice || currentPrice <= 0) return;
+
+	const snoozeTarget = parseInt(localStorage.getItem('stockid_notif_snooze_target') || '0');
+	if (snoozeTarget > Date.now()) return;
+
+	const notifType = localStorage.getItem('stockid_notif_type') || 'both';
+	if (notifType === 'whales') return;
+
+	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
+
+	let alerts = getAlerts(cleanTicker);
+	let updated = false;
+
+	alerts.forEach((alertObj, idx) => {
+		const targetPrice = typeof alertObj === 'object' ? alertObj.price : alertObj;
+		const isActive = typeof alertObj === 'object' ? alertObj.active : true;
+		const labelText = typeof alertObj === 'object' && alertObj.label ? alertObj.label : 'Target';
+
+		if (isActive && targetPrice > 0) {
+			const isSupportOrSL = labelText.toLowerCase().includes('stop loss') || labelText.toLowerCase().includes('support') || labelText.toLowerCase().includes('entry');
+			const conditionMet = isSupportOrSL ? (currentPrice <= targetPrice) : (currentPrice >= targetPrice);
+
+			if (conditionMet) {
+				const alertMsg = `Saham: ${cleanTicker}\nStatus: Menyentuh ${labelText} (Rp ${targetPrice.toLocaleString('id-ID')})\nHarga Terkini: Rp ${currentPrice.toLocaleString('id-ID')}`;
+
+				if (!muteNotifSound && typeof AudioFX !== 'undefined') {
+					AudioFX.playSuccess();
+				}
+				showToast(alertMsg, "success", 5000, () => openTickerFromNotification(cleanTicker));
+				sendBrowserPushNotification(`🎯 STOCK ID ALERT`, alertMsg, cleanTicker);
+
+				const telegramMsg = `<b>🎯 STOCK ID ALERT</b> \nSaham: <b>${cleanTicker}</b>\nStatus: <b>Menyentuh ${labelText} (Rp ${targetPrice.toLocaleString('id-ID')})</b>\nHarga Terkini: <b>Rp ${currentPrice.toLocaleString('id-ID')}</b>`;
+				sendTelegramAlert(telegramMsg);
+
+				if (typeof alertObj === 'object') {
+					alertObj.active = false;
+					alertObj.triggered = true;
+				} else {
+					alerts[idx] = { price: targetPrice, active: false, triggered: true };
+				}
+				updated = true;
+			}
+		}
+	});
+
+	if (updated) saveAlerts(cleanTicker, alerts);
+}
+
+// ==========================================
+// 24. PAPER TRADING SYSTEM & SELEBRASI CUAN/LOSS
+// ==========================================
+// Komentar: Menjalankan proses Pt switch sub tab.
+function ptSwitchSubTab(tab) {
+	AudioFX.playTab();
+
+	const btnForm = document.getElementById("ptSubBtnForm");
+	const btnPorto = document.getElementById("ptSubBtnPorto");
+	const contentForm = document.getElementById("ptSubContentForm");
+	const contentPorto = document.getElementById("ptSubContentPorto");
+
+	const activeCls = "flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-700/80 bg-slate-800 py-2.5 text-xs font-bold text-blue-400 shadow-sm transition";
+	const inactiveCls = "flex flex-1 items-center justify-center gap-2 rounded-lg border border-transparent py-2.5 text-xs font-bold text-slate-400 transition hover:bg-slate-900 hover:text-slate-200";
+
+	if (tab === "portfolio") {
+		if (btnForm) btnForm.className = inactiveCls;
+		if (btnPorto) btnPorto.className = activeCls;
+		if (contentForm) contentForm.classList.add("hidden");
+		if (contentPorto) contentPorto.classList.remove("hidden");
+		if (typeof renderPaperTradingUI === "function") {
+			renderPaperTradingUI();
+		}
+	} else {
+		if (btnForm) btnForm.className = activeCls;
+		if (btnPorto) btnPorto.className = inactiveCls;
+		if (contentForm) contentForm.classList.remove("hidden");
+		if (contentPorto) contentPorto.classList.add("hidden");
+	}
+}
+
+function ptSetLotPercent(percent) {
+	AudioFX.playClick();
+	const price = Number(document.getElementById("ptPrice")?.value || 0);
+	const lotsInput = document.getElementById("ptLots");
+	if (!lotsInput || price <= 0) return;
+
+	let cash = 100000000;
+	try {
+		const savedState = JSON.parse(localStorage.getItem("stockid_paper_trade") || localStorage.getItem("paperTradeState") || "null");
+		if (savedState && typeof savedState.cash === "number") {
+			cash = savedState.cash;
+		} else {
+			const cashText = document.getElementById("ptCash")?.textContent || "";
+			const parsedCash = Number(cashText.replace(/[^0-9]/g, ""));
+			if (parsedCash > 0) cash = parsedCash;
+		}
+	} catch (e) {}
+
+	const maxLots = Math.floor(cash / (price * 100));
+	const targetLots = Math.max(1, Math.floor((maxLots * percent) / 100));
+	lotsInput.value = maxLots > 0 ? targetLots : 0;
+
+	if (typeof ptCalculateTotal === "function") {
+		ptCalculateTotal();
+	}
+}
+
+// Komentar: Mengambil informasi saldo virtual dan portofolio simulasi dari penyimpanan.
+function getPaperAccount() {
+	const defaultAccount = { cash: 100000000, portfolio: [], history: [] };
+	const saved = localStorage.getItem('stockid_paper_account');
+	if (!saved) return defaultAccount;
+	try { return JSON.parse(saved); } catch (e) { return defaultAccount; }
+}
+
+// Komentar: Menyimpan mutasi perubahan saldo dan posisi portofolio simulasi Paper Trading.
+function savePaperAccount(acc) {
+	localStorage.setItem('stockid_paper_account', JSON.stringify(acc));
+	renderPaperTradingUI();
+}
+
+// Komentar: Menyinkronkan harga form Paper Trading dengan pergerakan real-time saham saat ini.
+function ptSyncCurrentTicker() {
+	if (!globalStockData || !globalStockData.ticker) {
+		AudioFX.playAlert();
+		showToast("Pilih saham terlebih dahulu pada pencarian!", "warning");
+		return;
+	}
+	const price = roundToBEITick(globalStockData.price);
+	document.getElementById('ptTicker').value = globalStockData.ticker;
+	document.getElementById('ptPrice').value = price;
+	
+	// Sinkronisasi Fibo sesuai AI Signal
+	const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
+	const sl = roundToBEITick(fibo.sl * 0.96, 'floor');
+	const tp1 = roundToBEITick(fibo.res1 * 1.02, 'ceil');
+	
+	document.getElementById('ptSL').value = sl;
+	document.getElementById('ptTP').value = tp1;
+	
+	ptCalculateTotal();
+	showToast(`Berhasil sinkronisasi saham $${globalStockData.ticker} ke form Paper Trade. (SL & TP terisi)`);
+}
+
+// Komentar: Menghitung total estimasi nilai transaksi berdasarkan harga dan jumlah lot di Paper Trading.
+function ptCalculateTotal() {
+	const price = parseFloat(document.getElementById('ptPrice').value) || 0;
+	const lots = parseInt(document.getElementById('ptLots').value) || 0;
+	const total = price * lots * 100;
+	document.getElementById('ptTotalValue').innerText = `Rp ${Math.round(total).toLocaleString('id-ID')}`;
+}
+
+// Komentar: Mengisi form pembelian Paper Trading dengan batas lot maksimal sesuai dana yang tersedia.
+function ptFillMaxLot() {
+	const acc = getPaperAccount();
+	const price = parseFloat(document.getElementById('ptPrice').value) || 0;
+	if (price <= 0) return;
+	const maxShares = Math.floor(acc.cash / price);
+	const maxLots = Math.floor(maxShares / 100);
+	document.getElementById('ptLots').value = Math.max(0, maxLots);
+	ptCalculateTotal();
+}
+
+// Komentar: Melaksanakan pesanan beli virtual dan memperbarui nilai portofolio Paper Trading.
+function ptExecuteBuy() {
+	const rawTicker = document.getElementById('ptTicker')?.value || '';
+	const ticker = normalizeTickerSymbol(rawTicker);
+	const price = parseFloat(document.getElementById('ptPrice')?.value) || 0;
+	const lots = parseInt(document.getElementById('ptLots')?.value, 10) || 0;
+	const tp = parseFloat(document.getElementById('ptTP')?.value) || 0;
+	const sl = parseFloat(document.getElementById('ptSL')?.value) || 0;
+
+	if (!ticker || price <= 0 || lots <= 0) {
+		showToast("Data pembelian tidak valid!", "error");
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+		return;
+	}
+
+	const totalCost = price * lots * 100;
+	const acc = getPaperAccount();
+
+	if (acc.cash < totalCost) {
+		showToast("Buying Power (Cash) tidak mencukupi!", "error");
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+		return;
+	}
+
+	acc.cash -= totalCost;
+
+	const existingIndex = acc.portfolio.findIndex(p => normalizeTickerSymbol(p.ticker) === ticker);
+	if (existingIndex >= 0) {
+		const current = acc.portfolio[existingIndex];
+		const newTotalLots = current.lots + lots;
+		const newAvgPrice = Math.round(((current.avgPrice * current.lots) + (price * lots)) / newTotalLots);
+		acc.portfolio[existingIndex].ticker = ticker;
+		acc.portfolio[existingIndex].lots = newTotalLots;
+		acc.portfolio[existingIndex].avgPrice = newAvgPrice;
+		if (tp > 0) acc.portfolio[existingIndex].tp = tp;
+		if (sl > 0) acc.portfolio[existingIndex].sl = sl;
+	} else {
+		acc.portfolio.push({
+			id: Date.now(),
+			ticker,
+			lots,
+			avgPrice: price,
+			tp,
+			sl,
+			date: new Date().toLocaleDateString('id-ID')
+		});
+	}
+
+	savePaperAccount(acc);
+	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+	showToast(`Berhasil membeli ${lots} lot $${ticker} secara virtual!`);
+}
+
+// Komentar: Mengeksekusi penjualan saham virtual serta merekam persentase keuntungan atau kerugian.
+async function ptExecuteSell(id, autoPrice = null) {
+	let tempAcc = getPaperAccount();
+	const tempItem = tempAcc.portfolio.find(p => p.id === id);
+	if (!tempItem) return;
+
+	let sellPrice = tempItem.avgPrice;
+	
+	if (autoPrice !== null) {
+		sellPrice = autoPrice;
+	} else {
+		const cached = getCachedStockData(tempItem.ticker);
+		if (globalStockData && globalStockData.ticker === tempItem.ticker) {
+			sellPrice = globalStockData.price;
+		} else if (cached && cached.price) {
+			sellPrice = cached.price;
+		} else {
+			const freshData = await fetchRealtimeStockData(tempItem.ticker);
+			if (freshData && freshData.price) sellPrice = freshData.price;
+		}
+	}
+
+	// STATE LOCK FIX: Kunci ulang state akun secara sinkron setelah fetch 
+	// Ini mencegah Race Condition/Data Tertimpa jika banyak saham dijual bersamaan
+	let acc = getPaperAccount();
+	const itemIndex = acc.portfolio.findIndex(p => p.id === id);
+	if (itemIndex < 0) return;
+
+	const item = acc.portfolio[itemIndex];
+	const revenue = sellPrice * item.lots * 100;
+	const modal = item.avgPrice * item.lots * 100;
+	const profitLoss = revenue - modal;
+	const profitLossPct = parseFloat((((sellPrice - item.avgPrice) / item.avgPrice) * 100).toFixed(2));
+
+	acc.cash += revenue;
+	acc.portfolio.splice(itemIndex, 1);
+	acc.history.unshift({
+		ticker: item.ticker,
+		lots: item.lots,
+		buyPrice: item.avgPrice,
+		sellPrice: sellPrice,
+		profitLoss: profitLoss,
+		profitLossPct: profitLossPct,
+		status: profitLoss >= 0 ? 'WIN' : 'LOSS',
+		date: new Date().toLocaleDateString('id-ID')
+	});
+
+	savePaperAccount(acc);
+	
+	if (profitLoss >= 0) {
+		AudioFX.playWinJournal();
+		triggerCuanCelebration();
+	} else {
+		AudioFX.playLossJournal();
+		triggerLossCelebration();
+	}
+	showToast(`Penjualan $${item.ticker} selesai. P&L: Rp ${profitLoss.toLocaleString('id-ID')} (${profitLossPct}%)`);
+}
+
+// Komentar: Mengatur ulang seluruh metrik dan saldo Paper Trading kembali ke kondisi awal.
+function ptResetAccount() {
+	showConfirm("Yakin ingin mereset akun paper trading ke modal awal Rp 100 Juta?").then(isConfirmed => {
+		if (isConfirmed) {
+			localStorage.removeItem('stockid_paper_account');
+			renderPaperTradingUI();
+			showToast("Akun Paper Trading berhasil direset.");
+			AudioFX.playTokenExpired();
+		}
+	});
+}
+
+// Komentar: Memperbarui harga saham di portofolio virtual secara otomatis mengikuti pergerakan riil pasar.
+async function ptRefreshPortoPrices(isAuto = false) {
+	let acc = getPaperAccount();
+	if (acc.portfolio.length === 0) {
+		if (!isAuto) showToast("Tidak ada saham aktif di portofolio.", "info");
+		return;
+	}
+
+	if (!isAuto) showToast("Memperbarui harga pasar portofolio...");
+	let hasUpdates = false;
+
+	for (let item of acc.portfolio) {
+		const data = await fetchRealtimeStockData(item.ticker, true);
+		if (data && data.price) {
+			hasUpdates = true;
+			// ASYNC FIX: Auto Jual jika kena SL atau TP
+			if (item.tp > 0 && data.price >= item.tp) { 
+				showToast(`Auto Sell TP Triggered: $${item.ticker} menyentuh target!`, "success");
+				await ptExecuteSell(item.id, data.price); 
+				continue; 
+			}
+			if (item.sl > 0 && data.price <= item.sl) { 
+				showToast(`Auto Sell SL Triggered: $${item.ticker} menyentuh batas risiko!`, "warning");
+				await ptExecuteSell(item.id, data.price); 
+				continue; 
+			}
+		}
+	}
+	
+	if (hasUpdates) renderPaperTradingUI();
+	if (!isAuto) AudioFX.playSuccess();
+}
+
+// Komentar: Menata tampilan antarmuka mutasi dan portofolio pengguna di layar Paper Trading.
+function renderPaperTradingUI() {
+	const acc = getPaperAccount();
+	let stockAssetValue = 0;
+	let totalUnrealizedPnL = 0; 
+	let totalModalAktif = 0;
+
+	acc.portfolio.forEach(item => {
+		let currentP = item.avgPrice;
+		const cached = getCachedStockData(item.ticker);
+		if (globalStockData && globalStockData.ticker === item.ticker) {
+			currentP = globalStockData.price;
+		} else if (cached && cached.price) {
+			currentP = cached.price;
+		}
+		const modal = item.avgPrice * item.lots * 100;
+		const currentVal = currentP * item.lots * 100;
+		stockAssetValue += currentVal;
+		totalModalAktif += modal;
+		totalUnrealizedPnL += (currentVal - modal);
+	});
+
+	const totalEquity = acc.cash + stockAssetValue;
+	const totalRealizedPnL = acc.history.reduce((sum, item) => sum + item.profitLoss, 0);
+	const realizedColor = totalRealizedPnL > 0 ? 'text-emerald-400' : (totalRealizedPnL < 0 ? 'text-rose-400' : 'text-slate-300');
+	const realizedSign = totalRealizedPnL > 0 ? '+' : '';
+
+	document.getElementById('ptCash').innerText = `Rp ${Math.round(acc.cash).toLocaleString('id-ID')}`;
+	document.getElementById('ptEquity').innerText = `Rp ${Math.round(totalEquity).toLocaleString('id-ID')}`;
+	
+	const elRealized = document.getElementById('ptRealizedPnL');
+	if (elRealized) {
+		elRealized.className = `text-sm lg:text-base font-bold ${realizedColor}`;
+		elRealized.innerText = `${realizedSign}Rp ${Math.round(totalRealizedPnL).toLocaleString('id-ID')}`;
+	}
+
+	const unrealizedPct = totalModalAktif > 0 ? ((totalUnrealizedPnL / totalModalAktif) * 100).toFixed(2) : 0;
+	const unrealizedColor = totalUnrealizedPnL > 0 ? 'text-emerald-400' : (totalUnrealizedPnL < 0 ? 'text-rose-400' : 'text-slate-300');
+	const unrealizedSign = totalUnrealizedPnL > 0 ? '+' : '';
+	
+	const elUnrealized = document.getElementById('ptUnrealizedPnL');
+	if (elUnrealized) {
+		elUnrealized.className = `px-3 py-1.5 rounded-t-lg text-[10px] lg:text-xs font-bold border-t border-l border-r border-slate-500/20 bg-slate-950/60 ${unrealizedColor} translate-y-[1px] relative z-10 shadow-inner`;
+		elUnrealized.innerText = `Total Floating: ${unrealizedSign}Rp ${Math.round(totalUnrealizedPnL).toLocaleString('id-ID')} (${unrealizedSign}${unrealizedPct}%)`;
+	}
+
+	const totalClosed = acc.history.length;
+	const totalWin = acc.history.filter(h => h.status === 'WIN').length;
+	const winRate = totalClosed > 0 ? Math.round((totalWin / totalClosed) * 100) : 0;
+	document.getElementById('ptWinRate').innerHTML = `Win Rate: ${winRate}% (${totalWin}/${totalClosed})`;
+
+	let rankName = "NEWBIE TRADER 🥺";
+	let rankColor = "from-slate-400 to-gray-400";
+	let badgeClass = "bg-slate-500/10 border-gray-500/30";
+	if (totalEquity >= 250000000 && winRate >= 70) {
+		rankName = "BANDAR 🐋";
+		rankColor = "from-fuchsia-400 to-purple-400";
+		badgeClass = "bg-fuchsia-500/10 border-purple-500/30";
+	} else if (totalEquity >= 150000000 && winRate >= 60) {
+		rankName = "EXPERT TRADER ⚡";
+		rankColor = "from-blue-400 to-sky-400";
+		badgeClass = "bg-blue-500/10 border-sky-500/30";
+	} else if (totalEquity >= 110000000 && winRate >= 60) {
+		rankName = "PRO TRADER 😎";
+		rankColor = "from-emerald-400 to-teal-400";
+		badgeClass = "bg-emerald-500/10 border-teal-500/30";
+	} else if (totalEquity >= 80000000) {
+		rankName = "NORMAL TRADER 😼";
+		rankColor = "from-amber-400 to-yellow-400";
+		badgeClass = "bg-amber-500/10 border-yellow-500/30";
+	} else if (totalEquity >= 40000000) {
+		rankName = "NOOB TRADER 😹";
+		rankColor = "from-rose-400 to-red-400";
+		badgeClass = "bg-rose-500/10 border-red-500/30";
+	}
+
+	const rankBadgeEl = document.getElementById('ptRankBadge');
+	if (rankBadgeEl) {
+		rankBadgeEl.innerHTML = `<span class="bg-gradient-to-r ${rankColor} bg-clip-text text-transparent drop-shadow-md">${rankName}</span>`;
+		rankBadgeEl.className = `text-xs lg:text-sm font-extrabold leading-none px-2.5 py-1.5 rounded-lg border inline-block mt-0.5 ${badgeClass} shadow-sm`;
+	}
+
+	const portoBody = document.getElementById('ptPortoBody');
+	if (acc.portfolio.length === 0) {
+		portoBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-blue-400 font-sans border-t border-slate-500/20">Belum ada posisi terbuka. Gunakan form di sebelah kiri untuk simulasi beli.</td></tr>`;
+	} else {
+		let html = '';
+		acc.portfolio.forEach(item => {
+			let currentP = item.avgPrice;
+			const cached = getCachedStockData(item.ticker);
+			if (globalStockData && globalStockData.ticker === item.ticker) {
+				currentP = globalStockData.price;
+			} else if (cached && cached.price) {
+				currentP = cached.price;
+			}
+			const modal = item.avgPrice * item.lots * 100;
+			const currentVal = currentP * item.lots * 100;
+			const pnl = currentVal - modal;
+			const pnlPct = parseFloat((((currentP - item.avgPrice) / item.avgPrice) * 100).toFixed(2));
+			const isPlus = pnl >= 0;
+
+			html += `
+			<tr class="hover:bg-slate-800/40">
+				<td class="p-3.5 font-bold text-blue-400">
+					<div class="flex items-center gap-2">
+						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+							<img 
+								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
+								alt="${item.ticker}" 
+								class="w-full h-full object-contain drop-shadow-sm" 
+								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
+							>
+						</div>
+						<div class="flex flex-col">
+							<span class="text-slate-200">&dollar;${item.ticker}</span>
+							${item.sl > 0 || item.tp > 0 ? `<span class="text-[9px] text-slate-500 font-normal mt-0.5">Auto SL/TP Aktif</span>` : ''}
+						</div>
+					</div>
+				</td>
+				<td class="p-3.5 text-blue-400">${item.lots.toLocaleString('id-ID')} Lot</td>
+				<td class="p-3.5 text-amber-400">
+					Rp ${item.avgPrice.toLocaleString('id-ID')}
+					${item.sl > 0 || item.tp > 0 ? `<div class="text-[9px] text-slate-500 mt-0.5 font-medium">SL: ${item.sl > 0 ? item.sl : '-'} | TP: ${item.tp > 0 ? item.tp : '-'}</div>` : ''}
+				</td>
+				<td class="p-3.5 text-sky-400">Rp ${currentP.toLocaleString('id-ID')}</td>
+					<td class="p-3.5 ${isPlus ? 'text-emerald-400' : 'text-rose-400'} font-bold">
+						${isPlus ? '+' : ''}Rp ${Math.round(pnl).toLocaleString('id-ID')} (${isPlus ? '+' : ''}${pnlPct}%)
+					</td>
+					<td class="p-3.5 text-center">
+						<button onclick="ptExecuteSell(${item.id})" class="text-[10px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-200 text-rose-400 font-bold px-3 py-1 rounded-lg border border-rose-500/30 transition">Jual</button>
+					</td>
+				</tr>
+			`;
+		});
+		portoBody.innerHTML = html;
+	}
+
+	const historyContainer = document.getElementById('ptHistoryContainer');
+	if (acc.history.length === 0) {
+		historyContainer.innerHTML = `<div class="text-blue-400 text-xs text-center col-span-full py-4 border border-dashed border-slate-500/20 rounded-lg font-sans">Belum ada riwayat penjualan saham.</div>`;
+	} else {
+		let hHtml = '';
+		acc.history.slice(0, 6).forEach(h => {
+			const isWin = h.status === 'WIN';
+			const modal = h.buyPrice * h.lots * 100;
+			
+			hHtml += `
+				<div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1 shadow-sm hover:border-slate-500/30 transition-colors">
+					<div class="flex justify-between items-center">
+						<div class="flex items-center gap-2">
+							<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+								<img 
+									src="https://assets.stockbit.com/logos/companies/${h.ticker}.png" 
+									alt="${h.ticker}" 
+									class="w-full h-full object-contain drop-shadow-sm" 
+									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${h.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${h.ticker.substring(0,3)}</span>';};"
+								>
+							</div>
+							<span class="font-bold text-slate-200">&dollar;${h.ticker} <strong class='text-blue-400'>(${h.lots} Lot)</strong></span>
+						</div>
+						<span class="text-[9px] ${isWin ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border border-rose-500/30'} px-2 py-0.5 rounded font-bold">${h.status}</span>
+					</div>
+					<div class="flex justify-between text-[11px] text-slate-200 pb-1">
+						<span class="font-bold text-cyan-400">Beli: Rp ${h.buyPrice.toLocaleString('id-ID')}</span>
+						<span class="font-bold text-cyan-400">Jual: Rp ${h.sellPrice.toLocaleString('id-ID')}</span>
+					</div>
+					<div class="flex justify-between items-center pt-1.5 border-t border-slate-800/80 mt-1">
+						<div class="flex flex-col">
+							<span class="text-[11px] text-blue-400 uppercase font-bold">Modal Awal</span>
+							<span class="text-[11px] text-amber-400 font-bold">Rp ${Math.round(modal).toLocaleString('id-ID')}</span>
+						</div>
+						<div class="text-right font-bold ${isWin ? 'text-emerald-400' : 'text-rose-400'} text-xs">
+							${isWin ? '+' : ''}Rp ${Math.round(h.profitLoss).toLocaleString('id-ID')} (${isWin ? '+' : ''}${h.profitLossPct}%)
+						</div>
+					</div>
+				</div>
+			`;
+		});
+		historyContainer.innerHTML = hHtml;
+	}
+}
+
+// Komentar: Melakukan pemantauan transaksi simulasi untuk menjalankan proses cut loss atau take profit otomatis.
+async function checkPaperTradeAutoSellRealtime(ticker, currentPrice) {
+	let acc = getPaperAccount();
+	let hasUpdates = false;
+	
+	for (let item of acc.portfolio) {
+		if (item.ticker === ticker) {
+			if (item.tp > 0 && currentPrice >= item.tp) { 
+				showToast(`Auto Sell TP Triggered: $${item.ticker} menyentuh target!`, "success");
+				await ptExecuteSell(item.id, currentPrice); 
+				hasUpdates = true;
+			}
+			else if (item.sl > 0 && currentPrice <= item.sl) { 
+				showToast(`Auto Sell SL Triggered: $${item.ticker} menyentuh batas risiko!`, "warning");
+				await ptExecuteSell(item.id, currentPrice); 
+				hasUpdates = true;
+			}
+		}
+	}
+	if (hasUpdates) renderPaperTradingUI();
+}
+
+const cuanImages = [
+	'https://media4.giphy.com/media/H3QHCSPLCKb4Ukf2yy/giphy.gif',
+	'https://media0.giphy.com/media/ZIz7wYItfiYpCHA60F/giphy.gif',
+	'https://media.giphy.com/media/LdOyjZ7io5Msw/giphy.gif',
+	'https://media.giphy.com/media/3o6gDWzmAzrpi5DQU8/giphy.gif'
+];
+
+const cuanTexts = [
+	{ title: "TAKE PROFIT TERCAPAI! 🚀", desc: "Saya bilang juga apa, cuan luber kan lo!" },
+	{ title: "CUAN MAKSIMAL! 🐋", desc: "Asik! Bisa beli cilok seember nih." },
+	{ title: "BULLSEYE! 🔥", desc: "Nyeblak dulu gak sih?!" },
+	{ title: "PROFIT SECURED! 🌟", desc: "Info Dealer Pajero Boss!" }
+];
+
+const lossImages = [
+	'https://media3.giphy.com/media/XHeLeuirRbwptHhSWd/giphy.gif',
+	'https://media.giphy.com/media/ISOckXUybVfQ4/giphy.gif',
+	'https://media0.giphy.com/media/qKwHRZg3T8mx74psnt/giphy.gif',
+	'https://media2.giphy.com/media/bTnjjJn4pJLFUa0CLP/giphy.gif'
+];
+
+const lossTexts = [
+	{ title: "STOP LOSS TERCAPAI! 🛡️", desc: "Kalem Bro! Masih ada cuan disaham lain." },
+	{ title: "RISIKO DIBATASI! ❌", desc: "Cutloss mulu dah wkwkwk." },
+	{ title: "PLAN GAGAL, EVALUASI! 💪🏼", desc: "Jangan CL mulu bro, habis tuh duit!" },
+	{ title: "TERKENA STOP LOSS! ⚔️", desc: "Turu dek! Wkwkwk." }
+];
+
+let cuanModalTimer = null;
+let lossModalTimer = null;
+
+// Komentar: Memicu animasi efek perayaan keberhasilan (Take Profit) di antarmuka pengguna.
+function triggerCuanCelebration() {
+	const modal = document.getElementById('cuanModal');
+	const content = document.getElementById('cuanModalContent');
+	const imgContainer = document.getElementById('cuanImageContainer');
+	const titleEl = document.getElementById('cuanTitle');
+	const descEl = document.getElementById('cuanDesc');
+	if (!modal || !content || !imgContainer || !titleEl || !descEl) return;
+
+	if (cuanModalTimer) clearTimeout(cuanModalTimer);
+	closeLossCelebration();
+
+	const randomImg = cuanImages[Math.floor(Math.random() * cuanImages.length)];
+	const randomText = cuanTexts[Math.floor(Math.random() * cuanTexts.length)];
+
+	imgContainer.innerHTML = `<div class="flex w-full items-center justify-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950/10 p-1"><img src="${randomImg}" alt="Profit Cuan" class="h-48 w-full rounded object-contain md:h-64"></div>`;
+	titleEl.innerText = randomText.title;
+	descEl.innerText = randomText.desc;
+
+	modal.classList.remove('hidden');
+	requestAnimationFrame(() => {
+		modal.classList.remove('opacity-0');
+		modal.classList.add('opacity-100');
+		content.classList.remove('scale-50');
+		content.classList.add('scale-100');
+	});
+
+	cuanModalTimer = setTimeout(() => {
+		closeCuanCelebration();
+	}, 2700);
+}
+
+// Komentar: Menutup animasi popup perayaan keuntungan (Cuan).
+function closeCuanCelebration() {
+	const modal = document.getElementById('cuanModal');
+	const content = document.getElementById('cuanModalContent');
+	if (!modal || !content) return;
+
+	if (cuanModalTimer) {
+		clearTimeout(cuanModalTimer);
+		cuanModalTimer = null;
+	}
+
+	if (!modal.classList.contains('hidden')) {
+		modal.classList.remove('opacity-100');
+		modal.classList.add('opacity-0');
+		content.classList.remove('scale-100');
+		content.classList.add('scale-50');
+		setTimeout(() => {
+			modal.classList.add('hidden');
+			const imgContainer = document.getElementById('cuanImageContainer');
+			if (imgContainer) imgContainer.innerHTML = '';
+		}, 300);
+	}
+}
+
+// Komentar: Memicu efek popup peringatan mitigasi risiko saat batas Stop Loss harian tersentuh.
+function triggerLossCelebration() {
+	const modal = document.getElementById('lossModal');
+	const content = document.getElementById('lossModalContent');
+	const imgContainer = document.getElementById('lossImageContainer');
+	const titleEl = document.getElementById('lossTitle');
+	const descEl = document.getElementById('lossDesc');
+	if (!modal || !content || !imgContainer || !titleEl || !descEl) return;
+
+	if (lossModalTimer) clearTimeout(lossModalTimer);
+	closeCuanCelebration();
+
+	const randomImg = lossImages[Math.floor(Math.random() * lossImages.length)];
+	const randomText = lossTexts[Math.floor(Math.random() * lossTexts.length)];
+
+	imgContainer.innerHTML = `<div class="flex w-full items-center justify-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950/10 p-1"><img src="${randomImg}" alt="Risk Management" class="h-48 w-full rounded object-contain md:h-64"></div>`;
+	titleEl.innerText = randomText.title;
+	descEl.innerText = randomText.desc;
+
+	modal.classList.remove('hidden');
+	requestAnimationFrame(() => {
+		modal.classList.remove('opacity-0');
+		modal.classList.add('opacity-100');
+		content.classList.remove('scale-50');
+		content.classList.add('scale-100');
+	});
+
+	lossModalTimer = setTimeout(() => {
+		closeLossCelebration();
+	}, 2700);
+}
+
+// Komentar: Menyembunyikan popup mitigasi kerugian risiko dari tampilan layar.
+function closeLossCelebration() {
+	const modal = document.getElementById('lossModal');
+	const content = document.getElementById('lossModalContent');
+	if (!modal || !content) return;
+
+	if (lossModalTimer) {
+		clearTimeout(lossModalTimer);
+		lossModalTimer = null;
+	}
+
+	if (!modal.classList.contains('hidden')) {
+		modal.classList.remove('opacity-100');
+		modal.classList.add('opacity-0');
+		content.classList.remove('scale-100');
+		content.classList.add('scale-50');
+		setTimeout(() => {
+			modal.classList.add('hidden');
+			const imgContainer = document.getElementById('lossImageContainer');
+			if (imgContainer) imgContainer.innerHTML = '';
+		}, 300);
+	}
+}
+
+// ==========================================
+// 25. INSIDER SEC 13F, SECTOR HEATMAP & DATA MAKRO EKONOMI
+// ==========================================
 // Komentar: Memulai proses pencarian data portofolio institusi global dari server SEC.
 async function handleInsiderSearch() {
 	const selectEl = document.getElementById('insiderSearchInput');
@@ -7004,8 +9344,145 @@ function renderFMPTable(portfolioData) {
 	tableBody.innerHTML = html;
 }
 
+// Komentar: Memuat widget visual pemetaan rotasi sektor industri (Heatmap) secara interaktif.
+function renderSectorHeatmap() {
+	const container = document.getElementById('tv_heatmap_container');
+	if (!container) return;
+	
+	container.innerHTML = '';
+
+	const script = document.createElement('script');
+	script.type = 'text/javascript';
+	script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js';
+	script.async = true;
+	
+	script.innerHTML = JSON.stringify({
+		"exchanges": [
+			"IDX"
+		],
+		"dataSource": "IDX", 
+		"grouping": "sector",
+		"blockSize": "market_cap_basic",
+		"blockColor": "change",
+		"locale": "id",
+		"symbolUrl": "",
+		"colorTheme": "dark",
+		"hasTopBar": true,
+		"isDataSetEnabled": true,
+		"isZoomEnabled": true,
+		"hasSymbolTooltip": true,
+		"width": "100%",
+		"height": "100%"
+	});
+
+	container.appendChild(script);
+}
+
+// Komentar: Menjalankan proses Load live macro.
+async function loadLiveMacro() {
+	const container = document.getElementById('macro-container');
+	if (!container) return;
+
+	container.innerHTML = `
+		<div class="col-span-full flex justify-center items-center py-6 text-cyan-400 text-xs animate-pulse">
+			<i class="fa-solid fa-circle-notch text-sm animate-spin mr-2"></i> Menghubungkan ke Worker Live Macro...
+		</div>`;
+
+	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
+	
+	const symbols = [
+		{ id: 'IDR=X', name: 'USD/IDR', icon: 'fa-solid fa-money-bill-wave', prefix: 'Rp ', suffix: '' },
+		{ id: 'EURIDR=X', name: 'EUR/IDR', icon: 'fa-solid fa-euro-sign', prefix: 'Rp ', suffix: '' },
+		{ id: 'GC=F', name: 'Gold (Emas)', icon: 'fa-solid fa-coins', prefix: '$', suffix: '' },
+		{ id: 'SI=F', name: 'Silver (Perak)', icon: 'fa-solid fa-coins', prefix: '$', suffix: '' },
+		{ id: 'HG=F', name: 'Copper (Tembaga)', icon: 'fa-solid fa-microchip', prefix: '$', suffix: '' },
+		{ id: 'CL=F', name: 'WTI Crude Oil', icon: 'fa-solid fa-droplet', prefix: '$', suffix: '' },
+		{ id: 'NG=F', name: 'Natural Gas', icon: 'fa-solid fa-fire-flame-curved', prefix: '$', suffix: '' },
+		{ id: 'BTC-USD', name: 'Bitcoin (BTC)', icon: 'fa-brands fa-bitcoin', prefix: '$', suffix: '' }
+	];
+
+	let htmlContent = '';
+
+	try {
+		const promises = symbols.map(async (sym) => {
+			try {
+				const res = await fetch(`${WORKER_URL}?symbol=${sym.id}`, { signal: AbortSignal.timeout(6000) });
+				const json = await res.json();
+				const result = json?.chart?.result?.[0];
+				
+				if (!result) return null;
+				
+				const quote = result.indicators?.quote?.[0];
+				const prices = quote?.close?.filter(p => p !== null && p !== undefined) || [];
+				
+				if (prices.length < 2) return null;
+				
+				const currentPrice = result.meta?.regularMarketPrice || prices[prices.length - 1];
+				const previousClose = result.meta?.chartPreviousClose || prices[prices.length - 2];
+				const changePct = ((currentPrice - previousClose) / previousClose) * 100;
+
+				return { ...sym, price: currentPrice, changePct };
+			} catch(e) {
+				return null;
+			}
+		});
+
+		const results = await Promise.all(promises);
+		
+		let successCount = 0;
+		results.forEach(data => {
+			if (!data) return;
+			successCount++;
+			
+			const isUp = data.changePct > 0;
+			const isDown = data.changePct < 0;
+			const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
+			const bgClass = isUp ? 'bg-emerald-500/5 border-emerald-500/20' : (isDown ? 'bg-rose-500/5 border-rose-500/20' : 'bg-slate-800/50 border-slate-700');
+			const sign = isUp ? '+' : '';
+
+			let formattedPrice = data.price;
+			if (data.id === 'IDR=X' || data.id === 'EURIDR=X') {
+				formattedPrice = data.price.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+			} else {
+				formattedPrice = data.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+			}
+
+			htmlContent += `
+				<div class="p-3 rounded-xl border ${bgClass} flex flex-col justify-between hover:bg-slate-800/80 transition-colors shadow-sm">
+					<div class="flex items-start justify-between mb-2">
+						<div class="flex items-center gap-2">
+							<div class="p-1.5 rounded-lg bg-slate-900 border border-slate-700/50 shadow-inner">
+								<i class="${data.icon} text-xs text-slate-300"></i>
+							</div>
+							<span class="text-[10px] lg:text-[11px] text-slate-300 font-bold whitespace-nowrap">${data.name}</span>
+						</div>
+					</div>
+					<div>
+						<div class="text-sm lg:text-base font-bold text-slate-200 mb-0.5 tracking-tight">
+							${data.prefix}${formattedPrice}${data.suffix}
+						</div>
+						<div class="text-[10px] lg:text-[11px] font-bold ${colorClass}">
+							${sign}${data.changePct.toFixed(2)}%
+						</div>
+					</div>
+				</div>
+			`;
+		});
+
+		if (successCount === 0) throw new Error("API Timeout / Tidak ada data respons dari Worker.");
+		container.innerHTML = htmlContent;
+
+	} catch (error) {
+		container.innerHTML = `
+			<div class="col-span-full bg-rose-500/10 p-3 rounded-lg border border-rose-500/30 flex items-center justify-center gap-2 text-rose-400 text-xs">
+				<i class="fa-solid fa-plug-circle-xmark text-sm"></i> Gagal menghubungkan ke Worker Macro. Silakan klik Segarkan.
+			</div>`;
+	}
+	
+}
+
 // ==========================================
-// 21. WHALE DETECTOR, APP BADGE & SERVICE WORKER
+// 26. WHALE DETECTOR MODAL, TV SCREENER MODAL, AI CHAT & SERVICE WORKER
 // ==========================================
 // Komentar: Menjalankan proses Toggle whale modal.
 function toggleWhaleModal() {
@@ -7634,2295 +10111,6 @@ if ('serviceWorker' in navigator) {
 	});
 }
 
-// ==========================================
-// 22. SMART ALERT, PUSH NOTIFICATION & TELEGRAM BOT
-// ==========================================
-// Komentar: Menjalankan proses Check notification status.
-function checkNotificationStatus() {
-	const btn = document.getElementById('btnToggleNotification');
-	if (!btn) return;
-	if (!("Notification" in window)) {
-		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs"></i> Browser Tidak Mendukung Push`;
-		btn.disabled = true;
-		btn.className = "text-[10px] lg:text-xs bg-slate-900 text-slate-500 border border-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-not-allowed";
-		return;
-	}
-	if (Notification.permission === "granted") {
-		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-cyan-400"></i> Notifikasi Push Aktif`;
-		btn.className = "text-[10px] lg:text-xs bg-emerald-500/10 text-cyan-400 border border-emerald-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm cursor-default";
-	} else if (Notification.permission === "denied") {
-		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs text-rose-400"></i> Izin Notifikasi Ditolak`;
-		btn.className = "text-[10px] lg:text-xs bg-rose-500/10 text-rose-400 border border-rose-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
-	} else {
-		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-amber-400"></i> Aktifkan Notifikasi Push`;
-		btn.className = "text-[10px] lg:text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
-	}
-}
-
-// Komentar: Menunda sementara (snooze) masuknya pengiriman peringatan dari bot Telegram.
-function toggleTelegramSnooze() {
-	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
-	
-	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
-		// Batalkan Snooze
-		localStorage.removeItem('telegram_snooze_until');
-		showToast("Notifikasi Telegram diaktifkan kembali.", "success");
-		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	} else {
-		// Aktifkan Snooze (1 Jam)
-		const snoozeTime = Date.now() + (60 * 60 * 1000); 
-		localStorage.setItem('telegram_snooze_until', snoozeTime.toString());
-		showToast("Notifikasi Telegram ditunda selama 1 Jam.", "info");
-		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	}
-	updateTelegramSnoozeUI();
-}
-
-// Komentar: Mengganti tampilan tombol jeda Telegram sesuai dengan durasi sisa penundaan.
-function updateTelegramSnoozeUI() {
-	const btnSnooze = document.getElementById('btnSnoozeTelegram');
-	if (!btnSnooze) return;
-
-	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
-	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
-		const dateObj = new Date(parseInt(snoozeUntil));
-		const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-		
-		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Ditunda s/d ${timeStr}`;
-		btnSnooze.className = "w-full sm:w-auto bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
-	} else {
-		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Tunda Notif 1 Jam`;
-		btnSnooze.className = "w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
-	}
-}
-
-// Komentar: Memuat pengaturan ID pengguna dan token bot Telegram yang telah disimpan.
-function initTelegramConfig() {
-	const tokenInput = document.getElementById('inputTeleToken');
-	const chatInput = document.getElementById('inputTeleChat');
-	
-	if (tokenInput && chatInput) {
-		tokenInput.value = localStorage.getItem('telegram_bot_token') || '';
-		chatInput.value = localStorage.getItem('telegram_chat_id') || '';
-	}
-	updateTelegramSnoozeUI();
-}
-
-// Komentar: Menyimpan konfigurasi akses bot Telegram dan memulai pengujian jaringan.
-async function saveTelegramConfig() {
-	const tokenInput = document.getElementById('inputTeleToken');
-	const chatInput = document.getElementById('inputTeleChat');
-	
-	if (!tokenInput || !chatInput) return;
-
-	//const token = tokenInput.value.trim();
-	//const chatId = chatInput.value.trim();
-	
-	const token = tokenInput.value.trim();
-	let chatId = chatInput.value.trim();
-	chatId = chatId.replace(/\s+/g, '');
-	
-	if (!token || !chatId) {
-		showToast("Harap isi Token Bot dan Chat ID terlebih dahulu!", "warning");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
-	
-	localStorage.setItem('telegram_bot_token', token);
-	localStorage.setItem('telegram_chat_id', chatId);
-	
-	showToast("Konfigurasi disimpan! Menguji koneksi Telegram...", "info", 5000);
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-	
-	await testTelegramConnection(token, chatId);
-}
-
-// Komentar: Mengirimkan sinyal uji coba untuk memastikan bot Telegram terhubung dengan perangkat pengguna.
-async function testTelegramConnection(token, chatId) {
-		try {
-			const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ 
-					chat_id: chatId, 
-					text: "🤖 <b>STOCK ID RADAR:</b> Integrasi Bot Telegram Berhasil Terhubung!", 
-					parse_mode: 'HTML' 
-				})
-			});
-			
-			const data = await response.json();
-			if (data.ok) {
-				showToast("Sukses! Pesan tes berhasil dikirim ke Telegram Kamu.", "success", 5000);
-			} else {
-				let errorMsg = data.description || "Token/Chat ID salah";
-				if (errorMsg.toLowerCase().includes('chat not found')) {
-					errorMsg = "Chat not found! Pastikan Kamu sudah menekan tombol START / kirim pesan minimal 1x ke Bot Kamu di aplikasi Telegram terlebih dahulu.";
-				}
-				showToast(`Gagal terhubung: ${errorMsg}`, "error", 5000);
-			}
-		} catch (error) {
-			showToast("Gagal mengirim pesan tes. Periksa koneksi internet Kamu.", "error", 5000);
-			console.error("Telegram Test Error:", error);
-		}
-	}
-
-// Komentar: Mengirim pesan teks peringatan (alert) harga secara langsung ke aplikasi Telegram.
-async function sendTelegramAlert(message) {
-	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
-	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
-		return;
-	}
-
-	const botToken = localStorage.getItem('telegram_bot_token')?.trim();
-	const chatId = localStorage.getItem('telegram_chat_id')?.trim();
-	
-	if (!botToken || !chatId) return;
-
-	try {
-		const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'HTML' })
-		});
-		
-		const data = await response.json();
-		if (!data.ok) console.error("Telegram API Error:", data.description);
-	} catch (error) { 
-		console.error("Gagal mengirim Telegram Alert:", error); 
-	}
-}
-
-// Komentar: Mendesak pengguna untuk memberikan izin penampilan notifikasi pop-up di browser.
-function requestNotificationPermission() {
-	if (!("Notification" in window)) return showToast("Browser Kamu tidak mendukung Web Push Notification.");
-	Notification.requestPermission().then(permission => {
-		checkNotificationStatus();
-		if (permission === "granted") {
-			sendBrowserPushNotification("Stock ID Screener Alert", `System push notification berhasil diaktifkan!`);
-			AudioFX.playSuccess();
-		} else if (permission === "denied") {
-			AudioFX.playAlert();
-			showToast("Izin notifikasi telah ditolak. Silakan izinkan melalui pengaturan browser Kamu.");
-		}
-	});
-}
-
-// Komentar: Menerbitkan notifikasi sistem (Push Notification) yang langsung membuka saham saat diklik.
-function sendBrowserPushNotification(title, message, ticker = null) {
-	if ("Notification" in window && Notification.permission === "granted") {
-		const cleanTicker = ticker ? normalizeTickerSymbol(ticker) : null;
-		const targetUrl = cleanTicker
-			? `${window.location.origin}${window.location.pathname}?ticker=${encodeURIComponent(cleanTicker)}`
-			: window.location.href;
-
-		if (navigator.serviceWorker) {
-			navigator.serviceWorker.ready.then(registration => {
-				registration.showNotification(title, {
-					body: message,
-					icon: 'stockid_gambar/stockicon.jpg',
-					vibrate: [200, 100, 200, 100, 200, 100, 200],
-					tag: 'stockid-alert-' + (cleanTicker || Date.now()),
-					data: { ticker: cleanTicker, url: targetUrl },
-					requireInteraction: true
-				});
-			}).catch(() => {
-				const notif = new Notification(title, { body: message, icon: 'stockid_gambar/stockicon.jpg' });
-				notif.onclick = function() {
-					window.focus();
-					if (cleanTicker) openTickerFromNotification(cleanTicker);
-					notif.close();
-				};
-			});
-		} else {
-			const notif = new Notification(title, { body: message, icon: 'stockid_gambar/stockicon.jpg' });
-			notif.onclick = function() {
-				window.focus();
-				if (cleanTicker) openTickerFromNotification(cleanTicker);
-				notif.close();
-			};
-		}
-	}
-}
-
-// Komentar: Mengambil daftar lengkap target harga yang sedang dipantau untuk sebuah saham.
-function getAlerts(ticker) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	return JSON.parse(localStorage.getItem(`alerts_${cleanTicker}`) || '[]');
-}
-
-// Komentar: Menyimpan daftar target harga saham ke LocalStorage dan memperbarui tampilan daftar alert.
-function saveAlerts(ticker, alerts) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	if (!cleanTicker) return;
-	localStorage.setItem(`alerts_${cleanTicker}`, JSON.stringify(alerts));
-	renderAllAlerts();
-}
-
-// Komentar: Mengembangkan atau menyusutkan daftar rincian alert harga pada tampilan Smart Alert.
-function toggleAlertAccordion(ticker) {
-	const body = document.getElementById(`alert-body-${ticker}`);
-	const icon = document.getElementById(`alert-icon-${ticker}`);
-	if (body) {
-		if (body.classList.contains('hidden')) {
-			body.classList.remove('hidden');
-			openAlertDropdowns.add(ticker);
-			if (icon) icon.style.transform = "rotate(180deg)";
-		} else {
-			body.classList.add('hidden');
-			openAlertDropdowns.delete(ticker);
-			if (icon) icon.style.transform = "rotate(0deg)";
-		}
-	}
-}
-
-// Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang tersimpan di LocalStorage.
-function renderAllAlerts() {
-	const container = document.getElementById("alertListContainer");
-	if (!container) return;
-
-	const groupedAlerts = [];
-
-	for (let i = 0; i < localStorage.length; i++) {
-		const key = localStorage.key(i);
-		if (!key || !key.startsWith("alerts_")) continue;
-
-		const ticker = normalizeTickerSymbol(key.replace("alerts_", ""));
-		if (!ticker) continue;
-
-		try {
-			const items = JSON.parse(localStorage.getItem(key) || "[]");
-			if (!Array.isArray(items) || items.length === 0) continue;
-
-			let entry = 0;
-			let resistance = 0;
-			let tp = 0;
-			let sl = 0;
-			let createdAt = "Aktif Dipantau";
-			let hasActive = false;
-			let hasTriggered = false;
-
-			items.forEach((item) => {
-				if (!item || typeof item !== "object") return;
-				const label = String(item.label || "").toLowerCase();
-				const price = Number(item.price) || 0;
-
-				if (label.includes("entry") || label.includes("support")) entry = price;
-				else if (label.includes("resistance")) resistance = price;
-				else if (label.includes("take profit") || label === "tp") tp = price;
-				else if (label.includes("stop loss") || label === "sl") sl = price;
-
-				if (item.date) createdAt = item.date;
-				if (item.active) hasActive = true;
-				if (item.triggered) hasTriggered = true;
-			});
-
-			groupedAlerts.push({
-				ticker,
-				entry,
-				resistance,
-				tp,
-				sl,
-				createdAt,
-				hasActive,
-				hasTriggered
-			});
-		} catch (e) {}
-	}
-
-	groupedAlerts.sort((a, b) => a.ticker.localeCompare(b.ticker));
-
-	if (groupedAlerts.length === 0) {
-		container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>`;
-		return;
-	}
-
-	const formatRp = (val) => (val && Number(val) > 0 ? `Rp ${new Intl.NumberFormat("id-ID").format(Number(val))}` : "-");
-
-	container.innerHTML = groupedAlerts.map((item) => {
-		let statusBadge = `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">Aktif</span>`;
-		if (!item.hasActive && item.hasTriggered) {
-			statusBadge = `<span class="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">Terpicu</span>`;
-		} else if (!item.hasActive) {
-			statusBadge = `<span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-400">Nonaktif</span>`;
-		}
-
-		return `
-			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm transition hover:border-blue-500/40">
-				<div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-					<div class="flex flex-wrap items-center gap-1.5">
-						<button type="button" class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-extrabold text-blue-400 transition hover:bg-blue-500 hover:text-slate-950" title="Muat Analisis ${item.ticker}" onclick="openTickerFromNotification('${item.ticker}')">${item.ticker}</button>
-						${statusBadge}
-						<span class="text-[10px] text-slate-400">${item.createdAt}</span>
-					</div>
-					<div class="flex items-center gap-1">
-						<button type="button" class="rounded-lg border border-blue-500/25 bg-blue-500/10 px-2 py-1 text-[10px] font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" title="Edit Target Alert" onclick="openEditAlertModal('${item.ticker}')">
-							<i class="fa-solid fa-pen-to-square"></i>
-						</button>
-						<button type="button" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" title="Hapus Alert" onclick="deleteSmartAlert('${item.ticker}')">
-							<i class="fa-solid fa-trash-can"></i>
-						</button>
-					</div>
-				</div>
-				<div class="grid grid-cols-2 gap-2 text-[11px]">
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Target Entry</span>
-						<span class="font-bold text-amber-400">${formatRp(item.entry)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Resistance</span>
-						<span class="font-bold text-blue-400">${formatRp(item.resistance)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Take Profit</span>
-						<span class="font-bold text-emerald-400">${formatRp(item.tp)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Stop Loss</span>
-						<span class="font-bold text-rose-400">${formatRp(item.sl)}</span>
-					</div>
-				</div>
-			</div>
-		`;
-	}).join("");
-}
-
-function renderAlertList() {
-	renderAllAlerts();
-}
-
-// Komentar: Menghapus konfigurasi Smart Alert untuk emiten tertentu dari LocalStorage.
-function deleteSmartAlert(ticker) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	if (!cleanTicker) return;
-
-	localStorage.removeItem(`alerts_${cleanTicker}`);
-	openAlertDropdowns.delete(cleanTicker);
-	renderAllAlerts();
-	showToast(`Alert saham $${cleanTicker} berhasil dihapus.`, "info");
-	if (typeof AudioFX !== "undefined") AudioFX.playDelete();
-}
-
-// Komentar: Membersihkan dan menghapus seluruh konfigurasi alarm pemantau dari semua saham.
-async function clearAllAlerts() {
-	const isConfirmed = await showConfirm("Apakah Kamu yakin ingin menghapus seluruh riwayat Alert pada seluruh saham?");
-	if (isConfirmed) {
-		const keysToRemove = [];
-		for (let i = 0; i < localStorage.length; i++) {
-			const key = localStorage.key(i);
-			if (key && key.startsWith('alerts_')) keysToRemove.push(key);
-		}
-		keysToRemove.forEach(k => localStorage.removeItem(k));
-		localStorage.removeItem("stockid_smart_alerts");
-		localStorage.removeItem("smartAlerts");
-		openAlertDropdowns.clear();
-		renderAllAlerts();
-		showToast("Semua Alert berhasil dibersihkan.");
-		if (typeof AudioFX !== "undefined") AudioFX.playTokenExpired();
-	}
-}
-
-// Komentar: Membuka modal konfigurasi Smart Alert dengan nilai existing atau kalkulasi AI Signal.
-function openEditAlertModal(targetTicker = null) {
-	const rawTicker = targetTicker || currentTicker || document.getElementById('alertTickerLabel')?.innerText || '';
-	const ticker = normalizeTickerSymbol(rawTicker);
-
-	let price = 100;
-	let sl = 0, entry = 0, resist = 0, tp = 0;
-
-	const existingAlerts = ticker ? getAlerts(ticker) : [];
-	if (existingAlerts.length > 0) {
-		existingAlerts.forEach((item) => {
-			if (!item || typeof item !== 'object') return;
-			const label = String(item.label || '').toLowerCase();
-			const val = Number(item.price) || 0;
-			if (label.includes('entry') || label.includes('support')) entry = val;
-			else if (label.includes('resistance')) resist = val;
-			else if (label.includes('take profit') || label === 'tp') tp = val;
-			else if (label.includes('stop loss') || label === 'sl') sl = val;
-		});
-	} else {
-		const stockRef = (globalStockData && normalizeTickerSymbol(globalStockData.ticker || ticker) === ticker)
-			? globalStockData
-			: (typeof getCachedStockData === 'function' ? getCachedStockData(ticker) : globalStockData);
-
-		if (stockRef && stockRef.price) {
-			price = roundToBEITick(stockRef.price);
-			const fibo = getDynamicFiboLevels(stockRef.high20, stockRef.low20, price);
-
-			entry = roundToBEITick(fibo.entryLow * 0.97, 'floor');
-			resist = fibo.res1;
-			sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-			tp = roundToBEITick(fibo.res1 * 1.02, 'ceil');
-		}
-	}
-
-	document.getElementById('alertModalTicker').value = ticker;
-	document.getElementById('alertModalEntry').value = entry || 0;
-	document.getElementById('alertModalResistance').value = resist || 0;
-	document.getElementById('alertModalTP').value = tp || 0;
-	document.getElementById('alertModalSL').value = sl || 0;
-
-	const modal = document.getElementById('editAlertModal');
-	if (modal) modal.classList.remove('hidden');
-}
-
-// Komentar: Menutup paksa jendela form pengubahan pengaturan alert.
-function closeEditAlertModal() {
-	const modal = document.getElementById('editAlertModal');
-	if (modal) modal.classList.add('hidden');
-}
-
-// Komentar: Menerapkan dan menyimpan nilai peringatan batas harga saham dari hasil penyuntingan.
-function saveFinalEditedAlert() {
-	const tickerInput = normalizeTickerSymbol(document.getElementById('alertModalTicker')?.value || '');
-	const entryInput = parseFloat(document.getElementById('alertModalEntry')?.value) || 0;
-	const resistanceInput = parseFloat(document.getElementById('alertModalResistance')?.value) || 0;
-	const tpInput = parseFloat(document.getElementById('alertModalTP')?.value) || 0;
-	const slInput = parseFloat(document.getElementById('alertModalSL')?.value) || 0;
-
-	if (!tickerInput) {
-		showToast('Simbol saham tidak valid! Gagal menyimpan.', 'error');
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
-
-	const now = new Date();
-	const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
-
-	const newAlerts = [
-		{ price: slInput, label: 'Stop Loss', active: slInput > 0, triggered: false, date: dateStr },
-		{ price: entryInput, label: 'Entry / Support', active: entryInput > 0, triggered: false, date: dateStr },
-		{ price: resistanceInput, label: 'Resistance', active: resistanceInput > 0, triggered: false, date: dateStr },
-		{ price: tpInput, label: 'Take Profit', active: tpInput > 0, triggered: false, date: dateStr }
-	];
-
-	saveAlerts(tickerInput, newAlerts);
-	openAlertDropdowns.add(tickerInput);
-
-	showToast(`Alert saham $${tickerInput} berhasil disesuaikan dan disimpan.`, 'success');
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-
-	closeEditAlertModal();
-}
-
-// Komentar: Menyelaraskan form nilai pengaturan Smart Alert secara otomatis menggunakan hasil AI.
-function syncAlertsFromAI() {
-	let price = 100;
-	let sl = 92, sup2 = 96, res2 = 108, tp2 = 110;
-
-	if (globalStockData && globalStockData.price) {
-		price = roundToBEITick(globalStockData.price);
-		const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
-		
-		sup2 = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
-		res2 = fibo.res2;
-		sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-		tp2 = roundToBEITick(res2 * 1.02, 'ceil');
-	}
-
-	const now = new Date();
-	const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
-
-	const syncTargets = [
-		{ price: sl, label: 'Stop Loss', active: true, triggered: false, date: dateStr },
-		{ price: sup2, label: 'Entry / Support', active: true, triggered: false, date: dateStr },
-		{ price: res2, label: 'Resistance', active: true, triggered: false, date: dateStr },
-		{ price: tp2, label: 'Take Profit', active: true, triggered: false, date: dateStr }
-	];
-
-	saveAlerts(currentTicker, syncTargets);
-	openAlertDropdowns.add(currentTicker); 
-	renderAllAlerts();
-	AudioFX.playSuccess();
-	showToast(`4 Target Harga AI ($${currentTicker}) berhasil disinkronkan ke Push Notification Alert!`);
-}
-
-// Komentar: Mengaktifkan atau menonaktifkan status pantauan target harga (alert) pada entri spesifik.
-function toggleAlertStatus(ticker, index) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	let alerts = getAlerts(cleanTicker);
-	if (alerts[index]) {
-		if (typeof alerts[index] === 'object') {
-			if (alerts[index].triggered) {
-				alerts[index].triggered = false;
-				alerts[index].active = true;
-			} else {
-				alerts[index].active = !alerts[index].active;
-			}
-		} else {
-			alerts[index] = { price: alerts[index], active: false, triggered: false };
-		}
-		saveAlerts(cleanTicker, alerts);
-	}
-}
-
-// Komentar: Menjalankan proses Remove price alert.
-function removePriceAlert(ticker, index) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	let alerts = getAlerts(cleanTicker);
-	alerts.splice(index, 1);
-	saveAlerts(cleanTicker, alerts);
-}
-
-// Komentar: Menjalankan proses Check price alerts realtime.
-function checkPriceAlertsRealtime(ticker, currentPrice) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	if (!cleanTicker || !currentPrice || currentPrice <= 0) return;
-
-	const snoozeTarget = parseInt(localStorage.getItem('stockid_notif_snooze_target') || '0');
-	if (snoozeTarget > Date.now()) return;
-
-	const notifType = localStorage.getItem('stockid_notif_type') || 'both';
-	if (notifType === 'whales') return;
-
-	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
-
-	let alerts = getAlerts(cleanTicker);
-	let updated = false;
-
-	alerts.forEach((alertObj, idx) => {
-		const targetPrice = typeof alertObj === 'object' ? alertObj.price : alertObj;
-		const isActive = typeof alertObj === 'object' ? alertObj.active : true;
-		const labelText = typeof alertObj === 'object' && alertObj.label ? alertObj.label : 'Target';
-
-		if (isActive && targetPrice > 0) {
-			const isSupportOrSL = labelText.toLowerCase().includes('stop loss') || labelText.toLowerCase().includes('support') || labelText.toLowerCase().includes('entry');
-			const conditionMet = isSupportOrSL ? (currentPrice <= targetPrice) : (currentPrice >= targetPrice);
-
-			if (conditionMet) {
-				const alertMsg = `Saham: ${cleanTicker}\nStatus: Menyentuh ${labelText} (Rp ${targetPrice.toLocaleString('id-ID')})\nHarga Terkini: Rp ${currentPrice.toLocaleString('id-ID')}`;
-
-				if (!muteNotifSound && typeof AudioFX !== 'undefined') {
-					AudioFX.playSuccess();
-				}
-				showToast(alertMsg, "success", 5000, () => openTickerFromNotification(cleanTicker));
-				sendBrowserPushNotification(`🎯 STOCK ID ALERT`, alertMsg, cleanTicker);
-
-				const telegramMsg = `<b>🎯 STOCK ID ALERT</b> \nSaham: <b>${cleanTicker}</b>\nStatus: <b>Menyentuh ${labelText} (Rp ${targetPrice.toLocaleString('id-ID')})</b>\nHarga Terkini: <b>Rp ${currentPrice.toLocaleString('id-ID')}</b>`;
-				sendTelegramAlert(telegramMsg);
-
-				if (typeof alertObj === 'object') {
-					alertObj.active = false;
-					alertObj.triggered = true;
-				} else {
-					alerts[idx] = { price: targetPrice, active: false, triggered: true };
-				}
-				updated = true;
-			}
-		}
-	});
-
-	if (updated) saveAlerts(cleanTicker, alerts);
-}
-
-// ==========================================
-// 23. SMART RRR & SELURUH KALKULATOR TRADING
-// ==========================================
-// Komentar: Menyinkronkan nilai Smart RRR dengan proyeksi AI Signal secara presisi.
-function autoFillRRRFromAI() {
-	if (!globalStockData || !globalStockData.price) {
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		showToast("Data saham belum tersedia. Silakan cari saham terlebih dahulu!", "warning");
-		return;
-	}
-
-	const basePrice = globalStockData.price;
-	const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, basePrice);
-	
-	const entryLow = roundToBEITick(fibo.entryLow * 0.97, 'floor');
-	let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-	const res1 = fibo.res1;
-	let tp1 = roundToBEITick(res1 * 1.02, 'ceil');
-
-	if (sl >= entryLow) {
-		sl = roundToBEITick(entryLow * 0.95, 'floor');
-	}
-	if (tp1 <= entryLow) {
-		tp1 = roundToBEITick(entryLow * 1.05, 'ceil');
-	}
-
-	document.getElementById('rrrEntry').value = entryLow;
-	document.getElementById('rrrSL').value = sl;
-	document.getElementById('rrrTP').value = tp1;
-	
-	calculateSmartRRR();
-	
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-	showToast(`Berhasil menyinkronkan sinyal AI untuk saham $${globalStockData.ticker}!`, "success");
-}
-
-// Komentar: Mengkalkulasi tingkat risiko (Risk/Reward Ratio) dan merekomendasikan jumlah lot pembelian.
-function calculateSmartRRR() {
-	const capital = parseFloat(document.getElementById('rrrTotalCapital').value) || 0;
-	const maxRiskPct = parseFloat(document.getElementById('rrrRiskPercent').value) || 0;
-	const rawEntry = parseFloat(document.getElementById('rrrEntry').value) || 0;
-	const rawSL = parseFloat(document.getElementById('rrrSL').value) || 0;
-	const rawTP = parseFloat(document.getElementById('rrrTP').value) || 0;
-
-	const entry = roundToBEITick(rawEntry);
-	const sl = roundToBEITick(rawSL, 'floor');
-	const tp = roundToBEITick(rawTP, 'ceil');
-
-	const resEl = document.getElementById('rrrResult');
-	const maxRiskAmountEl = document.getElementById('rrrMaxRiskAmount');
-	const maxLotsEl = document.getElementById('rrrMaxLots');
-	const capitalNeededEl = document.getElementById('rrrCapitalNeeded');
-	const rewardEl = document.getElementById('rrrPotentialReward');
-	const evalEl = document.getElementById('rrrEvaluationBadge');
-
-	if (!entry || !sl || !tp || entry <= 0 || sl >= entry || tp <= entry) {
-		resEl.innerText = "1 : -";
-		maxRiskAmountEl.innerText = "Rp 0";
-		maxLotsEl.innerText = "0 Lot";
-		capitalNeededEl.innerText = "Rp 0";
-		rewardEl.innerText = "Rp 0";
-		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-slate-900 text-slate-200";
-		evalEl.innerText = "Masukkan harga Entry, SL (>0 & < Entry), dan TP (> Entry) untuk evaluasi AI.";
-		return;
-	}
-
-	const riskPerShare = entry - sl;
-	const rewardPerShare = tp - entry;
-	const rrr = (rewardPerShare / riskPerShare).toFixed(2);
-
-	const maxRiskAmount = capital * (maxRiskPct / 100);
-	const maxShares = Math.floor(maxRiskAmount / riskPerShare);
-	const maxLots = Math.floor(maxShares / 100);
-	const totalCapitalRequired = maxLots * 100 * entry;
-	const totalRewardAmount = maxLots * 100 * rewardPerShare;
-
-	resEl.innerText = `1 : ${rrr}`;
-	maxRiskAmountEl.innerText = `Rp ${Math.round(maxRiskAmount).toLocaleString('id-ID')}`;
-	maxLotsEl.innerText = `${maxLots.toLocaleString('id-ID')} Lot`; 
-	capitalNeededEl.innerText = `Rp ${Math.round(totalCapitalRequired).toLocaleString('id-ID')}`;
-	rewardEl.innerText = `Rp ${Math.round(totalRewardAmount).toLocaleString('id-ID')}`;
-
-	if (rrr >= 2.0) {
-		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
-		evalEl.innerHTML = `✓ <strong>Rencana Trading Sangat Layak Eksekusi (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Potensi profit jauh melebihi toleransi risiko batas modal Kamu.</span>`;
-	} else if (rrr >= 1.5) {
-		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-amber-500/10 text-amber-400 border border-amber-500/30";
-		evalEl.innerHTML = `⚠ <strong>Rencana Trading Cukup Layak (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Memenuhi standar minimal, namun disarankan memperketat entry dekat support.</span>`;
-	} else {
-		evalEl.className = "p-2.5 rounded-lg text-[11px] lg:text-xs font-bold text-center bg-rose-500/10 text-rose-400 border border-rose-500/30";
-		evalEl.innerHTML = `✕ <strong>Risiko Terlalu Tinggi / Kurang Ideal (RRR 1 : ${rrr})</strong><br><span class="text-[10px] lg:text-[11px] font-normal text-slate-200">Potensi keuntungan tidak sebanding dengan risiko penurunan modal.</span>`;
-	}
-}
-
-// Komentar: Menjalankan proses Calculate averaging.
-function calculateAveraging() {
-	const currentPrice = parseFloat(document.getElementById('avg-current-price').value) || 0;
-	const currentLot = parseFloat(document.getElementById('avg-current-lot').value) || 0;
-	const newPrice = parseFloat(document.getElementById('avg-new-price').value) || 0;
-	const newLot = parseFloat(document.getElementById('avg-new-lot').value) || 0;
-
-	if (currentPrice === 0 && newPrice === 0) {
-		document.getElementById('avg-result-price').innerText = "Rp 0";
-		document.getElementById('avg-result-lot').innerText = "0 Lot";
-		document.getElementById('avg-result-fund').innerText = "Rp 0";
-		return;
-	}
-
-	const currentTotalValue = currentPrice * (currentLot * 100);
-	const newTotalValue = newPrice * (newLot * 100);
-	const totalValue = currentTotalValue + newTotalValue;
-	const totalLot = currentLot + newLot;
-	
-	let newAvgPrice = 0;
-	if (totalLot > 0) {
-		newAvgPrice = totalValue / (totalLot * 100);
-	}
-
-	document.getElementById('avg-result-price').innerText = `Rp ${Math.round(newAvgPrice).toLocaleString('id-ID')}`;
-	document.getElementById('avg-result-lot').innerText = `${totalLot.toLocaleString('id-ID')} Lot`;
-	document.getElementById('avg-result-fund').innerText = `Rp ${Math.round(newTotalValue).toLocaleString('id-ID')}`;
-}
-
-// Komentar: Menjalankan proses Calculate trailing stop.
-function calculateTrailingStop() {
-	const avgPrice = parseFloat(document.getElementById('ts-avg-price').value) || 0;
-	const totalLot = parseFloat(document.getElementById('ts-total-lot').value) || 0;
-	const tp1Price = parseFloat(document.getElementById('ts-tp1-price').value) || 0;
-	const tp2Price = parseFloat(document.getElementById('ts-tp2-price').value) || 0;
-
-	const resProfit1 = document.getElementById('ts-result-profit1');
-	const resLotHold = document.getElementById('ts-result-lot-hold');
-	const resNewSL = document.getElementById('ts-result-new-sl');
-	const resTotalProfit = document.getElementById('ts-result-total-profit');
-	const descEl = document.getElementById('ts-scenario-desc');
-
-	if (avgPrice <= 0 || totalLot <= 0 || tp1Price <= avgPrice) {
-		resProfit1.innerText = "Rp 0";
-		resLotHold.innerText = "0 Lot";
-		resNewSL.innerText = "Rp 0";
-		resTotalProfit.innerText = "Rp 0";
-		descEl.innerHTML = "Masukkan harga modal, total lot, dan 2 titik target profit (TP) untuk melihat kalkulasi skenario pengamanan modal <i>Risk-Free</i>.";
-		return;
-	}
-	
-	const lotTP1 = Math.floor(totalLot / 2);
-	const lotTP2 = totalLot - lotTP1;
-	
-	const profitTP1 = (tp1Price - avgPrice) * (lotTP1 * 100);
-	
-	const newTrailingStop = avgPrice;
-	
-	let profitTP2 = 0;
-	if (tp2Price > avgPrice) {
-		profitTP2 = (tp2Price - avgPrice) * (lotTP2 * 100);
-	}
-	
-	const totalProfit = profitTP1 + profitTP2;
-
-	resProfit1.innerText = `Rp ${Math.round(profitTP1).toLocaleString('id-ID')}`;
-	resLotHold.innerText = `${lotTP2.toLocaleString('id-ID')} Lot`;
-	resNewSL.innerText = `Rp ${newTrailingStop.toLocaleString('id-ID')}`;
-	resTotalProfit.innerText = `Rp ${Math.round(totalProfit).toLocaleString('id-ID')}`;
-
-	descEl.innerHTML = `
-		<strong class="text-emerald-400">Skenario Risk-Free:</strong> Saat harga menyentuh TP1 (Rp ${tp1Price.toLocaleString('id-ID')}), jual <strong class="text-slate-200">${lotTP1} Lot</strong> untuk mengamankan modal dan profit. 
-		Sisa <strong class="text-slate-200">${lotTP2} Lot</strong> di-<i>hold</i> menuju TP2 (Rp ${tp2Price.toLocaleString('id-ID')}) dengan memindahkan Stop Loss menjadi Trailing Stop ke titik impas di <strong class="text-slate-200">Rp ${newTrailingStop.toLocaleString('id-ID')}</strong>. 
-		Jika harga gagal naik dan berbalik menyentuh modal, sisa posisi tertutup tanpa ada risiko kerugian tambahan.
-	`;
-}
-
-// Komentar: Menjalankan proses Init dividend calculator.
-function initDividendCalculator() {
-	const inputPrice = document.getElementById('divInputPrice');
-	const inputDPS = document.getElementById('divInputDPS');
-	
-	if (!inputPrice || !inputDPS) return;
-
-	// Komentar: Fungsi untuk Menghitung dividend.
-	function calculateDividend() {
-		const price = parseFloat(inputPrice.value) || 0;
-		const dps = parseFloat(inputDPS.value) || 0;
-
-		const yieldGrossEl = document.getElementById('divYieldGross');
-		const taxNominalEl = document.getElementById('divTaxNominal');
-		const yieldNetEl = document.getElementById('divYieldNet');
-		const trapAlertEl = document.getElementById('divTrapAlert');
-		const trapTitleEl = document.getElementById('divTrapTitle');
-		const trapMessageEl = document.getElementById('divTrapMessage');
-		const trapIconEl = document.getElementById('divTrapIcon');
-
-		// Reset UI jika input kosong
-		if (price <= 0 || dps <= 0) {
-			yieldGrossEl.textContent = '0.00%';
-			taxNominalEl.textContent = 'Rp 0';
-			yieldNetEl.textContent = '0.00%';
-			trapAlertEl.classList.add('hidden');
-			return;
-		}
-
-		// Rumus Kalkulasi Dividen
-		const grossYield = (dps / price) * 100;
-		const tax = dps * 0.10; // Asumsi pajak final 10%
-		const netDPS = dps - tax;
-		const netYield = (netDPS / price) * 100;
-
-		// Render Hasil ke UI
-		yieldGrossEl.textContent = `${grossYield.toFixed(2)}%`;
-		taxNominalEl.textContent = `Rp ${tax.toLocaleString('id-ID')}`;
-		yieldNetEl.textContent = `${netYield.toFixed(2)}%`;
-
-		// Logika Trap Detector (Berdasarkan besaran Yield)
-		if (grossYield >= 10) {
-			trapAlertEl.classList.remove('hidden');
-			trapAlertEl.className = 'flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 p-2.5 rounded-lg transition-all duration-300';
-			trapTitleEl.className = 'text-[11px] font-bold text-rose-400 block mb-0.5';
-			trapTitleEl.textContent = 'Awas, Ekstrem Dividend Trap!';
-			trapIconEl.className = 'w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5';
-			trapMessageEl.innerHTML = `Yield tembus <b>${grossYield.toFixed(1)}%</b>. Saham ini sangat rawan diguyur ARB berjilid-jilid pada saat Ex-Date.`;
-			trapIconEl.className = 'fa-solid fa-triangle-exclamation text-sm text-rose-400 flex-shrink-0 mt-0.5';
-		
-		} else if (grossYield >= 5 && grossYield < 10) {
-			trapAlertEl.classList.remove('hidden');
-			trapAlertEl.className = 'flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-lg transition-all duration-300';
-			trapTitleEl.className = 'text-[11px] font-bold text-amber-400 block mb-0.5';
-			trapTitleEl.textContent = 'Waspada Penurunan Ex-Date';
-			trapIconEl.className = 'w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5';
-			trapMessageEl.innerHTML = `Yield moderat <b>(${grossYield.toFixed(1)}%)</b>. Penurunan harga saat Ex-Date berpotensi setara dengan yield yang dibagikan.`;
-			trapIconEl.className = 'fa-solid fa-circle-info text-sm text-amber-400 flex-shrink-0 mt-0.5';
-		
-		} else {
-			// Aman / Yield Kecil
-			trapAlertEl.classList.add('hidden');
-		}
-	}
-
-	// Event listener: hitung otomatis setiap kali user mengetik
-	inputPrice.addEventListener('input', calculateDividend);
-	inputDPS.addEventListener('input', calculateDividend);
-}
-
-// ==========================================
-// 24. PAPER TRADING SYSTEM, JOURNAL KANBAN & SELEBRASI
-// ==========================================
-// Komentar: Menjalankan proses Pt switch sub tab.
-function ptSwitchSubTab(tab) {
-	AudioFX.playTab();
-
-	const btnForm = document.getElementById("ptSubBtnForm");
-	const btnPorto = document.getElementById("ptSubBtnPorto");
-	const contentForm = document.getElementById("ptSubContentForm");
-	const contentPorto = document.getElementById("ptSubContentPorto");
-
-	const activeCls = "flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-700/80 bg-slate-800 py-2.5 text-xs font-bold text-blue-400 shadow-sm transition";
-	const inactiveCls = "flex flex-1 items-center justify-center gap-2 rounded-lg border border-transparent py-2.5 text-xs font-bold text-slate-400 transition hover:bg-slate-900 hover:text-slate-200";
-
-	if (tab === "portfolio") {
-		if (btnForm) btnForm.className = inactiveCls;
-		if (btnPorto) btnPorto.className = activeCls;
-		if (contentForm) contentForm.classList.add("hidden");
-		if (contentPorto) contentPorto.classList.remove("hidden");
-		if (typeof renderPaperTradingUI === "function") {
-			renderPaperTradingUI();
-		}
-	} else {
-		if (btnForm) btnForm.className = activeCls;
-		if (btnPorto) btnPorto.className = inactiveCls;
-		if (contentForm) contentForm.classList.remove("hidden");
-		if (contentPorto) contentPorto.classList.add("hidden");
-	}
-}
-
-function ptSetLotPercent(percent) {
-	AudioFX.playClick();
-	const price = Number(document.getElementById("ptPrice")?.value || 0);
-	const lotsInput = document.getElementById("ptLots");
-	if (!lotsInput || price <= 0) return;
-
-	let cash = 100000000;
-	try {
-		const savedState = JSON.parse(localStorage.getItem("stockid_paper_trade") || localStorage.getItem("paperTradeState") || "null");
-		if (savedState && typeof savedState.cash === "number") {
-			cash = savedState.cash;
-		} else {
-			const cashText = document.getElementById("ptCash")?.textContent || "";
-			const parsedCash = Number(cashText.replace(/[^0-9]/g, ""));
-			if (parsedCash > 0) cash = parsedCash;
-		}
-	} catch (e) {}
-
-	const maxLots = Math.floor(cash / (price * 100));
-	const targetLots = Math.max(1, Math.floor((maxLots * percent) / 100));
-	lotsInput.value = maxLots > 0 ? targetLots : 0;
-
-	if (typeof ptCalculateTotal === "function") {
-		ptCalculateTotal();
-	}
-}
-
-// Komentar: Mengambil informasi saldo virtual dan portofolio simulasi dari penyimpanan.
-function getPaperAccount() {
-	const defaultAccount = { cash: 100000000, portfolio: [], history: [] };
-	const saved = localStorage.getItem('stockid_paper_account');
-	if (!saved) return defaultAccount;
-	try { return JSON.parse(saved); } catch (e) { return defaultAccount; }
-}
-
-// Komentar: Menyimpan mutasi perubahan saldo dan posisi portofolio simulasi Paper Trading.
-function savePaperAccount(acc) {
-	localStorage.setItem('stockid_paper_account', JSON.stringify(acc));
-	renderPaperTradingUI();
-}
-
-// Komentar: Menyinkronkan harga form Paper Trading dengan pergerakan real-time saham saat ini.
-function ptSyncCurrentTicker() {
-	if (!globalStockData || !globalStockData.ticker) {
-		AudioFX.playAlert();
-		showToast("Pilih saham terlebih dahulu pada pencarian!", "warning");
-		return;
-	}
-	const price = roundToBEITick(globalStockData.price);
-	document.getElementById('ptTicker').value = globalStockData.ticker;
-	document.getElementById('ptPrice').value = price;
-	
-	// Sinkronisasi Fibo sesuai AI Signal
-	const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
-	const sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-	const tp1 = roundToBEITick(fibo.res1 * 1.02, 'ceil');
-	
-	document.getElementById('ptSL').value = sl;
-	document.getElementById('ptTP').value = tp1;
-	
-	ptCalculateTotal();
-	showToast(`Berhasil sinkronisasi saham $${globalStockData.ticker} ke form Paper Trade. (SL & TP terisi)`);
-}
-
-// Komentar: Menghitung total estimasi nilai transaksi berdasarkan harga dan jumlah lot di Paper Trading.
-function ptCalculateTotal() {
-	const price = parseFloat(document.getElementById('ptPrice').value) || 0;
-	const lots = parseInt(document.getElementById('ptLots').value) || 0;
-	const total = price * lots * 100;
-	document.getElementById('ptTotalValue').innerText = `Rp ${Math.round(total).toLocaleString('id-ID')}`;
-}
-
-// Komentar: Mengisi form pembelian Paper Trading dengan batas lot maksimal sesuai dana yang tersedia.
-function ptFillMaxLot() {
-	const acc = getPaperAccount();
-	const price = parseFloat(document.getElementById('ptPrice').value) || 0;
-	if (price <= 0) return;
-	const maxShares = Math.floor(acc.cash / price);
-	const maxLots = Math.floor(maxShares / 100);
-	document.getElementById('ptLots').value = Math.max(0, maxLots);
-	ptCalculateTotal();
-}
-
-// Komentar: Melaksanakan pesanan beli virtual dan memperbarui nilai portofolio Paper Trading.
-function ptExecuteBuy() {
-	const rawTicker = document.getElementById('ptTicker')?.value || '';
-	const ticker = normalizeTickerSymbol(rawTicker);
-	const price = parseFloat(document.getElementById('ptPrice')?.value) || 0;
-	const lots = parseInt(document.getElementById('ptLots')?.value, 10) || 0;
-	const tp = parseFloat(document.getElementById('ptTP')?.value) || 0;
-	const sl = parseFloat(document.getElementById('ptSL')?.value) || 0;
-
-	if (!ticker || price <= 0 || lots <= 0) {
-		showToast("Data pembelian tidak valid!", "error");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
-
-	const totalCost = price * lots * 100;
-	const acc = getPaperAccount();
-
-	if (acc.cash < totalCost) {
-		showToast("Buying Power (Cash) tidak mencukupi!", "error");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
-
-	acc.cash -= totalCost;
-
-	const existingIndex = acc.portfolio.findIndex(p => normalizeTickerSymbol(p.ticker) === ticker);
-	if (existingIndex >= 0) {
-		const current = acc.portfolio[existingIndex];
-		const newTotalLots = current.lots + lots;
-		const newAvgPrice = Math.round(((current.avgPrice * current.lots) + (price * lots)) / newTotalLots);
-		acc.portfolio[existingIndex].ticker = ticker;
-		acc.portfolio[existingIndex].lots = newTotalLots;
-		acc.portfolio[existingIndex].avgPrice = newAvgPrice;
-		if (tp > 0) acc.portfolio[existingIndex].tp = tp;
-		if (sl > 0) acc.portfolio[existingIndex].sl = sl;
-	} else {
-		acc.portfolio.push({
-			id: Date.now(),
-			ticker,
-			lots,
-			avgPrice: price,
-			tp,
-			sl,
-			date: new Date().toLocaleDateString('id-ID')
-		});
-	}
-
-	savePaperAccount(acc);
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-	showToast(`Berhasil membeli ${lots} lot $${ticker} secara virtual!`);
-}
-
-// Komentar: Mengeksekusi penjualan saham virtual serta merekam persentase keuntungan atau kerugian.
-async function ptExecuteSell(id, autoPrice = null) {
-	let tempAcc = getPaperAccount();
-	const tempItem = tempAcc.portfolio.find(p => p.id === id);
-	if (!tempItem) return;
-
-	let sellPrice = tempItem.avgPrice;
-	
-	if (autoPrice !== null) {
-		sellPrice = autoPrice;
-	} else {
-		const cached = getCachedStockData(tempItem.ticker);
-		if (globalStockData && globalStockData.ticker === tempItem.ticker) {
-			sellPrice = globalStockData.price;
-		} else if (cached && cached.price) {
-			sellPrice = cached.price;
-		} else {
-			const freshData = await fetchRealtimeStockData(tempItem.ticker);
-			if (freshData && freshData.price) sellPrice = freshData.price;
-		}
-	}
-
-	// STATE LOCK FIX: Kunci ulang state akun secara sinkron setelah fetch 
-	// Ini mencegah Race Condition/Data Tertimpa jika banyak saham dijual bersamaan
-	let acc = getPaperAccount();
-	const itemIndex = acc.portfolio.findIndex(p => p.id === id);
-	if (itemIndex < 0) return;
-
-	const item = acc.portfolio[itemIndex];
-	const revenue = sellPrice * item.lots * 100;
-	const modal = item.avgPrice * item.lots * 100;
-	const profitLoss = revenue - modal;
-	const profitLossPct = parseFloat((((sellPrice - item.avgPrice) / item.avgPrice) * 100).toFixed(2));
-
-	acc.cash += revenue;
-	acc.portfolio.splice(itemIndex, 1);
-	acc.history.unshift({
-		ticker: item.ticker,
-		lots: item.lots,
-		buyPrice: item.avgPrice,
-		sellPrice: sellPrice,
-		profitLoss: profitLoss,
-		profitLossPct: profitLossPct,
-		status: profitLoss >= 0 ? 'WIN' : 'LOSS',
-		date: new Date().toLocaleDateString('id-ID')
-	});
-
-	savePaperAccount(acc);
-	
-	if (profitLoss >= 0) {
-		AudioFX.playWinJournal();
-		triggerCuanCelebration();
-	} else {
-		AudioFX.playLossJournal();
-		triggerLossCelebration();
-	}
-	showToast(`Penjualan $${item.ticker} selesai. P&L: Rp ${profitLoss.toLocaleString('id-ID')} (${profitLossPct}%)`);
-}
-
-// Komentar: Mengatur ulang seluruh metrik dan saldo Paper Trading kembali ke kondisi awal.
-function ptResetAccount() {
-	showConfirm("Yakin ingin mereset akun paper trading ke modal awal Rp 100 Juta?").then(isConfirmed => {
-		if (isConfirmed) {
-			localStorage.removeItem('stockid_paper_account');
-			renderPaperTradingUI();
-			showToast("Akun Paper Trading berhasil direset.");
-			AudioFX.playTokenExpired();
-		}
-	});
-}
-
-// Komentar: Memperbarui harga saham di portofolio virtual secara otomatis mengikuti pergerakan riil pasar.
-async function ptRefreshPortoPrices(isAuto = false) {
-	let acc = getPaperAccount();
-	if (acc.portfolio.length === 0) {
-		if (!isAuto) showToast("Tidak ada saham aktif di portofolio.", "info");
-		return;
-	}
-
-	if (!isAuto) showToast("Memperbarui harga pasar portofolio...");
-	let hasUpdates = false;
-
-	for (let item of acc.portfolio) {
-		const data = await fetchRealtimeStockData(item.ticker, true);
-		if (data && data.price) {
-			hasUpdates = true;
-			// ASYNC FIX: Auto Jual jika kena SL atau TP
-			if (item.tp > 0 && data.price >= item.tp) { 
-				showToast(`Auto Sell TP Triggered: $${item.ticker} menyentuh target!`, "success");
-				await ptExecuteSell(item.id, data.price); 
-				continue; 
-			}
-			if (item.sl > 0 && data.price <= item.sl) { 
-				showToast(`Auto Sell SL Triggered: $${item.ticker} menyentuh batas risiko!`, "warning");
-				await ptExecuteSell(item.id, data.price); 
-				continue; 
-			}
-		}
-	}
-	
-	if (hasUpdates) renderPaperTradingUI();
-	if (!isAuto) AudioFX.playSuccess();
-}
-
-// Komentar: Menata tampilan antarmuka mutasi dan portofolio pengguna di layar Paper Trading.
-function renderPaperTradingUI() {
-	const acc = getPaperAccount();
-	let stockAssetValue = 0;
-	let totalUnrealizedPnL = 0; 
-	let totalModalAktif = 0;
-
-	acc.portfolio.forEach(item => {
-		let currentP = item.avgPrice;
-		const cached = getCachedStockData(item.ticker);
-		if (globalStockData && globalStockData.ticker === item.ticker) {
-			currentP = globalStockData.price;
-		} else if (cached && cached.price) {
-			currentP = cached.price;
-		}
-		const modal = item.avgPrice * item.lots * 100;
-		const currentVal = currentP * item.lots * 100;
-		stockAssetValue += currentVal;
-		totalModalAktif += modal;
-		totalUnrealizedPnL += (currentVal - modal);
-	});
-
-	const totalEquity = acc.cash + stockAssetValue;
-	const totalRealizedPnL = acc.history.reduce((sum, item) => sum + item.profitLoss, 0);
-	const realizedColor = totalRealizedPnL > 0 ? 'text-emerald-400' : (totalRealizedPnL < 0 ? 'text-rose-400' : 'text-slate-300');
-	const realizedSign = totalRealizedPnL > 0 ? '+' : '';
-
-	document.getElementById('ptCash').innerText = `Rp ${Math.round(acc.cash).toLocaleString('id-ID')}`;
-	document.getElementById('ptEquity').innerText = `Rp ${Math.round(totalEquity).toLocaleString('id-ID')}`;
-	
-	const elRealized = document.getElementById('ptRealizedPnL');
-	if (elRealized) {
-		elRealized.className = `text-sm lg:text-base font-bold ${realizedColor}`;
-		elRealized.innerText = `${realizedSign}Rp ${Math.round(totalRealizedPnL).toLocaleString('id-ID')}`;
-	}
-
-	const unrealizedPct = totalModalAktif > 0 ? ((totalUnrealizedPnL / totalModalAktif) * 100).toFixed(2) : 0;
-	const unrealizedColor = totalUnrealizedPnL > 0 ? 'text-emerald-400' : (totalUnrealizedPnL < 0 ? 'text-rose-400' : 'text-slate-300');
-	const unrealizedSign = totalUnrealizedPnL > 0 ? '+' : '';
-	
-	const elUnrealized = document.getElementById('ptUnrealizedPnL');
-	if (elUnrealized) {
-		elUnrealized.className = `px-3 py-1.5 rounded-t-lg text-[10px] lg:text-xs font-bold border-t border-l border-r border-slate-500/20 bg-slate-950/60 ${unrealizedColor} translate-y-[1px] relative z-10 shadow-inner`;
-		elUnrealized.innerText = `Total Floating: ${unrealizedSign}Rp ${Math.round(totalUnrealizedPnL).toLocaleString('id-ID')} (${unrealizedSign}${unrealizedPct}%)`;
-	}
-
-	const totalClosed = acc.history.length;
-	const totalWin = acc.history.filter(h => h.status === 'WIN').length;
-	const winRate = totalClosed > 0 ? Math.round((totalWin / totalClosed) * 100) : 0;
-	document.getElementById('ptWinRate').innerHTML = `Win Rate: ${winRate}% (${totalWin}/${totalClosed})`;
-
-	let rankName = "NEWBIE TRADER 🥺";
-	let rankColor = "from-slate-400 to-gray-400";
-	let badgeClass = "bg-slate-500/10 border-gray-500/30";
-	if (totalEquity >= 250000000 && winRate >= 70) {
-		rankName = "BANDAR 🐋";
-		rankColor = "from-fuchsia-400 to-purple-400";
-		badgeClass = "bg-fuchsia-500/10 border-purple-500/30";
-	} else if (totalEquity >= 150000000 && winRate >= 60) {
-		rankName = "EXPERT TRADER ⚡";
-		rankColor = "from-blue-400 to-sky-400";
-		badgeClass = "bg-blue-500/10 border-sky-500/30";
-	} else if (totalEquity >= 110000000 && winRate >= 60) {
-		rankName = "PRO TRADER 😎";
-		rankColor = "from-emerald-400 to-teal-400";
-		badgeClass = "bg-emerald-500/10 border-teal-500/30";
-	} else if (totalEquity >= 80000000) {
-		rankName = "NORMAL TRADER 😼";
-		rankColor = "from-amber-400 to-yellow-400";
-		badgeClass = "bg-amber-500/10 border-yellow-500/30";
-	} else if (totalEquity >= 40000000) {
-		rankName = "NOOB TRADER 😹";
-		rankColor = "from-rose-400 to-red-400";
-		badgeClass = "bg-rose-500/10 border-red-500/30";
-	}
-
-	const rankBadgeEl = document.getElementById('ptRankBadge');
-	if (rankBadgeEl) {
-		rankBadgeEl.innerHTML = `<span class="bg-gradient-to-r ${rankColor} bg-clip-text text-transparent drop-shadow-md">${rankName}</span>`;
-		rankBadgeEl.className = `text-xs lg:text-sm font-extrabold leading-none px-2.5 py-1.5 rounded-lg border inline-block mt-0.5 ${badgeClass} shadow-sm`;
-	}
-
-	const portoBody = document.getElementById('ptPortoBody');
-	if (acc.portfolio.length === 0) {
-		portoBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-blue-400 font-sans border-t border-slate-500/20">Belum ada posisi terbuka. Gunakan form di sebelah kiri untuk simulasi beli.</td></tr>`;
-	} else {
-		let html = '';
-		acc.portfolio.forEach(item => {
-			let currentP = item.avgPrice;
-			const cached = getCachedStockData(item.ticker);
-			if (globalStockData && globalStockData.ticker === item.ticker) {
-				currentP = globalStockData.price;
-			} else if (cached && cached.price) {
-				currentP = cached.price;
-			}
-			const modal = item.avgPrice * item.lots * 100;
-			const currentVal = currentP * item.lots * 100;
-			const pnl = currentVal - modal;
-			const pnlPct = parseFloat((((currentP - item.avgPrice) / item.avgPrice) * 100).toFixed(2));
-			const isPlus = pnl >= 0;
-
-			html += `
-			<tr class="hover:bg-slate-800/40">
-				<td class="p-3.5 font-bold text-blue-400">
-					<div class="flex items-center gap-2">
-						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-							<img 
-								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
-								alt="${item.ticker}" 
-								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
-							>
-						</div>
-						<div class="flex flex-col">
-							<span class="text-slate-200">&dollar;${item.ticker}</span>
-							${item.sl > 0 || item.tp > 0 ? `<span class="text-[9px] text-slate-500 font-normal mt-0.5">Auto SL/TP Aktif</span>` : ''}
-						</div>
-					</div>
-				</td>
-				<td class="p-3.5 text-blue-400">${item.lots.toLocaleString('id-ID')} Lot</td>
-				<td class="p-3.5 text-amber-400">
-					Rp ${item.avgPrice.toLocaleString('id-ID')}
-					${item.sl > 0 || item.tp > 0 ? `<div class="text-[9px] text-slate-500 mt-0.5 font-medium">SL: ${item.sl > 0 ? item.sl : '-'} | TP: ${item.tp > 0 ? item.tp : '-'}</div>` : ''}
-				</td>
-				<td class="p-3.5 text-sky-400">Rp ${currentP.toLocaleString('id-ID')}</td>
-					<td class="p-3.5 ${isPlus ? 'text-emerald-400' : 'text-rose-400'} font-bold">
-						${isPlus ? '+' : ''}Rp ${Math.round(pnl).toLocaleString('id-ID')} (${isPlus ? '+' : ''}${pnlPct}%)
-					</td>
-					<td class="p-3.5 text-center">
-						<button onclick="ptExecuteSell(${item.id})" class="text-[10px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-200 text-rose-400 font-bold px-3 py-1 rounded-lg border border-rose-500/30 transition">Jual</button>
-					</td>
-				</tr>
-			`;
-		});
-		portoBody.innerHTML = html;
-	}
-
-	const historyContainer = document.getElementById('ptHistoryContainer');
-	if (acc.history.length === 0) {
-		historyContainer.innerHTML = `<div class="text-blue-400 text-xs text-center col-span-full py-4 border border-dashed border-slate-500/20 rounded-lg font-sans">Belum ada riwayat penjualan saham.</div>`;
-	} else {
-		let hHtml = '';
-		acc.history.slice(0, 6).forEach(h => {
-			const isWin = h.status === 'WIN';
-			const modal = h.buyPrice * h.lots * 100;
-			
-			hHtml += `
-				<div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1 shadow-sm hover:border-slate-500/30 transition-colors">
-					<div class="flex justify-between items-center">
-						<div class="flex items-center gap-2">
-							<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-								<img 
-									src="https://assets.stockbit.com/logos/companies/${h.ticker}.png" 
-									alt="${h.ticker}" 
-									class="w-full h-full object-contain drop-shadow-sm" 
-									onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${h.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${h.ticker.substring(0,3)}</span>';};"
-								>
-							</div>
-							<span class="font-bold text-slate-200">&dollar;${h.ticker} <strong class='text-blue-400'>(${h.lots} Lot)</strong></span>
-						</div>
-						<span class="text-[9px] ${isWin ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border border-rose-500/30'} px-2 py-0.5 rounded font-bold">${h.status}</span>
-					</div>
-					<div class="flex justify-between text-[11px] text-slate-200 pb-1">
-						<span class="font-bold text-cyan-400">Beli: Rp ${h.buyPrice.toLocaleString('id-ID')}</span>
-						<span class="font-bold text-cyan-400">Jual: Rp ${h.sellPrice.toLocaleString('id-ID')}</span>
-					</div>
-					<div class="flex justify-between items-center pt-1.5 border-t border-slate-800/80 mt-1">
-						<div class="flex flex-col">
-							<span class="text-[11px] text-blue-400 uppercase font-bold">Modal Awal</span>
-							<span class="text-[11px] text-amber-400 font-bold">Rp ${Math.round(modal).toLocaleString('id-ID')}</span>
-						</div>
-						<div class="text-right font-bold ${isWin ? 'text-emerald-400' : 'text-rose-400'} text-xs">
-							${isWin ? '+' : ''}Rp ${Math.round(h.profitLoss).toLocaleString('id-ID')} (${isWin ? '+' : ''}${h.profitLossPct}%)
-						</div>
-					</div>
-				</div>
-			`;
-		});
-		historyContainer.innerHTML = hHtml;
-	}
-}
-
-// Komentar: Menjalankan proses Get journal data.
-function getJournalData() {
-	return JSON.parse(localStorage.getItem('stockid_trading_journal') || '[]');
-}
-
-// Komentar: Menyimpan pembaruan data riwayat jurnal trading ke dalam LocalStorage.
-function saveJournalData(data) {
-	localStorage.setItem('stockid_trading_journal', JSON.stringify(data));
-	renderJournalTable();
-}
-
-// Komentar: Menyimpan rencana trading (Smart RRR) pengguna sebagai entri baru di jurnal.
-function saveTradingPlanToJournal() {
-	const entry = parseFloat(document.getElementById('rrrEntry').value) || 0;
-	const sl = parseFloat(document.getElementById('rrrSL').value) || 0;
-	const tp = parseFloat(document.getElementById('rrrTP').value) || 0;
-	const rrrText = document.getElementById('rrrResult').innerText;
-
-	if (!entry || !sl || !tp || sl >= entry || tp <= entry) {
-		AudioFX.playAlert();
-		showToast("Silakan lengkapi Entry, SL, dan TP yang valid terlebih dahulu!");
-		return;
-	}
-
-	const journal = getJournalData();
-	const now = new Date();
-	const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit' });
-
-	journal.unshift({
-		id: Date.now(),
-		date: dateStr,
-		ticker: currentTicker,
-		entry: entry,
-		sl: sl,
-		tp: tp,
-		rrr: rrrText,
-		status: 'OPEN'
-	});
-
-	saveJournalData(journal);
-	AudioFX.playSuccess();
-	showToast(`Trading Plan untuk $${currentTicker} berhasil disimpan ke Journal Trading!`);
-}
-
-// Komentar: Memperbarui status transaksi dalam jurnal menjadi posisi WIN (Profit) atau LOSS (Rugi).
-function updateJournalStatus(id, newStatus) {
-	let journal = getJournalData();
-	let isWinning = false;
-	let isLosing = false;
-
-	journal = journal.map(item => {
-		if (String(item.id) === String(id)) {
-			item.status = newStatus;
-			if (newStatus === 'WIN') isWinning = true;
-			if (newStatus === 'LOSS') isLosing = true;
-		}
-		return item;
-	});
-
-	saveJournalData(journal);
-
-	if (isWinning) {
-		if (typeof AudioFX !== 'undefined') AudioFX.playWinJournal();
-		triggerCuanCelebration();
-	} else if (isLosing) {
-		if (typeof AudioFX !== 'undefined') AudioFX.playLossJournal();
-		triggerLossCelebration();
-	}
-}
-
-// Komentar: Menghapus satu entri catatan yang dipilih dari daftar jurnal trading.
-function deleteJournalItem(id) {
-	let journal = getJournalData();
-	journal = journal.filter(item => item.id !== id);
-	saveJournalData(journal);
-}
-
-// Komentar: Menghapus bersih seluruh catatan riwayat transaksi dari jurnal trading.
-async function clearJournalHistory() {
-	const isConfirmed = await showConfirm("Apakah Kamu yakin ingin menghapus seluruh riwayat Journal Trading?");
-	if (isConfirmed) {
-		localStorage.removeItem('stockid_trading_journal');
-		renderJournalTable();
-		showToast("Riwayat Journal Trading berhasil dibersihkan.");
-		AudioFX.playTokenExpired();
-	}
-}
-
-// Komentar: Mengekspor data rekaman jurnal trading pengguna ke dalam format file spreadsheet (CSV).
-function exportJournalToCSV() {
-	const journal = getJournalData();
-	if (journal.length === 0) {
-		AudioFX.playAlert();
-		showToast("Belum ada riwayat Trading Plan yang tersimpan untuk diexport!");
-		return;
-	}
-
-	let csvContent = "data:text/csv;charset=utf-8,ID,Tanggal,Ticker,Harga Entry,Stop Loss,Target Profit,Rasio RRR,Status\r\n";
-	journal.forEach(item => {
-		csvContent += `"${item.id}","${item.date}","${item.ticker}","${item.entry}","${item.sl}","${item.tp}","${item.rrr}","${item.status}"\r\n`;
-	});
-
-	const encodedUri = encodeURI(csvContent);
-	const link = document.createElement("a");
-	link.setAttribute("href", encodedUri);
-	link.setAttribute("download", `StockID_Trading_Journal_${Date.now()}.csv`);
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-
-	AudioFX.playSuccess();
-}
-
-// Komentar: Mengalihkan mode tampilan jurnal antara bentuk tabel rincian atau papan Kanban.
-function switchJournalView(view) {
-	currentJournalView = view;
-	const tv = document.getElementById('journalTableView');
-	const kv = document.getElementById('journalKanbanView');
-	const btnT = document.getElementById('journalBtnTable');
-	const btnK = document.getElementById('journalBtnKanban');
-
-	if (view === 'table') {
-		tv.classList.remove('hidden');
-		kv.classList.add('hidden');
-		btnT.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
-		btnK.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
-	} else {
-		tv.classList.add('hidden');
-		kv.classList.remove('hidden');
-		btnK.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
-		btnT.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
-		renderKanbanBoard();
-	}
-	AudioFX.playClick();
-}
-
-// Komentar: Membangun ulang struktur baris tabel untuk menampilkan riwayat jurnal.
-function renderJournalTable() {
-	const body = document.getElementById('journalTableBody');
-	const journal = getJournalData();
-
-	const totalCount = journal.length;
-	const winCount = journal.filter(j => j.status === 'WIN').length;
-	const lossCount = journal.filter(j => j.status === 'LOSS').length;
-	const closedCount = winCount + lossCount;
-	const winRate = closedCount > 0 ? Math.round((winCount / closedCount) * 100) : 0;
-
-	document.getElementById('journalTotalCount').innerText = totalCount;
-	document.getElementById('journalWinRate').innerText = `${winRate}%`;
-	document.getElementById('journalWinCount').innerText = winCount;
-	document.getElementById('journalLossCount').innerText = lossCount;
-
-	if (journal.length === 0) {
-		body.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td></tr>`;
-		return;
-	}
-	
-	if (currentJournalView === 'kanban') renderKanbanBoard();
-
-	let rows = '';
-	journal.forEach(item => {
-		let statusBadge = '<span class="text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded text-[10px]">OPEN</span>';
-		if (item.status === 'WIN') statusBadge = '<span class="text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">WIN (TP)</span>';
-		if (item.status === 'LOSS') statusBadge = '<span class="text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded text-[10px]">LOSS (SL)</span>';
-
-		rows += `
-			<tr class="hover:bg-slate-800/40">
-				<td class="p-3.5 text-slate-300">${item.date}</td>
-				<td class="p-3.5 font-bold">
-					<div class="flex items-center gap-2">
-						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-							<img 
-								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
-								alt="${item.ticker}" 
-								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
-							>
-						</div>
-						<span class="text-slate-200">&dollar;${item.ticker}</span>
-					</div>
-				</td>
-				<td class="p-3.5 text-amber-400">Rp ${item.entry.toLocaleString('id-ID')}</td>
-				<td class="p-3.5 text-rose-400">Rp ${item.sl.toLocaleString('id-ID')}</td>
-				<td class="p-3.5 text-emerald-400">Rp ${item.tp.toLocaleString('id-ID')}</td>
-				<td class="p-3.5 text-sky-400">${item.rrr}</td>
-				<td class="p-3.5">${statusBadge}</td>
-				<td class="p-3.5 text-center space-x-1">
-					<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[9px] bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 font-bold px-2 py-1 rounded-md border border-emerald-500/30 transition">WIN</button>
-					<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[9px] bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-slate-200 font-bold px-2 py-1 rounded-md border border-rose-500/30 transition">LOSS</button>
-					<button onclick="deleteJournalItem(${item.id})" class="text-[9px] bg-slate-800 text-slate-300 hover:text-rose-400 px-2 py-1 rounded-md transition">✕</button>
-				</td>
-			</tr>
-		`;
-	});
-	body.innerHTML = rows;
-}
-
-// Komentar: Mengizinkan operasi seret objek (drag) pada papan Kanban jurnal.
-function allowDrop(ev) { ev.preventDefault(); }
-
-// Komentar: Menangkap data ID saat pengguna menyeret (drag) kartu di papan Kanban.
-function dragJournalCard(ev, id) { ev.dataTransfer.setData("text/plain", id); }
-
-// Komentar: Memproses pemindahan kartu status saat dilepas (drop) di kolom Kanban yang baru.
-function dropJournalCard(ev, newStatus) {
-	ev.preventDefault();
-	const id = parseInt(ev.dataTransfer.getData("text/plain"));
-	if (id) updateJournalStatus(id, newStatus);
-}
-
-// Komentar: Merender daftar entri jurnal dalam bentuk papan Kanban interaktif.
-function renderKanbanBoard() {
-	const journal = getJournalData();
-	const colOpen = document.getElementById('kanbanColOpen');
-	const colWin = document.getElementById('kanbanColWin');
-	const colLoss = document.getElementById('kanbanColLoss');
-
-	let htmlOpen = '', htmlWin = '', htmlLoss = '';
-	let countOpen = 0, countWin = 0, countLoss = 0;
-
-	journal.forEach(item => {
-		const cardHTML = `
-			<div draggable="true" ondragstart="dragJournalCard(event, ${item.id})" class="bg-slate-900 border border-slate-800 p-3 rounded-xl cursor-grab active:cursor-grabbing hover:border-slate-700 transition space-y-2 shadow-sm">
-				<div class="flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-							<img 
-								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
-								alt="${item.ticker}" 
-								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
-							>
-						</div>
-						<span class="font-bold text-slate-200 text-xs">&dollar;${item.ticker}</span>
-					</div>
-					<span class="text-[9px] text-slate-300">${item.date}</span>
-				</div>
-				<div class="grid grid-cols-3 gap-1 text-[10px] text-slate-200 bg-slate-950/10 p-2 rounded border border-slate-900 text-center">
-					<div class="text-amber-400"><span class="text-[7px] text-amber-400 block">ENTRY</span>Rp ${item.entry.toLocaleString('id-ID')}</div>
-					<div class="text-rose-400"><span class="text-[7px] text-rose-400 block">SL</span>Rp ${item.sl.toLocaleString('id-ID')}</div>
-					<div class="text-emerald-400"><span class="text-[7px] text-emerald-400 block">TP</span>Rp ${item.tp.toLocaleString('id-ID')}</div>
-				</div>
-				<div class="flex items-center justify-between pt-1">
-					<span class="text-[9px] text-sky-400 font-bold">RRR: ${item.rrr}</span>
-					<div class="flex items-center gap-1">
-						${item.status !== 'OPEN' ? `<button onclick="updateJournalStatus(${item.id}, 'OPEN')" class="text-[8px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-bold transition">Open</button>` : ''}
-						${item.status !== 'WIN' ? `<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[8px] bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold transition">WIN</button>` : ''}
-						${item.status !== 'LOSS' ? `<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[8px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-200 text-rose-400 px-1.5 py-0.5 rounded font-bold transition">LOSS</button>` : ''}
-						<button onclick="deleteJournalItem(${item.id})" class="text-[8px] text-slate-500 hover:text-rose-400 px-1 py-0.5 transition" title="Hapus">✕</button>
-					</div>
-				</div>
-			</div>
-		`;
-
-		if (item.status === 'WIN') { htmlWin += cardHTML; countWin++; } 
-		else if (item.status === 'LOSS') { htmlLoss += cardHTML; countLoss++; } 
-		else { htmlOpen += cardHTML; countOpen++; }
-	});
-
-	colOpen.innerHTML = htmlOpen || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Tidak ada plan open.</div>`;
-	colWin.innerHTML = htmlWin || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Belum ada take profit.</div>`;
-	colLoss.innerHTML = htmlLoss || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Belum ada stop loss.</div>`;
-
-	document.getElementById('kanbanCountOpen').innerText = countOpen;
-	document.getElementById('kanbanCountWin').innerText = countWin;
-	document.getElementById('kanbanCountLoss').innerText = countLoss;
-}
-
-// Komentar: Menjalankan proses Start background auto cache.
-function startBackgroundAutoCache() {
-	const FIVE_MINUTES = 5 * 60 * 1000;
-	// Komentar: Fungsi untuk Menjalankan background mengambil data.
-	const runBackgroundFetch = () => {
-		if (window.Worker) {
-			const bgWorker = new Worker('data-worker.js');
-			bgWorker.onmessage = function(e) {
-				const { status, ticker, rawData } = e.data;
-				if (status === 'success' && rawData) {
-					const parsedData = parseYahooDataGlobal(rawData, ticker);
-					if (parsedData) {
-						setCachedStockData(ticker, parsedData);
-						checkPriceAlertsRealtime(ticker, parsedData.price); 
-						checkWhaleAlertRealtime(ticker, parsedData);
-						checkPaperTradeAutoSellRealtime(ticker, parsedData.price);
-					}
-				} else if (status === 'done') {
-					bgWorker.terminate();
-				}
-			};
-
-			let activeTickers = new Set();
-			if (typeof currentTicker !== 'undefined') activeTickers.add(currentTicker);
-			for (let i = 0; i < localStorage.length; i++) {
-				const key = localStorage.key(i);
-				if (key && key.startsWith('alerts_')) {
-					const t = key.replace('alerts_', '');
-					try {
-						const alerts = JSON.parse(localStorage.getItem(key));
-						if (alerts.some(a => typeof a === 'object' ? a.active && !a.triggered : true)) activeTickers.add(t);
-					} catch(err) {}
-				}
-			}
-			if (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist)) {
-				uniqueRadarWatchlist.forEach(t => activeTickers.add(t));
-			}
-			bgWorker.postMessage({ tickers: Array.from(activeTickers) });
-		}
-	};
-	runBackgroundFetch();
-	setInterval(runBackgroundFetch, FIVE_MINUTES);
-}
-
-// Komentar: Melakukan pemantauan transaksi simulasi untuk menjalankan proses cut loss atau take profit otomatis.
-async function checkPaperTradeAutoSellRealtime(ticker, currentPrice) {
-	let acc = getPaperAccount();
-	let hasUpdates = false;
-	
-	for (let item of acc.portfolio) {
-		if (item.ticker === ticker) {
-			if (item.tp > 0 && currentPrice >= item.tp) { 
-				showToast(`Auto Sell TP Triggered: $${item.ticker} menyentuh target!`, "success");
-				await ptExecuteSell(item.id, currentPrice); 
-				hasUpdates = true;
-			}
-			else if (item.sl > 0 && currentPrice <= item.sl) { 
-				showToast(`Auto Sell SL Triggered: $${item.ticker} menyentuh batas risiko!`, "warning");
-				await ptExecuteSell(item.id, currentPrice); 
-				hasUpdates = true;
-			}
-		}
-	}
-	if (hasUpdates) renderPaperTradingUI();
-}
-
-const cuanImages = [
-	'https://media4.giphy.com/media/H3QHCSPLCKb4Ukf2yy/giphy.gif',
-	'https://media0.giphy.com/media/ZIz7wYItfiYpCHA60F/giphy.gif',
-	'https://media.giphy.com/media/LdOyjZ7io5Msw/giphy.gif',
-	'https://media.giphy.com/media/3o6gDWzmAzrpi5DQU8/giphy.gif'
-];
-
-const cuanTexts = [
-	{ title: "TAKE PROFIT TERCAPAI! 🚀", desc: "Saya bilang juga apa, cuan luber kan lo!" },
-	{ title: "CUAN MAKSIMAL! 🐋", desc: "Asik! Bisa beli cilok seember nih." },
-	{ title: "BULLSEYE! 🔥", desc: "Nyeblak dulu gak sih?!" },
-	{ title: "PROFIT SECURED! 🌟", desc: "Info Dealer Pajero Boss!" }
-];
-
-const lossImages = [
-	'https://media3.giphy.com/media/XHeLeuirRbwptHhSWd/giphy.gif',
-	'https://media.giphy.com/media/ISOckXUybVfQ4/giphy.gif',
-	'https://media0.giphy.com/media/qKwHRZg3T8mx74psnt/giphy.gif',
-	'https://media2.giphy.com/media/bTnjjJn4pJLFUa0CLP/giphy.gif'
-];
-
-const lossTexts = [
-	{ title: "STOP LOSS TERCAPAI! 🛡️", desc: "Kalem Bro! Masih ada cuan disaham lain." },
-	{ title: "RISIKO DIBATASI! ❌", desc: "Cutloss mulu dah wkwkwk." },
-	{ title: "PLAN GAGAL, EVALUASI! 💪🏼", desc: "Jangan CL mulu bro, habis tuh duit!" },
-	{ title: "TERKENA STOP LOSS! ⚔️", desc: "Turu dek! Wkwkwk." }
-];
-
-let cuanModalTimer = null;
-let lossModalTimer = null;
-
-// Komentar: Memicu animasi efek perayaan keberhasilan (Take Profit) di antarmuka pengguna.
-function triggerCuanCelebration() {
-	const modal = document.getElementById('cuanModal');
-	const content = document.getElementById('cuanModalContent');
-	const imgContainer = document.getElementById('cuanImageContainer');
-	const titleEl = document.getElementById('cuanTitle');
-	const descEl = document.getElementById('cuanDesc');
-	if (!modal || !content || !imgContainer || !titleEl || !descEl) return;
-
-	if (cuanModalTimer) clearTimeout(cuanModalTimer);
-	closeLossCelebration();
-
-	const randomImg = cuanImages[Math.floor(Math.random() * cuanImages.length)];
-	const randomText = cuanTexts[Math.floor(Math.random() * cuanTexts.length)];
-
-	imgContainer.innerHTML = `<div class="flex w-full items-center justify-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950/10 p-1"><img src="${randomImg}" alt="Profit Cuan" class="h-48 w-full rounded object-contain md:h-64"></div>`;
-	titleEl.innerText = randomText.title;
-	descEl.innerText = randomText.desc;
-
-	modal.classList.remove('hidden');
-	requestAnimationFrame(() => {
-		modal.classList.remove('opacity-0');
-		modal.classList.add('opacity-100');
-		content.classList.remove('scale-50');
-		content.classList.add('scale-100');
-	});
-
-	cuanModalTimer = setTimeout(() => {
-		closeCuanCelebration();
-	}, 2700);
-}
-
-// Komentar: Menutup animasi popup perayaan keuntungan (Cuan).
-function closeCuanCelebration() {
-	const modal = document.getElementById('cuanModal');
-	const content = document.getElementById('cuanModalContent');
-	if (!modal || !content) return;
-
-	if (cuanModalTimer) {
-		clearTimeout(cuanModalTimer);
-		cuanModalTimer = null;
-	}
-
-	if (!modal.classList.contains('hidden')) {
-		modal.classList.remove('opacity-100');
-		modal.classList.add('opacity-0');
-		content.classList.remove('scale-100');
-		content.classList.add('scale-50');
-		setTimeout(() => {
-			modal.classList.add('hidden');
-			const imgContainer = document.getElementById('cuanImageContainer');
-			if (imgContainer) imgContainer.innerHTML = '';
-		}, 300);
-	}
-}
-
-// Komentar: Memicu efek popup peringatan mitigasi risiko saat batas Stop Loss harian tersentuh.
-function triggerLossCelebration() {
-	const modal = document.getElementById('lossModal');
-	const content = document.getElementById('lossModalContent');
-	const imgContainer = document.getElementById('lossImageContainer');
-	const titleEl = document.getElementById('lossTitle');
-	const descEl = document.getElementById('lossDesc');
-	if (!modal || !content || !imgContainer || !titleEl || !descEl) return;
-
-	if (lossModalTimer) clearTimeout(lossModalTimer);
-	closeCuanCelebration();
-
-	const randomImg = lossImages[Math.floor(Math.random() * lossImages.length)];
-	const randomText = lossTexts[Math.floor(Math.random() * lossTexts.length)];
-
-	imgContainer.innerHTML = `<div class="flex w-full items-center justify-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950/10 p-1"><img src="${randomImg}" alt="Risk Management" class="h-48 w-full rounded object-contain md:h-64"></div>`;
-	titleEl.innerText = randomText.title;
-	descEl.innerText = randomText.desc;
-
-	modal.classList.remove('hidden');
-	requestAnimationFrame(() => {
-		modal.classList.remove('opacity-0');
-		modal.classList.add('opacity-100');
-		content.classList.remove('scale-50');
-		content.classList.add('scale-100');
-	});
-
-	lossModalTimer = setTimeout(() => {
-		closeLossCelebration();
-	}, 2700);
-}
-
-// Komentar: Menyembunyikan popup mitigasi kerugian risiko dari tampilan layar.
-function closeLossCelebration() {
-	const modal = document.getElementById('lossModal');
-	const content = document.getElementById('lossModalContent');
-	if (!modal || !content) return;
-
-	if (lossModalTimer) {
-		clearTimeout(lossModalTimer);
-		lossModalTimer = null;
-	}
-
-	if (!modal.classList.contains('hidden')) {
-		modal.classList.remove('opacity-100');
-		modal.classList.add('opacity-0');
-		content.classList.remove('scale-100');
-		content.classList.add('scale-50');
-		setTimeout(() => {
-			modal.classList.add('hidden');
-			const imgContainer = document.getElementById('lossImageContainer');
-			if (imgContainer) imgContainer.innerHTML = '';
-		}, 300);
-	}
-}
-
-// ==========================================
-// 25. BERITA, FUNDAMENTAL, KORPORASI, HEATMAP, MACRO & AI CHAT
-// ==========================================
-// Komentar: Menjalankan proses Fetch yahoo trending.
-async function fetchYahooTrending() {
-	const container = document.getElementById('yahooTrendingContainer');
-	if (!container) return;
-
-	container.innerHTML = `<div class="flex items-center gap-2 text-[10px] text-slate-300 animate-pulse"><i class="fa-solid fa-circle-notch text-xs animate-spin text-amber-400"></i> Memuat Radar Trending...</div>`;
-
-	const url = `https://query1.finance.yahoo.com/v1/finance/trending/ID?count=5`;
-	const proxies = [
-		`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
-		`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
-		`https://corsproxy.io/?${encodeURIComponent(url)}`
-	];
-
-	let quotes = [];
-	for (let i = 0; i < proxies.length; i++) {
-		try {
-			const response = await fetch(proxies[i], { signal: AbortSignal.timeout(3000) });
-			if (!response.ok) continue;
-			let data = await response.json();
-			if (proxies[i].includes('allorigins')) data = JSON.parse(data.contents);
-			if (data.finance?.result?.[0]?.quotes?.length > 0) {
-				quotes = data.finance.result[0].quotes;
-				break;
-			}
-		} catch (e) {}
-	}
-
-	if (quotes.length === 0) {
-		quotes = [ { symbol: 'BBCA.JK' }, { symbol: 'BBRI.JK' }, { symbol: 'BMRI.JK' }, { symbol: 'AMMN.JK' }, { symbol: 'TLKM.JK' } ];
-	}
-
-	let html = `<div class="flex flex-wrap items-center gap-2 pt-1">
-		<span class="text-[10px] font-bold text-amber-400 uppercase flex items-center gap-1.5 border-r border-slate-700 pr-2 py-0.5">
-			<i class="fa-solid fa-fire-flame-curved text-xs"></i> Trending ID:
-		</span>`;
-	
-	quotes.forEach(q => {
-		const cleanTicker = q.symbol.replace('.JK', '');
-		html += `<button onclick="document.getElementById('stockSearch').value='${cleanTicker}'; searchStock(true);" class="text-[9px] lg:text-[10px] bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-md transition font-bold cursor-pointer shadow-sm">
-			&dollar;${cleanTicker}
-		</button>`;
-	});
-	html += `</div>`;
-	container.innerHTML = html;
-}
-
-// Komentar: Memuat dan memasang widget rasio kesehatan finansial perusahaan dari TradingView.
-async function fetchRealtimeFundamentals(ticker) {
-	const customContainer = document.getElementById('yahooFundamentalContainer');
-	const tvContainer = document.getElementById('tv_fundamental_container');
-	
-	// Sembunyikan UI custom lama karena kita beralih ke Widget TradingView
-	if (customContainer) {
-		customContainer.classList.add('hidden');
-		customContainer.innerHTML = '';
-	}
-	
-	if (!tvContainer) return;
-	
-	// Update label tab agar sesuai dengan sumber data
-	const labelMetrik = document.querySelector('#tabContent-fundamental .text-fuchsia-400.font-bold:not(#fundTickerLabel)');
-	if (labelMetrik) {
-		labelMetrik.innerHTML = '<i class="fa-solid fa-chart-simple text-xs inline"></i> TradingView Financials';
-	}
-	
-	// Tampilkan container utama TradingView dan bersihkan isi sebelumnya
-	tvContainer.classList.remove('hidden');
-	tvContainer.innerHTML = '';
-	
-	// Setup format simbol khusus untuk Bursa Efek Indonesia (contoh: IDX:BBCA)
-	// 1. Pada fetchRealtimeFundamentals(ticker) — ubah baris setup simbol TradingView:
-	const tvSymbol = toTradingViewSymbol(ticker);
-	
-	const profileWrapper = document.createElement('div');
-	profileWrapper.className = "tradingview-widget-container w-full mb-4 rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
-	
-	const profileInner = document.createElement('div');
-	profileInner.className = "tradingview-widget-container__widget w-full";
-	profileWrapper.appendChild(profileInner);
-	tvContainer.appendChild(profileWrapper);
-	
-	const scriptProfile = document.createElement('script');
-	scriptProfile.type = 'text/javascript';
-	scriptProfile.src = 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-profile.js';
-	scriptProfile.async = true;
-	
-	const configProfile = {
-		"width": "100%",
-		"height": "200",
-		"colorTheme": "dark",
-		"isTransparent": true,
-		"symbol": tvSymbol,
-		"locale": "id"
-	};
-	
-	scriptProfile.innerHTML = JSON.stringify(configProfile);
-	profileInner.appendChild(scriptProfile);
-	
-	const financialWrapper = document.createElement('div');
-	financialWrapper.className = "tradingview-widget-container h-[600px] w-full rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
-	
-	const financialInner = document.createElement('div');
-	financialInner.className = "tradingview-widget-container__widget h-full w-full";
-	financialWrapper.appendChild(financialInner);
-	tvContainer.appendChild(financialWrapper);
-	
-	const scriptFinancials = document.createElement('script');
-	scriptFinancials.type = 'text/javascript';
-	scriptFinancials.src = 'https://s3.tradingview.com/external-embedding/embed-widget-financials.js';
-	scriptFinancials.async = true;
-	
-	const configFinancials = {
-		"colorTheme": "dark",
-		"isTransparent": true,
-		"largeChartUrl": "",
-		"displayMode": "regular",
-		"width": "100%",
-		"height": "100%",
-		"symbol": tvSymbol,
-		"locale": "id"
-	};
-	
-	scriptFinancials.innerHTML = JSON.stringify(configFinancials);
-	financialInner.appendChild(scriptFinancials);
-	
-	// Render ikon dan jalankan audio jika fungsi tersedia di global
-	if (typeof AudioFX !== 'undefined') {
-		AudioFX.playSuccess();
-	}
-}
-
-// Komentar: Membersihkan dan memformat satu item berita dari format JSON rss2json maupun XML RSS standar.
-function formatParsedNewsEntry(rawTitle, link, pubDateRaw, rawSource) {
-	let title = (rawTitle || '').replace(/<[^>]*>/g, '').trim();
-	let source = (rawSource || 'Bursa & Finansial').replace(/<[^>]*>/g, '').trim();
-
-	if (title.includes(' - ')) {
-		const parts = title.split(' - ');
-		if (parts.length > 1) {
-			const tail = parts.pop().trim();
-			if (tail && tail.length <= 45) {
-				source = tail;
-				title = parts.join(' - ').trim();
-			}
-		}
-	}
-
-	let date = '-';
-	if (pubDateRaw) {
-		const parsedDate = new Date(pubDateRaw);
-		if (!isNaN(parsedDate.getTime())) {
-			date = parsedDate.toLocaleDateString('id-ID', {
-				day: 'numeric',
-				month: 'short',
-				year: 'numeric',
-				hour: '2-digit',
-				minute: '2-digit'
-			});
-		}
-	}
-
-	return {
-		title,
-		link: link || '#',
-		source,
-		date
-	};
-}
-
-// Komentar: Mengekstrak daftar item dari respons teks XML RSS standar.
-function parseRSSXmlItems(xmlText) {
-	const parser = new DOMParser();
-	const xmlDoc = parser.parseFromString(xmlText, "text/xml");
-	const items = Array.from(xmlDoc.querySelectorAll("item"));
-
-	return items.map(item => {
-		const title = item.querySelector("title")?.textContent || '';
-		const link = item.querySelector("link")?.textContent || '#';
-		const pubDateRaw = item.querySelector("pubDate")?.textContent || '';
-		const source = item.querySelector("source")?.textContent || 'Bursa & Finansial';
-		return formatParsedNewsEntry(title, link, pubDateRaw, source);
-	}).filter(entry => entry.title.length > 0);
-}
-
-// Komentar: Menarik ringkasan berita terbaru emiten untuk disisipkan ke panel konteks AI.
-async function fetchStockNewsForAI(ticker) {
-	const aiNewsList = document.getElementById('aiBeritaList');
-	if (!aiNewsList) return;
-
-	try {
-		const items = await fetchGoogleNewsRSS(`${ticker} saham IDX`, 'ai_news');
-		if (items.length > 0) {
-			let beritaHTML = '';
-			items.slice(0, 4).forEach(item => {
-				beritaHTML += `<div class="bg-slate-900/50 p-2 rounded border border-slate-800/80">• <strong>${item.source} (${item.date}):</strong> ${item.title}</div>`;
-			});
-			aiNewsList.innerHTML = beritaHTML;
-		} else {
-			aiNewsList.innerHTML = `<div>Belum ada rilis berita khusus untuk saham ${ticker} saat ini.</div>`;
-		}
-	} catch (e) {
-		aiNewsList.innerHTML = `<div>Belum ada rilis berita terkini. Gunakan indikator teknikal pada chart.</div>`;
-	}
-}
-
-// Komentar: Mengambil feed RSS secara paralel dari berbagai proxy/API (rss2json, allorigins, codetabs, corsproxy) dengan fallback Bing News.
-async function fetchGoogleNewsRSS(query, cacheType = 'news') {
-	const cacheKey = `${cacheType}_cache_${query.replace(/[^a-zA-Z0-9]/g, '_')}`;
-	const FIFTEEN_MINUTES = 15 * 60 * 1000;
-
-	try {
-		const cachedRaw = localStorage.getItem(cacheKey);
-		if (cachedRaw) {
-			const cache = JSON.parse(cachedRaw);
-			if (Date.now() - cache.timestamp < FIFTEEN_MINUTES && Array.isArray(cache.data) && cache.data.length > 0) {
-				return cache.data;
-			}
-		}
-	} catch (e) {
-		console.warn("Gagal membaca cache berita RSS:", e);
-	}
-
-	const fetchFromFeedUrl = async (targetRssUrl) => {
-		const fetchWithAbort = async (url, timeoutMs = 7000) => {
-			const controller = new AbortController();
-			const timer = setTimeout(() => controller.abort(), timeoutMs);
-			try {
-				const res = await fetch(url, { signal: controller.signal });
-				clearTimeout(timer);
-				if (!res.ok) throw new Error(`HTTP ${res.status}`);
-				return res;
-			} catch (err) {
-				clearTimeout(timer);
-				throw err;
-			}
-		};
-
-		const endpoints = [
-			async () => {
-				const res = await fetchWithAbort(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(targetRssUrl)}`, 7000);
-				const json = await res.json();
-				if (json?.status !== 'ok' || !Array.isArray(json.items) || json.items.length === 0) {
-					throw new Error("rss2json kosong");
-				}
-				return json.items.map(it => formatParsedNewsEntry(it.title, it.link, it.pubDate, it.author || json.feed?.title)).filter(x => x.title.length > 0);
-			},
-			async () => {
-				const res = await fetchWithAbort(`https://api.allorigins.win/get?url=${encodeURIComponent(targetRssUrl)}`, 7000);
-				const json = await res.json();
-				if (!json?.contents || !json.contents.includes('<item')) throw new Error("allorigins kosong");
-				const parsed = parseRSSXmlItems(json.contents);
-				if (parsed.length === 0) throw new Error("allorigins item 0");
-				return parsed;
-			},
-			async () => {
-				const res = await fetchWithAbort(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetRssUrl)}`, 7000);
-				const text = await res.text();
-				if (!text || !text.includes('<item')) throw new Error("codetabs kosong");
-				const parsed = parseRSSXmlItems(text);
-				if (parsed.length === 0) throw new Error("codetabs item 0");
-				return parsed;
-			},
-			async () => {
-				const res = await fetchWithAbort(`https://corsproxy.io/?url=${encodeURIComponent(targetRssUrl)}`, 7000);
-				const text = await res.text();
-				if (!text || !text.includes('<item')) throw new Error("corsproxy kosong");
-				const parsed = parseRSSXmlItems(text);
-				if (parsed.length === 0) throw new Error("corsproxy item 0");
-				return parsed;
-			}
-		];
-
-		return await Promise.any(endpoints.map(fn => fn()));
-	};
-
-	const googleRssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=id&gl=ID&ceid=ID:id`;
-	const bingRssUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss`;
-
-	let parsedItems = [];
-	try {
-		parsedItems = await fetchFromFeedUrl(googleRssUrl);
-	} catch (googleErr) {
-		try {
-			parsedItems = await fetchFromFeedUrl(bingRssUrl);
-		} catch (bingErr) {
-			throw new Error("Koneksi feed berita sedang sibuk/dibatasi. Silakan klik tombol muat ulang.");
-		}
-	}
-
-	if (parsedItems.length > 0) {
-		try {
-			localStorage.setItem(cacheKey, JSON.stringify({
-				timestamp: Date.now(),
-				data: parsedItems
-			}));
-		} catch (e) {
-			console.warn("Gagal menyimpan cache berita:", e);
-		}
-	}
-
-	return parsedItems;
-}
-
-// Komentar: Memuat daftar berita terbaru saham yang sedang dipantau.
-async function fetchStockNews(ticker) {
-	const container = document.getElementById('newsContainer');
-	if (!container) return;
-
-	container.className = 'w-full rounded-xl border border-slate-800 bg-slate-900/60 mt-2 p-4';
-	container.innerHTML = `<div class="flex flex-col items-center justify-center h-32 gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span class="text-xs text-slate-300">Menghubungkan Berita Realtime ${ticker}...</span></div>`;
-
-	try {
-		const query = `${ticker} saham IDX`;
-		const newsItems = await fetchGoogleNewsRSS(query, 'news');
-
-		if (newsItems.length > 0) {
-			let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-			newsItems.slice(0, 8).forEach(item => {
-				html += `
-					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-4 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800/80 hover:border-emerald-500/40 rounded-xl transition duration-200 shadow-sm flex flex-col justify-between group">
-						<div>
-							<div class="flex items-center justify-between mb-2">
-								<span class="text-[10px] lg:text-xs bg-emerald-500/10 text-emerald-400 font-bold px-2 py-0.5 rounded border border-emerald-500/20">${item.source}</span>
-								<span class="text-[10px] lg:text-xs text-slate-300 font-medium">${item.date}</span>
-							</div>
-							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-emerald-400 transition-colors line-clamp-2 leading-relaxed">${item.title}</h4>
-						</div>
-					</a>
-				`;
-			});
-			html += '</div>';
-			container.innerHTML = html;
-			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-		} else {
-			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8">Belum ada rilis berita terkini untuk emiten $${ticker}.</div>`;
-		}
-	} catch (e) {
-		console.warn("Gagal memuat Berita RSS:", e);
-		container.innerHTML = `
-			<div class="text-center py-8 space-y-3">
-				<p class="text-rose-400 text-xs lg:text-sm font-semibold">${e.message}</p>
-				<button onclick="fetchStockNews('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
-					<i class="fa-solid fa-rotate-right text-xs inline mr-1"></i> Coba Lagi
-				</button>
-			</div>
-		`;
-	}
-}
-
-// Komentar: Memuat agenda aksi korporasi (dividen, RUPS, laporan keuangan, buyback, rights issue) saham terkait.
-async function fetchCorporateAction(ticker) {
-	const container = document.getElementById('corporateContainer');
-	if (!container) return;
-
-	container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
-	container.innerHTML = `<div class="text-center text-slate-200 text-xs lg:text-sm py-10 lg:col-span-3 flex flex-col items-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto text-fuchsia-400"></i><span class="text-xs text-slate-300">Menyisir Aksi Korporasi $${ticker}...</span></div>`;
-
-	try {
-		const query = `${ticker} saham dividen OR RUPS OR laporan keuangan OR buyback OR rights issue`;
-		const corpItems = await fetchGoogleNewsRSS(query, 'corp');
-
-		if (corpItems.length > 0) {
-			let html = '';
-			corpItems.slice(0, 6).forEach(item => {
-				html += `
-					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-3.5 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800 hover:border-fuchsia-500/40 rounded-xl transition duration-150 shadow-sm col-span-1 flex flex-col justify-between group">
-						<div>
-							<div class="flex items-center justify-between gap-1.5 mb-2">
-								<span class="text-[9px] lg:text-[10px] bg-fuchsia-500/10 text-fuchsia-400 font-bold px-2 py-0.5 rounded border border-fuchsia-500/20 truncate max-w-[150px]">${item.source}</span>
-								<span class="text-[10px] lg:text-xs text-slate-300 shrink-0 font-medium">${item.date}</span>
-							</div>
-							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-fuchsia-400 transition-colors line-clamp-3 leading-relaxed">${item.title}</h4>
-						</div>
-					</a>
-				`;
-			});
-			container.innerHTML = html;
-			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-		} else {
-			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-3">Belum ada agenda aksi korporasi / dividen tercatat untuk $${ticker}.</div>`;
-		}
-	} catch (e) {
-		console.warn("Gagal memuat Aksi Korporasi RSS:", e);
-		container.innerHTML = `
-			<div class="text-center py-8 lg:col-span-3 space-y-3">
-				<p class="text-rose-400 text-xs lg:text-sm font-semibold">${e.message}</p>
-				<button onclick="fetchCorporateAction('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-fuchsia-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
-					<i class="fa-solid fa-rotate-right text-xs inline mr-1"></i> Coba Cek Ulang
-				</button>
-			</div>
-		`;
-	}
-}
-
-// Komentar: Memuat widget visual pemetaan rotasi sektor industri (Heatmap) secara interaktif.
-function renderSectorHeatmap() {
-	const container = document.getElementById('tv_heatmap_container');
-	if (!container) return;
-	
-	container.innerHTML = '';
-
-	const script = document.createElement('script');
-	script.type = 'text/javascript';
-	script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js';
-	script.async = true;
-	
-	script.innerHTML = JSON.stringify({
-		"exchanges": [
-			"IDX"
-		],
-		"dataSource": "IDX", 
-		"grouping": "sector",
-		"blockSize": "market_cap_basic",
-		"blockColor": "change",
-		"locale": "id",
-		"symbolUrl": "",
-		"colorTheme": "dark",
-		"hasTopBar": true,
-		"isDataSetEnabled": true,
-		"isZoomEnabled": true,
-		"hasSymbolTooltip": true,
-		"width": "100%",
-		"height": "100%"
-	});
-
-	container.appendChild(script);
-}
-
-// Komentar: Menjalankan proses Load live macro.
-async function loadLiveMacro() {
-	const container = document.getElementById('macro-container');
-	if (!container) return;
-
-	container.innerHTML = `
-		<div class="col-span-full flex justify-center items-center py-6 text-cyan-400 text-xs animate-pulse">
-			<i class="fa-solid fa-circle-notch text-sm animate-spin mr-2"></i> Menghubungkan ke Worker Live Macro...
-		</div>`;
-
-	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
-	
-	const symbols = [
-		{ id: 'IDR=X', name: 'USD/IDR', icon: 'fa-solid fa-money-bill-wave', prefix: 'Rp ', suffix: '' },
-		{ id: 'EURIDR=X', name: 'EUR/IDR', icon: 'fa-solid fa-euro-sign', prefix: 'Rp ', suffix: '' },
-		{ id: 'GC=F', name: 'Gold (Emas)', icon: 'fa-solid fa-coins', prefix: '$', suffix: '' },
-		{ id: 'SI=F', name: 'Silver (Perak)', icon: 'fa-solid fa-coins', prefix: '$', suffix: '' },
-		{ id: 'HG=F', name: 'Copper (Tembaga)', icon: 'fa-solid fa-microchip', prefix: '$', suffix: '' },
-		{ id: 'CL=F', name: 'WTI Crude Oil', icon: 'fa-solid fa-droplet', prefix: '$', suffix: '' },
-		{ id: 'NG=F', name: 'Natural Gas', icon: 'fa-solid fa-fire-flame-curved', prefix: '$', suffix: '' },
-		{ id: 'BTC-USD', name: 'Bitcoin (BTC)', icon: 'fa-brands fa-bitcoin', prefix: '$', suffix: '' }
-	];
-
-	let htmlContent = '';
-
-	try {
-		const promises = symbols.map(async (sym) => {
-			try {
-				const res = await fetch(`${WORKER_URL}?symbol=${sym.id}`, { signal: AbortSignal.timeout(6000) });
-				const json = await res.json();
-				const result = json?.chart?.result?.[0];
-				
-				if (!result) return null;
-				
-				const quote = result.indicators?.quote?.[0];
-				const prices = quote?.close?.filter(p => p !== null && p !== undefined) || [];
-				
-				if (prices.length < 2) return null;
-				
-				const currentPrice = result.meta?.regularMarketPrice || prices[prices.length - 1];
-				const previousClose = result.meta?.chartPreviousClose || prices[prices.length - 2];
-				const changePct = ((currentPrice - previousClose) / previousClose) * 100;
-
-				return { ...sym, price: currentPrice, changePct };
-			} catch(e) {
-				return null;
-			}
-		});
-
-		const results = await Promise.all(promises);
-		
-		let successCount = 0;
-		results.forEach(data => {
-			if (!data) return;
-			successCount++;
-			
-			const isUp = data.changePct > 0;
-			const isDown = data.changePct < 0;
-			const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
-			const bgClass = isUp ? 'bg-emerald-500/5 border-emerald-500/20' : (isDown ? 'bg-rose-500/5 border-rose-500/20' : 'bg-slate-800/50 border-slate-700');
-			const sign = isUp ? '+' : '';
-
-			let formattedPrice = data.price;
-			if (data.id === 'IDR=X' || data.id === 'EURIDR=X') {
-				formattedPrice = data.price.toLocaleString('id-ID', { maximumFractionDigits: 0 });
-			} else {
-				formattedPrice = data.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-			}
-
-			htmlContent += `
-				<div class="p-3 rounded-xl border ${bgClass} flex flex-col justify-between hover:bg-slate-800/80 transition-colors shadow-sm">
-					<div class="flex items-start justify-between mb-2">
-						<div class="flex items-center gap-2">
-							<div class="p-1.5 rounded-lg bg-slate-900 border border-slate-700/50 shadow-inner">
-								<i class="${data.icon} text-xs text-slate-300"></i>
-							</div>
-							<span class="text-[10px] lg:text-[11px] text-slate-300 font-bold whitespace-nowrap">${data.name}</span>
-						</div>
-					</div>
-					<div>
-						<div class="text-sm lg:text-base font-bold text-slate-200 mb-0.5 tracking-tight">
-							${data.prefix}${formattedPrice}${data.suffix}
-						</div>
-						<div class="text-[10px] lg:text-[11px] font-bold ${colorClass}">
-							${sign}${data.changePct.toFixed(2)}%
-						</div>
-					</div>
-				</div>
-			`;
-		});
-
-		if (successCount === 0) throw new Error("API Timeout / Tidak ada data respons dari Worker.");
-		container.innerHTML = htmlContent;
-
-	} catch (error) {
-		container.innerHTML = `
-			<div class="col-span-full bg-rose-500/10 p-3 rounded-lg border border-rose-500/30 flex items-center justify-center gap-2 text-rose-400 text-xs">
-				<i class="fa-solid fa-plug-circle-xmark text-sm"></i> Gagal menghubungkan ke Worker Macro. Silakan klik Segarkan.
-			</div>`;
-	}
-	
-}
-
 // Komentar: Menjalankan proses Toggle aichat.
 function toggleAIChat() {
 	const chatWindow = document.getElementById('aiChatWindow');
@@ -10141,594 +10329,365 @@ function generateAIResponse(prompt) {
 	`;
 }
 
-const GLOBAL_MARQUEE_CACHE_KEY = 'stockid_global_market_marquee_v1';
-const GLOBAL_MARQUEE_CACHE_TTL = 3 * 60 * 1000;
-// Komentar: Daftar instrumen indeks bursa dunia, kripto, dan komoditas beserta konfigurasi logo SVG.
-const GLOBAL_MARKET_INSTRUMENTS = [
-	// INDONESIA
-	{
-		symbol: '^JKSE',
-		name: 'IHSG',
-		region: 'INDO',
-		regionColor: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_id'
-	},
-	// UNITED STATES
-	{
-		symbol: '^GSPC',
-		name: 'S&P 500',
-		region: 'US',
-		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_us'
-	},
-	{
-		symbol: '^IXIC',
-		name: 'NASDAQ',
-		region: 'US',
-		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_us'
-	},
-	{
-		symbol: '^DJI',
-		name: 'DOW JONES',
-		region: 'US',
-		regionColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_us'
-	},
-	// KOREA SELATAN
-	{
-		symbol: '^KS11',
-		name: 'KOSPI',
-		region: 'KOREA',
-		regionColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_kr'
-	},
-	// JEPANG
-	{
-		symbol: '^N225',
-		name: 'NIKKEI 225',
-		region: 'JEPANG',
-		regionColor: 'text-rose-400 bg-red-500/10 border-red-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_jp'
-	},
-	// CHINA & HONG KONG
-	{
-		symbol: '000001.SS',
-		name: 'SHANGHAI',
-		region: 'CHINA',
-		regionColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_cn'
-	},
-	{
-		symbol: '^HSI',
-		name: 'HANG SENG',
-		region: 'CHINA',
-		regionColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_hk'
-	},
-	// NEGARA EROPA
-	{
-		symbol: '^FTSE',
-		name: 'FTSE 100',
-		region: 'EROPA',
-		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_uk'
-	},
-	{
-		symbol: '^GDAXI',
-		name: 'DAX',
-		region: 'EROPA',
-		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_de'
-	},
-	{
-		symbol: '^FCHI',
-		name: 'CAC 40',
-		region: 'EROPA',
-		regionColor: 'text-blue-400 bg-blue-500/10 border-blue-500/30',
-		prefix: '',
-		decimals: 2,
-		logoKey: 'flag_fr'
-	},
-	// KRIPTO
-	{
-		symbol: 'BTC-USD',
-		name: 'BITCOIN',
-		region: 'KRIPTO',
-		regionColor: 'text-orange-400 bg-orange-500/10 border-orange-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'crypto_btc'
-	},
-	{
-		symbol: 'ETH-USD',
-		name: 'ETHEREUM',
-		region: 'KRIPTO',
-		regionColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'crypto_eth'
-	},
-	{
-		symbol: 'SOL-USD',
-		name: 'SOLANA',
-		region: 'KRIPTO',
-		regionColor: 'text-teal-400 bg-teal-500/10 border-teal-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'crypto_sol'
-	},
-	// HARGA KOMODITAS
-	{
-		symbol: 'GC=F',
-		name: 'GOLD (EMAS)',
-		region: 'KOMODITAS',
-		regionColor: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'comm_gold'
-	},
-	{
-		symbol: 'SI=F',
-		name: 'SILVER (PERAK)',
-		region: 'KOMODITAS',
-		regionColor: 'text-slate-200 bg-slate-500/15 border-slate-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'comm_silver'
-	},
-	{
-		symbol: 'CL=F',
-		name: 'WTI OIL',
-		region: 'KOMODITAS',
-		regionColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'comm_oil'
-	},
-	{
-		symbol: 'HG=F',
-		name: 'COPPER',
-		region: 'KOMODITAS',
-		regionColor: 'text-amber-500 bg-amber-500/10 border-amber-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'comm_copper'
-	},
-	{
-		symbol: 'NG=F',
-		name: 'NATURAL GAS',
-		region: 'KOMODITAS',
-		regionColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
-		prefix: '$',
-		decimals: 2,
-		logoKey: 'comm_gas'
-	}
-];
-
-// Komentar: Menghasilkan ikon SVG bulat yang tajam dan konsisten untuk setiap negara, kripto, dan komoditas.
-function getGlobalMarketLogoSVG(logoKey) {
-	const logos = {
-		flag_id: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="16" fill="#E11D48"/>
-				<rect y="16" width="32" height="16" fill="#F8FAFC"/>
-			</svg>`,
-		flag_us: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#F8FAFC"/>
-				<rect width="32" height="4.5" y="0" fill="#DC2626"/>
-				<rect width="32" height="4.5" y="9" fill="#DC2626"/>
-				<rect width="32" height="4.5" y="18" fill="#DC2626"/>
-				<rect width="32" height="5" y="27" fill="#DC2626"/>
-				<rect width="16" height="17" fill="#1D4ED8"/>
-				<circle cx="5" cy="5" r="1.2" fill="#FFFFFF"/>
-				<circle cx="11" cy="5" r="1.2" fill="#FFFFFF"/>
-				<circle cx="8" cy="8.5" r="1.2" fill="#FFFFFF"/>
-				<circle cx="5" cy="12" r="1.2" fill="#FFFFFF"/>
-				<circle cx="11" cy="12" r="1.2" fill="#FFFFFF"/>
-			</svg>`,
-		flag_kr: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#FFFFFF"/>
-				<circle cx="16" cy="16" r="7.5" fill="#DC2626"/>
-				<path d="M8.5 16a7.5 7.5 0 0 0 15 0a3.75 3.75 0 0 1-7.5 0a3.75 3.75 0 0 0-7.5 0z" fill="#1D4ED8"/>
-				<rect x="5" y="6" width="4.5" height="1.8" transform="rotate(-35 5 6)" fill="#0F172A"/>
-				<rect x="22.5" y="5" width="4.5" height="1.8" transform="rotate(35 22.5 5)" fill="#0F172A"/>
-				<rect x="5" y="24" width="4.5" height="1.8" transform="rotate(35 5 24)" fill="#0F172A"/>
-				<rect x="22.5" y="25" width="4.5" height="1.8" transform="rotate(-35 22.5 25)" fill="#0F172A"/>
-			</svg>`,
-		flag_jp: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#FFFFFF"/>
-				<circle cx="16" cy="16" r="7.5" fill="#DC2626"/>
-			</svg>`,
-		flag_cn: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#DC2626"/>
-				<polygon points="9,5 10.4,9.2 14.8,9.2 11.2,11.8 12.6,16 9,13.4 5.4,16 6.8,11.8 3.2,9.2 7.6,9.2" fill="#FACC15"/>
-				<circle cx="17.5" cy="6.5" r="1.2" fill="#FACC15"/>
-				<circle cx="20" cy="9.5" r="1.2" fill="#FACC15"/>
-				<circle cx="20" cy="13.5" r="1.2" fill="#FACC15"/>
-				<circle cx="17.5" cy="16.5" r="1.2" fill="#FACC15"/>
-			</svg>`,
-		flag_hk: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#E11D48"/>
-				<circle cx="16" cy="11" r="3" fill="#FFFFFF"/>
-				<circle cx="20.8" cy="14.5" r="3" fill="#FFFFFF"/>
-				<circle cx="19" cy="20.2" r="3" fill="#FFFFFF"/>
-				<circle cx="13" cy="20.2" r="3" fill="#FFFFFF"/>
-				<circle cx="11.2" cy="14.5" r="3" fill="#FFFFFF"/>
-				<circle cx="16" cy="16" r="2" fill="#E11D48"/>
-			</svg>`,
-		flag_uk: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#1E3A8A"/>
-				<path d="M0 0L32 32M32 0L0 32" stroke="#FFFFFF" stroke-width="5"/>
-				<path d="M0 0L32 32M32 0L0 32" stroke="#DC2626" stroke-width="2.5"/>
-				<rect x="13" width="6" height="32" fill="#FFFFFF"/>
-				<rect y="13" width="32" height="6" fill="#FFFFFF"/>
-				<rect x="14.2" width="3.6" height="32" fill="#DC2626"/>
-				<rect y="14.2" width="32" height="3.6" fill="#DC2626"/>
-			</svg>`,
-		flag_de: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="10.7" y="0" fill="#0F172A"/>
-				<rect width="32" height="10.7" y="10.7" fill="#DC2626"/>
-				<rect width="32" height="10.7" y="21.3" fill="#FACC15"/>
-			</svg>`,
-		flag_fr: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="10.7" height="32" x="0" fill="#1D4ED8"/>
-				<rect width="10.7" height="32" x="10.7" fill="#FFFFFF"/>
-				<rect width="10.7" height="32" x="21.3" fill="#DC2626"/>
-			</svg>`,
-		crypto_btc: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#F97316"/>
-				<text x="16" y="22" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="900" font-family="sans-serif">&#8383;</text>
-			</svg>`,
-		crypto_eth: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#4F46E5"/>
-				<polygon points="16,5 23,16.5 16,20.5 9,16.5" fill="#E0E7FF"/>
-				<polygon points="16,22.2 23,18.2 16,27 9,18.2" fill="#A5B4FC"/>
-			</svg>`,
-		crypto_sol: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#0F172A"/>
-				<polygon points="8,9 25,9 22,12.5 5,12.5" fill="#14F195"/>
-				<polygon points="5,14.5 22,14.5 25,18 8,18" fill="#00C2FF"/>
-				<polygon points="8,20 25,20 22,23.5 5,23.5" fill="#9945FF"/>
-			</svg>`,
-		comm_gold: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#422006"/>
-				<polygon points="8,22 11,11 21,11 24,22" fill="#FACC15"/>
-				<polygon points="11,11 21,11 19,14 13,14" fill="#FEF08A"/>
-			</svg>`,
-		comm_silver: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#1E293B"/>
-				<polygon points="8,22 11,11 21,11 24,22" fill="#CBD5E1"/>
-				<polygon points="11,11 21,11 19,14 13,14" fill="#F8FAFC"/>
-			</svg>`,
-		comm_oil: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#064E3B"/>
-				<path d="M16 6C16 6 9 14.5 9 19.5A7 7 0 0 0 23 19.5C23 14.5 16 6 16 6Z" fill="#34D399"/>
-			</svg>`,
-		comm_copper: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#451A03"/>
-				<circle cx="16" cy="16" r="8" fill="none" stroke="#F59E0B" stroke-width="3.5"/>
-				<circle cx="16" cy="16" r="3" fill="#FBBF24"/>
-			</svg>`,
-		comm_gas: `
-			<svg viewBox="0 0 32 32" class="w-full h-full">
-				<rect width="32" height="32" fill="#083344"/>
-				<path d="M16.5 6C17.5 10.5 22 12.5 22 18.5A6 6 0 0 1 10 18.5C10 15.5 11.8 13 13.5 11.5C13.2 14 14.8 15 15.5 14C14.8 11.2 15.5 8.5 16.5 6Z" fill="#22D3EE"/>
-			</svg>`
-	};
-
-	return logos[logoKey] || `
-		<svg viewBox="0 0 32 32" class="w-full h-full">
-			<rect width="32" height="32" fill="#1E293B"/>
-			<circle cx="16" cy="16" r="7" fill="#10B981"/>
-		</svg>`;
-}
-
-// Komentar: Menyuntikkan stylesheet animasimarquee berjalan mulus tanpa jeda ke halaman.
-function ensureGlobalMarqueeStyles() {
-	if (document.getElementById('globalMarketMarqueeStyle')) return;
-	const style = document.createElement('style');
-	style.id = 'globalMarketMarqueeStyle';
-	style.textContent = `
-		@keyframes stockidGlobalMarqueeFlow {
-			0% {
-				transform: translate3d(0, 0, 0);
-			}
-			100% {
-				transform: translate3d(-50%, 0, 0);
-			}
-		}
-		.global-marquee-track {
-			display: flex;
-			width: max-content;
-			animation: stockidGlobalMarqueeFlow 48s linear infinite;
-			will-change: transform;
-		}
-		.global-marquee-wrapper:hover .global-marquee-track {
-			animation-play-state: paused;
-		}
-		body.light-mode #globalMarketMarquee {
-			background: rgba(255, 255, 255, 0.92) !important;
-			border-color: rgba(203, 213, 225, 0.9) !important;
-		}
-		body.light-mode #globalMarketMarquee .gm-item-card {
-			background: rgba(248, 250, 252, 0.95) !important;
-			border-color: rgba(226, 232, 240, 1) !important;
-		}
-		body.light-mode #globalMarketMarquee .gm-title-text {
-			color: #0f172a !important;
-		}
-	`;
-	document.head.appendChild(style);
-}
-
-// Komentar: Menempatkan kontainer marquee tepat di bawah Dashboard Profil/Status dan di atas Kolom Pencarian.
-function mountGlobalMarketMarqueeContainer() {
-	const existing = document.getElementById('globalMarketMarquee');
-	if (existing) return existing;
-
-	const vipDashboard = document.getElementById('vipDashboard');
-	const searchAnchor = document.getElementById('searchContainer')
-		|| (document.getElementById('stockSearch')
-			? document.getElementById('stockSearch').closest('div.bg-slate-900, div.rounded-2xl, div.rounded-xl, section, form')
-			: null);
-
-	// Bersihkan marquee saham atau widget ticker-tape lama di antara vipDashboard dan kolom pencarian
-	if (vipDashboard && vipDashboard.parentElement) {
-		let sibling = vipDashboard.nextElementSibling;
-		while (sibling && sibling !== searchAnchor && !sibling.contains(searchAnchor)) {
-			const nextSib = sibling.nextElementSibling;
-			const idClass = `${sibling.id || ''} ${sibling.className || ''}`.toLowerCase();
-			const inner = (sibling.innerHTML || '').toLowerCase();
-			const isOldTicker = sibling.tagName === 'MARQUEE'
-				|| idClass.includes('marquee')
-				|| idClass.includes('ticker')
-				|| inner.includes('ticker-tape')
-				|| inner.includes('embed-widget-ticker');
-
-			if (isOldTicker) {
-				sibling.remove();
-			}
-			sibling = nextSib;
-		}
-	}
-
-	const wrapper = document.createElement('div');
-	wrapper.id = 'globalMarketMarquee';
-	wrapper.className = 'global-marquee-wrapper w-full bg-slate-900/90 border border-slate-800/90 rounded-xl shadow-lg backdrop-blur-md overflow-hidden my-3 relative select-none';
-	wrapper.innerHTML = `
-		<div class="flex items-center">
-			<div class="shrink-0 z-20 bg-slate-950/95 border-r border-slate-800 px-3 py-2.5 flex items-center gap-2 shadow-md">
-				<span class="relative flex h-2 w-2">
-					<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-					<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-				</span>
-				<span class="text-[10px] lg:text-xs font-extrabold tracking-wider text-emerald-400 uppercase whitespace-nowrap">
-					Global Market
-				</span>
-			</div>
-			<div class="relative flex-1 overflow-hidden py-1.5">
-				<div class="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-slate-900/95 to-transparent z-10"></div>
-				<div class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-900/95 to-transparent z-10"></div>
-				<div id="globalMarketMarqueeTrack" class="global-marquee-track items-center gap-2.5 px-2">
-					<div class="text-[11px] text-slate-300 px-4 py-1 flex items-center gap-2">
-						<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i>
-						<span>Memuat indikator Bursa Dunia, Kripto &amp; Komoditas...</span>
-					</div>
-				</div>
-			</div>
-		</div>
-	`;
-
-	if (vipDashboard && vipDashboard.parentNode) {
-		vipDashboard.insertAdjacentElement('afterend', wrapper);
-	} else if (searchAnchor && searchAnchor.parentNode) {
-		searchAnchor.parentNode.insertBefore(wrapper, searchAnchor);
+// ==========================================
+// 27. NAVIGASI TAB, PENGATURAN PREFERENSI & INFO PERANGKAT
+// ==========================================
+// Komentar: Menjalankan proses Toggle nav dropdown.
+function toggleNavDropdown() {
+	const menu = document.getElementById("navDropdownMenu");
+	const chevron = document.getElementById("dropdownChevron");
+	const isHidden = menu.classList.contains("hidden");
+	if (isHidden) {
+		menu.classList.remove("hidden");
+		setTimeout(() => {
+			menu.classList.remove("opacity-0", "scale-95");
+			menu.classList.add("opacity-100", "scale-100");
+		}, 10);
+		chevron.classList.add("rotate-180");
 	} else {
-		const mainContainer = document.querySelector('main') || document.body;
-		mainContainer.prepend(wrapper);
+		closeNavDropdown();
 	}
-
-	return wrapper;
 }
 
-// Komentar: Menarik data harga real-time satu instrumen global via Cloudflare Worker dengan fallback multi-proxy.
-async function fetchGlobalInstrumentQuote(item) {
-	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
-	const encodedSym = encodeURIComponent(item.symbol);
+// Komentar: Menutup menu dropdown navigasi.
+function closeNavDropdown() {
+	const menu = document.getElementById("navDropdownMenu");
+	const chevron = document.getElementById("dropdownChevron");
+	if (menu && chevron) {
+		menu.classList.remove("opacity-100", "scale-100");
+		menu.classList.add("opacity-0", "scale-95");
+		chevron.classList.remove("rotate-180");
+		setTimeout(() => {
+			menu.classList.add("hidden");
+		}, 200);
+	}
+}
 
-	const parseChartResult = (json) => {
-		const result = json?.chart?.result?.[0];
-		if (!result) return null;
-		const quote = result.indicators?.quote?.[0];
-		const closes = (quote?.close || []).filter(p => typeof p === 'number' && !isNaN(p) && p > 0);
-		const metaPrice = result.meta?.regularMarketPrice;
-		const metaPrev = result.meta?.previousClose || result.meta?.chartPreviousClose;
+document.addEventListener("click", function(event) {
+	const container = document.getElementById("navDropdownContainer");
+	if (container && !container.contains(event.target)) {
+		closeNavDropdown();
+	}
+});
 
-		const price = (metaPrice && metaPrice > 0)
-			? metaPrice
-			: (closes.length > 0 ? closes[closes.length - 1] : 0);
-		if (!price || price <= 0) return null;
-
-		const prevClose = (metaPrev && metaPrev > 0)
-			? metaPrev
-			: (closes.length >= 2 ? closes[closes.length - 2] : price);
-		const changePct = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
-
-		return {
-			...item,
-			price,
-			prevClose,
-			changePct
-		};
-	};
-
-	const fetchTimeoutJson = async (url, timeoutMs = 5000) => {
-		const controller = new AbortController();
-		const timer = setTimeout(() => controller.abort(), timeoutMs);
-		try {
-			const res = await fetch(url, { signal: controller.signal });
-			clearTimeout(timer);
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			return await res.json();
-		} catch (e) {
-			clearTimeout(timer);
-			throw e;
+// Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna.
+function switchTab(tabName) {
+	const tabs = ['ai','bigmoney','custom','bsjp','peer','news','fundamental','paper','rrr','journal','alert','corporate','insider','heatmap','setting','foreign','backtest','valuation','warrant'];
+	tabs.forEach(tab => {
+		const btn = document.getElementById(`tabBtn-${tab}`);
+		const content = document.getElementById(`tabContent-${tab}`);
+		if (tab === tabName) {
+			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-emerald-400 bg-slate-800 border border-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
+			if (content) content.classList.remove('hidden');
+		} else {
+			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-slate-200 hover:text-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
+			if (content) content.classList.add('hidden');
 		}
-	};
+	});
 
-	// 1. Worker Utama
-	try {
-		const json = await fetchTimeoutJson(`${WORKER_URL}?symbol=${encodedSym}`, 5000);
-		const parsed = parseChartResult(json);
-		if (parsed) return parsed;
-	} catch (e) {}
+	// Re-apply badge setelah perpindahan tab
+	updateDashboardLimitsUI();
 
-	// 2. Fallback Multi-Proxy Yahoo Finance
-	const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodedSym}?interval=1d&range=5d`;
-	const fallbacks = [
-		`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`,
-		`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`
-	];
-
-	for (const proxyUrl of fallbacks) {
-		try {
-			const json = await fetchTimeoutJson(proxyUrl, 5000);
-			const parsed = parseChartResult(json);
-			if (parsed) return parsed;
-		} catch (e) {}
+	if (tabName === 'journal') renderJournalTable();
+	if (tabName === 'alert') renderAllAlerts();
+	if (tabName === 'paper') renderPaperTradingUI();
+	// 2 & 3. Di dalam switchTab(tabName)
+	if (tabName === 'heatmap') {
+		renderSectorHeatmap();
+		loadLiveMacro();
 	}
-
-	return null;
+	if (tabName === 'fundamental') {
+		fetchRealtimeFundamentals(currentTicker);
+	}
+	//if (tabName === 'foreign') loadForeignFlowData();
+	//if (tabName === 'valuation') runValuationScreener();
+	//if (tabName === 'warrant') loadWarrantData();
 }
 
-// Komentar: Merender deretan kartu indikator Bursa Dunia, Kripto, dan Komoditas ke dalam track marquee berjalan.
-function renderGlobalMarketMarqueeItems(items) {
-	const track = document.getElementById('globalMarketMarqueeTrack');
-	if (!track || !Array.isArray(items) || items.length === 0) return;
+const NOTIF_CATEGORY_META = {
+	both: {
+		label: 'Keduanya (Smart Alert & Whale Radar)',
+		icon: 'fa-solid fa-bell',
+		iconClass: 'text-emerald-400',
+		activeOptionClass: 'bg-emerald-500/10 text-emerald-400',
+		badgeText: 'Semua Aktif',
+		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+	},
+	smart_alert: {
+		label: 'Hanya Smart Alert (Target Harga)',
+		icon: 'fa-solid fa-crosshairs',
+		iconClass: 'text-amber-400',
+		activeOptionClass: 'bg-amber-500/10 text-amber-400',
+		badgeText: 'Smart Alert',
+		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30'
+	},
+	whales: {
+		label: 'Hanya Whale Radar (Akumulasi Bandar)',
+		icon: 'fa-solid fa-satellite-dish',
+		iconClass: 'text-fuchsia-400',
+		activeOptionClass: 'bg-fuchsia-500/10 text-fuchsia-400',
+		badgeText: 'Whale Radar',
+		badgeClass: 'text-[10px] font-bold px-2 py-0.5 rounded bg-fuchsia-500/10 text-fuchsia-400 border border-fuchsia-500/30'
+	}
+};
 
-	const buildSingleLoopHTML = () => items.map(item => {
-		const isUp = item.changePct > 0;
-		const isDown = item.changePct < 0;
-		const changeColor = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
-		const changeBg = isUp
-			? 'bg-emerald-500/10 border-emerald-500/25'
-			: (isDown ? 'bg-rose-500/10 border-rose-500/25' : 'bg-slate-800/80 border-slate-700');
-		const arrowIcon = isUp ? '▲' : (isDown ? '▼' : '•');
-		const sign = isUp ? '+' : '';
+// Komentar: Memuat seluruh preferensi pengaturan pengguna dari LocalStorage saat aplikasi dibuka.
+function initSystemSettings() {
+	const savedTheme = localStorage.getItem('stockid_theme') || 'dark';
+	applyTheme(savedTheme);
+	const themeRadio = document.querySelector(`input[name="settingTheme"][value="${savedTheme}"]`);
+	if (themeRadio) themeRadio.checked = true;
 
-		const formattedPrice = item.price.toLocaleString('en-US', {
-			minimumFractionDigits: item.decimals,
-			maximumFractionDigits: item.decimals
-		});
+	const savedFontSize = localStorage.getItem('stockid_font_size') || '14';
+	applyFontSize(savedFontSize);
+	const fontInput = document.getElementById('settingFontSize');
+	if (fontInput) fontInput.value = savedFontSize;
 
-		return `
-			<div class="gm-item-card flex items-center gap-2.5 bg-slate-950/75 hover:bg-slate-800/90 border border-slate-800/90 hover:border-emerald-500/40 rounded-lg px-3 py-1.5 transition-colors duration-200 shrink-0 shadow-sm">
-				<div class="w-6 h-6 rounded-full overflow-hidden border border-slate-700/80 shrink-0 shadow-inner flex items-center justify-center bg-slate-900">
-					${getGlobalMarketLogoSVG(item.logoKey)}
-				</div>
-				<div class="flex items-center gap-2">
-					<div class="flex flex-col leading-tight">
-						<div class="flex items-center gap-1.5">
-							<span class="gm-title-text text-[11px] lg:text-xs font-extrabold text-slate-200 tracking-tight whitespace-nowrap">${item.name}</span>
-							<span class="text-[8px] font-extrabold px-1.5 py-0.2 rounded border ${item.regionColor} tracking-wider whitespace-nowrap">${item.region}</span>
-						</div>
-						<span class="text-[10px] lg:text-[11px] font-bold text-slate-200 tabular-nums whitespace-nowrap">${item.prefix}${formattedPrice}</span>
-					</div>
-					<span class="text-[10px] font-extrabold ${changeColor} ${changeBg} border px-1.5 py-0.5 rounded-md tabular-nums whitespace-nowrap">
-						${arrowIcon} ${sign}${item.changePct.toFixed(2)}%
-					</span>
-				</div>
-			</div>
+	const savedFontStyle = localStorage.getItem('stockid_font_style') || 'Chakra Petch';
+	applyFontStyle(savedFontStyle);
+
+	const savedFontWeight = localStorage.getItem('stockid_font_weight') || '600';
+	applyFontWeight(savedFontWeight);
+
+	const savedSnoozeVal = localStorage.getItem('stockid_notif_snooze_val') || '0';
+	const snoozeInput = document.getElementById('settingNotifSnooze');
+	if (snoozeInput) {
+		snoozeInput.value = savedSnoozeVal;
+		applyNotifSnooze(savedSnoozeVal, true);
+	}
+
+	const savedNotifMute = localStorage.getItem('stockid_notif_mute_sound') === 'true';
+	const notifMuteInput = document.getElementById('settingNotifMuteSound');
+	if (notifMuteInput) notifMuteInput.checked = savedNotifMute;
+
+	const savedNotifType = localStorage.getItem('stockid_notif_type') || 'both';
+	applyNotifType(savedNotifType, true);
+}
+
+// Komentar: Membuka atau menutup menu dropdown kostum kategori notifikasi.
+function toggleSettingNotifDropdown(dropdownId, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const dropdown = document.getElementById(dropdownId);
+	const chevron = document.getElementById('iconSettingNotifType');
+	if (!dropdown) return;
+
+	const isHidden = dropdown.classList.contains('hidden');
+	if (isHidden) {
+		dropdown.classList.remove('hidden');
+		if (chevron) chevron.classList.add('rotate-180');
+		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	} else {
+		dropdown.classList.add('hidden');
+		if (chevron) chevron.classList.remove('rotate-180');
+	}
+}
+
+// Komentar: Menerapkan waktu penundaan (snooze) untuk notifikasi.
+function applyNotifSnooze(val, isInit = false) {
+	const value = parseInt(val);
+	const statusEl = document.getElementById('notifSnoozeStatus');
+	const estimateContainer = document.getElementById('notifSnoozeEstimate');
+	const resumeTimeEl = document.getElementById('notifResumeTime');
+	
+	if (!isInit) {
+		let target = 0;
+		const now = Date.now();
+		if (value === 1) target = now + (1 * 60 * 60 * 1000); // 1 Jam
+		else if (value === 2) target = now + (3 * 60 * 60 * 1000); // 3 Jam
+		else if (value === 3) target = now + (8 * 60 * 60 * 1000); // 8 Jam
+		else if (value === 4) target = now + (24 * 60 * 60 * 1000); // 1 Hari
+		
+		localStorage.setItem('stockid_notif_snooze_val', value);
+		localStorage.setItem('stockid_notif_snooze_target', target);
+		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	}
+
+	const currentTarget = parseInt(localStorage.getItem('stockid_notif_snooze_target') || '0');
+	
+	if (value === 0 || currentTarget < Date.now()) {
+		if (statusEl) {
+			statusEl.innerText = "Aktif";
+			statusEl.className = "text-emerald-400 font-bold text-[10px] lg:text-[11px] bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/30";
+		}
+		if (estimateContainer) estimateContainer.classList.add('hidden');
+		
+		// Auto reset UI jika expired
+		if (isInit && currentTarget > 0 && currentTarget < Date.now()) {
+			const snoozeInput = document.getElementById('settingNotifSnooze');
+			if (snoozeInput) snoozeInput.value = 0;
+			localStorage.setItem('stockid_notif_snooze_val', 0);
+			localStorage.setItem('stockid_notif_snooze_target', 0);
+		}
+	} else {
+		if (statusEl) {
+			statusEl.innerText = "Ditunda";
+			statusEl.className = "text-amber-400 font-bold text-[10px] lg:text-[11px] bg-amber-500/10 px-2 py-1 rounded border border-amber-500/30";
+		}
+		if (estimateContainer) estimateContainer.classList.remove('hidden');
+		
+		const dateObj = new Date(currentTarget);
+		const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+		const dateStr = dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+		if (resumeTimeEl) resumeTimeEl.innerText = `${timeStr} WIB (${dateStr})`;
+	}
+}
+
+// Komentar: Menerapkan pengaturan bisu untuk suara notifikasi.
+function applyNotifMuteSound(isChecked) {
+	localStorage.setItem('stockid_notif_mute_sound', isChecked);
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+}
+
+// Komentar: Menyimpan dan menyinkronkan tampilan UI kategori notifikasi yang dipilih pengguna.
+function applyNotifType(typeVal, isInit = false) {
+	const selectedKey = NOTIF_CATEGORY_META[typeVal] ? typeVal : 'both';
+	const meta = NOTIF_CATEGORY_META[selectedKey];
+
+	if (!isInit) {
+		localStorage.setItem('stockid_notif_type', selectedKey);
+		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	}
+
+	const inputEl = document.getElementById('settingNotifType');
+	if (inputEl) inputEl.value = selectedKey;
+
+	const labelContainer = document.getElementById('settingNotifType_Label');
+	if (labelContainer) {
+		labelContainer.innerHTML = `
+			<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
+			<span class="truncate">${meta.label}</span>
 		`;
-	}).join('');
+	}
 
-	const singleLoop = buildSingleLoopHTML();
-	// Duplikasi 2x agar pergerakan horizontal berjalan mulus tanpa putus
-	track.innerHTML = singleLoop + singleLoop;
-}
+	const badgeEl = document.getElementById('notifCategoryBadge');
+	if (badgeEl) {
+		badgeEl.innerText = meta.badgeText;
+		badgeEl.className = meta.badgeClass;
+	}
 
-// Komentar: Memuat cache instan lalu menyegarkan data seluruh indikator pasar global secara berkala.
-async function initGlobalMarketMarquee(forceRefresh = false) {
-	ensureGlobalMarqueeStyles();
-	mountGlobalMarketMarqueeContainer();
+	const options = document.querySelectorAll('#dropdownSettingNotifType .notif-dropdown-option');
+	options.forEach(opt => {
+		const optVal = opt.getAttribute('data-notif-value');
+		const checkIcon = opt.querySelector('.notif-check-icon');
+		const optMeta = NOTIF_CATEGORY_META[optVal] || NOTIF_CATEGORY_META.both;
 
-	// 1. Tampilkan cache terlebih dahulu agar tidak blank saat halaman dibuka
-	try {
-		const cachedRaw = localStorage.getItem(GLOBAL_MARQUEE_CACHE_KEY);
-		if (cachedRaw) {
-			const cached = JSON.parse(cachedRaw);
-			if (Array.isArray(cached.data) && cached.data.length > 0) {
-				renderGlobalMarketMarqueeItems(cached.data);
-				if (!forceRefresh && (Date.now() - cached.timestamp) < GLOBAL_MARQUEE_CACHE_TTL) {
-					return;
-				}
-			}
+		opt.className = 'notif-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2.5';
+		if (optVal === selectedKey) {
+			opt.classList.add(...optMeta.activeOptionClass.split(' '));
+			if (checkIcon) checkIcon.classList.remove('hidden');
+		} else {
+			opt.classList.add('text-slate-200', 'hover:bg-slate-800/80');
+			if (checkIcon) checkIcon.classList.add('hidden');
 		}
-	} catch (e) {}
+	});
 
-	// 2. Ambil data real-time seluruh instrumen secara paralel
-	const results = await Promise.all(
-		GLOBAL_MARKET_INSTRUMENTS.map(item => fetchGlobalInstrumentQuote(item))
-	);
-	const validItems = results.filter(Boolean);
+}
 
-	if (validItems.length > 0) {
-		renderGlobalMarketMarqueeItems(validItems);
-		try {
-			localStorage.setItem(GLOBAL_MARQUEE_CACHE_KEY, JSON.stringify({
-				timestamp: Date.now(),
-				data: validItems
-			}));
-		} catch (e) {}
+// Komentar: Memilih opsi kategori notifikasi pada dropdown kostum dan menyimpannya.
+function selectSettingNotifOption(value, label, dropdownId, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	applyNotifType(value, false);
+
+	const dropdown = document.getElementById(dropdownId);
+	const chevron = document.getElementById('iconSettingNotifType');
+	if (dropdown) dropdown.classList.add('hidden');
+	if (chevron) chevron.classList.remove('rotate-180');
+}
+
+document.addEventListener('click', function(e) {
+	const dropdown = document.getElementById('dropdownSettingNotifType');
+	const chevron = document.getElementById('iconSettingNotifType');
+	if (dropdown && !dropdown.classList.contains('hidden')) {
+		if (!e.target.closest('.custom-dropdown-wrapper')) {
+			dropdown.classList.add('hidden');
+			if (chevron) chevron.classList.remove('rotate-180');
+		}
 	}
+});
 
-	// 3. Jadwalkan pembaruan otomatis setiap 60 detik
-	if (!globalMarqueeRefreshTimer) {
-		globalMarqueeRefreshTimer = setInterval(() => {
-			initGlobalMarketMarquee(true);
-		}, 60 * 1000);
+window.toggleSettingNotifDropdown = toggleSettingNotifDropdown;
+window.selectSettingNotifOption = selectSettingNotifOption;
+window.applyNotifType = applyNotifType;
+// Komentar: Mengganti tema antarmuka aplikasi (gelap/terang).
+function applyTheme(theme) {
+	if (theme === 'light') {
+		document.body.classList.add('light-mode');
+	} else {
+		document.body.classList.remove('light-mode');
+	}
+	localStorage.setItem('stockid_theme', theme);
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+}
+
+// Komentar: Mengubah ukuran teks (font size) dasar pada elemen aplikasi.
+function applyFontSize(size) {
+	document.documentElement.style.setProperty('font-size', `${size}px`, 'important');
+	const label = document.getElementById('fontSizeLabel');
+	if (label) label.innerText = `${size}px`;
+	localStorage.setItem('stockid_font_size', size);
+}
+
+// Komentar: Mengubah jenis huruf (font family) yang digunakan.
+const VALID_APP_FONTS = {
+	'Plus Jakarta Sans': '"Plus Jakarta Sans", sans-serif',
+	'Outfit': '"Outfit", sans-serif',
+	'Space Grotesk': '"Space Grotesk", sans-serif',
+	'Chakra Petch': '"Chakra Petch", sans-serif',
+	'JetBrains Mono': '"JetBrains Mono", monospace',
+	'Playfair Display': '"Playfair Display", serif',
+	'Syne': '"Syne", sans-serif'
+};
+
+const FONT_WEIGHT_LABELS = {
+	'300': '300 (Tipis)',
+	'400': '400 (Normal)',
+	'500': '500 (Sedang)',
+	'600': '600 (Semi Tebal)',
+	'700': '700 (Tebal)',
+	'800': '800 (Sangat Tebal)'
+};
+
+// Komentar: Menjalankan proses Apply font style.
+function applyFontStyle(fontName) {
+	const selectedFont = VALID_APP_FONTS[fontName] ? fontName : 'Chakra Petch';
+	document.documentElement.style.setProperty('--app-font-family', VALID_APP_FONTS[selectedFont]);
+	localStorage.setItem('stockid_font_style', selectedFont);
+
+	const selectEl = document.getElementById('settingFontStyle');
+	if (selectEl && selectEl.value !== selectedFont) {
+		selectEl.value = selectedFont;
 	}
 }
 
-// ==========================================
-// 26. PENDETEKSI PERANGKAT, ARSIP KOMENTAR & INISIALISASI UTAMA
-// ==========================================
+// Komentar: Menjalankan proses Apply font weight.
+function applyFontWeight(weight) {
+	const validWeight = FONT_WEIGHT_LABELS[String(weight)] ? String(weight) : '600';
+	document.documentElement.style.setProperty('--app-font-weight', validWeight);
+	localStorage.setItem('stockid_font_weight', validWeight);
+
+	const labelEl = document.getElementById('fontWeightLabel');
+	if (labelEl) {
+		labelEl.innerText = FONT_WEIGHT_LABELS[validWeight];
+	}
+
+	const sliderEl = document.getElementById('settingFontWeight');
+	if (sliderEl && sliderEl.value !== validWeight) {
+		sliderEl.value = validWeight;
+	}
+}
+
+// Komentar: Menjalankan proses Init typography settings.
+function initTypographySettings() {
+	const savedFont = localStorage.getItem('stockid_font_style') || 'Chakra Petch';
+	const savedWeight = localStorage.getItem('stockid_font_weight') || '600';
+	applyFontStyle(savedFont);
+	applyFontWeight(savedWeight);
+}
+
 // Komentar: Menjalankan proses Load device system info.
 function loadDeviceSystemInfo() {
 	const osEl = document.getElementById('infoOS');
@@ -10780,6 +10739,53 @@ function loadDeviceSystemInfo() {
 		.trim() || gpu;
 	gpuEl.innerText = cleanGPU.length > 60 ? cleanGPU.substring(0, 60) + "..." : cleanGPU;
 	gpuEl.title = cleanGPU;
+}
+
+// ==========================================
+// 28. BACKGROUND AUTO-CACHE, ARSIP KODE & INISIALISASI UTAMA APLIKASI
+// ==========================================
+// Komentar: Menjalankan proses Start background auto cache.
+function startBackgroundAutoCache() {
+	const FIVE_MINUTES = 5 * 60 * 1000;
+	// Komentar: Fungsi untuk Menjalankan background mengambil data.
+	const runBackgroundFetch = () => {
+		if (window.Worker) {
+			const bgWorker = new Worker('data-worker.js');
+			bgWorker.onmessage = function(e) {
+				const { status, ticker, rawData } = e.data;
+				if (status === 'success' && rawData) {
+					const parsedData = parseYahooDataGlobal(rawData, ticker);
+					if (parsedData) {
+						setCachedStockData(ticker, parsedData);
+						checkPriceAlertsRealtime(ticker, parsedData.price); 
+						checkWhaleAlertRealtime(ticker, parsedData);
+						checkPaperTradeAutoSellRealtime(ticker, parsedData.price);
+					}
+				} else if (status === 'done') {
+					bgWorker.terminate();
+				}
+			};
+
+			let activeTickers = new Set();
+			if (typeof currentTicker !== 'undefined') activeTickers.add(currentTicker);
+			for (let i = 0; i < localStorage.length; i++) {
+				const key = localStorage.key(i);
+				if (key && key.startsWith('alerts_')) {
+					const t = key.replace('alerts_', '');
+					try {
+						const alerts = JSON.parse(localStorage.getItem(key));
+						if (alerts.some(a => typeof a === 'object' ? a.active && !a.triggered : true)) activeTickers.add(t);
+					} catch(err) {}
+				}
+			}
+			if (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist)) {
+				uniqueRadarWatchlist.forEach(t => activeTickers.add(t));
+			}
+			bgWorker.postMessage({ tickers: Array.from(activeTickers) });
+		}
+	};
+	runBackgroundFetch();
+	setInterval(runBackgroundFetch, FIVE_MINUTES);
 }
 
 // ANTI LAG
