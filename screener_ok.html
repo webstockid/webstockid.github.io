@@ -1188,83 +1188,123 @@
 
 				<!-- 3.2.9 Tab 9 (Derivatif BEI): Warrant & Structured Warrant Tracker -->
 				<div id="tabContent-warrant" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
-					<!-- Header Kontrol & Pencarian -->
-					<div class="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg lg:flex-row lg:items-center lg:p-5">
+					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div class="flex items-start gap-3">
-							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/15 text-blue-400 shadow-inner">
+							<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/15 text-blue-400">
 								<i class="fa-solid fa-bolt text-base"></i>
 							</div>
 							<div>
-								<div class="flex flex-wrap items-center gap-2">
-									<h3 class="text-base font-extrabold text-slate-200">Warrant &amp; Structured Warrant Tracker</h3>
-									<span class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400">Worker Live Sync</span>
-								</div>
-								<p class="mt-0.5 text-xs text-slate-300">Pindai harga waran aktif (-W), likuiditas transaksi, dan rasio harganya terhadap saham induk di BEI.</p>
+								<h3 class="text-base font-extrabold text-slate-200">Warrant &amp; Structured Warrant Tracker</h3>
+								<p class="mt-0.5 text-xs text-slate-300">Pindai harga waran aktif (-W), volume transaksi, dan rasio harganya terhadap saham induk di BEI.</p>
 							</div>
 						</div>
-						<div class="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
-							<div class="relative flex-1 sm:w-56">
-								<i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-300"></i>
-								<input id="warrantSearchInput" type="text" placeholder="Cari induk / waran (INET)..." class="w-full rounded-lg border border-slate-700 bg-slate-950/80 py-2 pl-8 pr-8 text-xs uppercase text-slate-200 placeholder-slate-500 transition focus:border-blue-500 focus:outline-none" oninput="toggleWarrantClearBtn()" onkeydown="if (event.key === 'Enter') loadWarrantData(this.value, true)">
-								<button id="btnClearWarrantSearch" type="button" class="absolute right-2.5 top-1/2 hidden -translate-y-1/2 text-slate-300 transition hover:text-rose-400" title="Bersihkan Pencarian" onclick="clearWarrantSearch()">
-									<i class="fa-solid fa-xmark text-xs"></i>
-								</button>
+						<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+							<div class="relative">
+								<i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+								<input id="warrantSearchInput" type="text" placeholder="Cari induk / waran (INET)..." class="w-full rounded-lg border border-slate-700 bg-slate-950/80 py-2 pl-8 pr-3 text-xs uppercase text-slate-200 placeholder-slate-500 transition focus:border-blue-500 focus:outline-none sm:w-52" onkeydown="if(event.key==='Enter') loadWarrantData(this.value)">
 							</div>
-							<select id="warrantSortSelect" class="cursor-pointer rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs font-bold text-slate-200 transition focus:border-blue-500 focus:outline-none" onchange="setWarrantSort(this.value)">
-								<option value="CHANGE_DESC">Urut: Kenaikan %</option>
-								<option value="VALUATION_DESC">Urut: Valuasi Terbesar</option>
-								<option value="VOL_RATIO_DESC">Urut: Lonjakan Volume</option>
-								<option value="RATIO_ASC">Urut: Rasio Termurah</option>
-							</select>
-							<button id="btnScanWarrant" type="button" class="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500" onclick="loadWarrantData(document.getElementById('warrantSearchInput')?.value || '', true)">
+							<button id="btnScanWarrant" type="button" class="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500" onclick="loadWarrantData(document.getElementById('warrantSearchInput')?.value || '')">
 								<i class="fa-solid fa-arrows-rotate text-sm"></i>
 								<span>Muat Data Waran</span>
 							</button>
 						</div>
 					</div>
-
-					<!-- Ringkasan Statistik Pasar Waran -->
-					<div id="warrantSummaryBar" class="hidden grid grid-cols-2 gap-3 lg:grid-cols-4">
-						<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 shadow-sm">
-							<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-300">Waran Terpindai</span>
-							<span id="warrantStatTotal" class="mt-1 block text-base font-extrabold text-slate-200 lg:text-lg">0 Seri</span>
-							<span class="text-[10px] text-blue-400">Aktif di Bursa BEI</span>
-						</div>
-						<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 shadow-sm">
-							<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-300">Zona Hijau (Menguat)</span>
-							<span id="warrantStatGreen" class="mt-1 block text-base font-extrabold text-emerald-400 lg:text-lg">0 Seri</span>
-							<span id="warrantStatGreenPct" class="text-[10px] text-slate-300">0% dari total hasil</span>
-						</div>
-						<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 shadow-sm">
-							<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-300">Top Gainer Waran</span>
-							<span id="warrantStatTopGainer" class="mt-1 block truncate text-base font-extrabold text-amber-400 lg:text-lg">-</span>
-							<span id="warrantStatTopGainerPct" class="text-[10px] text-emerald-400">+0.00%</span>
-						</div>
-						<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 shadow-sm">
-							<span class="block text-[10px] font-bold uppercase tracking-wider text-slate-300">Total Valuasi Transaksi</span>
-							<span id="warrantStatValuation" class="mt-1 block truncate text-base font-extrabold text-cyan-400 lg:text-lg">Rp 0</span>
-							<span class="text-[10px] text-slate-300">Akumulasi Sesi Ini</span>
-						</div>
-					</div>
-
-					<!-- Bar Filter Kategori Cepat -->
-					<div id="warrantFilterBar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-slate-950/50 p-2.5">
-						<div class="flex flex-wrap items-center gap-1.5">
-							<button id="wfBtn-ALL" type="button" class="rounded-lg border border-blue-500/40 bg-blue-500/20 px-3 py-1.5 text-[10px] font-bold text-blue-400 transition lg:text-xs" onclick="setWarrantFilter('ALL')">Semua</button>
-							<button id="wfBtn-GAINERS" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-300 transition hover:text-emerald-400 lg:text-xs" onclick="setWarrantFilter('GAINERS')">Menguat (&gt;0%)</button>
-							<button id="wfBtn-VOL_SPIKE" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-300 transition hover:text-amber-400 lg:text-xs" onclick="setWarrantFilter('VOL_SPIKE')">Volume Spike (&ge;1.5x)</button>
-							<button id="wfBtn-LOW_RATIO" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-300 transition hover:text-cyan-400 lg:text-xs" onclick="setWarrantFilter('LOW_RATIO')">Rasio Murah (&lt;30%)</button>
-							<button id="wfBtn-LIQUID" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-300 transition hover:text-fuchsia-400 lg:text-xs" onclick="setWarrantFilter('LIQUID')">Likuid (&ge;100 Jt)</button>
-						</div>
-						<span id="warrantResultCountLabel" class="px-2 text-[10px] font-bold text-slate-300 lg:text-xs">Menampilkan 0 waran</span>
-					</div>
-
-					<!-- Daftar Kartu Waran -->
-					<div id="warrant-tracker-list" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3.5 overflow-y-auto pr-1 md:grid-cols-2">
+					<div id="warrant-tracker-list" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
 						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-blue-400">"Muat Data Waran"</strong> atau ketik kode saham induk/waran untuk memindai waran aktif BEI secara real-time.</div>
 					</div>
+				</div>
 
-					<p class="rounded-lg border border-slate-900 bg-slate-950/40 p-3 text-[10px] italic leading-normal text-slate-300 lg:text-[11px]">💡 <strong>Catatan Derivatif BEI:</strong> Waran memiliki volatilitas tinggi dan masa jatuh tempo (*exercise period*). Perhatikan rasio harga terhadap saham induk serta likuiditas harian sebelum bertransaksi.</p>
+				<!-- 3.2.10 Tab 10 (Manajemen Trade): Journal Trading & Kanban Board -->
+				<div id="tabContent-journal" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
+					<div class="grid grid-cols-2 gap-3 text-center md:grid-cols-4">
+						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
+							<span class="block text-[10px] font-bold uppercase text-slate-300">Total Planned Trade</span>
+							<span id="journalTotalCount" class="text-lg font-bold text-slate-200">0</span>
+						</div>
+						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
+							<span class="block text-[10px] font-bold uppercase text-slate-300">Win Rate</span>
+							<span id="journalWinRate" class="text-lg font-bold text-emerald-400">0%</span>
+						</div>
+						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
+							<span class="block text-[10px] font-bold uppercase text-slate-300">Successful TP</span>
+							<span id="journalWinCount" class="text-lg font-bold text-emerald-300">0</span>
+						</div>
+						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
+							<span class="block text-[10px] font-bold uppercase text-slate-300">Hit Stop Loss</span>
+							<span id="journalLossCount" class="text-lg font-bold text-rose-400">0</span>
+						</div>
+					</div>
+					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-3.5 sm:flex-row sm:items-center">
+						<div class="flex items-center gap-3">
+							<span class="text-xs font-bold text-slate-200">Mode Tampilan:</span>
+							<div class="flex rounded-lg border border-slate-800 bg-slate-900 p-1">
+								<button id="journalBtnTable" type="button" class="rounded bg-blue-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
+								<button id="journalBtnKanban" type="button" class="rounded bg-blue-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('kanban')">Kanban Board</button>
+							</div>
+						</div>
+						<div class="flex items-center gap-2">
+							<button type="button" class="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/20 px-3 py-1.5 text-[10px] font-bold text-emerald-400 transition hover:bg-emerald-500 hover:text-slate-950 sm:flex-initial" onclick="exportJournalToCSV()">
+								<i class="fa-solid fa-file-csv text-xs"></i>
+								<span>Export CSV (.csv)</span>
+							</button>
+							<button type="button" class="flex-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-200 sm:flex-initial" onclick="clearJournalHistory()">Hapus Semua</button>
+						</div>
+					</div>
+					<!-- Tampilan Tabel Journal -->
+					<div id="journalTableView" class="scrollbar-thin overflow-x-auto rounded-xl border border-slate-800 shadow-inner">
+						<table class="w-full min-w-[750px] whitespace-nowrap text-left text-xs text-slate-200">
+							<thead class="border-b border-slate-800 bg-slate-950/10 text-[10px] font-bold uppercase text-slate-300">
+								<tr>
+									<th class="p-3.5">Tanggal</th>
+									<th class="p-3.5">Emiten</th>
+									<th class="p-3.5">Entry</th>
+									<th class="p-3.5">Stop Loss</th>
+									<th class="p-3.5">Take Profit</th>
+									<th class="p-3.5">Rasio RRR</th>
+									<th class="p-3.5">Status Plan</th>
+									<th class="p-3.5 text-center">Tindakan</th>
+								</tr>
+							</thead>
+							<tbody id="journalTableBody" class="divide-y divide-slate-800/80 bg-slate-900/60">
+								<tr>
+									<td colspan="8" class="p-6 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<!-- Tampilan Kanban Board -->
+					<div id="journalKanbanView" class="hidden grid grid-cols-1 gap-4 pt-1 md:grid-cols-3">
+						<div class="flex min-h-[400px] flex-col rounded-xl border border-slate-800 bg-slate-950/10 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'OPEN')">
+							<div class="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
+								<span class="flex items-center gap-1.5 text-xs font-bold uppercase text-amber-400">
+									<span class="h-2 w-2 animate-pulse rounded-full bg-amber-400"></span>
+									<span>OPEN PLAN</span>
+								</span>
+								<span id="kanbanCountOpen" class="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">0</span>
+							</div>
+							<div id="kanbanColOpen" class="scrollbar-thin flex-1 space-y-2.5 overflow-y-auto pr-1"></div>
+						</div>
+						<div class="flex min-h-[400px] flex-col rounded-xl border border-slate-800 bg-slate-950/10 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'WIN')">
+							<div class="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
+								<span class="flex items-center gap-1.5 text-xs font-bold uppercase text-emerald-400">
+									<span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+									<span>WIN / TAKE PROFIT</span>
+								</span>
+								<span id="kanbanCountWin" class="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">0</span>
+							</div>
+							<div id="kanbanColWin" class="scrollbar-thin flex-1 space-y-2.5 overflow-y-auto pr-1"></div>
+						</div>
+						<div class="flex min-h-[400px] flex-col rounded-xl border border-slate-800 bg-slate-950/10 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'LOSS')">
+							<div class="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
+								<span class="flex items-center gap-1.5 text-xs font-bold uppercase text-rose-400">
+									<span class="h-2 w-2 rounded-full bg-rose-400"></span>
+									<span>LOSS / STOP LOSS</span>
+								</span>
+								<span id="kanbanCountLoss" class="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">0</span>
+							</div>
+							<div id="kanbanColLoss" class="scrollbar-thin flex-1 space-y-2.5 overflow-y-auto pr-1"></div>
+						</div>
+					</div>
 				</div>
 
 				<!-- 3.2.11 Tab 11 (Manajemen Risiko): Smart RRR & Position Sizing -->
