@@ -2644,7 +2644,7 @@ const klineChartState = {
 	bars: [],
 	chartType: 'candle_solid',
 	mainIndicators: new Set(['EMA'], ['BOLL']),
-	subIndicators: new Map([['SAR'], ['VOL', null], ['MACD', null], ['RSI', null]]),
+	subIndicators: new Map([['SAR', null], ['VOL', null], ['MACD', null], ['RSI', null]]),
 	cache: new Map(),
 	requestSeq: 0
 };
