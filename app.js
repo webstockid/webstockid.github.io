@@ -13,7 +13,7 @@ let currentTicker = 'MDIA';
 let currentInterval = 'D';
 let currentJournalView = 'table';
 let whaleScanCooldownTimer = null;
-let isSoundMuted = localStorage.getItem('stockid_sound_muted') === 'true';
+let isSoundMuted = localStorage.getItem('stockid_sound_muted') === 'true' || localStorage.getItem('stockid_sound_enabled') === 'false';
 let isVibrateMuted = localStorage.getItem('stockid_vibrate_muted') === 'true';
 let isRadarScanning = false;
 let isWhaleScanning = false;
@@ -867,6 +867,9 @@ const AudioFX = {
 
 	isMuted() {
 		try {
+			if (typeof isSoundMuted !== "undefined" && isSoundMuted) return true;
+			if (localStorage.getItem("stockid_sound_muted") === "true") return true;
+
 			const globalSoundLS = localStorage.getItem("stockid_sound_enabled");
 			if (globalSoundLS === "false" || globalSoundLS === "0") return true;
 
@@ -1134,12 +1137,19 @@ function updateGlobalAudioVibrateUI() {
 
 // Komentar: Mengaktifkan atau menonaktifkan efek suara (audio) aplikasi.
 function toggleGlobalSound() {
-	if (typeof isSoundMuted !== "undefined" && isSoundMuted) return true;
-	if (localStorage.getItem("stockid_sound_muted") === "true") return true;
 	isSoundMuted = !isSoundMuted;
-	localStorage.setItem('stockid_sound_muted', isSoundMuted);
+	localStorage.setItem('stockid_sound_muted', String(isSoundMuted));
+	localStorage.setItem('stockid_sound_enabled', String(!isSoundMuted));
+
+	if (typeof isSoundEnabled !== 'undefined') isSoundEnabled = !isSoundMuted;
+	if (typeof globalSoundEnabled !== 'undefined') globalSoundEnabled = !isSoundMuted;
+
 	updateGlobalAudioVibrateUI();
-	if (!isSoundMuted && typeof AudioFX !== 'undefined') AudioFX.playClick();
+
+	if (!isSoundMuted && typeof AudioFX !== 'undefined') {
+		AudioFX.init();
+		AudioFX.playClick();
+	}
 }
 
 // Komentar: Mengaktifkan atau menonaktifkan efek getaran (haptic) aplikasi.
@@ -8640,584 +8650,870 @@ function initDividendCalculator() {
 // ==========================================
 // 23. SMART ALERT, PUSH NOTIFICATION & TELEGRAM BOT
 // ==========================================
-// Komentar: Menjalankan proses Check notification status.
-function checkNotificationStatus() {
-	const btn = document.getElementById('btnToggleNotification');
-	if (!btn) return;
-	if (!("Notification" in window)) {
-		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs"></i> Browser Tidak Mendukung Push`;
-		btn.disabled = true;
-		btn.className = "text-[10px] lg:text-xs bg-slate-900 text-slate-500 border border-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-not-allowed";
-		return;
-	}
-	if (Notification.permission === "granted") {
-		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-cyan-400"></i> Notifikasi Push Aktif`;
-		btn.className = "text-[10px] lg:text-xs bg-emerald-500/10 text-cyan-400 border border-emerald-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm cursor-default";
-	} else if (Notification.permission === "denied") {
-		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs text-rose-400"></i> Izin Notifikasi Ditolak`;
-		btn.className = "text-[10px] lg:text-xs bg-rose-500/10 text-rose-400 border border-rose-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
-	} else {
-		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-amber-400"></i> Aktifkan Notifikasi Push`;
-		btn.className = "text-[10px] lg:text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
-	}
+const SMART_ALERT_STORAGE_KEY = 'stockid_price_alerts';
+const TELE_TOKEN_STORAGE_KEY = 'stockid_tele_token';
+const TELE_CHAT_STORAGE_KEY = 'stockid_tele_chat_id';
+const TELE_SNOOZE_STORAGE_KEY = 'stockid_tele_snooze_until';
+
+let smartAlertMonitorTimer = null;
+let isSmartAlertChecking = false;
+let editAlertModalCloseTimer = null;
+
+// Komentar: Menghasilkan elemen logo emiten dengan fallback otomatis (Stockbit -> TradingView SVG -> Inisial Kode).
+function getSmartAlertLogoHTML(ticker, sizeClass = 'w-8 h-8') {
+	const cleanTicker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(ticker)
+		: String(ticker || '').trim().toUpperCase();
+	const logoTicker = typeof getParentTicker === 'function'
+		? getParentTicker(cleanTicker)
+		: cleanTicker.replace(/-W\d*$/, '');
+	const fallbackText = (logoTicker || cleanTicker || 'IDX').substring(0, 3);
+
+	return `
+		<div class="${sizeClass} flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-700/80 bg-slate-800 p-1 shadow-inner">
+			<img
+				src="https://assets.stockbit.com/logos/companies/${logoTicker}.png"
+				alt="${cleanTicker}"
+				class="h-full w-full object-contain drop-shadow-sm"
+				onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${logoTicker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[9px] font-black tracking-wider text-slate-300\\'>${fallbackText}</span>';};"
+			>
+		</div>
+	`;
 }
 
-// Komentar: Menunda sementara (snooze) masuknya pengiriman peringatan dari bot Telegram.
-function toggleTelegramSnooze() {
-	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
-	
-	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
-		// Batalkan Snooze
-		localStorage.removeItem('telegram_snooze_until');
-		showToast("Notifikasi Telegram diaktifkan kembali.", "success");
-		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	} else {
-		// Aktifkan Snooze (1 Jam)
-		const snoozeTime = Date.now() + (60 * 60 * 1000); 
-		localStorage.setItem('telegram_snooze_until', snoozeTime.toString());
-		showToast("Notifikasi Telegram ditunda selama 1 Jam.", "info");
-		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	}
-	updateTelegramSnoozeUI();
-}
-
-// Komentar: Mengganti tampilan tombol jeda Telegram sesuai dengan durasi sisa penundaan.
-function updateTelegramSnoozeUI() {
-	const btnSnooze = document.getElementById('btnSnoozeTelegram');
-	if (!btnSnooze) return;
-
-	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
-	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
-		const dateObj = new Date(parseInt(snoozeUntil));
-		const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-		
-		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Ditunda s/d ${timeStr}`;
-		btnSnooze.className = "w-full sm:w-auto bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
-	} else {
-		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Tunda Notif 1 Jam`;
-		btnSnooze.className = "w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
-	}
-}
-
-// Komentar: Memuat pengaturan ID pengguna dan token bot Telegram yang telah disimpan.
-function initTelegramConfig() {
-	const tokenInput = document.getElementById('inputTeleToken');
-	const chatInput = document.getElementById('inputTeleChat');
-	
-	if (tokenInput && chatInput) {
-		tokenInput.value = localStorage.getItem('telegram_bot_token') || '';
-		chatInput.value = localStorage.getItem('telegram_chat_id') || '';
-	}
-	updateTelegramSnoozeUI();
-}
-
-// Komentar: Menyimpan konfigurasi akses bot Telegram dan memulai pengujian jaringan.
-async function saveTelegramConfig() {
-	const tokenInput = document.getElementById('inputTeleToken');
-	const chatInput = document.getElementById('inputTeleChat');
-	
-	if (!tokenInput || !chatInput) return;
-
-	//const token = tokenInput.value.trim();
-	//const chatId = chatInput.value.trim();
-	
-	const token = tokenInput.value.trim();
-	let chatId = chatInput.value.trim();
-	chatId = chatId.replace(/\s+/g, '');
-	
-	if (!token || !chatId) {
-		showToast("Harap isi Token Bot dan Chat ID terlebih dahulu!", "warning");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
-	
-	localStorage.setItem('telegram_bot_token', token);
-	localStorage.setItem('telegram_chat_id', chatId);
-	
-	showToast("Konfigurasi disimpan! Menguji koneksi Telegram...", "info", 5000);
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-	
-	await testTelegramConnection(token, chatId);
-}
-
-// Komentar: Mengirimkan sinyal uji coba untuk memastikan bot Telegram terhubung dengan perangkat pengguna.
-async function testTelegramConnection(token, chatId) {
-		try {
-			const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ 
-					chat_id: chatId, 
-					text: "🤖 <b>STOCK ID RADAR:</b> Integrasi Bot Telegram Berhasil Terhubung!", 
-					parse_mode: 'HTML' 
-				})
-			});
-			
-			const data = await response.json();
-			if (data.ok) {
-				showToast("Sukses! Pesan tes berhasil dikirim ke Telegram Kamu.", "success", 5000);
-			} else {
-				let errorMsg = data.description || "Token/Chat ID salah";
-				if (errorMsg.toLowerCase().includes('chat not found')) {
-					errorMsg = "Chat not found! Pastikan Kamu sudah menekan tombol START / kirim pesan minimal 1x ke Bot Kamu di aplikasi Telegram terlebih dahulu.";
-				}
-				showToast(`Gagal terhubung: ${errorMsg}`, "error", 5000);
-			}
-		} catch (error) {
-			showToast("Gagal mengirim pesan tes. Periksa koneksi internet Kamu.", "error", 5000);
-			console.error("Telegram Test Error:", error);
-		}
-	}
-
-// Komentar: Mengirim pesan teks peringatan (alert) harga secara langsung ke aplikasi Telegram.
-async function sendTelegramAlert(message) {
-	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
-	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
-		return;
-	}
-
-	const botToken = localStorage.getItem('telegram_bot_token')?.trim();
-	const chatId = localStorage.getItem('telegram_chat_id')?.trim();
-	
-	if (!botToken || !chatId) return;
-
+// Komentar: Membaca dan menormalisasi daftar Smart Alert tersimpan dari LocalStorage (termasuk status Hit per level).
+function getStoredPriceAlerts() {
 	try {
-		const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'HTML' })
-		});
-		
-		const data = await response.json();
-		if (!data.ok) console.error("Telegram API Error:", data.description);
-	} catch (error) { 
-		console.error("Gagal mengirim Telegram Alert:", error); 
+		const raw = localStorage.getItem(SMART_ALERT_STORAGE_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		if (!Array.isArray(parsed)) return [];
+
+		return parsed
+			.map((item) => {
+				const cleanTicker = typeof normalizeTickerSymbol === 'function'
+					? normalizeTickerSymbol(item.ticker)
+					: String(item.ticker || '').trim().toUpperCase();
+				if (!cleanTicker) return null;
+
+				const rawHits = item.hits || item.hit || item.triggered || {};
+				const rawHitTimes = item.hitTimes || {};
+
+				return {
+					ticker: cleanTicker,
+					entry: Number(item.entry) || 0,
+					resistance: Number(item.resistance) || 0,
+					tp: Number(item.tp) || 0,
+					sl: Number(item.sl) || 0,
+					refPrice: Number(item.refPrice) || 0,
+					lastPrice: Number(item.lastPrice) || 0,
+					createdAt: item.createdAt || '',
+					updatedAt: item.updatedAt || '',
+					hits: {
+						entry: Boolean(rawHits.entry),
+						resistance: Boolean(rawHits.resistance),
+						tp: Boolean(rawHits.tp),
+						sl: Boolean(rawHits.sl)
+					},
+					hitTimes: {
+						entry: rawHitTimes.entry || null,
+						resistance: rawHitTimes.resistance || null,
+						tp: rawHitTimes.tp || null,
+						sl: rawHitTimes.sl || null
+					}
+				};
+			})
+			.filter(Boolean);
+	} catch (err) {
+		return [];
 	}
 }
 
-// Komentar: Mendesak pengguna untuk memberikan izin penampilan notifikasi pop-up di browser.
-function requestNotificationPermission() {
-	if (!("Notification" in window)) return showToast("Browser Kamu tidak mendukung Web Push Notification.");
-	Notification.requestPermission().then(permission => {
-		checkNotificationStatus();
-		if (permission === "granted") {
-			sendBrowserPushNotification("Stock ID Screener Alert", `System push notification berhasil diaktifkan!`);
-			AudioFX.playSuccess();
-		} else if (permission === "denied") {
-			AudioFX.playAlert();
-			showToast("Izin notifikasi telah ditolak. Silakan izinkan melalui pengaturan browser Kamu.");
+// Komentar: Menyimpan daftar Smart Alert ke LocalStorage.
+function saveStoredPriceAlerts(alerts) {
+	try {
+		localStorage.setItem(SMART_ALERT_STORAGE_KEY, JSON.stringify(alerts));
+	} catch (err) {
+		console.warn('Gagal menyimpan Smart Alert:', err);
+	}
+}
+
+// Komentar: Mengekstrak level harga Entry, Resistance, TP, dan SL dari AI Signal untuk saham aktif.
+function extractSmartAlertLevelsFromUI(ticker) {
+	const cleanTicker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(ticker)
+		: String(ticker || 'MDIA').trim().toUpperCase();
+
+	const cached = (globalStockData && globalStockData.ticker === cleanTicker)
+		? globalStockData
+		: (typeof getCachedStockData === 'function' ? getCachedStockData(cleanTicker) : null);
+
+	if (cached && cached.price > 0 && typeof getDynamicFiboLevels === 'function') {
+		const price = typeof roundToBEITick === 'function' ? roundToBEITick(cached.price) : cached.price;
+		const fibo = getDynamicFiboLevels(cached.high20, cached.low20, price);
+		const entry = typeof roundToBEITick === 'function' ? roundToBEITick(fibo.entryHigh * 0.99, 'floor') : Math.round(fibo.entryHigh * 0.99);
+		const resistance = fibo.res1;
+		const tp = typeof roundToBEITick === 'function' ? roundToBEITick(fibo.res2 * 1.02, 'ceil') : Math.round(fibo.res2 * 1.02);
+		const sl = typeof roundToBEITick === 'function' ? roundToBEITick(fibo.sl * 0.96, 'floor') : Math.round(fibo.sl * 0.96);
+
+		return { entry, resistance, tp, sl, refPrice: price };
+	}
+
+	const parseNumbers = (elId) => {
+		const txt = document.getElementById(elId)?.innerText || '';
+		const matches = txt.replace(/\./g, '').match(/\d+/g);
+		return matches ? matches.map(Number) : [];
+	};
+
+	const supNums = parseNumbers('mapSupport1');
+	const resNums = parseNumbers('mapResist1');
+	const tpNums = parseNumbers('mapTP');
+	const slNums = parseNumbers('mapSL');
+	const curNums = parseNumbers('tpBarCurrent');
+
+	return {
+		entry: supNums.length > 0 ? supNums[supNums.length - 1] : 0,
+		resistance: resNums.length > 0 ? resNums[0] : 0,
+		tp: tpNums.length > 0 ? tpNums[tpNums.length - 1] : 0,
+		sl: slNums.length > 0 ? slNums[0] : 0,
+		refPrice: curNums.length > 0 ? curNums[0] : 0
+	};
+}
+
+// Komentar: Membuka modal Konfigurasi Smart Alert dengan animasi transisi halus.
+function openEditAlertModal(targetTicker = null) {
+	const modal = document.getElementById('editAlertModal');
+	const content = document.getElementById('editAlertModalContent');
+	if (!modal) return;
+
+	if (editAlertModalCloseTimer) {
+		clearTimeout(editAlertModalCloseTimer);
+		editAlertModalCloseTimer = null;
+	}
+
+	const rawTicker = targetTicker || currentTicker || document.getElementById('alertTickerLabel')?.innerText || 'MDIA';
+	const cleanTicker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(rawTicker)
+		: String(rawTicker).trim().toUpperCase();
+
+	const existingAlerts = getStoredPriceAlerts();
+	const existing = existingAlerts.find(item => item.ticker === cleanTicker);
+	const levels = existing
+		? {
+			entry: existing.entry,
+			resistance: existing.resistance,
+			tp: existing.tp,
+			sl: existing.sl
 		}
+		: extractSmartAlertLevelsFromUI(cleanTicker);
+
+	const logoContainer = document.getElementById('alertModalLogo');
+	if (logoContainer) {
+		logoContainer.outerHTML = getSmartAlertLogoHTML(cleanTicker, 'w-9 h-9').replace('<div ', '<div id="alertModalLogo" ');
+	}
+
+	const tickerInput = document.getElementById('alertModalTicker');
+	const entryInput = document.getElementById('alertModalEntry');
+	const resInput = document.getElementById('alertModalResistance');
+	const tpInput = document.getElementById('alertModalTP');
+	const slInput = document.getElementById('alertModalSL');
+
+	if (tickerInput) tickerInput.value = cleanTicker;
+	if (entryInput) entryInput.value = levels.entry || '';
+	if (resInput) resInput.value = levels.resistance || '';
+	if (tpInput) tpInput.value = levels.tp || '';
+	if (slInput) slInput.value = levels.sl || '';
+
+	modal.classList.remove('hidden');
+	requestAnimationFrame(() => {
+		requestAnimationFrame(() => {
+			modal.classList.remove('opacity-0');
+			modal.classList.add('opacity-100');
+			if (content) {
+				content.classList.remove('opacity-0', 'scale-95', 'translate-y-4');
+				content.classList.add('opacity-100', 'scale-100', 'translate-y-0');
+			}
+		});
 	});
 }
 
-// Komentar: Menerbitkan notifikasi sistem (Push Notification) yang langsung membuka saham saat diklik.
-function sendBrowserPushNotification(title, message, ticker = null) {
-	if ("Notification" in window && Notification.permission === "granted") {
-		const cleanTicker = ticker ? normalizeTickerSymbol(ticker) : null;
-		const targetUrl = cleanTicker
-			? `${window.location.origin}${window.location.pathname}?ticker=${encodeURIComponent(cleanTicker)}`
-			: window.location.href;
+// Komentar: Menutup modal Konfigurasi Smart Alert dengan animasi transisi keluar yang halus.
+function closeEditAlertModal() {
+	const modal = document.getElementById('editAlertModal');
+	const content = document.getElementById('editAlertModalContent');
+	if (!modal || modal.classList.contains('hidden')) return;
 
-		if (navigator.serviceWorker) {
-			navigator.serviceWorker.ready.then(registration => {
-				registration.showNotification(title, {
-					body: message,
-					icon: 'stockid_gambar/stockicon.jpg',
-					vibrate: [200, 100, 200, 100, 200, 100, 200],
-					tag: 'stockid-alert-' + (cleanTicker || Date.now()),
-					data: { ticker: cleanTicker, url: targetUrl },
-					requireInteraction: true
-				});
-			}).catch(() => {
-				const notif = new Notification(title, { body: message, icon: 'stockid_gambar/stockicon.jpg' });
-				notif.onclick = function() {
-					window.focus();
-					if (cleanTicker) openTickerFromNotification(cleanTicker);
-					notif.close();
-				};
-			});
-		} else {
-			const notif = new Notification(title, { body: message, icon: 'stockid_gambar/stockicon.jpg' });
-			notif.onclick = function() {
-				window.focus();
-				if (cleanTicker) openTickerFromNotification(cleanTicker);
-				notif.close();
-			};
-		}
-	}
-}
-
-// Komentar: Mengambil daftar lengkap target harga yang sedang dipantau untuk sebuah saham.
-function getAlerts(ticker) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	return JSON.parse(localStorage.getItem(`alerts_${cleanTicker}`) || '[]');
-}
-
-// Komentar: Menyimpan daftar target harga saham ke LocalStorage dan memperbarui tampilan daftar alert.
-function saveAlerts(ticker, alerts) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	if (!cleanTicker) return;
-	localStorage.setItem(`alerts_${cleanTicker}`, JSON.stringify(alerts));
-	renderAllAlerts();
-}
-
-// Komentar: Mengembangkan atau menyusutkan daftar rincian alert harga pada tampilan Smart Alert.
-function toggleAlertAccordion(ticker) {
-	const body = document.getElementById(`alert-body-${ticker}`);
-	const icon = document.getElementById(`alert-icon-${ticker}`);
-	if (body) {
-		if (body.classList.contains('hidden')) {
-			body.classList.remove('hidden');
-			openAlertDropdowns.add(ticker);
-			if (icon) icon.style.transform = "rotate(180deg)";
-		} else {
-			body.classList.add('hidden');
-			openAlertDropdowns.delete(ticker);
-			if (icon) icon.style.transform = "rotate(0deg)";
-		}
-	}
-}
-
-// Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang tersimpan di LocalStorage.
-function renderAllAlerts() {
-	const container = document.getElementById("alertListContainer");
-	if (!container) return;
-
-	const groupedAlerts = [];
-
-	for (let i = 0; i < localStorage.length; i++) {
-		const key = localStorage.key(i);
-		if (!key || !key.startsWith("alerts_")) continue;
-
-		const ticker = normalizeTickerSymbol(key.replace("alerts_", ""));
-		if (!ticker) continue;
-
-		try {
-			const items = JSON.parse(localStorage.getItem(key) || "[]");
-			if (!Array.isArray(items) || items.length === 0) continue;
-
-			let entry = 0;
-			let resistance = 0;
-			let tp = 0;
-			let sl = 0;
-			let createdAt = "Aktif Dipantau";
-			let hasActive = false;
-			let hasTriggered = false;
-
-			items.forEach((item) => {
-				if (!item || typeof item !== "object") return;
-				const label = String(item.label || "").toLowerCase();
-				const price = Number(item.price) || 0;
-
-				if (label.includes("entry") || label.includes("support")) entry = price;
-				else if (label.includes("resistance")) resistance = price;
-				else if (label.includes("take profit") || label === "tp") tp = price;
-				else if (label.includes("stop loss") || label === "sl") sl = price;
-
-				if (item.date) createdAt = item.date;
-				if (item.active) hasActive = true;
-				if (item.triggered) hasTriggered = true;
-			});
-
-			groupedAlerts.push({
-				ticker,
-				entry,
-				resistance,
-				tp,
-				sl,
-				createdAt,
-				hasActive,
-				hasTriggered
-			});
-		} catch (e) {}
+	modal.classList.remove('opacity-100');
+	modal.classList.add('opacity-0');
+	if (content) {
+		content.classList.remove('opacity-100', 'scale-100', 'translate-y-0');
+		content.classList.add('opacity-0', 'scale-95', 'translate-y-4');
 	}
 
-	groupedAlerts.sort((a, b) => a.ticker.localeCompare(b.ticker));
+	if (editAlertModalCloseTimer) clearTimeout(editAlertModalCloseTimer);
+	editAlertModalCloseTimer = setTimeout(() => {
+		modal.classList.add('hidden');
+		editAlertModalCloseTimer = null;
+	}, 300);
+}
 
-	if (groupedAlerts.length === 0) {
-		container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>`;
+// Komentar: Menyimpan konfigurasi target harga dari modal ke daftar Smart Alert dan langsung mengecek status Hit.
+function saveFinalEditedAlert() {
+	const ticker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(document.getElementById('alertModalTicker')?.value)
+		: String(document.getElementById('alertModalTicker')?.value || '').trim().toUpperCase();
+
+	const entry = Number(document.getElementById('alertModalEntry')?.value) || 0;
+	const resistance = Number(document.getElementById('alertModalResistance')?.value) || 0;
+	const tp = Number(document.getElementById('alertModalTP')?.value) || 0;
+	const sl = Number(document.getElementById('alertModalSL')?.value) || 0;
+
+	if (!ticker) {
+		if (typeof showToast === 'function') showToast('Kode saham tidak valid.', 'error');
 		return;
 	}
 
-	const formatRp = (val) => (val && Number(val) > 0 ? `Rp ${new Intl.NumberFormat("id-ID").format(Number(val))}` : "-");
+	if (entry <= 0 && resistance <= 0 && tp <= 0 && sl <= 0) {
+		if (typeof showToast === 'function') showToast('Isi minimal satu target harga (Entry, Resistance, TP, atau SL).', 'warning');
+		return;
+	}
 
-	container.innerHTML = groupedAlerts.map((item) => {
-		let statusBadge = `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">Aktif</span>`;
-		if (!item.hasActive && item.hasTriggered) {
-			statusBadge = `<span class="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">Terpicu</span>`;
-		} else if (!item.hasActive) {
-			statusBadge = `<span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-400">Nonaktif</span>`;
+	const cached = (globalStockData && globalStockData.ticker === ticker)
+		? globalStockData
+		: (typeof getCachedStockData === 'function' ? getCachedStockData(ticker) : null);
+	const currentMarketPrice = cached?.price || 0;
+
+	const alerts = getStoredPriceAlerts();
+	const existingIndex = alerts.findIndex(item => item.ticker === ticker);
+	const existing = existingIndex >= 0 ? alerts[existingIndex] : null;
+	const nowStr = new Date().toLocaleString('id-ID', {
+		day: '2-digit',
+		month: 'short',
+		hour: '2-digit',
+		minute: '2-digit'
+	});
+
+	const newAlert = {
+		ticker,
+		entry,
+		resistance,
+		tp,
+		sl,
+		refPrice: currentMarketPrice || existing?.refPrice || 0,
+		lastPrice: currentMarketPrice || existing?.lastPrice || 0,
+		createdAt: existing?.createdAt || nowStr,
+		updatedAt: nowStr,
+		hits: {
+			entry: existing && existing.entry === entry ? existing.hits.entry : false,
+			resistance: existing && existing.resistance === resistance ? existing.hits.resistance : false,
+			tp: existing && existing.tp === tp ? existing.hits.tp : false,
+			sl: existing && existing.sl === sl ? existing.hits.sl : false
+		},
+		hitTimes: {
+			entry: existing && existing.entry === entry ? existing.hitTimes.entry : null,
+			resistance: existing && existing.resistance === resistance ? existing.hitTimes.resistance : null,
+			tp: existing && existing.tp === tp ? existing.hitTimes.tp : null,
+			sl: existing && existing.sl === sl ? existing.hitTimes.sl : null
+		}
+	};
+
+	if (existingIndex >= 0) {
+		alerts[existingIndex] = newAlert;
+	} else {
+		alerts.unshift(newAlert);
+	}
+
+	saveStoredPriceAlerts(alerts);
+	closeEditAlertModal();
+	renderAllAlerts();
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+	if (typeof showToast === 'function') {
+		showToast(`Smart Alert $${ticker} berhasil disimpan ke daftar pantauan.`, 'success');
+	}
+
+	if (currentMarketPrice > 0) {
+		checkPriceAlertsRealtime(ticker, currentMarketPrice);
+	}
+}
+
+// Komentar: Mengevaluasi apakah harga terkini menyentuh level Entry, Resistance, TP, atau Stop Loss dan menandainya sebagai "Hit".
+function evaluateSingleAlertHit(alert, currentPrice) {
+	if (!alert || !currentPrice || currentPrice <= 0) {
+		return { updatedAlert: alert, newlyHitKeys: [], anyChanged: false };
+	}
+
+	let anyChanged = alert.lastPrice !== currentPrice;
+	alert.lastPrice = currentPrice;
+
+	const newlyHitKeys = [];
+	const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+	// 1. Cek Target Entry (menyentuh area beli support atau breakout sesuai referensi awal)
+	if (alert.entry > 0 && !alert.hits.entry) {
+		const isEntryHit = (alert.refPrice > 0 && alert.refPrice < alert.entry)
+			? currentPrice >= alert.entry
+			: currentPrice <= alert.entry;
+		if (isEntryHit) {
+			alert.hits.entry = true;
+			alert.hitTimes.entry = timeStr;
+			newlyHitKeys.push('entry');
+			anyChanged = true;
+		}
+	}
+
+	// 2. Cek Resistance (harga menyentuh / menembus batas atas resistance)
+	if (alert.resistance > 0 && !alert.hits.resistance) {
+		if (currentPrice >= alert.resistance) {
+			alert.hits.resistance = true;
+			alert.hitTimes.resistance = timeStr;
+			newlyHitKeys.push('resistance');
+			anyChanged = true;
+		}
+	}
+
+	// 3. Cek Take Profit (harga menyentuh / melampaui target TP)
+	if (alert.tp > 0 && !alert.hits.tp) {
+		if (currentPrice >= alert.tp) {
+			alert.hits.tp = true;
+			alert.hitTimes.tp = timeStr;
+			newlyHitKeys.push('tp');
+			anyChanged = true;
+		}
+	}
+
+	// 4. Cek Stop Loss (harga menyentuh / turun di bawah batas SL)
+	if (alert.sl > 0 && !alert.hits.sl) {
+		if (currentPrice <= alert.sl) {
+			alert.hits.sl = true;
+			alert.hitTimes.sl = timeStr;
+			newlyHitKeys.push('sl');
+			anyChanged = true;
+		}
+	}
+
+	return { updatedAlert: alert, newlyHitKeys, anyChanged };
+}
+
+// Komentar: Memeriksa seluruh alert tersimpan terhadap harga real-time terbaru untuk saham tertentu.
+function checkPriceAlertsRealtime(ticker, currentPrice) {
+	const cleanTicker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(ticker)
+		: String(ticker || '').trim().toUpperCase();
+	if (!cleanTicker || !currentPrice || currentPrice <= 0) return;
+
+	const alerts = getStoredPriceAlerts();
+	if (alerts.length === 0) return;
+
+	let hasStorageChange = false;
+
+	alerts.forEach((alert, idx) => {
+		if (alert.ticker !== cleanTicker) return;
+		const { updatedAlert, newlyHitKeys, anyChanged } = evaluateSingleAlertHit(alert, currentPrice);
+		alerts[idx] = updatedAlert;
+		if (anyChanged) hasStorageChange = true;
+		if (newlyHitKeys.length > 0) {
+			dispatchSmartAlertNotification(updatedAlert, newlyHitKeys, currentPrice);
+		}
+	});
+
+	if (hasStorageChange) {
+		saveStoredPriceAlerts(alerts);
+		renderAllAlerts();
+	}
+}
+
+// Komentar: Mengirim notifikasi Toast, Audio, Push Browser, dan Telegram ketika level harga menyentuh status Hit.
+function dispatchSmartAlertNotification(alert, newlyHitKeys, currentPrice) {
+	const snoozeUntil = Number(localStorage.getItem('stockid_notif_snooze_until') || 0);
+	if (snoozeUntil > Date.now()) return;
+
+	const notifCategory = localStorage.getItem('stockid_notif_type') || 'both';
+	if (notifCategory === 'whales') return;
+
+	const labelMap = {
+		entry: `Target Entry (Rp ${alert.entry.toLocaleString('id-ID')})`,
+		resistance: `Resistance (Rp ${alert.resistance.toLocaleString('id-ID')})`,
+		tp: `Take Profit (Rp ${alert.tp.toLocaleString('id-ID')})`,
+		sl: `Stop Loss (Rp ${alert.sl.toLocaleString('id-ID')})`
+	};
+
+	const hitDescriptions = newlyHitKeys.map(k => `${labelMap[k]} [HIT]`).join(', ');
+	const title = `SMART ALERT HIT: $${alert.ticker}`;
+	const bodyMsg = `$${alert.ticker} menyentuh ${hitDescriptions} pada harga Rp ${Number(currentPrice).toLocaleString('id-ID')}.`;
+
+	let toastType = 'info';
+	if (newlyHitKeys.includes('sl')) {
+		toastType = 'error';
+		if (typeof AudioFX !== 'undefined') AudioFX.playLoss();
+	} else if (newlyHitKeys.includes('tp')) {
+		toastType = 'success';
+		if (typeof AudioFX !== 'undefined') AudioFX.playCuan();
+	} else {
+		toastType = 'warning';
+		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+	}
+
+	if (typeof showToast === 'function') {
+		showToast(`${title}\n${bodyMsg}`, toastType, 7000, () => {
+			const searchInput = document.getElementById('stockSearch');
+			if (searchInput) searchInput.value = alert.ticker;
+			if (typeof searchStock === 'function') searchStock(true);
+		});
+	}
+
+	// Browser Push Notification
+	if ('Notification' in window && Notification.permission === 'granted') {
+		try {
+			if ('serviceWorker' in navigator) {
+				navigator.serviceWorker.ready.then((reg) => {
+					if (reg && reg.showNotification) {
+						reg.showNotification(title, {
+							body: bodyMsg,
+							icon: 'stockid_gambar/stockidscreener.jpeg',
+							badge: 'stockid_gambar/stockidscreener.jpeg',
+							tag: `smart-alert-${alert.ticker}-${newlyHitKeys.join('-')}`
+						});
+					} else {
+						new Notification(title, { body: bodyMsg, icon: 'stockid_gambar/stockidscreener.jpeg' });
+					}
+				}).catch(() => {
+					new Notification(title, { body: bodyMsg, icon: 'stockid_gambar/stockidscreener.jpeg' });
+				});
+			} else {
+				new Notification(title, { body: bodyMsg, icon: 'stockid_gambar/stockidscreener.jpeg' });
+			}
+		} catch (err) {}
+	}
+
+	// Telegram Webhook Notification
+	const teleSnoozeUntil = Number(localStorage.getItem(TELE_SNOOZE_STORAGE_KEY) || 0);
+	if (teleSnoozeUntil <= Date.now()) {
+		const teleMsg = `🔔 <b>${title}</b>\n\nSaham: <b>$${alert.ticker}</b>\nHarga Terkini: <b>Rp ${Number(currentPrice).toLocaleString('id-ID')}</b>\nLevel Tercapai: <b>${hitDescriptions}</b>\n\n<i>Stock ID Screener #Andaimology</i>`;
+		sendTelegramMessage(teleMsg, false);
+	}
+}
+
+// Komentar: Merender seluruh daftar Smart Alert ke dalam tabel "Riwayat & Daftar Alert Semua Saham" lengkap dengan logo & tanda Hit.
+function renderAllAlerts() {
+	const container = document.getElementById('alertListContainer');
+	const totalBadge = document.getElementById('alertTotalBadge');
+	if (!container) return;
+
+	const alerts = getStoredPriceAlerts();
+	if (totalBadge) {
+		totalBadge.innerText = `${alerts.length} Saham`;
+	}
+
+	if (alerts.length === 0) {
+		container.innerHTML = `
+			<tr>
+				<td colspan="7" class="p-8 text-center text-xs text-slate-300">
+					Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.
+				</td>
+			</tr>
+		`;
+		return;
+	}
+
+	const renderPriceLevelCell = (priceVal, isHit, hitTime, colorClass, hitBadgeStyle = 'emerald') => {
+		if (!priceVal || priceVal <= 0) {
+			return `<span class="text-slate-500">-</span>`;
+		}
+
+		const formattedPrice = `Rp ${Number(priceVal).toLocaleString('id-ID')}`;
+		if (isHit) {
+			const badgeClasses = hitBadgeStyle === 'rose'
+				? 'border-rose-500/50 bg-rose-500/20 text-rose-300 shadow-sm shadow-rose-500/10'
+				: 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300 shadow-sm shadow-emerald-500/10';
+			const iconClass = hitBadgeStyle === 'rose' ? 'fa-circle-exclamation' : 'fa-circle-check';
+			const timeHint = hitTime ? ` title="Hit pada pukul ${hitTime} WIB"` : '';
+
+			return `
+				<div class="flex items-center gap-2"${timeHint}>
+					<span class="font-bold ${colorClass}">${formattedPrice}</span>
+					<span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${badgeClasses}">
+						<i class="fa-solid ${iconClass} text-[9px]"></i>
+						<span>Hit</span>
+					</span>
+				</div>
+			`;
 		}
 
 		return `
-			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm transition hover:border-blue-500/40">
-				<div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-					<div class="flex flex-wrap items-center gap-1.5">
-						<button type="button" class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-extrabold text-blue-400 transition hover:bg-blue-500 hover:text-slate-950" title="Muat Analisis ${item.ticker}" onclick="openTickerFromNotification('${item.ticker}')">${item.ticker}</button>
-						${statusBadge}
-						<span class="text-[10px] text-slate-400">${item.createdAt}</span>
-					</div>
-					<div class="flex items-center gap-1">
-						<button type="button" class="rounded-lg border border-blue-500/25 bg-blue-500/10 px-2 py-1 text-[10px] font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" title="Edit Target Alert" onclick="openEditAlertModal('${item.ticker}')">
-							<i class="fa-solid fa-pen-to-square"></i>
-						</button>
-						<button type="button" class="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" title="Hapus Alert" onclick="deleteSmartAlert('${item.ticker}')">
-							<i class="fa-solid fa-trash-can"></i>
-						</button>
-					</div>
-				</div>
-				<div class="grid grid-cols-2 gap-2 text-[11px]">
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Target Entry</span>
-						<span class="font-bold text-amber-400">${formatRp(item.entry)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Resistance</span>
-						<span class="font-bold text-blue-400">${formatRp(item.resistance)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Take Profit</span>
-						<span class="font-bold text-emerald-400">${formatRp(item.tp)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Stop Loss</span>
-						<span class="font-bold text-rose-400">${formatRp(item.sl)}</span>
-					</div>
-				</div>
+			<div class="flex items-center gap-2">
+				<span class="font-bold ${colorClass}">${formattedPrice}</span>
 			</div>
 		`;
-	}).join("");
+	};
+
+	container.innerHTML = alerts.map((alert) => {
+		const isWaran = typeof isWarrantTicker === 'function' ? isWarrantTicker(alert.ticker) : alert.ticker.includes('-W');
+		const activeTargets = [
+			alert.entry > 0 ? alert.hits.entry : null,
+			alert.resistance > 0 ? alert.hits.resistance : null,
+			alert.tp > 0 ? alert.hits.tp : null,
+			alert.sl > 0 ? alert.hits.sl : null
+		].filter(v => v !== null);
+
+		const hitCount = activeTargets.filter(Boolean).length;
+		const totalTargets = activeTargets.length;
+
+		let statusBadge = `
+			<span class="inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-[10px] font-bold text-blue-400">
+				<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-400"></span>
+				<span>Memantau</span>
+			</span>
+		`;
+
+		if (alert.hits.sl) {
+			statusBadge = `
+				<span class="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-400">
+					<i class="fa-solid fa-shield-halved text-[9px]"></i>
+					<span>SL Hit (${hitCount}/${totalTargets})</span>
+				</span>
+			`;
+		} else if (alert.hits.tp) {
+			statusBadge = `
+				<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-400">
+					<i class="fa-solid fa-bullseye text-[9px]"></i>
+					<span>TP Hit (${hitCount}/${totalTargets})</span>
+				</span>
+			`;
+		} else if (hitCount > 0) {
+			statusBadge = `
+				<span class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-400">
+					<i class="fa-solid fa-bolt text-[9px]"></i>
+					<span>${hitCount}/${totalTargets} Hit</span>
+				</span>
+			`;
+		}
+
+		const lastPriceText = alert.lastPrice > 0
+			? `Last: Rp ${Number(alert.lastPrice).toLocaleString('id-ID')}`
+			: (alert.updatedAt ? `Update: ${alert.updatedAt}` : 'Menunggu harga');
+
+		return `
+			<tr class="transition-colors hover:bg-slate-800/50">
+				<td class="p-3.5">
+					<div class="flex items-center gap-2.5">
+						${getSmartAlertLogoHTML(alert.ticker, 'w-8 h-8')}
+						<div class="min-w-0">
+							<div class="flex items-center gap-1.5">
+								<button type="button" class="cursor-pointer text-xs font-extrabold tracking-wide text-slate-100 transition hover:text-emerald-400" title="Buka grafik $${alert.ticker}" onclick="selectAlertTicker('${alert.ticker}')">
+									$${alert.ticker}
+								</button>
+								<span class="rounded border px-1.5 py-0.2 text-[9px] font-bold ${isWaran ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-slate-700 bg-slate-800/80 text-slate-300'}">
+									${isWaran ? 'WARAN' : 'IDX'}
+								</span>
+							</div>
+							<span class="block text-[10px] text-slate-400">${lastPriceText}</span>
+						</div>
+					</div>
+				</td>
+				<td class="p-3.5">${renderPriceLevelCell(alert.entry, alert.hits.entry, alert.hitTimes.entry, 'text-amber-400', 'emerald')}</td>
+				<td class="p-3.5">${renderPriceLevelCell(alert.resistance, alert.hits.resistance, alert.hitTimes.resistance, 'text-blue-400', 'emerald')}</td>
+				<td class="p-3.5">${renderPriceLevelCell(alert.tp, alert.hits.tp, alert.hitTimes.tp, 'text-emerald-400', 'emerald')}</td>
+				<td class="p-3.5">${renderPriceLevelCell(alert.sl, alert.hits.sl, alert.hitTimes.sl, 'text-rose-400', 'rose')}</td>
+				<td class="p-3.5">${statusBadge}</td>
+				<td class="p-3.5">
+					<div class="flex items-center justify-center gap-1.5">
+						<button type="button" class="rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-1.5 text-[10px] font-bold text-blue-400 transition hover:bg-blue-600 hover:text-slate-100" title="Edit Target Harga" onclick="openEditAlertModal('${alert.ticker}')">
+							<i class="fa-solid fa-pen-to-square"></i>
+						</button>
+						${hitCount > 0 ? `
+						<button type="button" class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[10px] font-bold text-amber-400 transition hover:bg-amber-500 hover:text-slate-950" title="Reset Status Hit" onclick="resetAlertHitStatus('${alert.ticker}')">
+							<i class="fa-solid fa-rotate-left"></i>
+						</button>
+						` : ''}
+						<button type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" title="Hapus Alert" onclick="removePriceAlert('${alert.ticker}')">
+							<i class="fa-solid fa-trash"></i>
+						</button>
+					</div>
+				</td>
+			</tr>
+		`;
+	}).join('');
 }
 
-function renderAlertList() {
-	renderAllAlerts();
-}
-
-// Komentar: Menghapus konfigurasi Smart Alert untuk emiten tertentu dari LocalStorage.
-function deleteSmartAlert(ticker) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
+// Komentar: Memuat emiten dari baris tabel Smart Alert ke kolom pencarian dan grafik utama.
+function selectAlertTicker(ticker) {
+	const cleanTicker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(ticker)
+		: String(ticker || '').trim().toUpperCase();
 	if (!cleanTicker) return;
 
-	localStorage.removeItem(`alerts_${cleanTicker}`);
-	openAlertDropdowns.delete(cleanTicker);
+	const searchInput = document.getElementById('stockSearch');
+	if (searchInput) searchInput.value = cleanTicker;
+	if (typeof searchStock === 'function') {
+		searchStock(true);
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	}
+}
+
+// Komentar: Mengatur ulang status "Hit" pada emiten tertentu agar dapat dipantau kembali.
+function resetAlertHitStatus(ticker) {
+	const cleanTicker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(ticker)
+		: String(ticker || '').trim().toUpperCase();
+	const alerts = getStoredPriceAlerts();
+	const idx = alerts.findIndex(item => item.ticker === cleanTicker);
+	if (idx === -1) return;
+
+	alerts[idx].hits = { entry: false, resistance: false, tp: false, sl: false };
+	alerts[idx].hitTimes = { entry: null, resistance: null, tp: null, sl: null };
+	saveStoredPriceAlerts(alerts);
 	renderAllAlerts();
-	showToast(`Alert saham $${cleanTicker} berhasil dihapus.`, "info");
-	if (typeof AudioFX !== "undefined") AudioFX.playDelete();
+
+	if (typeof showToast === 'function') {
+		showToast(`Status Hit untuk $${cleanTicker} berhasil di-reset.`, 'info');
+	}
 }
 
-// Komentar: Membersihkan dan menghapus seluruh konfigurasi alarm pemantau dari semua saham.
+// Komentar: Menghapus satu item alert saham dari daftar pantauan.
+function removePriceAlert(ticker) {
+	const cleanTicker = typeof normalizeTickerSymbol === 'function'
+		? normalizeTickerSymbol(ticker)
+		: String(ticker || '').trim().toUpperCase();
+	const filtered = getStoredPriceAlerts().filter(item => item.ticker !== cleanTicker);
+	saveStoredPriceAlerts(filtered);
+	renderAllAlerts();
+
+	if (typeof showToast === 'function') {
+		showToast(`Alert untuk $${cleanTicker} telah dihapus.`, 'info');
+	}
+}
+
+// Komentar: Menghapus seluruh daftar alert setelah konfirmasi pengguna.
 async function clearAllAlerts() {
-	const isConfirmed = await showConfirm("Apakah Kamu yakin ingin menghapus seluruh riwayat Alert pada seluruh saham?");
-	if (isConfirmed) {
-		const keysToRemove = [];
-		for (let i = 0; i < localStorage.length; i++) {
-			const key = localStorage.key(i);
-			if (key && key.startsWith('alerts_')) keysToRemove.push(key);
-		}
-		keysToRemove.forEach(k => localStorage.removeItem(k));
-		localStorage.removeItem("stockid_smart_alerts");
-		localStorage.removeItem("smartAlerts");
-		openAlertDropdowns.clear();
-		renderAllAlerts();
-		showToast("Semua Alert berhasil dibersihkan.");
-		if (typeof AudioFX !== "undefined") AudioFX.playTokenExpired();
+	const alerts = getStoredPriceAlerts();
+	if (alerts.length === 0) return;
+
+	const confirmed = typeof showConfirm === 'function'
+		? await showConfirm('Apakah Kamu yakin ingin menghapus seluruh daftar Smart Alert?')
+		: confirm('Apakah Kamu yakin ingin menghapus seluruh daftar Smart Alert?');
+
+	if (!confirmed) return;
+
+	localStorage.removeItem(SMART_ALERT_STORAGE_KEY);
+	renderAllAlerts();
+	if (typeof showToast === 'function') {
+		showToast('Seluruh riwayat & daftar Smart Alert telah dibersihkan.', 'success');
 	}
 }
 
-// Komentar: Membuka modal konfigurasi Smart Alert dengan nilai existing atau kalkulasi AI Signal.
-function openEditAlertModal(targetTicker = null) {
-	const rawTicker = targetTicker || currentTicker || document.getElementById('alertTickerLabel')?.innerText || '';
-	const ticker = normalizeTickerSymbol(rawTicker);
-
-	let price = 100;
-	let sl = 0, entry = 0, resist = 0, tp = 0;
-
-	const existingAlerts = ticker ? getAlerts(ticker) : [];
-	if (existingAlerts.length > 0) {
-		existingAlerts.forEach((item) => {
-			if (!item || typeof item !== 'object') return;
-			const label = String(item.label || '').toLowerCase();
-			const val = Number(item.price) || 0;
-			if (label.includes('entry') || label.includes('support')) entry = val;
-			else if (label.includes('resistance')) resist = val;
-			else if (label.includes('take profit') || label === 'tp') tp = val;
-			else if (label.includes('stop loss') || label === 'sl') sl = val;
-		});
-	} else {
-		const stockRef = (globalStockData && normalizeTickerSymbol(globalStockData.ticker || ticker) === ticker)
-			? globalStockData
-			: (typeof getCachedStockData === 'function' ? getCachedStockData(ticker) : globalStockData);
-
-		if (stockRef && stockRef.price) {
-			price = roundToBEITick(stockRef.price);
-			const fibo = getDynamicFiboLevels(stockRef.high20, stockRef.low20, price);
-
-			entry = roundToBEITick(fibo.entryLow * 0.97, 'floor');
-			resist = fibo.res1;
-			sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-			tp = roundToBEITick(fibo.res1 * 1.02, 'ceil');
+// Komentar: Meminta izin notifikasi push dari browser pengguna dan memperbarui tampilan tombol status.
+async function requestNotificationPermission() {
+	if (!('Notification' in window)) {
+		if (typeof showToast === 'function') {
+			showToast('Browser Kamu tidak mendukung Push Notification.', 'error');
 		}
-	}
-
-	document.getElementById('alertModalTicker').value = ticker;
-	document.getElementById('alertModalEntry').value = entry || 0;
-	document.getElementById('alertModalResistance').value = resist || 0;
-	document.getElementById('alertModalTP').value = tp || 0;
-	document.getElementById('alertModalSL').value = sl || 0;
-
-	const modal = document.getElementById('editAlertModal');
-	if (modal) modal.classList.remove('hidden');
-}
-
-// Komentar: Menutup paksa jendela form pengubahan pengaturan alert.
-function closeEditAlertModal() {
-	const modal = document.getElementById('editAlertModal');
-	if (modal) modal.classList.add('hidden');
-}
-
-// Komentar: Menerapkan dan menyimpan nilai peringatan batas harga saham dari hasil penyuntingan.
-function saveFinalEditedAlert() {
-	const tickerInput = normalizeTickerSymbol(document.getElementById('alertModalTicker')?.value || '');
-	const entryInput = parseFloat(document.getElementById('alertModalEntry')?.value) || 0;
-	const resistanceInput = parseFloat(document.getElementById('alertModalResistance')?.value) || 0;
-	const tpInput = parseFloat(document.getElementById('alertModalTP')?.value) || 0;
-	const slInput = parseFloat(document.getElementById('alertModalSL')?.value) || 0;
-
-	if (!tickerInput) {
-		showToast('Simbol saham tidak valid! Gagal menyimpan.', 'error');
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 		return;
 	}
 
-	const now = new Date();
-	const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
-
-	const newAlerts = [
-		{ price: slInput, label: 'Stop Loss', active: slInput > 0, triggered: false, date: dateStr },
-		{ price: entryInput, label: 'Entry / Support', active: entryInput > 0, triggered: false, date: dateStr },
-		{ price: resistanceInput, label: 'Resistance', active: resistanceInput > 0, triggered: false, date: dateStr },
-		{ price: tpInput, label: 'Take Profit', active: tpInput > 0, triggered: false, date: dateStr }
-	];
-
-	saveAlerts(tickerInput, newAlerts);
-	openAlertDropdowns.add(tickerInput);
-
-	showToast(`Alert saham $${tickerInput} berhasil disesuaikan dan disimpan.`, 'success');
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-
-	closeEditAlertModal();
-}
-
-// Komentar: Menyelaraskan form nilai pengaturan Smart Alert secara otomatis menggunakan hasil AI.
-function syncAlertsFromAI() {
-	let price = 100;
-	let sl = 92, sup2 = 96, res2 = 108, tp2 = 110;
-
-	if (globalStockData && globalStockData.price) {
-		price = roundToBEITick(globalStockData.price);
-		const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
-		
-		sup2 = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
-		res2 = fibo.res2;
-		sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-		tp2 = roundToBEITick(res2 * 1.02, 'ceil');
+	if (Notification.permission === 'granted') {
+		updateNotificationButtonUI();
+		if (typeof showToast === 'function') {
+			showToast('Notifikasi Browser sudah aktif!', 'success');
+		}
+		return;
 	}
 
-	const now = new Date();
-	const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
-
-	const syncTargets = [
-		{ price: sl, label: 'Stop Loss', active: true, triggered: false, date: dateStr },
-		{ price: sup2, label: 'Entry / Support', active: true, triggered: false, date: dateStr },
-		{ price: res2, label: 'Resistance', active: true, triggered: false, date: dateStr },
-		{ price: tp2, label: 'Take Profit', active: true, triggered: false, date: dateStr }
-	];
-
-	saveAlerts(currentTicker, syncTargets);
-	openAlertDropdowns.add(currentTicker); 
-	renderAllAlerts();
-	AudioFX.playSuccess();
-	showToast(`4 Target Harga AI ($${currentTicker}) berhasil disinkronkan ke Push Notification Alert!`);
-}
-
-// Komentar: Mengaktifkan atau menonaktifkan status pantauan target harga (alert) pada entri spesifik.
-function toggleAlertStatus(ticker, index) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	let alerts = getAlerts(cleanTicker);
-	if (alerts[index]) {
-		if (typeof alerts[index] === 'object') {
-			if (alerts[index].triggered) {
-				alerts[index].triggered = false;
-				alerts[index].active = true;
-			} else {
-				alerts[index].active = !alerts[index].active;
+	try {
+		const permission = await Notification.requestPermission();
+		updateNotificationButtonUI();
+		if (permission === 'granted') {
+			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+			if (typeof showToast === 'function') {
+				showToast('Notifikasi Browser berhasil diaktifkan.', 'success');
 			}
 		} else {
-			alerts[index] = { price: alerts[index], active: false, triggered: false };
+			if (typeof showToast === 'function') {
+				showToast('Izin notifikasi browser ditolak oleh pengguna.', 'warning');
+			}
 		}
-		saveAlerts(cleanTicker, alerts);
+	} catch (err) {
+		console.warn('Gagal meminta izin notifikasi:', err);
 	}
 }
 
-// Komentar: Menjalankan proses Remove price alert.
-function removePriceAlert(ticker, index) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	let alerts = getAlerts(cleanTicker);
-	alerts.splice(index, 1);
-	saveAlerts(cleanTicker, alerts);
+// Komentar: Menyesuaikan warna dan label tombol status izin notifikasi browser.
+function updateNotificationButtonUI() {
+	const btn = document.getElementById('btnToggleNotification');
+	if (!btn || !('Notification' in window)) return;
+
+	if (Notification.permission === 'granted') {
+		btn.className = 'flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-4 py-2.5 text-xs font-bold text-emerald-400 transition sm:w-auto';
+		btn.innerHTML = `<i class="fa-solid fa-bell text-xs"></i><span>Notifikasi Browser Aktif</span>`;
+	} else if (Notification.permission === 'denied') {
+		btn.className = 'flex w-full items-center justify-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs font-bold text-rose-400 transition sm:w-auto';
+		btn.innerHTML = `<i class="fa-solid fa-ban text-xs"></i><span>Notifikasi Diblokir Browser</span>`;
+	} else {
+		btn.className = 'flex w-full items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-4 py-2.5 text-xs font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto';
+		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs"></i><span>Aktifkan Notifikasi Browser</span>`;
+	}
 }
 
-// Komentar: Menjalankan proses Check price alerts realtime.
-function checkPriceAlertsRealtime(ticker, currentPrice) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	if (!cleanTicker || !currentPrice || currentPrice <= 0) return;
+// Komentar: Menyimpan kredensial Bot Telegram (Token & Chat ID) lalu mengirimkan pesan uji koneksi.
+async function saveTelegramConfig() {
+	const token = (document.getElementById('inputTeleToken')?.value || '').trim();
+	const chatId = (document.getElementById('inputTeleChat')?.value || '').trim();
 
-	const snoozeTarget = parseInt(localStorage.getItem('stockid_notif_snooze_target') || '0');
-	if (snoozeTarget > Date.now()) return;
+	if (!token || !chatId) {
+		if (typeof showToast === 'function') {
+			showToast('Harap isi Telegram Bot Token dan Chat ID terlebih dahulu.', 'warning');
+		}
+		return;
+	}
 
-	const notifType = localStorage.getItem('stockid_notif_type') || 'both';
-	if (notifType === 'whales') return;
+	localStorage.setItem(TELE_TOKEN_STORAGE_KEY, token);
+	localStorage.setItem(TELE_CHAT_STORAGE_KEY, chatId);
 
-	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
+	const testMsg = `✅ <b>Koneksi Berhasil!</b>\n\nBot Telegram telah terhubung dengan <b>Stock ID Screener (#Andaimology)</b>. Notifikasi Smart Alert akan dikirim otomatis ke chat ini.`;
+	const sent = await sendTelegramMessage(testMsg, true);
 
-	let alerts = getAlerts(cleanTicker);
-	let updated = false;
+	if (sent) {
+		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+		if (typeof showToast === 'function') {
+			showToast('Konfigurasi Telegram tersimpan & pesan tes berhasil dikirim!', 'success');
+		}
+	} else {
+		if (typeof AudioFX !== 'undefined') AudioFX.playError();
+		if (typeof showToast === 'function') {
+			showToast('Gagal mengirim pesan tes. Periksa kembali Bot Token dan Chat ID.', 'error');
+		}
+	}
+}
 
-	alerts.forEach((alertObj, idx) => {
-		const targetPrice = typeof alertObj === 'object' ? alertObj.price : alertObj;
-		const isActive = typeof alertObj === 'object' ? alertObj.active : true;
-		const labelText = typeof alertObj === 'object' && alertObj.label ? alertObj.label : 'Target';
+// Komentar: Mengirimkan pesan HTML ke API Bot Telegram pengguna.
+async function sendTelegramMessage(messageText, forceTest = false) {
+	const token = localStorage.getItem(TELE_TOKEN_STORAGE_KEY) || '';
+	const chatId = localStorage.getItem(TELE_CHAT_STORAGE_KEY) || '';
+	if (!token || !chatId) return false;
 
-		if (isActive && targetPrice > 0) {
-			const isSupportOrSL = labelText.toLowerCase().includes('stop loss') || labelText.toLowerCase().includes('support') || labelText.toLowerCase().includes('entry');
-			const conditionMet = isSupportOrSL ? (currentPrice <= targetPrice) : (currentPrice >= targetPrice);
+	if (!forceTest) {
+		const snoozeUntil = Number(localStorage.getItem(TELE_SNOOZE_STORAGE_KEY) || 0);
+		if (snoozeUntil > Date.now()) return false;
+	}
 
-			if (conditionMet) {
-				const alertMsg = `Saham: ${cleanTicker}\nStatus: Menyentuh ${labelText} (Rp ${targetPrice.toLocaleString('id-ID')})\nHarga Terkini: Rp ${currentPrice.toLocaleString('id-ID')}`;
+	try {
+		const url = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
+		const response = await fetch(url, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				chat_id: chatId,
+				text: messageText,
+				parse_mode: 'HTML',
+				disable_web_page_preview: true
+			})
+		});
+		const data = await response.json();
+		return Boolean(data && data.ok);
+	} catch (err) {
+		return false;
+	}
+}
 
-				if (!muteNotifSound && typeof AudioFX !== 'undefined') {
-					AudioFX.playSuccess();
+// Komentar: Mengaktifkan atau membatalkan mode tunda (snooze) notifikasi Telegram selama 1 jam.
+function toggleTelegramSnooze() {
+	const snoozeUntil = Number(localStorage.getItem(TELE_SNOOZE_STORAGE_KEY) || 0);
+	if (snoozeUntil > Date.now()) {
+		localStorage.removeItem(TELE_SNOOZE_STORAGE_KEY);
+		updateTelegramSnoozeUI();
+		if (typeof showToast === 'function') {
+			showToast('Notifikasi Telegram diaktifkan kembali.', 'info');
+		}
+	} else {
+		const oneHourLater = Date.now() + (60 * 60 * 1000);
+		localStorage.setItem(TELE_SNOOZE_STORAGE_KEY, String(oneHourLater));
+		updateTelegramSnoozeUI();
+		if (typeof showToast === 'function') {
+			showToast('Notifikasi Telegram ditunda selama 1 jam.', 'warning');
+		}
+	}
+}
+
+// Komentar: Memperbarui tampilan tombol Snooze Telegram sesuai status waktu tunda aktif.
+function updateTelegramSnoozeUI() {
+	const btn = document.getElementById('btnSnoozeTelegram');
+	if (!btn) return;
+
+	const snoozeUntil = Number(localStorage.getItem(TELE_SNOOZE_STORAGE_KEY) || 0);
+	if (snoozeUntil > Date.now()) {
+		const resumeTime = new Date(snoozeUntil).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+		btn.className = 'flex w-full items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-400 transition hover:bg-amber-500/25 sm:w-auto';
+		btn.innerHTML = `<i class="fa-solid fa-clock text-xs text-amber-400"></i><span>Snooze s/d ${resumeTime}</span>`;
+	} else {
+		btn.className = 'flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-blue-400 transition hover:border-blue-500/40 hover:bg-slate-800 sm:w-auto';
+		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs text-blue-400"></i><span>Tunda Notif 1 Jam</span>`;
+	}
+}
+
+// Komentar: Memantau harga seluruh saham dalam daftar Smart Alert secara berkala di latar belakang.
+async function runSmartAlertBackgroundCheck() {
+	if (isSmartAlertChecking) return;
+	const alerts = getStoredPriceAlerts();
+	if (alerts.length === 0) return;
+
+	const tickers = [...new Set(alerts.map(a => a.ticker))];
+	isSmartAlertChecking = true;
+
+	try {
+		if (typeof fetchBatchRealtimeStockData === 'function') {
+			const batchResults = await fetchBatchRealtimeStockData(tickers, true, true);
+			batchResults.forEach((stock) => {
+				if (stock && stock.ticker && stock.price > 0) {
+					checkPriceAlertsRealtime(stock.ticker, stock.price);
 				}
-				showToast(alertMsg, "success", 5000, () => openTickerFromNotification(cleanTicker));
-				sendBrowserPushNotification(`🎯 STOCK ID ALERT`, alertMsg, cleanTicker);
-
-				const telegramMsg = `<b>🎯 STOCK ID ALERT</b> \nSaham: <b>${cleanTicker}</b>\nStatus: <b>Menyentuh ${labelText} (Rp ${targetPrice.toLocaleString('id-ID')})</b>\nHarga Terkini: <b>Rp ${currentPrice.toLocaleString('id-ID')}</b>`;
-				sendTelegramAlert(telegramMsg);
-
-				if (typeof alertObj === 'object') {
-					alertObj.active = false;
-					alertObj.triggered = true;
-				} else {
-					alerts[idx] = { price: targetPrice, active: false, triggered: true };
+			});
+		} else if (typeof fetchRealtimeStockData === 'function') {
+			for (const t of tickers) {
+				const stock = await fetchRealtimeStockData(t, true, true);
+				if (stock && stock.price > 0) {
+					checkPriceAlertsRealtime(t, stock.price);
 				}
-				updated = true;
 			}
 		}
-	});
+	} catch (err) {
+		console.warn('Smart Alert background monitor error:', err);
+	} finally {
+		isSmartAlertChecking = false;
+	}
+}
 
-	if (updated) saveAlerts(cleanTicker, alerts);
+// Komentar: Menginisialisasi konfigurasi Smart Alert, UI tabel, shortcut Escape modal, dan interval pemantauan.
+function initSmartAlertSystem() {
+	const savedToken = localStorage.getItem(TELE_TOKEN_STORAGE_KEY) || '';
+	const savedChat = localStorage.getItem(TELE_CHAT_STORAGE_KEY) || '';
+
+	const tokenInput = document.getElementById('inputTeleToken');
+	const chatInput = document.getElementById('inputTeleChat');
+	if (tokenInput && savedToken) tokenInput.value = savedToken;
+	if (chatInput && savedChat) chatInput.value = savedChat;
+
+	updateNotificationButtonUI();
+	updateTelegramSnoozeUI();
+	renderAllAlerts();
+
+	if (!smartAlertMonitorTimer) {
+		smartAlertMonitorTimer = setInterval(runSmartAlertBackgroundCheck, 60 * 1000);
+	}
+}
+
+document.addEventListener('keydown', function(e) {
+	if (e.key === 'Escape') {
+		const modal = document.getElementById('editAlertModal');
+		if (modal && !modal.classList.contains('hidden')) {
+			closeEditAlertModal();
+		}
+	}
+});
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', initSmartAlertSystem);
+} else {
+	initSmartAlertSystem();
 }
 
 // ==========================================

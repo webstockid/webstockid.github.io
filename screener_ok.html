@@ -560,7 +560,7 @@
 				</section>
 				<!-- 3.1.2 Panel Kanan (4 Kolom): Widget Analisa Teknikal Real-Time (TradingView Engine) -->
 				<!-- Komentar: Menampilkan ringkasan indikator teknikal real-time (Moving Average & Oscillator) untuk emiten yang sedang dipantau. -->
-				<section class="h-full lg:col-span-4">
+				<!--<section class="h-full lg:col-span-4">
 					<div class="flex h-full flex-col justify-between rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-xl lg:p-5">
 						<h3 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-200 lg:text-base">
 							<i class="fa-solid fa-gauge-high text-sm text-cyan-400 lg:text-base"></i>
@@ -570,7 +570,7 @@
 							<div id="tv_technical_container" class="w-full"></div>
 						</div>
 					</div>
-				</section>
+				</section>-->
 			</div>
 
 			<!-- ============================================================== -->
@@ -1277,8 +1277,8 @@
 						<div class="flex items-center gap-3">
 							<span class="text-xs font-bold text-slate-200">Mode Tampilan:</span>
 							<div class="flex rounded-lg border border-slate-800 bg-slate-900 p-1">
-								<button id="journalBtnTable" type="button" class="rounded bg-blue-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
-								<button id="journalBtnKanban" type="button" class="rounded bg-blue-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('kanban')">Kanban Board</button>
+								<button id="journalBtnTable" type="button" class="rounded bg-slate-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
+								<button id="journalBtnKanban" type="button" class="rounded bg-slate-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('kanban')">Kanban Board</button>
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
@@ -1597,7 +1597,7 @@
 				</div>
 
 				<!-- 3.2.12 Tab 12 (Sistem Peringatan): Smart Alert & Push Notification (Browser & Telegram) -->
-				<!-- Komentar: Mengelola sistem notifikasi harga otomatis (Entry, Resistance, TP, SL) via Push Browser dan Webhook Bot Telegram. -->
+				<!-- Komentar: Mengelola sistem notifikasi harga otomatis (Entry, Resistance, TP, SL) via Push Browser dan Webhook Bot Telegram dalam tampilan tabel terstruktur. -->
 				<div id="tabContent-alert" class="hidden min-h-[350px] space-y-4 text-xs lg:text-sm">
 					<!-- Header Banner Smart Alert -->
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
@@ -1671,20 +1671,38 @@
 						</div>
 					</div>
 
-					<!-- Daftar Riwayat Alert -->
+					<!-- Daftar Riwayat Alert (Tampilan Tabel) -->
 					<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/30 p-4">
-						<div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-							<span class="flex items-center gap-2 text-xs font-bold text-slate-200">
+						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+							<div class="flex items-center gap-2">
 								<i class="fa-solid fa-list-check text-sm text-blue-400"></i>
-								<span>Riwayat &amp; Daftar Alert Semua Saham</span>
-							</span>
+								<span class="text-xs font-bold text-slate-200">Riwayat &amp; Daftar Alert Semua Saham</span>
+								<span id="alertTotalBadge" class="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-300">0 Saham</span>
+							</div>
 							<button type="button" class="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100" onclick="clearAllAlerts()">
 								<i class="fa-solid fa-trash-can text-[10px]"></i>
 								<span>Bersihkan Semua</span>
 							</button>
 						</div>
-						<div id="alertListContainer" class="scrollbar-thin grid max-h-[420px] min-h-[110px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
-							<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>
+						<div class="scrollbar-thin max-h-[460px] overflow-x-auto overflow-y-auto rounded-xl border border-slate-800 shadow-inner">
+							<table class="w-full min-w-[820px] whitespace-nowrap text-left text-xs text-slate-200">
+								<thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/95 text-[10px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md">
+									<tr>
+										<th class="p-3.5">Emiten</th>
+										<th class="p-3.5">Target Entry</th>
+										<th class="p-3.5">Resistance</th>
+										<th class="p-3.5">Take Profit (TP)</th>
+										<th class="p-3.5">Stop Loss (SL)</th>
+										<th class="p-3.5">Status</th>
+										<th class="p-3.5 text-center">Aksi</th>
+									</tr>
+								</thead>
+								<tbody id="alertListContainer" class="divide-y divide-slate-800/80 bg-slate-900/60">
+									<tr>
+										<td colspan="7" class="p-8 text-center text-xs text-slate-300">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</td>
+									</tr>
+								</tbody>
+							</table>
 						</div>
 					</div>
 
@@ -2550,10 +2568,10 @@
 
 		<div id="toastContainer" class="pointer-events-none fixed bottom-10 left-4 z-[100] flex flex-col gap-3"></div>
 
-		<!-- 4.5 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
-		<!-- Komentar: Dialog modal untuk menyesuaikan target harga Entry, Resistance, Take Profit, dan Stop Loss sebelum disimpan ke daftar pantauan Smart Alert. -->
-		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity" onclick="if (event.target === this) closeEditAlertModal()">
-			<div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
+				<!-- 4.5 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
+		<!-- Komentar: Dialog modal beranimasi untuk menyesuaikan target harga Entry, Resistance, Take Profit, dan Stop Loss sebelum disimpan ke daftar pantauan Smart Alert. -->
+		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300 ease-out" onclick="if (event.target === this) closeEditAlertModal()">
+			<div id="editAlertModalContent" class="w-full max-w-md translate-y-4 scale-95 transform overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 opacity-0 shadow-2xl transition-all duration-300 ease-out">
 				<!-- Header Modal -->
 				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-4">
 					<div class="flex items-center gap-2.5">
@@ -2569,10 +2587,15 @@
 				<!-- Body Modal (Form Edit) -->
 				<div class="space-y-4 p-5">
 					<p class="text-xs leading-relaxed text-slate-300">Level harga di bawah ini diisi otomatis dari AI Signal. Sesuaikan angka target sesuai rencana trading sebelum menyimpan.</p>
-					<!-- Simbol Saham (Read-only) -->
+					<!-- Simbol Saham & Logo (Read-only) -->
 					<div>
-						<label for="alertModalTicker" class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">Simbol Saham</label>
-						<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed rounded-lg border border-blue-500/40 bg-slate-950/80 px-3 py-2 text-sm font-extrabold tracking-wider text-blue-400 focus:outline-none" readonly>
+						<label for="alertModalTicker" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400">Simbol Saham</label>
+						<div class="flex items-center gap-3 rounded-xl border border-blue-500/40 bg-slate-950/80 px-3 py-2">
+							<div id="alertModalLogo" class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-700/80 bg-slate-800 p-1 shadow-inner">
+								<span class="text-[10px] font-black tracking-wider text-slate-300">IDX</span>
+							</div>
+							<input id="alertModalTicker" type="text" class="w-full cursor-not-allowed bg-transparent text-sm font-extrabold tracking-wider text-blue-400 focus:outline-none" readonly>
+						</div>
 					</div>
 					<div class="grid grid-cols-2 gap-3.5">
 						<!-- Target Entry -->
@@ -2606,7 +2629,7 @@
 					</button>
 				</div>
 			</div>
-		</div>		
+		</div>
 
 		<!-- 4.6 Modal Market Screener Global (TradingView Widget) -->
 		<!-- Komentar: Overlay layar lebar berisi widget penyaring pasar saham global TradingView untuk memantau momentum dan rasio fundamental secara menyeluruh. -->
