@@ -3058,7 +3058,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				<span class="flex items-center gap-1.5">
 					<i class="fa-solid fa-user-secret text-sm"></i> Estimasi AVG Bandar:
 				</span>
-				<span class="text-blue-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
+				<span class="text-fuchsia-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
 			</li>
 			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
 				<span class="flex items-center gap-1.5">
@@ -5508,12 +5508,12 @@ async function loadForeignFlowData(forceRefresh = true) {
 			let remaining = 10;
 			btn.disabled = true;
 			btn.classList.add('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending ${remaining}d`;
+			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
 
 			foreignFlowCooldownTimer = setInterval(() => {
 				remaining -= 1;
 				if (remaining > 0) {
-					btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending ${remaining}d`;
+					btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
 				} else {
 					clearInterval(foreignFlowCooldownTimer);
 					foreignFlowCooldownTimer = null;
@@ -6526,11 +6526,11 @@ const BACKTEST_STRATEGY_META = {
 
 const BACKTEST_PERIOD_META = {
 	'7': {
-		icon: 'fa-solid fa-calendar-day text-sky-400',
+		icon: 'fa-solid fa-calendar-day text-cyan-400',
 		badge: '7H',
-		badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-		activeRowClass: 'bg-sky-500/10 text-sky-300',
-		checkClass: 'text-sky-400',
+		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+		activeRowClass: 'bg-cyan-500/10 text-cyan-300',
+		checkClass: 'text-cyan-400',
 		desc: 'Evaluasi momentum jangka sangat pendek'
 	},
 	'14': {
@@ -7034,13 +7034,13 @@ async function runBacktestEngine() {
 				isMatch = stock.ma5 >= stock.ma20 || stock.price >= stock.ma20;
 				triggerNote = `MA5 Rp ${Math.round(stock.ma5).toLocaleString('id-ID')} vs MA20 Rp ${Math.round(stock.ma20).toLocaleString('id-ID')}`;
 			} else if (strategy === 'volume_spike') {
-				isMatch = stock.volRatio >= 2.5;
+				isMatch = stock.volRatio >= 3.0;
 				triggerNote = `Lonjakan Volume ${stock.volRatio.toFixed(1)}x rerata harian`;
 			} else if (strategy === 'volume_accumulation') {
-				isMatch = stock.volRatio >= 1.2 && stock.price >= stock.ma10 && stock.changePercent >= 0;
+				isMatch = stock.volRatio >= 3.0 && stock.price >= stock.ma10 && stock.changePercent >= 0;
 				triggerNote = `Akumulasi Vol ${(stock.volRatio * 100).toFixed(0)}% · Bertahan di atas MA10`;
 			} else if (strategy === 'curi_start') {
-				isMatch = stock.volRatio >= 2.0 && stock.price >= stock.ma5 && stock.changePercent >= 0 && stock.changePercent < 5;
+				isMatch = stock.volRatio >= 4.0 && stock.price >= stock.ma5 && stock.changePercent >= 0 && stock.changePercent < 5;
 				triggerNote = `Harga +${stock.changePercent.toFixed(2)}% (di atas MA5) · Vol ${stock.volRatio.toFixed(1)}x`;
 			} else {
 				const nearHigh = stock.high > 0 ? (stock.price >= stock.high * 0.96) : (stock.changePercent > 0);
