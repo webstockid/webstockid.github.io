@@ -3096,23 +3096,23 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		let actionColor = "text-amber-400 bg-amber-500/10 border-amber-500/30";
 		let actionDesc = "Pergerakan saham biasa saja, kenaikan normal dan volume masih dalam batas normal.";
 
-		if (stockData.price > stockData.ma10 && stockData.changePct > 2 && stockData.volRatio >= 2) {
+		if (stockData.price > stockData.ma10 && stockData.changePct > 2 && stockData.volRatio >= 4) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-fire-flame-curved text-[11px]'></i> STRONG BUY</span>";
 			actionColor = "text-emerald-400 bg-emerald-500/10 border-emerald-500/30";
 			actionDesc = "Momentum Breakout kuat! Kenaikan harga signifikan didukung lonjakan volume masif.";
-		} else if (stockData.price > stockData.ma20 && stockData.changePct > 2) {
+		} else if (stockData.price > stockData.ma20 && stockData.changePct > 2 && stockData.volRatio >= 2) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-sack-dollar text-[11px]'></i> TAKE PROFIT / HOLD</span>";
 			actionColor = "text-fuchsia-400 bg-fuchsia-500/10 border-fuchsia-500/30";
-			actionDesc = "Tren masih terjaga di atas garis MA menengah. Pertimbangkan untuk menahan posisi atau amankan profit.";
-		} else if (stockData.price > stockData.ma10 && stockData.volRatio >= 1 && stockData.changePct >= -2) {
+			actionDesc = "Tren masih terjaga di atas garis MA20. Pertimbangkan untuk menahan posisi atau amankan profit.";
+		} else if (stockData.price > stockData.ma10 && stockData.changePct >= -2 && stockData.volRatio >= 2) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-wand-magic-sparkles text-[11px]'></i> ACCUMULATE</span>";
 			actionColor = "text-cyan-400 bg-cyan-500/10 border-cyan-500/30";
 			actionDesc = "Fase akumulasi atau koreksi wajar. Harga bertahan dekat area cicil MA10, cocok untuk cicil bertahap.";
-		} else if (stockData.price > stockData.ma5 && stockData.volRatio >= 0.5 && stockData.changePct >= -2) {
+		} else if (stockData.price > stockData.ma5 && stockData.changePct >= -2 && stockData.volRatio >= 0.5) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-mug-hot text-[11px]'></i> WAIT & SEE</span>";
 			actionColor = "text-amber-400 bg-amber-500/10 border-amber-500/30";
 			actionDesc = "Fase akumulasi atau koreksi wajar. Harga bertahan dekat area support MA5, pantau dulu.";
-		} else if (stockData.price < stockData.ma20 && stockData.changePct < -1) {
+		} else if (stockData.price < stockData.ma20 && stockData.changePct < -3) {
 			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-ban text-[11px]'></i> AVOID / CUTLOSS</span>";
 			actionColor = "text-rose-400 bg-rose-500/10 border-rose-500/30";
 			actionDesc = "Tekanan jual mendominasi penuh dan struktur tren patah di bawah semua MA utama. Segera batasi risiko.";
@@ -3127,51 +3127,61 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		let bandarBarColor = "from-yellow-600 via-yellow-400 to-amber-400 shadow-[0_0_15px_rgba(148,163,184,0.4)]";
 		let bandarPct = 50;
 
-		if (stockData.changePct > 2 && stockData.volRatio > 3) {
+		if (stockData.changePct > 3 && stockData.volRatio > 4 && stockData.price > stockData.ma20) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Masif Akumulasi <i class='fa-solid fa-angles-up text-[11px]'></i></span>";
 			bandarColor = "text-green-400";
 			bandarBarColor = "from-green-600 via-green-400 to-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
-			bandarPct = 95; 
-		} else if (stockData.changePct > 2 && stockData.volRatio > 2) {
+			bandarPct = 100;
+		} else if (stockData.changePct > 1 && stockData.volRatio > 2 && stockData.price > stockData.ma20) {
+			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Masif Akumulasi <i class='fa-solid fa-angles-up text-[11px]'></i></span>";
+			bandarColor = "text-green-400";
+			bandarBarColor = "from-green-600 via-green-400 to-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
+			bandarPct = 90;
+		} else if (stockData.changePct > 3 && stockData.volRatio > 4 && stockData.price > stockData.ma10) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Akumulasi <i class='fa-solid fa-tower-broadcast text-[11px]'></i></span>";
 			bandarColor = "text-emerald-400";
 			bandarBarColor = "from-emerald-600 via-emerald-400 to-teal-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
-			bandarPct = 85; 
-		} else if (stockData.changePct > 1 && stockData.volRatio > 1.5) {
+			bandarPct = 85;
+		} else if (stockData.changePct > 1 && stockData.volRatio > 2 && stockData.price > stockData.ma10) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Akumulasi <i class='fa-solid fa-tower-broadcast text-[11px]'></i></span>";
 			bandarColor = "text-emerald-400";
 			bandarBarColor = "from-emerald-600 via-emerald-400 to-teal-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
-			bandarPct = 75; 
+			bandarPct = 75;
+		} else if (stockData.changePct > 1 && stockData.volRatio > 2 && stockData.price > stockData.ma5) {
+			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Akumulasi <i class='fa-solid fa-tower-broadcast text-[11px]'></i></span>";
+			bandarColor = "text-emerald-400";
+			bandarBarColor = "from-emerald-600 via-emerald-400 to-teal-400 shadow-[0_0_20px_rgba(52,211,153,0.5)]";
+			bandarPct = 65;
 		} else if (stockData.changePct >= -2 && stockData.volRatio > 1) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Resistance <i class='fa-solid fa-plane-departure text-[11px]'></i></span>";
 			bandarColor = "text-amber-400";
 			bandarBarColor = "from-amber-600 via-amber-400 to-yellow-400 shadow-[0_0_15px_rgba(251,191,36,0.4)]";
-			bandarPct = 65; 
+			bandarPct = 60;
 		} else if (stockData.changePct >= -4 && stockData.volRatio > 1) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Support <i class='fa-solid fa-hand-fist text-[11px]'></i></span>";
 			bandarColor = "text-cyan-400";
 			bandarBarColor = "from-cyan-600 via-cyan-400 to-blue-400 shadow-[0_0_15px_rgba(56,189,248,0.4)]";
-			bandarPct = 45; 
-		} else if (stockData.changePct >= -4 && stockData.volRatio > 0.5) {
+			bandarPct = 40;
+		} else if (stockData.changePct >= -4 && stockData.volRatio > 1) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Resistance <i class='fa-solid fa-plane-departure text-[11px]'></i></span>";
 			bandarColor = "text-amber-400";
 			bandarBarColor = "from-amber-600 via-amber-400 to-yellow-400 shadow-[0_0_15px_rgba(251,191,36,0.4)]";
-			bandarPct = 55; 
-		} else if (stockData.changePct >= -8 && stockData.volRatio > 0.5) {
+			bandarPct = 50;
+		} else if (stockData.changePct >= -8 && stockData.volRatio > 1) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Uji Support <i class='fa-solid fa-hand-fist text-[11px]'></i></span>";
 			bandarColor = "text-cyan-400";
 			bandarBarColor = "from-cyan-600 via-cyan-400 to-blue-400 shadow-[0_0_15px_rgba(56,189,248,0.4)]";
-			bandarPct = 35; 
+			bandarPct = 30;
 		} else if (stockData.changePct < -4 && stockData.price < stockData.ma20) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Distribusi Kuat <i class='fa-solid fa-triangle-exclamation text-sm'></i></span>";
 			bandarColor = "text-rose-400";
 			bandarBarColor = "from-rose-600 via-rose-400 to-red-400 shadow-[0_0_20px_rgba(244,63,94,0.5)]";
-			bandarPct = 25; 
+			bandarPct = 20;
 		} else if (stockData.changePct < -8 && stockData.price < stockData.ma20) {
 			bandarStatus = "<span class='inline-flex items-center gap-0.5'>Distribusi Kuat <i class='fa-solid fa-triangle-exclamation text-sm'></i></span>";
 			bandarColor = "text-rose-400";
 			bandarBarColor = "from-rose-600 via-rose-400 to-red-400 shadow-[0_0_20px_rgba(244,63,94,0.5)]";
-			bandarPct = 15; 
+			bandarPct = 10;
 		}
 
 		const actionBoardEl = document.getElementById('aiActionBoard');
