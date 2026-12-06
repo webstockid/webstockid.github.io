@@ -2732,9 +2732,9 @@ function parseYahooToKLineBars(rawJson) {
 }
 
 // Komentar: Mengambil data historis dan intraday OHLCV untuk grafik KLineChart.
-async function fetchKLineChartData(ticker, intervalKey = '5', forceRefresh = false) {
+async function fetchKLineChartData(ticker, intervalKey = '15', forceRefresh = false) {
 	const cleanTicker = normalizeTickerSymbol(ticker) || 'MDIA';
-	const cfg = KLINE_TIMEFRAME_MAP[intervalKey] || KLINE_TIMEFRAME_MAP['5'];
+	const cfg = KLINE_TIMEFRAME_MAP[intervalKey] || KLINE_TIMEFRAME_MAP['15'];
 	const cacheKey = `${cleanTicker}_${intervalKey}`;
 	const CACHE_TTL = 3 * 60 * 1000;
 
@@ -2758,7 +2758,7 @@ async function fetchKLineChartData(ticker, intervalKey = '5', forceRefresh = fal
 			const bars = parseYahooToKLineBars(json);
 			if (bars.length > 0) {
 				fallbackBars = bars;
-				if (intervalKey === '5' || granularity === cfg.yfInterval.toLowerCase()) {
+				if (intervalKey === '15' || granularity === cfg.yfInterval.toLowerCase()) {
 					klineChartState.cache.set(cacheKey, { timestamp: Date.now(), bars });
 					return bars;
 				}
@@ -2767,7 +2767,7 @@ async function fetchKLineChartData(ticker, intervalKey = '5', forceRefresh = fal
 	} catch (err) {}
 
 	// 2. Fallback proxy multi-timeframe jika Worker mengembalikan granularitas default
-	if (intervalKey !== '5') {
+	if (intervalKey !== '15') {
 		const directYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=${encodeURIComponent(cfg.yfInterval)}&range=${encodeURIComponent(cfg.yfRange)}`;
 		const proxyUrls = [
 			`https://corsproxy.io/?${encodeURIComponent(directYahooUrl)}`,
