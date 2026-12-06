@@ -1156,7 +1156,7 @@
 									<span id="backtestStrategy_Label" class="truncate">Golden Cross MA5/MA20</span>
 									<i class="fa-solid fa-chevron-down ml-2 text-sm shrink-0 text-blue-400"></i>
 								</button>
-								<div id="dropdownBacktestStrategy" class="absolute left-0 right-0 z-30 mt-1.5 hidden divide-y divide-slate-800/80 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+								<div id="dropdownBacktestStrategy" class="absolute left-0 right-0 z-50 mt-1.5 hidden divide-y divide-slate-800/80 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
 									<button type="button" class="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-slate-200 transition hover:bg-amber-500/15 hover:text-amber-400" onclick="selectBacktestOption('backtestStrategy', 'golden_cross', 'Golden Cross MA5/MA20', 'dropdownBacktestStrategy')">
 										<span>Golden Cross MA5/MA20</span>
 										<span class="text-[9px] text-amber-400">Tren</span>
@@ -1683,10 +1683,27 @@
 								<span>Bersihkan Semua</span>
 							</button>
 						</div>
-						<div id="alertListContainer" class="scrollbar-thin grid max-h-[420px] min-h-[110px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
-							<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>
+						<div class="scrollbar-thin max-h-[420px] overflow-x-auto overflow-y-auto rounded-xl border border-slate-800 shadow-inner">
+							<table class="w-full min-w-[740px] whitespace-nowrap text-left text-xs text-slate-200">
+								<thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/95 text-[10px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-sm">
+									<tr>
+										<th class="p-3.5">Emiten</th>
+										<th class="p-3.5">Entry</th>
+										<th class="p-3.5">Resistance</th>
+										<th class="p-3.5">Take Profit (TP)</th>
+										<th class="p-3.5">Stop Loss (SL)</th>
+										<th class="p-3.5 text-center">Aksi</th>
+									</tr>
+								</thead>
+								<tbody id="alertListContainer" class="divide-y divide-slate-800/80 bg-slate-900/60">
+									<tr>
+										<td colspan="6" class="py-8 text-center text-xs text-slate-300">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</td>
+									</tr>
+								</tbody>
+							</table>
 						</div>
 					</div>
+
 
 					<p class="flex items-center gap-2 rounded-lg border border-slate-800/80 bg-slate-950/40 p-3 text-[10px] leading-normal text-slate-300 lg:text-[11px]">
 						<i class="fa-solid fa-circle-info shrink-0 text-sm text-blue-400"></i>
@@ -2552,8 +2569,8 @@
 
 		<!-- 4.5 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
 		<!-- Komentar: Dialog modal untuk menyesuaikan target harga Entry, Resistance, Take Profit, dan Stop Loss sebelum disimpan ke daftar pantauan Smart Alert. -->
-		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity" onclick="if (event.target === this) closeEditAlertModal()">
-			<div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
+		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeEditAlertModal()">
+			<div id="editAlertModalContent" class="w-full max-w-md scale-95 transform overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 opacity-0 shadow-2xl transition-all duration-300 ease-out">
 				<!-- Header Modal -->
 				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-4">
 					<div class="flex items-center gap-2.5">
