@@ -1055,7 +1055,7 @@
 						</button>
 					</div>
 					<div id="foreignFlowFilterWrapper" class="hidden">
-						<div id="foreignFlowFilterContainer" class="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 sm:grid-cols-2 lg:p-4">
+						<div id="foreignFlowFilterContainer" class="z-50 grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 sm:grid-cols-2 lg:p-4">
 							<div class="custom-dropdown-wrapper relative flex flex-wrap items-center gap-1.5">
 								<span class="mr-1 text-[10px] uppercase tracking-wider text-slate-300">Arah Flow:</span>
 								<button id="ffTypeBtn-ALL" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3 py-1.5 text-[10px] font-bold text-sky-400 transition lg:text-xs" onclick="setForeignFlowFilter('type', 'ALL')">Semua</button>
@@ -1187,7 +1187,7 @@
 									<span id="backtestPeriod_Label" class="truncate">30 Hari Bursa</span>
 									<i class="fa-solid fa-chevron-down ml-2 text-sm shrink-0 text-blue-400"></i>
 								</button>
-								<div id="dropdownBacktestPeriod" class="absolute left-0 right-0 z-30 mt-1.5 hidden divide-y divide-slate-800/80 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+								<div id="dropdownBacktestPeriod" class="absolute left-0 right-0 z-50 mt-1.5 hidden divide-y divide-slate-800/80 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
 									<button type="button" class="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-slate-200 transition hover:bg-blue-500/15 hover:text-amber-400" onclick="selectBacktestOption('backtestPeriod', '7', '7 Hari Bursa', 'dropdownBacktestPeriod')">
 										<span>7 Hari Bursa</span>
 										<span class="text-[9px] text-cyan-400">Scalp / Pendek</span>

@@ -2643,8 +2643,8 @@ const klineChartState = {
 	resizeObserver: null,
 	bars: [],
 	chartType: 'candle_solid',
-	mainIndicators: new Set(['SAR'], ['BOLL']),
-	subIndicators: new Map([['VOL', null], ['MACD', null]]),
+	mainIndicators: new Set(['SAR']),
+	subIndicators: new Map([['BOLL', null], ['VOL', null], ['MACD', null]]),
 	cache: new Map(),
 	requestSeq: 0
 };
@@ -6476,7 +6476,7 @@ function renderFilteredValuation() {
 				</div>
 			</div>
 
-			<div id="valuationFilterDropdownWrapper" class="custom-dropdown-wrapper relative w-full sm:w-72">
+			<div id="valuationFilterDropdownWrapper" class="z-50 custom-dropdown-wrapper relative w-full sm:w-72">
 				<button type="button" onclick="toggleValuationFilterDropdown(event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-blue-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
 					<span class="flex items-center gap-2 min-w-0">
 						<i class="${activeMeta.icon} text-sm ${activeMeta.iconClass} shrink-0"></i>
