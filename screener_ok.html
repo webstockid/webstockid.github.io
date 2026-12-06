@@ -529,15 +529,15 @@
 			<!-- ============================================================== -->
 			<!-- 3.1 BARIS ATAS: GRAFIK SAHAM UTAMA & METERAN ANALISA TEKNIKAL  -->
 			<!-- ============================================================== -->
-			<!-- Komentar: Area visual utama saat halaman dibuka yang memuat chart interaktif TradingView (8 kolom) dan meteran analisa teknikal real-time (4 kolom). -->
+			<!-- Komentar: Area visual utama saat halaman dibuka yang memuat chart interaktif KLineChart (8 kolom) dan meteran analisa teknikal real-time (4 kolom). -->
 			<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-				<!-- 3.1.1 Panel Kiri (8 Kolom): Header Emiten, Export Card, Bagikan, Status Live & Grafik Utama TradingView -->
-				<!-- Komentar: Menampilkan judul emiten aktif, tombol ekspor kartu trading, tombol salin tautan, badge status jam bursa, dan chart interaktif TradingView. -->
+				<!-- 3.1.1 Panel Kiri (8 Kolom): Header Emiten, Export Card, Bagikan, Status Live & Grafik Utama KLineChart -->
+				<!-- Komentar: Menampilkan judul emiten aktif, tombol ekspor kartu trading, tombol salin tautan, badge status jam bursa, dan chart interaktif KLineChart. -->
 				<section class="space-y-4 lg:col-span-8">
 					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 lg:p-5">
 						<div>
 							<h2 id="stockTitle" class="flex items-center gap-2 text-2xl font-bold text-slate-200 lg:text-3xl">IDX:MDIA</h2>
-							<p class="mt-0.5 text-xs text-slate-200 lg:text-sm">Bursa Efek Indonesia • 1-Day Chart</p>
+							<p id="chartSubtitle" class="mt-0.5 text-xs text-slate-200 lg:text-sm">Bursa Efek Indonesia • 1-Day Chart</p>
 						</div>
 						<div class="flex items-center gap-2">
 							<button id="btnExportCard" type="button" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-400 shadow-lg shadow-emerald-500/10 transition hover:bg-emerald-500 hover:text-slate-950 lg:px-4 lg:text-sm" onclick="exportTradingCard()">
@@ -554,8 +554,8 @@
 							</span>
 						</div>
 					</div>
-					<div class="h-[500px] overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-2 shadow-xl lg:h-[520px] lg:p-3 2xl:h-[580px]">
-						<div id="tv_chart_container" class="h-full w-full"></div>
+					<div class="flex h-[540px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-2 shadow-xl lg:h-[560px] lg:p-3 2xl:h-[620px]">
+						<div id="tv_chart_container" class="flex h-full w-full flex-col"></div>
 					</div>
 				</section>
 				<!-- 3.1.2 Panel Kanan (4 Kolom): Widget Analisa Teknikal Real-Time (TradingView Engine) -->
@@ -2786,7 +2786,9 @@
 		<!-- ================================================================== -->
 		<!-- 5. SKRIP EKSTERNAL, ENGINE LOGIKA UTAMA & SERVICE WORKER           -->
 		<!-- ================================================================== -->
-		<!-- Komentar: Memuat library TradingView (tv.js), database watchlist saham & waran (ticker.js), engine logika aplikasi (app.js), dan registrasi Service Worker notifikasi. -->
+		<!-- Komentar: Memuat library KLineChart, TradingView widget pendukung, database watchlist saham & waran (ticker.js), engine logika aplikasi (app.js), dan registrasi Service Worker notifikasi. -->
+		<!-- Script CDN KLineChart -->
+		<script src="https://cdn.jsdelivr.net/npm/klinecharts@9/dist/klinecharts.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/klinecharts@9/dist/klinecharts.min.js';"></script>
 		<!-- Script CDN TradingView -->
 		<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 		<!-- Data Watchlist yang Dipisah -->

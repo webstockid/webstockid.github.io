@@ -2626,11 +2626,33 @@ function startVoiceSearch() {
 }
 
 // ==========================================
-// 9. WIDGET GRAFIK TRADINGVIEW & ANALISA TEKNIKAL 3-IN-1
+// 9. WIDGET GRAFIK KLINECHART & ANALISA TEKNIKAL 3-IN-1
 // ==========================================
+const KLINE_TIMEFRAME_MAP = {
+	'5': { label: '5m', subtitle: '5-Min Chart', yfInterval: '5m', yfRange: '5d' },
+	'15': { label: '15m', subtitle: '15-Min Chart', yfInterval: '15m', yfRange: '1mo' },
+	'30': { label: '30m', subtitle: '30-Min Chart', yfInterval: '30m', yfRange: '1mo' },
+	'60': { label: '1H', subtitle: '1-Hour Chart', yfInterval: '60m', yfRange: '3mo' },
+	'D': { label: '1D', subtitle: '1-Day Chart', yfInterval: '1d', yfRange: '1y' },
+	'W': { label: '1W', subtitle: '1-Week Chart', yfInterval: '1wk', yfRange: '2y' },
+	'M': { label: '1M', subtitle: '1-Month Chart', yfInterval: '1mo', yfRange: '5y' }
+};
+
+const klineChartState = {
+	instance: null,
+	resizeObserver: null,
+	bars: [],
+	chartType: 'candle_solid',
+	mainIndicators: new Set(['MA']),
+	subIndicators: new Map([['VOL', null], ['MACD', null]]),
+	cache: new Map(),
+	requestSeq: 0
+};
+
 // Komentar: Menjalankan proses Update market badge.
 function updateMarketBadge() {
 	const badge = document.getElementById('marketStatusBadge');
+	if (!badge) return;
 	if (isMarketOpen()) {
 		badge.innerHTML = `<span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span> Market Live`;
 		badge.className = "text-xs lg:text-sm bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 lg:px-4 py-1 rounded-full font-medium flex items-center gap-1.5";
@@ -2640,40 +2662,629 @@ function updateMarketBadge() {
 	}
 }
 
-// Komentar: Memuat dan menampilkan grafik pergerakan harga dari TradingView.
-function renderChart(ticker) {
-	const container = document.getElementById('tv_chart_container');
-	if (!container) return;
-	container.innerHTML = '';
-	if (typeof TradingView !== 'undefined') {
-		new TradingView.widget({
-			"autosize": true,
-			"symbol": toTradingViewSymbol(ticker),
-			"interval": currentInterval,
-			"timezone": "Asia/Jakarta",
-			"theme": "dark",
-			"style": "1",
-			"locale": "id",
-			"toolbar_bg": "#f1f3f6",
-			"enable_publishing": true,
-			"allow_symbol_change": true,
-			"container_id": "tv_chart_container",
-			"studies": [
-				"MAExp@tv-basicstudies",
-				"PSAR@tv-basicstudies",
-				"MACD@tv-basicstudies",
-				"RSI@tv-basicstudies",
-				"BB@tv-basicstudies",
-				"StochasticRSI@tv-basicstudies",
-				"MFI@tv-basicstudies",
-				"AwesomeOscillator@tv-basicstudies",
-				"VWAP@tv-basicstudies"
-			]
+// Komentar: Memastikan library KLineChart sudah dimuat dari CDN sebelum menginisialisasi grafik.
+function ensureKLineChartsLoaded() {
+	if (typeof window.klinecharts !== 'undefined') {
+		return Promise.resolve(true);
+	}
+	return new Promise((resolve) => {
+		const existing = document.querySelector('script[data-klinecharts-loader="true"]');
+		if (existing) {
+			existing.addEventListener('load', () => resolve(typeof window.klinecharts !== 'undefined'), { once: true });
+			existing.addEventListener('error', () => resolve(false), { once: true });
+			return;
+		}
+		const script = document.createElement('script');
+		script.src = 'https://cdn.jsdelivr.net/npm/klinecharts@9/dist/klinecharts.min.js';
+		script.async = true;
+		script.dataset.klinechartsLoader = 'true';
+		script.onload = () => resolve(typeof window.klinecharts !== 'undefined');
+		script.onerror = () => {
+			const fallback = document.createElement('script');
+			fallback.src = 'https://unpkg.com/klinecharts@9/dist/klinecharts.min.js';
+			fallback.async = true;
+			fallback.onload = () => resolve(typeof window.klinecharts !== 'undefined');
+			fallback.onerror = () => resolve(false);
+			document.head.appendChild(fallback);
+		};
+		document.head.appendChild(script);
+	});
+}
+
+// Komentar: Mengonversi respon JSON Yahoo Finance menjadi array candlestick OHLCV standar KLineChart.
+function parseYahooToKLineBars(rawJson) {
+	const result = rawJson?.chart?.result?.[0];
+	if (!result || !Array.isArray(result.timestamp)) return [];
+
+	const timestamps = result.timestamp;
+	const quote = result.indicators?.quote?.[0] || {};
+	const opens = quote.open || [];
+	const highs = quote.high || [];
+	const lows = quote.low || [];
+	const closes = quote.close || [];
+	const volumes = quote.volume || [];
+
+	const barMap = new Map();
+	for (let i = 0; i < timestamps.length; i++) {
+		const ts = Number(timestamps[i]);
+		const c = Number(closes[i]);
+		if (!ts || isNaN(c) || c <= 0) continue;
+
+		const o = (typeof opens[i] === 'number' && !isNaN(opens[i]) && opens[i] > 0) ? Number(opens[i]) : c;
+		const hRaw = (typeof highs[i] === 'number' && !isNaN(highs[i]) && highs[i] > 0) ? Number(highs[i]) : c;
+		const lRaw = (typeof lows[i] === 'number' && !isNaN(lows[i]) && lows[i] > 0) ? Number(lows[i]) : c;
+		const h = Math.max(hRaw, o, c);
+		const l = Math.min(lRaw, o, c);
+		const v = (typeof volumes[i] === 'number' && !isNaN(volumes[i]) && volumes[i] >= 0) ? Number(volumes[i]) : 0;
+
+		const tsMs = ts * 1000;
+		barMap.set(tsMs, {
+			timestamp: tsMs,
+			open: o,
+			high: h,
+			low: l,
+			close: c,
+			volume: v
 		});
-	} else {
-		container.innerHTML = `<div class="flex items-center justify-center h-full text-slate-300 text-xs text-center p-4">Widget TradingView terblokir oleh koneksi atau AdBlocker.<br>Matikan AdBlocker sesaat untuk memuat grafik.</div>`;
+	}
+
+	return Array.from(barMap.values()).sort((a, b) => a.timestamp - b.timestamp);
+}
+
+// Komentar: Mengambil data historis dan intraday OHLCV untuk grafik KLineChart.
+async function fetchKLineChartData(ticker, intervalKey = 'D', forceRefresh = false) {
+	const cleanTicker = normalizeTickerSymbol(ticker) || 'MDIA';
+	const cfg = KLINE_TIMEFRAME_MAP[intervalKey] || KLINE_TIMEFRAME_MAP['D'];
+	const cacheKey = `${cleanTicker}_${intervalKey}`;
+	const CACHE_TTL = 3 * 60 * 1000;
+
+	if (!forceRefresh && klineChartState.cache.has(cacheKey)) {
+		const cached = klineChartState.cache.get(cacheKey);
+		if (Date.now() - cached.timestamp < CACHE_TTL && cached.bars.length > 0) {
+			return cached.bars;
+		}
+	}
+
+	const yahooSymbol = toYahooTickerSymbol(cleanTicker);
+	let fallbackBars = [];
+
+	// 1. Coba tarik langsung melalui Cloudflare Worker utama
+	try {
+		const workerUrl = `${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}&interval=${encodeURIComponent(cfg.yfInterval)}&range=${encodeURIComponent(cfg.yfRange)}`;
+		const res = await fetchWithTimeout(workerUrl, {}, 6500);
+		if (res.ok) {
+			const json = await res.json();
+			const granularity = String(json?.chart?.result?.[0]?.meta?.dataGranularity || '').toLowerCase();
+			const bars = parseYahooToKLineBars(json);
+			if (bars.length > 0) {
+				fallbackBars = bars;
+				if (intervalKey === 'D' || granularity === cfg.yfInterval.toLowerCase()) {
+					klineChartState.cache.set(cacheKey, { timestamp: Date.now(), bars });
+					return bars;
+				}
+			}
+		}
+	} catch (err) {}
+
+	// 2. Fallback proxy multi-timeframe jika Worker mengembalikan granularitas default
+	if (intervalKey !== 'D') {
+		const directYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=${encodeURIComponent(cfg.yfInterval)}&range=${encodeURIComponent(cfg.yfRange)}`;
+		const proxyUrls = [
+			`https://corsproxy.io/?${encodeURIComponent(directYahooUrl)}`,
+			`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(directYahooUrl)}`
+		];
+		for (const proxyUrl of proxyUrls) {
+			try {
+				const res = await fetchWithTimeout(proxyUrl, {}, 4500);
+				if (!res.ok) continue;
+				const json = await res.json();
+				const bars = parseYahooToKLineBars(json);
+				if (bars.length > 0) {
+					klineChartState.cache.set(cacheKey, { timestamp: Date.now(), bars });
+					return bars;
+				}
+			} catch (err) {}
+		}
+	}
+
+	if (fallbackBars.length > 0) {
+		klineChartState.cache.set(cacheKey, { timestamp: Date.now(), bars: fallbackBars });
+		return fallbackBars;
+	}
+
+	return [];
+}
+
+// Komentar: Menghasilkan konfigurasi gaya visual KLineChart yang selaras dengan tema gelap/terang.
+function getKLineChartStyles(themeMode = 'dark') {
+	const isLight = themeMode === 'light';
+	const gridColor = isLight ? '#e2e8f0' : '#1e293b';
+	const axisLineColor = isLight ? '#cbd5e1' : '#334155';
+	const axisTextColor = isLight ? '#475569' : '#94a3b8';
+	const tooltipTextColor = isLight ? '#0f172a' : '#cbd5e1';
+	const crosshairBg = isLight ? '#1e293b' : '#334155';
+
+	return {
+		grid: {
+			show: true,
+			horizontal: { show: true, size: 1, color: gridColor, style: 'dashed', dashedValue: [2, 2] },
+			vertical: { show: true, size: 1, color: gridColor, style: 'dashed', dashedValue: [2, 2] }
+		},
+		candle: {
+			type: klineChartState.chartType,
+			bar: {
+				upColor: '#10b981',
+				downColor: '#f43f5e',
+				noChangeColor: '#94a3b8',
+				upBorderColor: '#10b981',
+				downBorderColor: '#f43f5e',
+				noChangeBorderColor: '#94a3b8',
+				upWickColor: '#10b981',
+				downWickColor: '#f43f5e',
+				noChangeWickColor: '#94a3b8'
+			},
+			area: {
+				lineSize: 2,
+				lineColor: '#10b981',
+				value: 'close',
+				smooth: false,
+				backgroundColor: [
+					{ offset: 0, color: 'rgba(16, 185, 129, 0.02)' },
+					{ offset: 1, color: 'rgba(16, 185, 129, 0.25)' }
+				],
+				point: {
+					show: true,
+					color: '#10b981',
+					radius: 3,
+					rippleColor: 'rgba(16, 185, 129, 0.35)',
+					rippleRadius: 7,
+					animation: true,
+					animationDuration: 1000
+				}
+			},
+			priceMark: {
+				show: true,
+				high: { show: true, color: '#10b981', textMargin: 4, textSize: 10 },
+				low: { show: true, color: '#f43f5e', textMargin: 4, textSize: 10 },
+				last: {
+					show: true,
+					upColor: '#10b981',
+					downColor: '#f43f5e',
+					noChangeColor: '#94a3b8',
+					line: { show: true, style: 'dashed', dashedValue: [4, 4], size: 1 },
+					text: {
+						show: true,
+						style: 'fill',
+						size: 10,
+						paddingLeft: 5,
+						paddingTop: 3,
+						paddingRight: 5,
+						paddingBottom: 3,
+						borderRadius: 4,
+						color: '#ffffff'
+					}
+				}
+			},
+			tooltip: {
+				showRule: 'always',
+				showType: 'standard',
+				labels: ['Waktu: ', 'O: ', 'H: ', 'L: ', 'C: ', 'Vol: '],
+				text: {
+					size: 11,
+					color: tooltipTextColor
+				}
+			}
+		},
+		indicator: {
+			ohlc: {
+				upColor: 'rgba(16, 185, 129, 0.75)',
+				downColor: 'rgba(244, 63, 94, 0.75)',
+				noChangeColor: '#94a3b8'
+			},
+			bars: [
+				{
+					style: 'fill',
+					borderStyle: 'solid',
+					borderSize: 1,
+					borderDashedValue: [2, 2],
+					upColor: 'rgba(16, 185, 129, 0.65)',
+					downColor: 'rgba(244, 63, 94, 0.65)',
+					noChangeColor: '#94a3b8'
+				}
+			],
+			lines: [
+				{ style: 'solid', smooth: false, size: 1.5, color: '#f59e0b' },
+				{ style: 'solid', smooth: false, size: 1.5, color: '#38bdf8' },
+				{ style: 'solid', smooth: false, size: 1.5, color: '#a855f7' },
+				{ style: 'solid', smooth: false, size: 1.5, color: '#ec4899' },
+				{ style: 'solid', smooth: false, size: 1.5, color: '#14b8a6' }
+			],
+			tooltip: {
+				showRule: 'always',
+				showType: 'standard',
+				text: { size: 10, color: axisTextColor }
+			}
+		},
+		xAxis: {
+			show: true,
+			axisLine: { show: true, color: axisLineColor, size: 1 },
+			tickText: { show: true, color: axisTextColor, size: 10 },
+			tickLine: { show: true, size: 1, length: 3, color: axisLineColor }
+		},
+		yAxis: {
+			show: true,
+			position: 'right',
+			type: 'normal',
+			inside: false,
+			axisLine: { show: true, color: axisLineColor, size: 1 },
+			tickText: { show: true, color: axisTextColor, size: 10 },
+			tickLine: { show: true, size: 1, length: 3, color: axisLineColor }
+		},
+		crosshair: {
+			show: true,
+			horizontal: {
+				show: true,
+				line: { show: true, style: 'dashed', dashedValue: [4, 2], size: 1, color: '#64748b' },
+				text: { show: true, style: 'fill', color: '#f8fafc', size: 10, backgroundColor: crosshairBg, borderRadius: 4 }
+			},
+			vertical: {
+				show: true,
+				line: { show: true, style: 'dashed', dashedValue: [4, 2], size: 1, color: '#64748b' },
+				text: { show: true, style: 'fill', color: '#f8fafc', size: 10, backgroundColor: crosshairBg, borderRadius: 4 }
+			}
+		},
+		separator: {
+			size: 1,
+			color: gridColor,
+			fill: true,
+			activeBackgroundColor: 'rgba(16, 185, 129, 0.25)'
+		}
+	};
+}
+
+// Komentar: Memperbarui tema KLineChart secara langsung saat pengguna mengganti Mode Gelap/Terang.
+function updateKLineChartTheme(themeMode) {
+	if (!klineChartState.instance) return;
+	const resolvedTheme = themeMode || (document.body.classList.contains('light-mode') ? 'light' : 'dark');
+	klineChartState.instance.setStyles(getKLineChartStyles(resolvedTheme));
+}
+
+// Komentar: Memperbarui tampilan bar ringkasan harga OHLCV saat kursor bergerak di atas grafik.
+function updateKLineOhlcvBar(bar, prevClose = null) {
+	const barEl = document.getElementById('klineOhlcvStrip');
+	if (!barEl || !bar) return;
+
+	const baseClose = (typeof prevClose === 'number' && prevClose > 0) ? prevClose : bar.open;
+	const diff = bar.close - baseClose;
+	const pct = baseClose > 0 ? ((diff / baseClose) * 100).toFixed(2) : '0.00';
+	const isUp = bar.close >= baseClose;
+	const colorClass = isUp ? 'text-emerald-400' : 'text-rose-400';
+	const sign = diff > 0 ? '+' : '';
+	const lotVol = Math.round((bar.volume || 0) / 100).toLocaleString('id-ID');
+
+	barEl.innerHTML = `
+		<span class="text-slate-400">O: <strong class="${colorClass}">${Number(bar.open).toLocaleString('id-ID')}</strong></span>
+		<span class="text-slate-400">H: <strong class="text-emerald-400">${Number(bar.high).toLocaleString('id-ID')}</strong></span>
+		<span class="text-slate-400">L: <strong class="text-rose-400">${Number(bar.low).toLocaleString('id-ID')}</strong></span>
+		<span class="text-slate-400">C: <strong class="${colorClass}">${Number(bar.close).toLocaleString('id-ID')}</strong></span>
+		<span class="rounded border px-1.5 py-0.2 text-[10px] font-bold ${isUp ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/30 bg-rose-500/10 text-rose-400'}">${sign}${pct}%</span>
+		<span class="text-slate-400">Vol: <strong class="text-cyan-400">${lotVol} Lot</strong></span>
+	`;
+}
+
+// Komentar: Membangun bilah kontrol interaktif KLineChart (Timeframe, Tipe Candle, Indikator & Alat Gambar).
+function syncKLineToolbarUI() {
+	document.querySelectorAll('[data-kl-tf]').forEach((btn) => {
+		const isActive = btn.dataset.klTf === currentInterval;
+		btn.className = isActive
+			? 'cursor-pointer rounded-md border border-emerald-500/50 bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-emerald-400 transition'
+			: 'cursor-pointer rounded-md border border-transparent px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:bg-slate-800 hover:text-slate-100';
+	});
+
+	document.querySelectorAll('[data-kl-type]').forEach((btn) => {
+		const isActive = btn.dataset.klType === klineChartState.chartType;
+		btn.className = isActive
+			? 'cursor-pointer rounded-md border border-cyan-500/50 bg-cyan-500/20 px-2 py-1 text-[10px] font-bold text-cyan-400 transition'
+			: 'cursor-pointer rounded-md border border-transparent px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:bg-slate-800 hover:text-slate-100';
+	});
+
+	document.querySelectorAll('[data-kl-ind]').forEach((btn) => {
+		const indName = btn.dataset.klInd;
+		const isActive = klineChartState.mainIndicators.has(indName) || klineChartState.subIndicators.has(indName);
+		btn.className = isActive
+			? 'cursor-pointer rounded-md border border-amber-500/50 bg-amber-500/20 px-2 py-1 text-[10px] font-bold text-amber-400 transition'
+			: 'cursor-pointer rounded-md border border-slate-800 bg-slate-900/70 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-slate-700 hover:text-slate-100';
+	});
+}
+
+// Komentar: Mengubah timeframe grafik KLineChart (5m, 15m, 30m, 1H, 1D, 1W, 1M).
+function setKLineTimeframe(intervalKey) {
+	if (!KLINE_TIMEFRAME_MAP[intervalKey]) return;
+	currentInterval = intervalKey;
+	const subtitleEl = document.getElementById('chartSubtitle');
+	if (subtitleEl) {
+		subtitleEl.innerText = `Bursa Efek Indonesia • ${KLINE_TIMEFRAME_MAP[intervalKey].subtitle}`;
+	}
+	syncKLineToolbarUI();
+	renderChart(currentTicker);
+}
+
+// Komentar: Mengubah gaya tampilan candlestick KLineChart (Candle, Hollow, OHLC, Area).
+function setKLineChartType(chartType) {
+	klineChartState.chartType = chartType;
+	syncKLineToolbarUI();
+	if (klineChartState.instance) {
+		klineChartState.instance.setStyles({
+			candle: { type: chartType }
+		});
 	}
 }
+
+// Komentar: Mengaktifkan atau menonaktifkan indikator teknikal pada grafik KLineChart.
+function toggleKLineIndicator(name) {
+	const chart = klineChartState.instance;
+	if (!chart) return;
+
+	const mainOverlayList = ['MA', 'EMA', 'BOLL', 'SAR'];
+	if (mainOverlayList.includes(name)) {
+		if (klineChartState.mainIndicators.has(name)) {
+			chart.removeIndicator('candle_pane', name);
+			klineChartState.mainIndicators.delete(name);
+		} else {
+			const indicatorConfig = (name === 'MA' || name === 'EMA')
+				? { name, calcParams: [5, 10, 20] }
+				: name;
+			chart.createIndicator(indicatorConfig, true, { id: 'candle_pane' });
+			klineChartState.mainIndicators.add(name);
+		}
+	} else {
+		if (klineChartState.subIndicators.has(name)) {
+			const paneId = klineChartState.subIndicators.get(name);
+			if (paneId) {
+				chart.removeIndicator(paneId, name);
+			}
+			klineChartState.subIndicators.delete(name);
+		} else {
+			const paneHeight = name === 'VOL' ? 68 : 78;
+			const paneId = chart.createIndicator(name, false, { height: paneHeight });
+			klineChartState.subIndicators.set(name, paneId);
+		}
+	}
+	syncKLineToolbarUI();
+}
+
+// Komentar: Mengaktifkan alat gambar teknikal interaktif pada kanvas KLineChart.
+function activateKLineDrawTool(overlayName) {
+	const chart = klineChartState.instance;
+	if (!chart) return;
+	chart.createOverlay(overlayName);
+	if (typeof showToast === 'function') {
+		showToast('Klik pada area grafik KLineChart untuk menempatkan titik gambar.', 'info', 2500);
+	}
+}
+
+// Komentar: Menghapus seluruh garis gambar dan Fibonacci yang dibuat pengguna di KLineChart.
+function clearKLineDrawings() {
+	if (!klineChartState.instance) return;
+	klineChartState.instance.removeOverlay();
+}
+
+// Komentar: Mengembalikan posisi zoom grafik KLineChart ke bar terkini.
+function resetKLineZoom() {
+	if (!klineChartState.instance) return;
+	klineChartState.instance.scrollToRealTime();
+}
+
+// Komentar: Memuat ulang data grafik KLineChart terbaru dari server secara paksa.
+function refreshKLineChartData() {
+	renderChart(currentTicker, true);
+}
+
+// Komentar: Menyiapkan struktur toolbar dan kanvas KLineChart di dalam kontainer grafik utama.
+function buildKLineChartShell(container) {
+	container.innerHTML = `
+		<div class="flex flex-col gap-1.5 border-b border-slate-800/90 pb-2 mb-1.5 shrink-0">
+			<div class="scrollbar-thin flex flex-wrap items-center justify-between gap-1.5 overflow-x-auto">
+				<!-- Grup Timeframe -->
+				<div class="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-950/70 p-0.5">
+					<button type="button" data-kl-tf="5" onclick="setKLineTimeframe('5')">5m</button>
+					<button type="button" data-kl-tf="15" onclick="setKLineTimeframe('15')">15m</button>
+					<button type="button" data-kl-tf="30" onclick="setKLineTimeframe('30')">30m</button>
+					<button type="button" data-kl-tf="60" onclick="setKLineTimeframe('60')">1H</button>
+					<button type="button" data-kl-tf="D" onclick="setKLineTimeframe('D')">1D</button>
+					<button type="button" data-kl-tf="W" onclick="setKLineTimeframe('W')">1W</button>
+					<button type="button" data-kl-tf="M" onclick="setKLineTimeframe('M')">1M</button>
+				</div>
+
+				<!-- Grup Tipe Grafik -->
+				<div class="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-950/70 p-0.5">
+					<button type="button" data-kl-type="candle_solid" onclick="setKLineChartType('candle_solid')" title="Candlestick">Candle</button>
+					<button type="button" data-kl-type="candle_stroke" onclick="setKLineChartType('candle_stroke')" title="Hollow Candle">Hollow</button>
+					<button type="button" data-kl-type="ohlc" onclick="setKLineChartType('ohlc')" title="OHLC Bar">OHLC</button>
+					<button type="button" data-kl-type="area" onclick="setKLineChartType('area')" title="Area Line">Area</button>
+				</div>
+
+				<!-- Grup Alat Gambar & Kontrol -->
+				<div class="flex items-center gap-1">
+					<button type="button" onclick="activateKLineDrawTool('straightLine')" class="cursor-pointer rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-400" title="Gambar Garis Trend">
+						<i class="fa-solid fa-slash text-[9px]"></i> Trend
+					</button>
+					<button type="button" onclick="activateKLineDrawTool('priceLine')" class="cursor-pointer rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-400" title="Gambar Garis Support/Resistance">
+						<i class="fa-solid fa-minus text-[9px]"></i> Garis Harga
+					</button>
+					<button type="button" onclick="activateKLineDrawTool('fibonacciLine')" class="cursor-pointer rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-amber-500/40 hover:text-amber-400" title="Gambar Fibonacci Retracement">
+						<i class="fa-solid fa-bars-staggered text-[9px]"></i> Fibo
+					</button>
+					<button type="button" onclick="clearKLineDrawings()" class="cursor-pointer rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-rose-400 transition hover:border-rose-500/40 hover:bg-rose-500/10" title="Hapus Semua Gambar">
+						<i class="fa-solid fa-eraser text-[9px]"></i>
+					</button>
+					<button type="button" onclick="resetKLineZoom()" class="cursor-pointer rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-blue-500/40 hover:text-blue-400" title="Kembali ke Candle Terbaru">
+						<i class="fa-solid fa-crosshairs text-[9px]"></i>
+					</button>
+					<button type="button" onclick="refreshKLineChartData()" class="cursor-pointer rounded-md border border-slate-800 bg-slate-950/70 px-2 py-1 text-[10px] font-bold text-emerald-400 transition hover:border-emerald-500/40 hover:bg-emerald-500/10" title="Segarkan Data Grafik">
+						<i class="fa-solid fa-arrows-rotate text-[9px]"></i>
+					</button>
+				</div>
+			</div>
+
+			<!-- Baris Kedua: Indikator Teknikal & Readout OHLCV -->
+			<div class="scrollbar-thin flex flex-wrap items-center justify-between gap-2 overflow-x-auto">
+				<div class="flex items-center gap-1">
+					<span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Indikator:</span>
+					<button type="button" data-kl-ind="MA" onclick="toggleKLineIndicator('MA')">MA</button>
+					<button type="button" data-kl-ind="EMA" onclick="toggleKLineIndicator('EMA')">EMA</button>
+					<button type="button" data-kl-ind="BOLL" onclick="toggleKLineIndicator('BOLL')">BOLL</button>
+					<button type="button" data-kl-ind="SAR" onclick="toggleKLineIndicator('SAR')">SAR</button>
+					<button type="button" data-kl-ind="VOL" onclick="toggleKLineIndicator('VOL')">VOL</button>
+					<button type="button" data-kl-ind="MACD" onclick="toggleKLineIndicator('MACD')">MACD</button>
+					<button type="button" data-kl-ind="RSI" onclick="toggleKLineIndicator('RSI')">RSI</button>
+					<button type="button" data-kl-ind="KDJ" onclick="toggleKLineIndicator('KDJ')">KDJ</button>
+					<button type="button" data-kl-ind="AO" onclick="toggleKLineIndicator('AO')">AO</button>
+				</div>
+				<div id="klineOhlcvStrip" class="flex flex-wrap items-center gap-2 text-[10px] lg:text-[11px]">
+					<span class="text-slate-400">Memuat OHLCV...</span>
+				</div>
+			</div>
+		</div>
+
+		<!-- Wrapper Kanvas KLineChart + Overlay Loading -->
+		<div class="relative flex-1 w-full min-h-0 overflow-hidden rounded-lg">
+			<div id="kline_chart_canvas" class="h-full w-full"></div>
+			<div id="klineLoadingOverlay" class="pointer-events-none absolute inset-0 z-10 hidden flex-col items-center justify-center gap-2 bg-slate-950/60 backdrop-blur-[2px]">
+				<i class="fa-solid fa-circle-notch animate-spin text-xl text-emerald-400"></i>
+				<span class="text-xs font-bold text-slate-200">Memuat Grafik KLineChart...</span>
+			</div>
+		</div>
+	`;
+	syncKLineToolbarUI();
+}
+
+// Komentar: Memuat dan menampilkan grafik pergerakan harga interaktif menggunakan KLineChart.
+async function renderChart(ticker, forceRefresh = false) {
+	const container = document.getElementById('tv_chart_container');
+	if (!container) return;
+
+	const cleanTicker = normalizeTickerSymbol(ticker) || 'MDIA';
+	const seqId = ++klineChartState.requestSeq;
+
+	const subtitleEl = document.getElementById('chartSubtitle');
+	const tfMeta = KLINE_TIMEFRAME_MAP[currentInterval] || KLINE_TIMEFRAME_MAP['D'];
+	if (subtitleEl) {
+		subtitleEl.innerText = `Bursa Efek Indonesia • ${tfMeta.subtitle}`;
+	}
+
+	const isLibReady = await ensureKLineChartsLoaded();
+	if (!isLibReady || typeof window.klinecharts === 'undefined') {
+		container.innerHTML = `<div class="flex items-center justify-center h-full text-slate-300 text-xs text-center p-4">Library KLineChart gagal dimuat dari CDN.<br>Periksa koneksi internet Anda lalu muat ulang halaman.</div>`;
+		return;
+	}
+
+	// Bangun kerangka toolbar & kanvas jika belum ada di DOM
+	if (!document.getElementById('kline_chart_canvas')) {
+		buildKLineChartShell(container);
+	}
+
+	const canvasEl = document.getElementById('kline_chart_canvas');
+	const loadingOverlay = document.getElementById('klineLoadingOverlay');
+	if (loadingOverlay) {
+		loadingOverlay.classList.remove('hidden');
+		loadingOverlay.classList.add('flex');
+	}
+
+	// Inisialisasi instance KLineChart jika belum ada
+	if (!klineChartState.instance) {
+		const activeTheme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
+		const chart = window.klinecharts.init(canvasEl, {
+			timezone: 'Asia/Jakarta'
+		});
+		chart.setStyles(getKLineChartStyles(activeTheme));
+		klineChartState.instance = chart;
+
+		// Pasang indikator utama default (MA 5, 10, 20)
+		klineChartState.mainIndicators.forEach((indName) => {
+			const cfg = (indName === 'MA' || indName === 'EMA')
+				? { name: indName, calcParams: [5, 10, 20] }
+				: indName;
+			chart.createIndicator(cfg, true, { id: 'candle_pane' });
+		});
+
+		// Pasang indikator sub-pane default (VOL & MACD)
+		Array.from(klineChartState.subIndicators.keys()).forEach((indName) => {
+			const paneHeight = indName === 'VOL' ? 68 : 78;
+			const paneId = chart.createIndicator(indName, false, { height: paneHeight });
+			klineChartState.subIndicators.set(indName, paneId);
+		});
+
+		// Update strip OHLCV saat crosshair bergerak
+		chart.subscribeAction('onCrosshairChange', (data) => {
+			if (data && data.kLineData) {
+				const idx = klineChartState.bars.findIndex(b => b.timestamp === data.kLineData.timestamp);
+				const prevBar = idx > 0 ? klineChartState.bars[idx - 1] : null;
+				updateKLineOhlcvBar(data.kLineData, prevBar ? prevBar.close : null);
+			} else if (klineChartState.bars.length > 0) {
+				const last = klineChartState.bars[klineChartState.bars.length - 1];
+				const prev = klineChartState.bars.length > 1 ? klineChartState.bars[klineChartState.bars.length - 2] : null;
+				updateKLineOhlcvBar(last, prev ? prev.close : null);
+			}
+		});
+
+		// Observer responsif agar ukuran kanvas KLineChart selalu presisi
+		if (typeof ResizeObserver !== 'undefined') {
+			if (klineChartState.resizeObserver) {
+				klineChartState.resizeObserver.disconnect();
+			}
+			klineChartState.resizeObserver = new ResizeObserver(() => {
+				if (klineChartState.instance) {
+					klineChartState.instance.resize();
+				}
+			});
+			klineChartState.resizeObserver.observe(canvasEl);
+		}
+		window.addEventListener('resize', () => {
+			if (klineChartState.instance) {
+				klineChartState.instance.resize();
+			}
+		});
+	}
+
+	syncKLineToolbarUI();
+
+	const bars = await fetchKLineChartData(cleanTicker, currentInterval, forceRefresh);
+	if (seqId !== klineChartState.requestSeq) return;
+
+	if (loadingOverlay) {
+		loadingOverlay.classList.add('hidden');
+		loadingOverlay.classList.remove('flex');
+	}
+
+	if (!bars || bars.length === 0) {
+		klineChartState.bars = [];
+		klineChartState.instance.applyNewData([]);
+		const strip = document.getElementById('klineOhlcvStrip');
+		if (strip) {
+			strip.innerHTML = `<span class="text-amber-400">Data grafik ${cleanTicker} belum tersedia pada timeframe ini.</span>`;
+		}
+		return;
+	}
+
+	klineChartState.bars = bars;
+	const latestBar = bars[bars.length - 1];
+	const prevBar = bars.length > 1 ? bars[bars.length - 2] : null;
+	const pricePrecision = latestBar.close >= 1 ? 0 : 2;
+
+	klineChartState.instance.setPriceVolumePrecision(pricePrecision, 0);
+	klineChartState.instance.applyNewData(bars);
+	klineChartState.instance.resize();
+	updateKLineOhlcvBar(latestBar, prevBar ? prevBar.close : null);
+}
+
+window.setKLineTimeframe = setKLineTimeframe;
+window.setKLineChartType = setKLineChartType;
+window.toggleKLineIndicator = toggleKLineIndicator;
+window.activateKLineDrawTool = activateKLineDrawTool;
+window.clearKLineDrawings = clearKLineDrawings;
+window.resetKLineZoom = resetKLineZoom;
+window.refreshKLineChartData = refreshKLineChartData;
 
 // Komentar: Mengganti mode tampilan engine pada panel Analisa Teknikal Real-Time.
 function switchTechnicalEngineMode(mode) {
@@ -10664,6 +11275,9 @@ function applyTheme(theme) {
 		document.body.classList.remove('light-mode');
 	}
 	localStorage.setItem('stockid_theme', theme);
+	if (typeof updateKLineChartTheme === 'function') {
+		updateKLineChartTheme(theme);
+	}
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 }
 
