@@ -2349,7 +2349,7 @@
 							<div class="space-y-2 text-[10px] text-slate-200 lg:text-xs">
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Pengembang Utama</span>
-									<span class="font-bold text-slate-200">Hardiansyah</span>
+									<span class="font-bold text-slate-200" onclick="openSmartWatchlistModal()">Hardiansyah</span>
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Bahasa Pemrograman</span>
@@ -2390,13 +2390,6 @@
 			</section>
 		</main>
 		
-		<!-- Tombol Melayang Pojok Kiri Atas -->
-<button id="swl-floating-btn" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Harian">
-	<!--<span class="w-2 h-2 animate-pulse"></span>-->
-	<span>.</span>
-	<!--<span id="swl-float-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0</span>-->
-</button>
-
 <!-- Modal Watchlist Pantauan -->
 <div id="swl-modal-backdrop" onclick="if (event.target === this) closeSmartWatchlistModal()">
 	<div id="swl-modal-panel">
