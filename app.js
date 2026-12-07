@@ -2669,8 +2669,8 @@ const klineChartState = {
 	resizeObserver: null,
 	bars: [],
 	chartType: 'candle_solid',
-	mainIndicators: new Set(['BOLL']),
-	subIndicators: new Map([['SAR', null], ['VOL', null], ['MACD', null]]),
+	mainIndicators: new Set(['BOLL'], ['SAR']),
+	subIndicators: new Map([['VOL', null], ['MACD', null]]),
 	cache: new Map(),
 	requestSeq: 0
 };
