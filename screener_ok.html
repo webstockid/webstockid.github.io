@@ -2391,12 +2391,12 @@
 		</main>
 		
 <!-- Tombol Melayang Pojok Kiri Atas -->
-<!--<button id="swl-floating-btn" type="button" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Harian">
+<button id="swl-floating-btn" type="button" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Harian">
 	<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
 	<i class="fa-solid fa-binoculars text-emerald-400 text-xs"></i>
 	<span>Watchlist</span>
 	<span id="swl-float-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0</span>
-</button>-->
+</button>
 
 <!-- Modal Watchlist Pantauan -->
 <div id="swl-modal-backdrop" onclick="if (event.target === this) closeSmartWatchlistModal()">
@@ -2473,8 +2473,8 @@
 	(function () {
 		const SWL_CACHE_KEY = "stockid_smart_watchlist_modal_v1";
 		const SWL_CACHE_TTL = 5 * 60 * 1000;
-		const SWL_MIN_TURNOVER = 6000000000; // Rp 6 Miliar
-		const SWL_MIN_VOL_RATIO = 3; // Volume > 3x
+		const SWL_MIN_TURNOVER = 8000000000; // Rp 6 Miliar
+		const SWL_MIN_VOL_RATIO = 5; // Volume > 3x
 		const SWL_BATCH_SIZE = typeof WORKER_BATCH_LIMIT !== "undefined" ? WORKER_BATCH_LIMIT : 15;
 		const SWL_WORKER = typeof WORKER_URL !== "undefined" ? WORKER_URL : "https://stockid-api.accespy-mail.workers.dev";
 
