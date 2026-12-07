@@ -2353,34 +2353,34 @@
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Bahasa Pemrograman</span>
-									<span class="font-bold text-green-400">Javascript, JSON, HTML, CSS, XML</span>
+									<span class="font-bold text-emerald-400">Javascript, JSON, HTML, CSS, XML</span>
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Versi Aplikasi</span>
-									<span class="font-bold text-green-400">Stock ID v.2.08 (Andaimology Edition)</span>
+									<span class="font-bold text-emerald-400">Stock ID v.2.08 (Andaimology Edition)</span>
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Infrastruktur</span>
-									<span class="font-bold text-green-400">Client-Side Processing (Real Time)</span>
+									<span class="font-bold text-emerald-400">Client-Side Processing (Real Time)</span>
 								</div>
 							</div>
 							<!-- Info Hardware & Browser Pengguna -->
 							<div class="space-y-2 text-[10px] text-slate-200 lg:text-xs">
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Sistem Operasi</span>
-									<span id="infoOS" class="max-w-[50%] truncate text-right font-bold text-blue-400">Memuat...</span>
+									<span id="infoOS" class="max-w-[50%] truncate text-right font-bold text-sky-400">Memuat...</span>
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Browser Aktif</span>
-									<span id="infoBrowser" class="max-w-[50%] truncate text-right font-bold text-blue-400">Memuat...</span>
+									<span id="infoBrowser" class="max-w-[50%] truncate text-right font-bold text-sky-400">Memuat...</span>
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Hardware (Cores / RAM)</span>
-									<span id="infoHardware" class="text-right font-bold text-blue-400">Memuat...</span>
+									<span id="infoHardware" class="text-right font-bold text-sky-400">Memuat...</span>
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Rendering Engine (GPU)</span>
-									<span id="infoGPU" class="max-w-[50%] truncate text-right font-bold text-blue-400" title="">Memuat...</span>
+									<span id="infoGPU" class="max-w-[50%] truncate text-right font-bold text-sky-400" title="">Memuat...</span>
 								</div>
 							</div>
 						</div>
@@ -2390,6 +2390,14 @@
 			</section>
 		</main>
 		
+<!-- Tombol Melayang Pojok Kiri Atas -->
+<button id="swl-floating-btn" type="button" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Harian">
+	<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+	<i class="fa-solid fa-binoculars text-emerald-400 text-xs"></i>
+	<span>Watchlist</span>
+	<span id="swl-float-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0</span>
+</button>
+
 <!-- Modal Watchlist Pantauan -->
 <div id="swl-modal-backdrop" onclick="if (event.target === this) closeSmartWatchlistModal()">
 	<div id="swl-modal-panel">
@@ -2465,8 +2473,8 @@
 	(function () {
 		const SWL_CACHE_KEY = "stockid_smart_watchlist_modal_v1";
 		const SWL_CACHE_TTL = 5 * 60 * 1000;
-		const SWL_MIN_TURNOVER = 6000000000; // Rp 8 Miliar
-		const SWL_MIN_VOL_RATIO = 5; // Volume > 3x
+		const SWL_MIN_TURNOVER = 6000000000; // Rp 6 Miliar
+		const SWL_MIN_VOL_RATIO = 3; // Volume > 3x
 		const SWL_BATCH_SIZE = typeof WORKER_BATCH_LIMIT !== "undefined" ? WORKER_BATCH_LIMIT : 15;
 		const SWL_WORKER = typeof WORKER_URL !== "undefined" ? WORKER_URL : "https://stockid-api.accespy-mail.workers.dev";
 
