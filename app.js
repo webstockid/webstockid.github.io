@@ -144,72 +144,99 @@ function targetCleanTicker(arr) {
 }
 
 // ==========================================
-// 3. SISTEM CACHE, WAKTU PASAR BEI & UTILITAS MATEMATIKA/UI DASAR
+// 3. SISTEM CACHE 5 MENIT (24 JAM) & UTILITAS MATEMATIKA/UI DASAR
 // ==========================================
-// Komentar: Menjalankan proses Is market open.
+const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 5 menit (aktif penuh 24 jam)
+const NEWS_CACHE_TTL_MS = 10 * 60 * 1000;
+
+// Komentar: Mengecek status jam operasional utama Bursa Efek Indonesia (09:00 - 16:00 WIB).
 function isMarketOpen() {
 	const now = new Date();
-	const day = now.getDay();
+	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	const day = wibDate.getDay();
 	if (day === 0 || day === 6) return false;
-	const hours = now.getHours();
+	const hours = wibDate.getHours();
 	return hours >= 9 && hours < 16;
 }
 
-const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 5 menit (aktif 24 jam penuh)
+// Komentar: Mengecek apakah timestamp cache masih berada dalam masa berlaku 5 menit (24 jam).
+function isCacheValid5Min(timestamp) {
+	if (!timestamp || typeof timestamp !== 'number') return false;
+	return (Date.now() - timestamp) < STOCK_CACHE_TTL_MS;
+}
 
-// Komentar: Membersihkan data cache saham (5 menit / 24 jam) dan berita yang sudah kedaluwarsa dari LocalStorage.
+// Komentar: Membersihkan data cache saham, asing flow, BSJP, whale, dan berita yang sudah kedaluwarsa dari LocalStorage.
 function cleanExpiredCache() {
-	const TEN_MINUTES = 10 * 60 * 1000;
 	for (let i = localStorage.length - 1; i >= 0; i--) {
 		const key = localStorage.key(i);
-		if (key) {
-			try {
-				if (key.startsWith('stock_cache_')) {
-					const item = JSON.parse(localStorage.getItem(key));
-					if (!item || (Date.now() - item.timestamp >= STOCK_CACHE_TTL_MS)) {
-						localStorage.removeItem(key);
-					}
-				} else if (key.startsWith('news_cache_')) {
-					const item = JSON.parse(localStorage.getItem(key));
-					if (!item || (Date.now() - item.timestamp >= TEN_MINUTES)) {
-						localStorage.removeItem(key);
-					}
+		if (!key) continue;
+		try {
+			if (
+				key.startsWith('stock_cache_') ||
+				key === 'stockid_foreign_flow_cache_v4' ||
+				key === 'stockid_bsjp_worker_cache' ||
+				key === 'stockid_whale_worker_cache' ||
+				key === 'stockid_global_market_marquee_v1'
+			) {
+				const item = JSON.parse(localStorage.getItem(key));
+				if (!item || !isCacheValid5Min(item.timestamp)) {
+					localStorage.removeItem(key);
 				}
-			} catch(e) {
-				localStorage.removeItem(key);
+			} else if (key.startsWith('news_cache_') || key.startsWith('ai_news_cache_') || key.startsWith('corp_cache_')) {
+				const item = JSON.parse(localStorage.getItem(key));
+				if (!item || (Date.now() - item.timestamp >= NEWS_CACHE_TTL_MS)) {
+					localStorage.removeItem(key);
+				}
 			}
+		} catch (e) {
+			localStorage.removeItem(key);
 		}
 	}
 }
 
-// Komentar: Mengambil data saham dari cache LocalStorage (siklus 5 menit selama 24 jam penuh).
+// Komentar: Mengambil data saham lengkap (harga, volume, valuasi, rasio volume, asing flow) dari cache 5 menit.
 function getCachedStockData(ticker) {
-	const cacheKey = `stock_cache_${ticker}`;
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	if (!cleanTicker) return null;
+	const cacheKey = `stock_cache_${cleanTicker}`;
 	const cachedRaw = localStorage.getItem(cacheKey);
 	if (!cachedRaw) return null;
 	try {
 		const cache = JSON.parse(cachedRaw);
-		if (cache && cache.data && (Date.now() - cache.timestamp < STOCK_CACHE_TTL_MS)) {
-			return cache.data;
+		if (cache && cache.data && isCacheValid5Min(cache.timestamp)) {
+			return {
+				...cache.data,
+				_cacheTimestamp: cache.timestamp
+			};
 		}
+		localStorage.removeItem(cacheKey);
 	} catch (e) {
-		console.warn(`Error parsing cache for ${ticker}`);
+		localStorage.removeItem(cacheKey);
 	}
 	return null;
 }
 
-// Komentar: Menyimpan data saham terbaru ke dalam cache LocalStorage (TTL 5 menit).
+// Komentar: Menyimpan data saham terbaru ke dalam cache LocalStorage selama 5 menit (berlaku 24 jam).
 function setCachedStockData(ticker, data) {
-	if (!data) return;
-	const cacheKey = `stock_cache_${ticker}`;
+	const cleanTicker = normalizeTickerSymbol(ticker);
+	if (!cleanTicker || !data) return;
+	const cacheKey = `stock_cache_${cleanTicker}`;
+	const now = Date.now();
 	const cachePayload = {
-		timestamp: Date.now(),
-		data: data
+		timestamp: now,
+		data: {
+			...data,
+			ticker: cleanTicker,
+			_cacheTimestamp: now
+		}
 	};
 	try {
 		localStorage.setItem(cacheKey, JSON.stringify(cachePayload));
 	} catch (e) {
 		cleanExpiredCache();
+		try {
+			localStorage.setItem(cacheKey, JSON.stringify(cachePayload));
+		} catch (err) {}
 	}
 }
 
@@ -1298,7 +1325,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
 	}
 }
 
-// Komentar: Menyimpan hasil olahan emiten ke sistem cache global frontend jika tersedia.
+// Komentar: Menyimpan hasil olahan emiten ke sistem cache global 5 menit (24 jam).
 function saveStockToGlobalCache(ticker, stockData) {
 	if (!ticker || !stockData) return;
 	if (typeof setCachedStockData === 'function') {
@@ -1322,6 +1349,7 @@ function computeUnifiedStockMetrics(params) {
 		rawDayHigh,
 		rawDayLow,
 		todayVolumeShares,
+		rawTurnoverOverride,
 		avgPrevVolume,
 		avgPrevTurnover,
 		bandarAvgPriceRaw,
@@ -1342,13 +1370,15 @@ function computeUnifiedStockMetrics(params) {
 
 	// 2. Volume (Lembar & Lot)
 	const currentVolume = Math.max(0, Math.round(todayVolumeShares || 0));
-	const currentLot = Math.round(currentVolume / 100);
+	const currentLot = Math.floor(currentVolume / 100);
 	const bandarAvgPrice = roundToBEITick(bandarAvgPriceRaw || price);
 
-	// 3. Valuasi Transaksi Harian (IDR)
-	const currentValuation = Math.round(currentVolume * (bandarAvgPrice || price));
+	// 3. Valuasi Transaksi Harian (IDR) - memakai akumulasi turnover aktual bursa tanpa distorsi pembulatan fraksi
+	const currentValuation = (typeof rawTurnoverOverride === 'number' && rawTurnoverOverride > 0)
+		? Math.round(rawTurnoverOverride)
+		: Math.round(currentVolume * (bandarAvgPriceRaw || rawPrice || price));
 
-	// 4. Rasio Volume & Valuasi terhadap Rerata Harian (baseline ~20 hari bursa / 1mo)
+	// 4. Rasio Volume & Valuasi terhadap Rerata Harian
 	const safeAvgVol = (avgPrevVolume && avgPrevVolume > 0) ? avgPrevVolume : currentVolume;
 	const safeAvgVal = (avgPrevTurnover && avgPrevTurnover > 0) ? avgPrevTurnover : currentValuation;
 	const volRatio = safeAvgVol > 0 ? Number((currentVolume / safeAvgVol).toFixed(2)) : 1;
@@ -1383,6 +1413,24 @@ function computeUnifiedStockMetrics(params) {
 	const clampedVolRatio = Math.max(0.5, Math.min(volRatio || 1, 3));
 	const foreignWeight = 0.15 + ((clampedVolRatio - 0.5) / 2.5) * 0.20;
 	const netFlowEstimate = Math.round(currentValuation * clv * foreignWeight);
+	const isNetBuy = netFlowEstimate >= 0;
+
+	const foreignFlow = {
+		ticker,
+		price,
+		prevClose,
+		high: dayHigh,
+		low: dayLow,
+		volume: currentVolume,
+		turnover: currentValuation,
+		changePercent: changePct,
+		clv: Number(clv.toFixed(3)),
+		volRatio,
+		foreignWeight: Number((foreignWeight * 100).toFixed(1)),
+		netFlowEstimate,
+		status: isNetBuy ? 'NET BUY' : 'NET SELL',
+		type: isNetBuy ? 'BUY' : 'SELL'
+	};
 
 	return {
 		ticker,
@@ -1396,6 +1444,7 @@ function computeUnifiedStockMetrics(params) {
 		ma10,
 		ma20,
 		currentVolume,
+		avgDailyVolume: Math.round(safeAvgVol),
 		avgVolume: Math.round(safeAvgVol),
 		volYesterday: Math.round(safeAvgVol),
 		volRatio,
@@ -1411,6 +1460,7 @@ function computeUnifiedStockMetrics(params) {
 		clv: Number(clv.toFixed(3)),
 		foreignWeight: Number((foreignWeight * 100).toFixed(1)),
 		netFlowEstimate,
+		foreignFlow,
 		historicalPrices
 	};
 }
@@ -1481,21 +1531,36 @@ function parseYahooChartResult(rawTicker, rawJson) {
 	const prevSession = sessions.length >= 2 ? sessions[sessions.length - 2] : null;
 	const rawPrevClose = Number(prevSession?.close || meta.previousClose || meta.chartPreviousClose || rawPrice);
 
-	// Volume, Lot, Valuasi, dan VWAP sesi terakhir
+	// Ambil volume kumulatif terbesar antara candle sesi & meta.regularMarketVolume agar tidak terpotong
 	const latestSession = sessions[sessions.length - 1];
-	const todayVolumeShares = Math.max(latestSession?.volume || 0, Number(meta.regularMarketVolume || 0));
-	const bandarAvgPriceRaw = (latestSession && latestSession.volume > 0)
-		? (latestSession.turnover / latestSession.volume)
+	const sessionCandleVol = Number(latestSession?.volume || 0);
+	const metaMarketVol = Number(meta.regularMarketVolume || 0);
+	const todayVolumeShares = Math.max(sessionCandleVol, metaMarketVol);
+
+	// Hitung valuasi total (turnover candle intraday + selisih volume meta bursa pada harga aktual)
+	const extraShares = Math.max(0, todayVolumeShares - sessionCandleVol);
+	const rawTurnover = (latestSession && latestSession.turnover > 0)
+		? (latestSession.turnover + (extraShares * rawPrice))
+		: (todayVolumeShares * rawPrice);
+
+	const bandarAvgPriceRaw = todayVolumeShares > 0
+		? (rawTurnover / todayVolumeShares)
 		: rawPrice;
 
-	// Rata-rata Volume & Valuasi Harian dari seluruh sesi aktif sebelumnya (range 1mo ~ 20 hari bursa)
+	// Rata-rata Volume & Valuasi Harian dari seluruh sesi aktif sebelumnya atau metadata bursa
 	const validPrevSessions = sessions.slice(0, -1).filter(s => s.volume > 0);
-	const avgPrevVolume = validPrevSessions.length > 0
+	const sessionAvgVolume = validPrevSessions.length > 0
 		? validPrevSessions.reduce((acc, s) => acc + s.volume, 0) / validPrevSessions.length
-		: todayVolumeShares;
-	const avgPrevTurnover = validPrevSessions.length > 0
-		? validPrevSessions.reduce((acc, s) => acc + s.turnover, 0) / validPrevSessions.length
-		: (todayVolumeShares * bandarAvgPriceRaw);
+		: 0;
+	const metaAvgVolume = Number(meta.averageDailyVolume10Day || meta.averageDailyVolume3Month || 0);
+	const avgPrevVolume = sessionAvgVolume > 0
+		? sessionAvgVolume
+		: (metaAvgVolume > 0 ? metaAvgVolume : todayVolumeShares);
+
+	const validPrevTurnovers = validPrevSessions.filter(s => s.turnover > 0);
+	const avgPrevTurnover = validPrevTurnovers.length > 0
+		? validPrevTurnovers.reduce((acc, s) => acc + s.turnover, 0) / validPrevTurnovers.length
+		: rawTurnover;
 
 	// Moving Average (MA5, MA10, MA20) berbasis penutupan harian (atau candle terakhir jika sesi < 5)
 	const dailyCloses = sessions.length >= 5 ? sessions.map(s => s.close) : validCandles.map(c => c.close);
@@ -1521,6 +1586,7 @@ function parseYahooChartResult(rawTicker, rawJson) {
 		rawDayHigh: Number(meta.regularMarketDayHigh || latestSession?.high || rawPrice),
 		rawDayLow: Number(meta.regularMarketDayLow || latestSession?.low || rawPrice),
 		todayVolumeShares,
+		rawTurnoverOverride: rawTurnover,
 		avgPrevVolume,
 		avgPrevTurnover,
 		bandarAvgPriceRaw,
@@ -1535,7 +1601,7 @@ function parseYahooChartResult(rawTicker, rawJson) {
 	});
 }
 
-// Komentar: Mengambil data 1 emiten secara real-time (untuk Chart Detail, Kalkulator, atau pencarian tunggal).
+// Komentar: Mengambil data 1 emiten secara real-time dengan prioritas cache 5 menit (24 jam) sebelum memanggil worker.
 async function fetchRealtimeStockData(rawTicker, forceRefresh = false, silent = false) {
 	if (!rawTicker) return null;
 	const cleanTicker = normalizeTickerSymbol(rawTicker);
@@ -1546,29 +1612,41 @@ async function fetchRealtimeStockData(rawTicker, forceRefresh = false, silent = 
 	}
 
 	const yahooSymbol = toYahooTickerSymbol(cleanTicker);
-	const freshParam = forceRefresh ? '&fresh=1' : '';
-	try {
-		const response = await fetch(`${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}${freshParam}`);
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status}`);
-		}
+	const requestKey = `single_${cleanTicker}`;
 
-		const rawJson = await response.json();
-		const parsedStock = parseYahooChartResult(cleanTicker, rawJson);
-
-		if (parsedStock) {
-			saveStockToGlobalCache(cleanTicker, parsedStock);
-		}
-		return parsedStock;
-	} catch (error) {
-		if (!silent && typeof showToast === 'function') {
-			showToast(`Saham $${cleanTicker} Sudah Desleting: ${error.message}`, 'error');
-		}
-		return null;
+	if (pendingFetchRequests.has(requestKey)) {
+		return pendingFetchRequests.get(requestKey);
 	}
+
+	const fetchPromise = (async () => {
+		try {
+			const response = await fetch(`${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}`);
+			if (!response.ok) {
+				throw new Error(`HTTP ${response.status}`);
+			}
+
+			const rawJson = await response.json();
+			const parsedStock = parseYahooChartResult(cleanTicker, rawJson);
+
+			if (parsedStock) {
+				saveStockToGlobalCache(cleanTicker, parsedStock);
+			}
+			return parsedStock;
+		} catch (error) {
+			if (!silent && typeof showToast === 'function') {
+				showToast(`Saham $${cleanTicker} gagal dimuat: ${error.message}`, 'error');
+			}
+			return null;
+		} finally {
+			pendingFetchRequests.delete(requestKey);
+		}
+	})();
+
+	pendingFetchRequests.set(requestKey, fetchPromise);
+	return fetchPromise;
 }
 
-// Komentar: Mengambil hingga 15 emiten sekaligus dalam 1 kali request ke endpoint ?symbols= Cloudflare Worker.
+// Komentar: Mengambil hingga 15 emiten sekaligus dalam 1 kali request ke endpoint ?symbols= Cloudflare Worker (patuh cache 5 menit / 24 jam).
 async function fetchBatchRealtimeStockData(tickers = [], forceRefresh = false, silent = true) {
 	if (!Array.isArray(tickers) || tickers.length === 0) return [];
 
@@ -1596,11 +1674,10 @@ async function fetchBatchRealtimeStockData(tickers = [], forceRefresh = false, s
 	}
 
 	// 2. Pecah menjadi potongan maksimal 15 emiten sesuai batas subrequest Cloudflare Worker
-	const freshParam = forceRefresh ? '&fresh=1' : '';
 	for (let i = 0; i < toFetch.length; i += WORKER_BATCH_LIMIT) {
 		const chunk = toFetch.slice(i, i + WORKER_BATCH_LIMIT);
 		const yahooSymbols = chunk.map(t => toYahooTickerSymbol(t)).join(',');
-		const requestUrl = `${WORKER_URL}?symbols=${encodeURIComponent(yahooSymbols)}${freshParam}`;
+		const requestUrl = `${WORKER_URL}?symbols=${encodeURIComponent(yahooSymbols)}`;
 
 		try {
 			let batchPromise = activeBatchRequests.get(requestUrl);
@@ -1662,8 +1739,8 @@ function normalizeStockPayload(raw, ticker) {
 
 	if (typeof raw.price === 'number') {
 		const prev = raw.prevClose || raw.previousClose || raw.price;
-		const vol = raw.volume || (raw.currentLot ? raw.currentLot * 100 : raw.currentVolume) || 0;
-		const avgVol = raw.avgVolume || raw.averageDailyVolume10Day || raw.volYesterday || vol || 1;
+		const vol = raw.currentVolume || raw.volume || (raw.currentLot ? raw.currentLot * 100 : 0) || 0;
+		const avgVol = raw.avgDailyVolume || raw.avgVolume || raw.averageDailyVolume10Day || raw.volYesterday || vol || 1;
 		const volRatio = typeof raw.volRatio === 'number' ? raw.volRatio : (vol / (avgVol || 1));
 		const histPrices = Array.isArray(raw.historicalPrices)
 			? raw.historicalPrices.filter(p => typeof p === 'number' && !isNaN(p) && p > 0)
@@ -1685,6 +1762,7 @@ function normalizeStockPayload(raw, ticker) {
 
 		const low52Candidates = [raw52Low, histLow, low20Val, dayLowVal, raw.price].filter(v => typeof v === 'number' && v > 0);
 		const low52wVal = low52Candidates.length > 0 ? Math.min(...low52Candidates) : raw.price;
+		const turnoverVal = raw.currentValuation || raw.turnover || (raw.price * vol);
 
 		return {
 			ticker,
@@ -1701,77 +1779,35 @@ function normalizeStockPayload(raw, ticker) {
 			fiftyTwoWeekLow: low52wVal,
 			volume: vol,
 			avgVolume: avgVol,
+			avgDailyVolume: avgVol,
 			volRatioDirect: typeof raw.volRatio === 'number' ? raw.volRatio : null,
 			volRatio: volRatio,
-			turnover: raw.currentValuation || (raw.price * vol),
+			turnover: turnoverVal,
+			currentValuation: turnoverVal,
 			ma5: raw.ma5 || raw.price,
 			ma10: raw.ma10 || raw.price,
 			ma20: raw.ma20 || raw.price,
 			bandarAvgPrice: raw.bandarAvgPrice || raw.ma20 || raw.price,
 			historicalPrices: histPrices,
+			netFlowEstimate: typeof raw.netFlowEstimate === 'number' ? raw.netFlowEstimate : 0,
+			foreignFlow: raw.foreignFlow || null,
 			changePercent: typeof raw.changePercent === 'number'
 				? raw.changePercent
 				: (typeof raw.changePct === 'number' ? raw.changePct : ((raw.price - prev) / (prev || 1)) * 100)
 		};
 	}
 
-	const result = raw?.chart?.result?.[0] || raw;
-	const meta = result?.meta;
-	if (!meta || !meta.regularMarketPrice) return null;
-
-	const price = meta.regularMarketPrice;
-	const prevClose = meta.chartPreviousClose || meta.previousClose || price;
-	const quote = result?.indicators?.quote?.[0] || {};
-	const validCloses = (quote.close || []).filter(c => c != null && c > 0);
-	const validHighs = (quote.high || []).filter(h => h != null && h > 0);
-	const validLows = (quote.low || []).filter(l => l != null && l > 0);
-	const validVols = (quote.volume || []).filter(v => v != null && v > 0);
-	const avgVol = validVols.length
-		? validVols.reduce((sum, v) => sum + v, 0) / validVols.length
-		: (meta.regularMarketVolume || 1);
-	const lastVol = meta.regularMarketVolume || validVols[validVols.length - 1] || 0;
-	const calcMA = (period) => {
-		if (!validCloses.length) return price;
-		const slice = validCloses.slice(-period);
-		return slice.reduce((a, b) => a + b, 0) / slice.length;
-	};
-
-	const high20Val = validHighs.length > 0 ? Math.max(...validHighs.slice(-20), price) : price;
-	const low20Val = validLows.length > 0 ? Math.min(...validLows.slice(-20), price) : price;
-	const high52wVal = meta.fiftyTwoWeekHigh || (validHighs.length > 0 ? Math.max(...validHighs, price) : high20Val);
-	const low52wVal = meta.fiftyTwoWeekLow || (validLows.length > 0 ? Math.min(...validLows, price) : low20Val);
-
-	return {
-		ticker,
-		price,
-		prevClose,
-		open: meta.regularMarketOpen || price,
-		high: meta.regularMarketDayHigh || price,
-		low: meta.regularMarketDayLow || price,
-		high20: high20Val,
-		low20: low20Val,
-		high52w: high52wVal,
-		low52w: low52wVal,
-		fiftyTwoWeekHigh: high52wVal,
-		fiftyTwoWeekLow: low52wVal,
-		volume: lastVol,
-		avgVolume: avgVol,
-		volRatio: lastVol / (avgVol || 1),
-		turnover: price * lastVol,
-		ma5: calcMA(5),
-		ma10: calcMA(10),
-		ma20: calcMA(20),
-		bandarAvgPrice: calcMA(20),
-		historicalPrices: validCloses,
-		changePercent: ((price - prevClose) / (prevClose || 1)) * 100
-	};
+	const normalizedJson = raw?.chart?.result?.[0]
+		? raw
+		: (raw?.results?.[0] ? { chart: { result: [raw.results[0]] } } : { chart: { result: [raw] } });
+	return parseYahooChartResult(ticker, normalizedJson);
 }
 
 // ==========================================
 // 7. GLOBAL MARKET MARQUEE & RADAR SAHAM TRENDING (HEADER LIVE)
 // ==========================================
 const GLOBAL_MARQUEE_CACHE_KEY = 'stockid_global_market_marquee_v1';
-const GLOBAL_MARQUEE_CACHE_TTL = 3 * 60 * 1000;
+const GLOBAL_MARQUEE_CACHE_TTL = STOCK_CACHE_TTL_MS;
 // Komentar: Daftar instrumen indeks bursa dunia, kripto, dan komoditas beserta konfigurasi logo SVG.
 const GLOBAL_MARKET_INSTRUMENTS = [
 	// INDONESIA
@@ -2726,7 +2762,7 @@ async function fetchKLineChartData(ticker, intervalKey = '15', forceRefresh = fa
 	const cleanTicker = normalizeTickerSymbol(ticker) || 'MDIA';
 	const cfg = KLINE_TIMEFRAME_MAP[intervalKey] || KLINE_TIMEFRAME_MAP['15'];
 	const cacheKey = `${cleanTicker}_${intervalKey}`;
-	const CACHE_TTL = 3 * 60 * 1000;
+	const CACHE_TTL = STOCK_CACHE_TTL_MS;
 
 	if (!forceRefresh && klineChartState.cache.has(cacheKey)) {
 		const cached = klineChartState.cache.get(cacheKey);
@@ -3514,15 +3550,6 @@ async function generateAISignal(ticker, isManualSearch = false) {
 		renderAISignalUI(cleanTicker, cachedData, true);
 		checkPriceAlertsRealtime(cleanTicker, cachedData.price);
 		checkWhaleAlertRealtime(cleanTicker, cachedData);
-
-		fetchRealtimeStockData(cleanTicker, true).then(freshData => {
-			if (freshData) {
-				globalStockData = freshData;
-				renderAISignalUI(cleanTicker, freshData, false);
-				checkPriceAlertsRealtime(cleanTicker, freshData.price);
-				checkWhaleAlertRealtime(cleanTicker, freshData);
-			}
-		});
 		return;
 	}
 
@@ -3617,12 +3644,12 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			<p class="leading-relaxed pt-1.5 border-t border-slate-900/60"><strong class="text-slate-200"><u>Rentang Volatilitas 20 Hari</u>:</strong> Pergerakan saham ${ticker} bergerak dalam koridor rentang antara Rp ${stockData.low20.toLocaleString('id-ID')} <strong class="text-amber-400">(Low MA20)</strong> hingga Rp ${stockData.high20.toLocaleString('id-ID')} <strong class="text-emerald-400">(High MA20)</strong>.</p>
 		`;
 
-		const foreignEvalAI = typeof calculateRealisticForeignFlow === 'function'
+		const flowDataAI = stockData.foreignFlow || (typeof calculateRealisticForeignFlow === 'function'
 			? calculateRealisticForeignFlow(stockData)
-			: { netFlowEstimate: stockData.netFlowEstimate || 0 };
-		const netFlowAI = typeof stockData.netFlowEstimate === 'number'
-			? stockData.netFlowEstimate
-			: foreignEvalAI.netFlowEstimate;
+			: { netFlowEstimate: stockData.netFlowEstimate || 0 });
+		const netFlowAI = typeof flowDataAI.netFlowEstimate === 'number'
+			? flowDataAI.netFlowEstimate
+			: (stockData.netFlowEstimate || 0);
 		const isNetBuyAI = netFlowAI >= 0;
 		const formatFlowSafe = typeof formatForeignFlowNominal === 'function'
 			? formatForeignFlowNominal
@@ -5011,7 +5038,7 @@ function getBSJPClosingSessionKey() {
 	return `${year}-${month}-${day}`;
 }
 
-// Komentar: Mengambil data saham dari cache BSJP Radar dengan siklus TTL 5 menit selama 24 jam penuh.
+// Komentar: Mengambil data saham dari cache BSJP Radar dengan masa berlaku 5 menit selama 24 jam penuh.
 function getBSJPWorkerCache() {
 	const CACHE_KEY = 'stockid_bsjp_worker_cache';
 	const raw = localStorage.getItem(CACHE_KEY);
@@ -5021,9 +5048,10 @@ function getBSJPWorkerCache() {
 		const parsed = JSON.parse(raw);
 		if (!parsed || !Array.isArray(parsed.stocks) || parsed.stocks.length === 0) return null;
 
-		if ((Date.now() - parsed.timestamp) < STOCK_CACHE_TTL_MS) {
+		if (isCacheValid5Min(parsed.timestamp)) {
 			return parsed;
 		}
+		localStorage.removeItem(CACHE_KEY);
 		return null;
 	} catch (e) {
 		localStorage.removeItem(CACHE_KEY);
@@ -5031,11 +5059,10 @@ function getBSJPWorkerCache() {
 	}
 }
 
-// Komentar: Menyimpan hasil data saham dari worker ke dalam cache BSJP Radar (TTL 5 menit / 24 jam).
+// Komentar: Menyimpan hasil data saham dari worker ke dalam cache BSJP Radar selama 5 menit (24 jam).
 function setBSJPWorkerCache(stocks, isComplete = false, customTimestamp = null) {
 	if (!Array.isArray(stocks) || stocks.length === 0) return;
 	const CACHE_KEY = 'stockid_bsjp_worker_cache';
-	const isIntraday = isBSJPIntradayCacheActive();
 	const compactStocks = stocks.map(item => ({
 		ticker: item.ticker,
 		isWarrant: item.isWarrant || false,
@@ -5045,20 +5072,21 @@ function setBSJPWorkerCache(stocks, isComplete = false, customTimestamp = null) 
 		ma5: item.ma5,
 		ma10: item.ma10,
 		ma20: item.ma20,
+		currentVolume: item.currentVolume,
+		avgDailyVolume: item.avgDailyVolume || item.avgVolume || item.currentVolume,
 		volRatio: item.volRatio,
 		valRatio: item.valRatio,
 		high20: item.high20,
 		low20: item.low20,
-		currentVolume: item.currentVolume,
 		currentLot: item.currentLot,
 		currentValuation: item.currentValuation,
 		bandarAvgPrice: item.bandarAvgPrice,
-		netFlowEstimate: item.netFlowEstimate || 0
+		netFlowEstimate: item.netFlowEstimate || 0,
+		foreignFlow: item.foreignFlow || null
 	}));
 	const payload = {
 		timestamp: customTimestamp || Date.now(),
-		mode: isIntraday ? 'intraday' : 'closing',
-		sessionKey: getBSJPClosingSessionKey(),
+		mode: '24h_5m',
 		isComplete: isComplete,
 		stocks: compactStocks
 	};
@@ -5954,8 +5982,8 @@ function renderFilteredForeignFlow() {
 
 }
 
-// Komentar: Memindai estimasi arus dana asing (Foreign Net Flow) secara real-time acak A-Z dan memperbarui tampilan.
-async function loadForeignFlowData(forceRefresh = true) {
+// Komentar: Memindai estimasi arus dana asing (Foreign Net Flow) dengan cache 5 menit penuh selama 24 jam.
+async function loadForeignFlowData(forceRefresh = false) {
 	initForeignFlowCustomDropdowns();
 
 	const btn = document.getElementById('btnLoadForeignFlow')
@@ -5982,15 +6010,15 @@ async function loadForeignFlowData(forceRefresh = true) {
 		navigator.vibrate(100);
 	}
 
-	// Gunakan cache lokal jika pemindaian tidak dipaksa refresh (forceRefresh === false)
-	if (forceRefresh === false) {
+	// 1. Cek cache agregat Asing Flow 5 menit (aktif 24 jam penuh)
+	if (!forceRefresh) {
 		try {
 			const cachedRaw = localStorage.getItem(FOREIGN_FLOW_CACHE_KEY);
 			if (cachedRaw) {
 				const cached = JSON.parse(cachedRaw);
 				if (
 					cached &&
-					(Date.now() - cached.timestamp) < FOREIGN_FLOW_CACHE_TTL &&
+					isCacheValid5Min(cached.timestamp) &&
 					Array.isArray(cached.data) &&
 					cached.data.length > 0
 				) {
@@ -6048,10 +6076,8 @@ async function loadForeignFlowData(forceRefresh = true) {
 			const fetchedBatch = await fetchBatchRealtimeStockData(batch, forceRefresh, true);
 
 			fetchedBatch.forEach(raw => {
-				if (!raw || !raw.ticker) return;
-				const norm = normalizeStockPayload(raw, raw.ticker);
-				if (!norm || norm.price <= 0) return;
-				const flowItem = calculateRealisticForeignFlow(norm);
+				if (!raw || !raw.ticker || raw.price <= 0) return;
+				const flowItem = raw.foreignFlow || calculateRealisticForeignFlow(normalizeStockPayload(raw, raw.ticker));
 				if (flowItem) collected.push(flowItem);
 			});
 
@@ -9450,7 +9476,7 @@ async function ptRefreshPortoPrices(isAuto = false) {
 	let hasUpdates = false;
 
 	for (let item of acc.portfolio) {
-		const data = await fetchRealtimeStockData(item.ticker, true);
+		const data = await fetchRealtimeStockData(item.ticker, !isAuto);
 		if (data && data.price) {
 			hasUpdates = true;
 			// ASYNC FIX: Auto Jual jika kena SL atau TP
@@ -10167,7 +10193,7 @@ function getWhaleClosingSessionKey() {
 	return `${year}-${month}-${day}`;
 }
 
-// Komentar: Mengambil data saham dari cache Whale Radar dengan siklus TTL 5 menit selama 24 jam penuh.
+// Komentar: Mengambil data saham dari cache Whale Radar dengan masa berlaku 5 menit selama 24 jam penuh.
 function getWhaleWorkerCache() {
 	const CACHE_KEY = 'stockid_whale_worker_cache';
 	const raw = localStorage.getItem(CACHE_KEY);
@@ -10177,9 +10203,10 @@ function getWhaleWorkerCache() {
 		const parsed = JSON.parse(raw);
 		if (!parsed || !Array.isArray(parsed.stocks) || parsed.stocks.length === 0) return null;
 
-		if ((Date.now() - parsed.timestamp) < STOCK_CACHE_TTL_MS) {
+		if (isCacheValid5Min(parsed.timestamp)) {
 			return parsed;
 		}
+		localStorage.removeItem(CACHE_KEY);
 		return null;
 	} catch (e) {
 		localStorage.removeItem(CACHE_KEY);
@@ -10187,15 +10214,13 @@ function getWhaleWorkerCache() {
 	}
 }
 
-// Komentar: Menyimpan hasil data saham dari worker ke dalam cache Whale Radar (TTL 5 menit / 24 jam).
+// Komentar: Menyimpan hasil data saham dari worker ke dalam cache Whale Radar selama 5 menit (24 jam).
 function setWhaleWorkerCache(stocks, isComplete = false) {
 	if (!Array.isArray(stocks) || stocks.length === 0) return;
 	const CACHE_KEY = 'stockid_whale_worker_cache';
-	const isIntraday = isWhaleIntradayCacheActive();
 	const payload = {
 		timestamp: Date.now(),
-		mode: isIntraday ? 'intraday' : 'closing',
-		sessionKey: getWhaleClosingSessionKey(),
+		mode: '24h_5m',
 		isComplete: isComplete,
 		stocks: stocks
 	};
