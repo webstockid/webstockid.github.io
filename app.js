@@ -10626,9 +10626,9 @@ async function checkWhaleAlertRealtime(ticker, stockData) {
 			shouldAlert = true;
 		} else {
 			// Hanya tampilkan kembali jika volume dan valuasi sama-sama naik minimal 0.5x dari sebelumnya
-			const isVolStepUp = Number((vol - lastAlert.volRatio).toFixed(2)) >= 0.5;
+			const isVolStepUp = Number((vol - lastAlert.volRatio).toFixed(2)) >= 0.3;
 			const isValStepUp = lastAlert.valuation > 0
-				? Number(((valuasi - lastAlert.valuation) / lastAlert.valuation).toFixed(2)) >= 0.5
+				? Number(((valuasi - lastAlert.valuation) / lastAlert.valuation).toFixed(2)) >= 0.3
 				: valuasi > 0;
 
 			if (isVolStepUp && isValStepUp) {

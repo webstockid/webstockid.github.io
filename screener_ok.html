@@ -384,6 +384,117 @@
 			.vip-msg-animate {
 				animation: vipStatusPop 0.25s ease-out forwards;
 			}
+			
+			#swl-floating-btn {
+		position: fixed;
+		top: 12px;
+		left: 12px;
+		z-index: 65;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 13px;
+		border-radius: 12px;
+		background: rgba(15, 23, 42, 0.92);
+		border: 1px solid rgba(16, 185, 129, 0.35);
+		color: #ecfdf5;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		backdrop-filter: blur(8px);
+		transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+		box-shadow: none !important;
+	}
+	#swl-floating-btn:hover {
+		border-color: #10b981;
+		background: rgba(6, 78, 59, 0.92);
+	}
+	#swl-floating-btn:active {
+		transform: scale(0.97);
+	}
+	body.light-mode #swl-floating-btn {
+		background: rgba(255, 255, 255, 0.95);
+		border-color: #cbd5e1;
+		color: #0f172a;
+	}
+	body.light-mode #swl-floating-btn:hover {
+		border-color: #10b981;
+		background: #ecfdf5;
+	}
+	#swl-modal-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 90;
+		background: rgba(2, 6, 23, 0.78);
+		backdrop-filter: blur(4px);
+		display: none;
+		align-items: center;
+		justify-content: center;
+		padding: 12px;
+	}
+	#swl-modal-backdrop.active {
+		display: flex;
+	}
+	#swl-modal-panel {
+		width: 100%;
+		max-width: 980px;
+		max-height: 90vh;
+		display: flex;
+		flex-direction: column;
+		border-radius: 16px;
+		background: #0b1120;
+		border: 1px solid #1e293b;
+		color: #f1f5f9;
+		overflow: hidden;
+		box-shadow: none !important;
+	}
+	body.light-mode #swl-modal-panel {
+		background: #ffffff;
+		border-color: #e2e8f0;
+		color: #0f172a;
+	}
+	.swl-surface {
+		background: #111827;
+		border: 1px solid #1e293b;
+		box-shadow: none !important;
+	}
+	body.light-mode .swl-surface {
+		background: #f8fafc;
+		border-color: #e2e8f0;
+	}
+	.swl-card {
+		background: #0f172a;
+		border: 1px solid #1e293b;
+		border-radius: 14px;
+		transition: border-color 0.2s ease;
+		box-shadow: none !important;
+	}
+	.swl-card:hover {
+		border-color: rgba(16, 185, 129, 0.5);
+	}
+	body.light-mode .swl-card {
+		background: #ffffff;
+		border-color: #e2e8f0;
+	}
+	body.light-mode .swl-card:hover {
+		border-color: #10b981;
+	}
+	.swl-pill {
+		background: #1e293b;
+		border: 1px solid #334155;
+		box-shadow: none !important;
+	}
+	body.light-mode .swl-pill {
+		background: #f1f5f9;
+		border-color: #cbd5e1;
+	}
+	#swl-list-container::-webkit-scrollbar {
+		width: 6px;
+	}
+	#swl-list-container::-webkit-scrollbar-thumb {
+		background: #334155;
+		border-radius: 9999px;
+	}
 		</style>
 	</head>
 
@@ -2278,6 +2389,573 @@
 				</div>
 			</section>
 		</main>
+		
+		<!-- Tombol Melayang Pojok Kiri Atas -->
+<button id="swl-floating-btn" type="button" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Harian">
+	<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+	<i class="fa-solid fa-binoculars text-emerald-400 text-xs"></i>
+	<span>Watchlist</span>
+	<span id="swl-float-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0</span>
+</button>
+
+<!-- Modal Watchlist Pantauan -->
+<div id="swl-modal-backdrop" onclick="if (event.target === this) closeSmartWatchlistModal()">
+	<div id="swl-modal-panel">
+		<!-- Header Modal -->
+		<div class="px-4 py-3.5 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+			<div class="flex items-center gap-2.5">
+				<div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+					<i class="fa-solid fa-binoculars text-sm"></i>
+				</div>
+				<div>
+					<div class="flex items-center gap-2">
+						<h3 class="text-sm sm:text-base font-bold tracking-tight">Watchlist Pantauan Saham</h3>
+						<span id="swl-count-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">0 Saham</span>
+					</div>
+					<p class="text-[11px] text-slate-400">Filter: Harga &gt; MA5 / MA10 / MA20 &bull; Volume &gt; 3x &bull; Transaksi &gt; Rp 6 Miliar</p>
+				</div>
+			</div>
+
+			<div class="flex items-center gap-2">
+				<button id="swl-btn-scan" type="button" onclick="runSmartWatchlistScan(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 transition flex items-center gap-1.5">
+					<i id="swl-scan-icon" class="fa-solid fa-rotate"></i>
+					<span>Scan Ulang</span>
+				</button>
+				<button id="swl-btn-copy-all" type="button" onclick="copyAllSmartWatchlist()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500/40 transition flex items-center gap-1.5">
+					<i class="fa-regular fa-copy"></i>
+					<span>Salin Semua</span>
+				</button>
+				<button type="button" onclick="closeSmartWatchlistModal()" class="w-8 h-8 rounded-lg border border-slate-700/80 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 flex items-center justify-center transition" title="Tutup">
+					<i class="fa-solid fa-xmark text-sm"></i>
+				</button>
+			</div>
+		</div>
+
+		<!-- Toolbar Filter & Progress -->
+		<div class="px-4 py-2.5 border-b border-slate-800/70 swl-surface flex flex-wrap items-center justify-between gap-2.5">
+			<div class="relative flex-1 min-w-[200px]">
+				<i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+				<input id="swl-search-input" type="text" oninput="renderSmartWatchlistItems()" placeholder="Cari kode saham (misal: BBCA, BUMI, ANTM)..." class="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-slate-900/80 border border-slate-700/80 focus:border-emerald-500 focus:outline-none text-slate-100 placeholder-slate-500">
+			</div>
+			<div class="flex items-center gap-1.5 text-[11px]">
+				<select id="swl-ma-filter" onchange="renderSmartWatchlistItems()" class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-slate-200 focus:border-emerald-500 focus:outline-none">
+					<option value="ALL">Semua Kondisi MA</option>
+					<option value="ALL_3">Di Atas MA5, MA10 &amp; MA20</option>
+					<option value="MA5">Di Atas MA5</option>
+					<option value="MA10">Di Atas MA10</option>
+					<option value="MA20">Di Atas MA20</option>
+				</select>
+				<span id="swl-last-updated" class="text-[11px] text-slate-400 hidden sm:inline">Siap dipindai</span>
+			</div>
+		</div>
+
+		<!-- Progress Bar -->
+		<div id="swl-progress-wrap" class="hidden px-4 py-2 bg-emerald-950/30 border-b border-emerald-500/20">
+			<div class="flex items-center justify-between text-[11px] text-emerald-300 mb-1">
+				<span id="swl-progress-text">Memindai saham potensi watchlist...</span>
+				<span id="swl-progress-pct" class="font-mono font-bold">0%</span>
+			</div>
+			<div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+				<div id="swl-progress-bar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%;"></div>
+			</div>
+		</div>
+
+		<!-- Daftar Card Saham -->
+		<div id="swl-list-container" class="p-4 overflow-y-auto flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
+			<div class="col-span-full py-12 text-center text-slate-400 text-xs">
+				Klik tombol <b>Watchlist</b> atau <b>Scan Ulang</b> untuk memuat daftar pantauan real-time.
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	(function () {
+		const SWL_CACHE_KEY = "stockid_smart_watchlist_modal_v1";
+		const SWL_CACHE_TTL = 5 * 60 * 1000;
+		const SWL_MIN_TURNOVER = 6000000000; // Rp 6 Miliar
+		const SWL_MIN_VOL_RATIO = 3; // Volume > 3x
+		const SWL_BATCH_SIZE = typeof WORKER_BATCH_LIMIT !== "undefined" ? WORKER_BATCH_LIMIT : 15;
+		const SWL_WORKER = typeof WORKER_URL !== "undefined" ? WORKER_URL : "https://stockid-api.accespy-mail.workers.dev";
+
+		let swlAllResults = [];
+		let swlIsScanning = false;
+
+		function swlFeedback(type) {
+			try {
+				if (typeof AudioFX !== "undefined" && AudioFX && typeof AudioFX.play === "function") {
+					AudioFX.play(type || "click");
+				}
+				if (navigator.vibrate) {
+					navigator.vibrate(100);
+				}
+			} catch (e) {}
+		}
+
+		function swlRoundTick(price, mode) {
+			if (!price || isNaN(price) || price <= 0) return 0;
+			if (typeof roundToBEITick === "function") {
+				return roundToBEITick(price, mode || "nearest");
+			}
+			let tick = 1;
+			if (price > 5000) tick = 25;
+			else if (price > 2000) tick = 10;
+			else if (price > 500) tick = 5;
+			else if (price > 200) tick = 2;
+
+			if (mode === "ceil") return Math.ceil(price / tick) * tick;
+			if (mode === "floor") return Math.floor(price / tick) * tick;
+			return Math.round(price / tick) * tick;
+		}
+
+		function swlFormatRp(num) {
+			if (!num || isNaN(num)) return "Rp 0";
+			return "Rp " + Math.round(num).toLocaleString("id-ID");
+		}
+
+		function swlFormatTurnover(val) {
+			if (val >= 1e12) return "Rp " + (val / 1e12).toFixed(2).replace(".", ",") + " T";
+			if (val >= 1e9) return "Rp " + (val / 1e9).toFixed(2).replace(".", ",") + " M";
+			if (val >= 1e6) return "Rp " + (val / 1e6).toFixed(1).replace(".", ",") + " Jt";
+			return swlFormatRp(val);
+		}
+
+		function swlCalcSMA(arr, period) {
+			if (!Array.isArray(arr) || arr.length < period) return 0;
+			const slice = arr.slice(arr.length - period);
+			const sum = slice.reduce((acc, v) => acc + v, 0);
+			return sum / period;
+		}
+
+		function swlGetWatchlistPool() {
+			if (typeof uniqueRadarWatchlist !== "undefined" && Array.isArray(uniqueRadarWatchlist) && uniqueRadarWatchlist.length > 0) {
+				return uniqueRadarWatchlist.map((t) => String(t).replace(/\.JK$/i, "").trim().toUpperCase());
+			}
+			return [
+				"BBCA", "BBRI", "BMRI", "BBNI", "BRIS", "TLKM", "ASII", "UNTR", "ADRO", "PTBA",
+				"ITMG", "PGAS", "ANTM", "INCO", "MDKA", "AMMN", "BREN", "TPIA", "CUAN", "PTRO",
+				"BUMI", "DEWA", "BRMS", "ENRG", "MEDC", "AKRA", "INKP", "TKIM", "CPIN", "JPFA",
+				"ICBP", "INDF", "KLBF", "SIDO", "MIKA", "HEAL", "GOTO", "BUKA", "EMTK", "SCMA",
+				"MNCN", "BMTR", "CTRA", "BSDE", "PWON", "SMRA", "PANI", "CBDK", "RAJA", "RATU"
+			];
+		}
+
+		function swlEvaluateChartResult(ticker, chartResult) {
+			if (!chartResult || !chartResult.meta) return null;
+			const meta = chartResult.meta;
+			const quote = (chartResult.indicators && chartResult.indicators.quote && chartResult.indicators.quote[0]) || {};
+			const rawCloses = quote.close || [];
+			const rawHighs = quote.high || [];
+			const rawLows = quote.low || [];
+			const rawVols = quote.volume || [];
+
+			const closes = [];
+			const highs = [];
+			const lows = [];
+			const vols = [];
+
+			for (let i = 0; i < rawCloses.length; i++) {
+				if (rawCloses[i] !== null && !isNaN(rawCloses[i]) && rawCloses[i] > 0) {
+					closes.push(Number(rawCloses[i]));
+					highs.push(Number(rawHighs[i] || rawCloses[i]));
+					lows.push(Number(rawLows[i] || rawCloses[i]));
+					vols.push(Number(rawVols[i] || 0));
+				}
+			}
+
+			if (closes.length < 5) return null;
+
+			const price = Number(meta.regularMarketPrice || closes[closes.length - 1]);
+			const prevClose = Number(meta.chartPreviousClose || meta.previousClose || (closes.length > 1 ? closes[closes.length - 2] : price));
+			const changePct = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
+
+			const todayVol = Number(meta.regularMarketVolume || vols[vols.length - 1] || 0);
+			const histVols = vols.length > 1 ? vols.slice(Math.max(0, vols.length - 21), vols.length - 1) : vols;
+			const avgVol = histVols.length > 0 ? histVols.reduce((a, b) => a + b, 0) / histVols.length : 0;
+			const volRatio = avgVol > 0 ? todayVol / avgVol : 0;
+			const turnover = price * todayVol;
+
+			const ma5 = swlCalcSMA(closes, 5);
+			const ma10 = swlCalcSMA(closes, 10);
+			const ma20 = swlCalcSMA(closes, 20);
+
+			const aboveMA5 = ma5 > 0 && price > ma5;
+			const aboveMA10 = ma10 > 0 && price > ma10;
+			const aboveMA20 = ma20 > 0 && price > ma20;
+
+			// Kriteria Utama: Harga > (MA5 || MA10 || MA20), Volume > 3x, Transaksi > Rp 6 Miliar
+			if (!(aboveMA5 || aboveMA10 || aboveMA20)) return null;
+			if (volRatio <= SWL_MIN_VOL_RATIO) return null;
+			if (turnover <= SWL_MIN_TURNOVER) return null;
+
+			// Hitung Level Entry, SL, Resis, TP presisi fraksi BEI
+			const recentSlice = Math.min(20, highs.length);
+			const swingHigh = Math.max(...highs.slice(highs.length - recentSlice), price);
+			const swingLow = Math.min(...lows.slice(lows.length - recentSlice), price);
+
+			let entryLow = 0;
+			let entryHigh = 0;
+			let sl = 0;
+			let resis = 0;
+			let tp = 0;
+
+			if (typeof getDynamicFiboLevels === "function" && swingHigh > swingLow) {
+				const fibo = getDynamicFiboLevels(swingHigh, swingLow, price);
+				entryLow = swlRoundTick(Math.min(fibo.entryLow || price * 0.985, price), "floor");
+				entryHigh = swlRoundTick(Math.max(fibo.entryHigh || price, entryLow), "nearest");
+				sl = swlRoundTick(Math.min(fibo.sl || entryLow * 0.96, entryLow * 0.975), "floor");
+				resis = swlRoundTick(Math.max(fibo.res1 || price * 1.04, price * 1.025), "ceil");
+				tp = swlRoundTick(Math.max(fibo.tp1 || resis * 1.04, resis * 1.03), "ceil");
+			} else {
+				const nearestMA = Math.max(aboveMA5 ? ma5 : 0, aboveMA10 ? ma10 : 0, aboveMA20 ? ma20 : 0) || price * 0.98;
+				entryLow = swlRoundTick(Math.max(nearestMA, price * 0.98), "floor");
+				entryHigh = swlRoundTick(price, "nearest");
+				if (entryLow > entryHigh) entryLow = entryHigh;
+				sl = swlRoundTick(entryLow * 0.96, "floor");
+				resis = swlRoundTick(Math.max(swingHigh, price * 1.045), "ceil");
+				tp = swlRoundTick(Math.max(resis * 1.045, price * 1.09), "ceil");
+			}
+
+			// Pastikan urutan harga selalu logis (SL < Entry <= Resis < TP)
+			if (sl >= entryLow) sl = swlRoundTick(entryLow * 0.965, "floor");
+			if (resis <= price) resis = swlRoundTick(price * 1.035, "ceil");
+			if (tp <= resis) tp = swlRoundTick(resis * 1.04, "ceil");
+
+			const maTags = [];
+			if (aboveMA5) maTags.push("MA5");
+			if (aboveMA10) maTags.push("MA10");
+			if (aboveMA20) maTags.push("MA20");
+
+			const trendLabel = maTags.length === 3
+				? "Strong Uptrend (Break All MA)"
+				: maTags.length === 2
+					? "Bullish Momentum"
+					: "Early Rebound / Breakout";
+
+			const keterangan = `${trendLabel} • Di atas ${maTags.join(", ")} | Lonjakan Vol ${volRatio.toFixed(1)}x | Valuasi ${swlFormatTurnover(turnover)}`;
+
+			return {
+				ticker,
+				name: meta.shortName || meta.longName || ticker,
+				price,
+				changePct,
+				volRatio,
+				turnover,
+				aboveMA5,
+				aboveMA10,
+				aboveMA20,
+				maTags,
+				entryText: entryLow === entryHigh ? swlFormatRp(entryHigh) : `${swlFormatRp(entryLow)} - ${swlFormatRp(entryHigh)}`,
+				slText: swlFormatRp(sl),
+				resisText: swlFormatRp(resis),
+				tpText: swlFormatRp(tp),
+				slPct: entryHigh > 0 ? (((sl - entryHigh) / entryHigh) * 100).toFixed(1) : "0.0",
+				tpPct: entryHigh > 0 ? (((tp - entryHigh) / entryHigh) * 100).toFixed(1) : "0.0",
+				keterangan
+			};
+		}
+
+		function swlFormatSingleCopyText(item) {
+			const sign = item.changePct >= 0 ? "+" : "";
+			return [
+				`📌 *WATCHLIST PANTAUAN — ${item.ticker}*`,
+				`• Nama Saham: ${item.ticker} (${item.name})`,
+				`• Harga: ${swlFormatRp(item.price)} (${sign}${item.changePct.toFixed(2)}%)`,
+				`• Entry: ${item.entryText}`,
+				`• SL: ${item.slText} (${item.slPct}%)`,
+				`• Resis: ${item.resisText}`,
+				`• TP: ${item.tpText} (+${item.tpPct}%)`,
+				`• Keterangan: ${item.keterangan}`
+			].join("\n");
+		}
+
+		window.copySingleSmartWatchlist = function (ticker) {
+			const item = swlAllResults.find((x) => x.ticker === ticker);
+			if (!item) return;
+			const text = swlFormatSingleCopyText(item);
+			navigator.clipboard.writeText(text).then(() => {
+				swlFeedback("success");
+				const btn = document.getElementById("swl-copy-btn-" + ticker);
+				if (btn) {
+					const orig = btn.innerHTML;
+					btn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i><span>Tersalin</span>';
+					setTimeout(() => {
+						btn.innerHTML = orig;
+					}, 1600);
+				}
+			});
+		};
+
+		window.copyAllSmartWatchlist = function () {
+			const filtered = swlGetFilteredItems();
+			if (filtered.length === 0) {
+				swlFeedback("warning");
+				return;
+			}
+			const now = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
+			const header = `📊 *DAFTAR WATCHLIST PANTAUAN — STOCK'S ID*\n🕒 Update: ${now} WIB | Total: ${filtered.length} Saham\n━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+			const body = filtered.map((item, idx) => `${idx + 1}. ${swlFormatSingleCopyText(item)}`).join("\n\n");
+			const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━\n_Kriteria: Harga > MA5/10/20, Vol > 3x, Transaksi > Rp 6 M_`;
+
+			navigator.clipboard.writeText(header + body + footer).then(() => {
+				swlFeedback("success");
+				const btn = document.getElementById("swl-btn-copy-all");
+				if (btn) {
+					const orig = btn.innerHTML;
+					btn.innerHTML = '<i class="fa-solid fa-check"></i><span>Semua Tersalin!</span>';
+					setTimeout(() => {
+						btn.innerHTML = orig;
+					}, 1800);
+				}
+			});
+		};
+
+		window.selectFromSmartWatchlist = function (ticker) {
+			swlFeedback("click");
+			closeSmartWatchlistModal();
+			const searchInput = document.getElementById("stockSearch");
+			if (searchInput) searchInput.value = ticker;
+			if (typeof selectStock === "function") {
+				selectStock(ticker);
+			} else if (typeof analyzeStock === "function") {
+				analyzeStock(ticker);
+			} else if (typeof loadStockData === "function") {
+				loadStockData(ticker);
+			}
+		};
+
+		function swlGetFilteredItems() {
+			const q = (document.getElementById("swl-search-input")?.value || "").trim().toUpperCase();
+			const maMode = document.getElementById("swl-ma-filter")?.value || "ALL";
+
+			return swlAllResults.filter((item) => {
+				if (q && !item.ticker.includes(q) && !item.name.toUpperCase().includes(q)) return false;
+				if (maMode === "ALL_3") return item.aboveMA5 && item.aboveMA10 && item.aboveMA20;
+				if (maMode === "MA5") return item.aboveMA5;
+				if (maMode === "MA10") return item.aboveMA10;
+				if (maMode === "MA20") return item.aboveMA20;
+				return true;
+			});
+		}
+
+		window.renderSmartWatchlistItems = function () {
+			const container = document.getElementById("swl-list-container");
+			const countPill = document.getElementById("swl-count-pill");
+			const floatBadge = document.getElementById("swl-float-badge");
+			if (!container) return;
+
+			const items = swlGetFilteredItems();
+			if (countPill) countPill.textContent = `${items.length} Saham`;
+			if (floatBadge) floatBadge.textContent = swlAllResults.length;
+
+			if (items.length === 0) {
+				container.innerHTML = `
+					<div class="col-span-full py-12 text-center text-slate-400 text-xs">
+						<i class="fa-solid fa-filter-circle-xmark text-2xl mb-2 block text-slate-500"></i>
+						Belum ada saham yang memenuhi filter saat ini. Coba klik <b>Scan Ulang</b> atau ubah kata kunci pencarian.
+					</div>
+				`;
+				return;
+			}
+
+			container.innerHTML = items.map((item) => {
+				const isUp = item.changePct >= 0;
+				const pctBadgeClass = isUp
+					? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+					: "bg-rose-500/15 text-rose-400 border-rose-500/30";
+				const sign = isUp ? "+" : "";
+
+				return `
+					<div class="swl-card p-3.5 flex flex-col justify-between gap-3">
+						<!-- Baris Atas: Emiten, Harga & Tombol Salin -->
+						<div class="flex items-start justify-between gap-2">
+							<div class="flex items-center gap-2.5 cursor-pointer" onclick="selectFromSmartWatchlist('${item.ticker}')">
+								<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" onerror="this.style.display='none'" alt="${item.ticker}" class="w-8 h-8 rounded-lg object-contain bg-slate-800/70 p-1 border border-slate-700/60">
+								<div>
+									<div class="flex items-center gap-1.5">
+										<span class="text-sm font-bold tracking-wide hover:text-emerald-400 transition">${item.ticker}</span>
+										<span class="px-1.5 py-0.5 text-[10px] font-bold rounded border ${pctBadgeClass}">${sign}${item.changePct.toFixed(2)}%</span>
+									</div>
+									<p class="text-[11px] text-slate-400 truncate max-w-[170px]">${item.name}</p>
+								</div>
+							</div>
+
+							<div class="flex items-center gap-2">
+								<div class="text-right">
+									<div class="text-sm font-bold font-mono tabular-nums">${swlFormatRp(item.price)}</div>
+									<div class="text-[10px] text-emerald-400 font-semibold">Vol ${item.volRatio.toFixed(1)}x &bull; ${swlFormatTurnover(item.turnover)}</div>
+								</div>
+								<button id="swl-copy-btn-${item.ticker}" type="button" onclick="copySingleSmartWatchlist('${item.ticker}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold swl-pill hover:border-emerald-500/60 text-slate-200 hover:text-emerald-300 transition flex items-center gap-1 shrink-0" title="Salin detail ${item.ticker}">
+									<i class="fa-regular fa-copy"></i>
+									<span>Salin</span>
+								</button>
+							</div>
+						</div>
+
+						<!-- Grid Level Trading: Entry, SL, Resis, TP -->
+						<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono tabular-nums">
+							<div class="p-2 rounded-lg swl-surface">
+								<span class="block text-[10px] text-slate-400 font-sans">Entry Area</span>
+								<span class="font-bold text-sky-400">${item.entryText}</span>
+							</div>
+							<div class="p-2 rounded-lg swl-surface">
+								<span class="block text-[10px] text-slate-400 font-sans">Stop Loss (SL)</span>
+								<span class="font-bold text-rose-400">${item.slText}</span>
+							</div>
+							<div class="p-2 rounded-lg swl-surface">
+								<span class="block text-[10px] text-slate-400 font-sans">Resis</span>
+								<span class="font-bold text-amber-400">${item.resisText}</span>
+							</div>
+							<div class="p-2 rounded-lg swl-surface">
+								<span class="block text-[10px] text-slate-400 font-sans">Take Profit</span>
+								<span class="font-bold text-emerald-400">${item.tpText}</span>
+							</div>
+						</div>
+
+						<!-- Keterangan -->
+						<div class="px-2.5 py-1.5 rounded-lg bg-emerald-500/5 border border-emerald-500/20 text-[11px] text-slate-300 flex items-center justify-between gap-2">
+							<span><i class="fa-solid fa-circle-info text-emerald-400 mr-1"></i>${item.keterangan}</span>
+							<button type="button" onclick="selectFromSmartWatchlist('${item.ticker}')" class="text-[10px] font-bold text-emerald-400 hover:underline shrink-0">Chart &rarr;</button>
+						</div>
+					</div>
+				`;
+			}).join("");
+		};
+
+		window.runSmartWatchlistScan = async function (forceRefresh = false) {
+			if (swlIsScanning) return;
+
+			if (!forceRefresh) {
+				try {
+					const rawCache = localStorage.getItem(SWL_CACHE_KEY);
+					if (rawCache) {
+						const parsed = JSON.parse(rawCache);
+						if (parsed && Array.isArray(parsed.data) && Date.now() - parsed.ts < SWL_CACHE_TTL) {
+							swlAllResults = parsed.data;
+							const lbl = document.getElementById("swl-last-updated");
+							if (lbl) lbl.textContent = "Cache aktif (" + new Date(parsed.ts).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB)";
+							renderSmartWatchlistItems();
+							return;
+						}
+					}
+				} catch (e) {}
+			}
+
+			swlIsScanning = true;
+			swlFeedback("search");
+
+			const progressWrap = document.getElementById("swl-progress-wrap");
+			const progressBar = document.getElementById("swl-progress-bar");
+			const progressText = document.getElementById("swl-progress-text");
+			const progressPct = document.getElementById("swl-progress-pct");
+			const scanIcon = document.getElementById("swl-scan-icon");
+
+			if (progressWrap) progressWrap.classList.remove("hidden");
+			if (scanIcon) scanIcon.classList.add("fa-spin");
+
+			const pool = swlGetWatchlistPool();
+			const matched = [];
+			const uncachedSymbols = [];
+
+			// 1. Cek cache 5 menit dari stock_cache_<TICKER> terlebih dahulu
+			for (const ticker of pool) {
+				let usedCache = false;
+				try {
+					const itemCache = localStorage.getItem("stock_cache_" + ticker);
+					if (itemCache) {
+						const parsed = JSON.parse(itemCache);
+						if (parsed && parsed.data && Date.now() - (parsed.timestamp || parsed.ts || 0) < SWL_CACHE_TTL) {
+							const chartObj = parsed.data.chart ? parsed.data.chart.result[0] : parsed.data;
+							const evaluated = swlEvaluateChartResult(ticker, chartObj);
+							if (evaluated) matched.push(evaluated);
+							usedCache = true;
+						}
+					}
+				} catch (e) {}
+				if (!usedCache) uncachedSymbols.push(ticker);
+			}
+
+			// 2. Fetch batch ke Cloudflare Worker (maksimal 15 emiten per request)
+			const totalBatches = Math.ceil(uncachedSymbols.length / SWL_BATCH_SIZE);
+			for (let b = 0; b < totalBatches; b++) {
+				const batch = uncachedSymbols.slice(b * SWL_BATCH_SIZE, (b + 1) * SWL_BATCH_SIZE);
+				const pct = Math.round(((b + 1) / Math.max(1, totalBatches)) * 100);
+				if (progressBar) progressBar.style.width = pct + "%";
+				if (progressPct) progressPct.textContent = pct + "%";
+				if (progressText) progressText.textContent = `Memindai batch ${b + 1}/${totalBatches} (${batch[0]} - ${batch[batch.length - 1]})...`;
+
+				try {
+					const querySymbols = batch.map((t) => t + ".JK").join(",");
+					const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}`);
+					if (resp.ok) {
+						const json = await resp.json();
+						const mapObj = json.results || json;
+
+						for (const ticker of batch) {
+							const symKey = ticker + ".JK";
+							const entry = mapObj[symKey] || mapObj[ticker];
+							const chartResult = entry && entry.chart && entry.chart.result ? entry.chart.result[0] : entry;
+							if (chartResult) {
+								try {
+									localStorage.setItem("stock_cache_" + ticker, JSON.stringify({ timestamp: Date.now(), data: entry }));
+								} catch (e) {}
+								const evaluated = swlEvaluateChartResult(ticker, chartResult);
+								if (evaluated) matched.push(evaluated);
+							}
+						}
+					}
+				} catch (err) {
+					console.warn("Smart Watchlist batch error:", err);
+				}
+			}
+
+			// Urutkan berdasarkan lonjakan volume & nilai transaksi tertinggi
+			matched.sort((a, b) => (b.volRatio * Math.log10(b.turnover)) - (a.volRatio * Math.log10(a.turnover)));
+			swlAllResults = matched;
+
+			try {
+				localStorage.setItem(SWL_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: swlAllResults }));
+			} catch (e) {}
+
+			if (progressWrap) progressWrap.classList.add("hidden");
+			if (scanIcon) scanIcon.classList.remove("fa-spin");
+			const lbl = document.getElementById("swl-last-updated");
+			if (lbl) lbl.textContent = "Update: " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB";
+
+			swlIsScanning = false;
+			swlFeedback("success");
+			renderSmartWatchlistItems();
+		};
+
+		window.openSmartWatchlistModal = function () {
+			swlFeedback("tab");
+			const modal = document.getElementById("swl-modal-backdrop");
+			if (modal) modal.classList.add("active");
+			runSmartWatchlistScan(false);
+		};
+
+		window.closeSmartWatchlistModal = function () {
+			swlFeedback("click");
+			const modal = document.getElementById("swl-modal-backdrop");
+			if (modal) modal.classList.remove("active");
+		};
+
+		// Muat cache saat halaman pertama dibuka agar badge angka di pojok kiri atas langsung muncul
+		window.addEventListener("DOMContentLoaded", function () {
+			try {
+				const rawCache = localStorage.getItem(SWL_CACHE_KEY);
+				if (rawCache) {
+					const parsed = JSON.parse(rawCache);
+					if (parsed && Array.isArray(parsed.data)) {
+						swlAllResults = parsed.data;
+						const badge = document.getElementById("swl-float-badge");
+						if (badge) badge.textContent = swlAllResults.length;
+					}
+				}
+			} catch (e) {}
+		});
+	})();
+</script>
 
 		<!-- ================================================================== -->
 		<!-- 4. KOMPONEN MODAL, OVERLAY, FLOATING TOOLS & EXPORT CARD           -->
