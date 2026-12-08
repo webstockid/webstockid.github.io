@@ -451,7 +451,7 @@
 			#swl-modal-panel,
 			#swl-history-panel {
 				width: 100%;
-				max-width: 1020px;
+				max-width: 1040px;
 				max-height: 90vh;
 				display: flex;
 				flex-direction: column;
@@ -468,6 +468,11 @@
 				background: #ffffff;
 				border-color: #e2e8f0;
 				color: #0f172a;
+			}
+
+			body.light-mode #swl-modal-panel .text-slate-400,
+			body.light-mode #swl-history-panel .text-slate-400 {
+				color: #475569 !important;
 			}
 
 			.swl-surface {
@@ -2418,6 +2423,7 @@
 			</section>
 		</main>
 		
+		<!-- ================================================================== -->
 		<!-- 3.3 MODAL WATCHLIST PANTAUAN & RIWAYAT SIMPAN WATCHLIST            -->
 		<!-- ================================================================== -->
 		<!-- Tombol Melayang Pojok Kiri Atas (Opsional - Hapus komentar jika ingin ditampilkan) -->
@@ -2455,7 +2461,7 @@
 							<i class="fa-solid fa-floppy-disk"></i>
 							<span>Simpan</span>
 						</button>
-						<button id="swl-btn-open-history" type="button" onclick="openSavedWatchlistHistoryModal()" class="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25" title="Lihat riwayat simpan & pantau status Hit TP/SL/Entry/Resis">
+						<button id="swl-btn-open-history" type="button" onclick="openSavedWatchlistHistoryModal()" class="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25" title="Lihat riwayat simpan &amp; pantau status Hit TP/SL/Entry/Resis">
 							<i class="fa-solid fa-clock-rotate-left"></i>
 							<span>Riwayat</span>
 							<span id="swl-history-badge" class="rounded bg-amber-500/25 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">0</span>
@@ -2521,14 +2527,14 @@
 							<div class="flex flex-wrap items-center gap-2">
 								<h3 class="text-sm font-bold tracking-tight sm:text-base">Riwayat Simpan Watchlist</h3>
 								<span id="swl-hist-count-pill" class="rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">0 Tersimpan</span>
-								<span id="swl-hist-storage-size" class="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono text-[10px] text-slate-400">0 KB</span>
+								<span id="swl-hist-storage-size" class="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono text-[10px] text-slate-400" title="Ukuran memori Local Storage yang digunakan">0 B</span>
 							</div>
-							<p class="text-[11px] text-slate-400">Pantau kenaikan sejak disimpan, status Hit (Entry, SL, Resis, TP), Peak &amp; penurunan harian</p>
+							<p class="text-[11px] text-slate-400">Pantau kenaikan sejak disimpan, status Hit (Entry, SL, Resis, TP), Peak &amp; penurunan hari ini / saat dicek</p>
 						</div>
 					</div>
 
 					<div class="flex flex-wrap items-center gap-2">
-						<button id="swl-btn-refresh-history" type="button" onclick="refreshSavedWatchlistHistory(true)" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500" title="Perbarui harga terbaru & cek status Hit">
+						<button id="swl-btn-refresh-history" type="button" onclick="refreshSavedWatchlistHistory(true)" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500" title="Perbarui harga terbaru &amp; cek status Hit">
 							<i id="swl-hist-refresh-icon" class="fa-solid fa-arrows-rotate"></i>
 							<span>Update Harga</span>
 						</button>
@@ -2619,7 +2625,7 @@
 				const SWL_SHOWN_HISTORY_KEY = "stockid_swl_shown_history_v2";
 				const SWL_SAVED_HISTORY_KEY = "stockid_swl_saved_history_v1";
 				const SWL_CACHE_TTL = 5 * 60 * 1000;
-				const SWL_SYNC_QUOTE_TTL = 2 * 60 * 1000; // Cache 2 menit agar tidak kena rate-limit saat klik Update berulang
+				const SWL_SYNC_QUOTE_TTL = 2 * 60 * 1000;
 				const SWL_MIN_TURNOVER = 8000000000; // Rp 8 Miliar
 				const SWL_MIN_VOL_RATIO = 5; // Volume > 5x
 				const SWL_BATCH_SIZE = typeof WORKER_BATCH_LIMIT !== "undefined" ? WORKER_BATCH_LIMIT : 15;
@@ -2710,7 +2716,7 @@
 						const second = Number(getVal("second"));
 						const dateKey = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 						const utcDate = new Date(Date.UTC(year, month - 1, day));
-						const weekday = utcDate.getUTCDay(); // 0 = Min, 6 = Sab
+						const weekday = utcDate.getUTCDay();
 						return { year, month, day, hour, minute, second, dateKey, weekday };
 					} catch (e) {
 						return { year: 1970, month: 1, day: 1, hour: 0, minute: 0, second: 0, dateKey: "1970-01-01", weekday: 4 };
@@ -2764,7 +2770,6 @@
 					}
 				}
 
-				// Cek apakah timestamp berada di dalam jam perdagangan reguler BEI (Senin-Jumat, 09:00 - 16:00 WIB)
 				function swlIsWithinBEISession(ts) {
 					const p = swlGetWIBParts(ts);
 					if (p.weekday === 0 || p.weekday === 6) return false;
@@ -2772,27 +2777,23 @@
 					return totalMins >= 9 * 60 && totalMins < 16 * 60;
 				}
 
-				// Hitung timestamp pembukaan sesi BEI efektif (09:00 WIB) untuk suatu waktu simpan
 				function swlGetEffectiveSessionStartTs(savedAt) {
 					const p = swlGetWIBParts(savedAt);
 					const totalMins = p.hour * 60 + p.minute;
 
-					// Jika disimpan saat bursa sedang buka (Senin-Jumat 09:00 - 15:59 WIB), evaluasi mulai detik simpan
 					if (p.weekday >= 1 && p.weekday <= 5 && totalMins >= 9 * 60 && totalMins < 16 * 60) {
 						return savedAt;
 					}
 
-					// Jika disimpan sebelum jam 09:00 WIB di hari kerja, mulai sesi hari yang sama pukul 09:00 WIB
 					let dayOffset = 0;
 					if (p.weekday === 6) {
-						dayOffset = 2; // Sabtu -> Senin
+						dayOffset = 2;
 					} else if (p.weekday === 0) {
-						dayOffset = 1; // Minggu -> Senin
+						dayOffset = 1;
 					} else if (totalMins >= 16 * 60) {
-						dayOffset = p.weekday === 5 ? 3 : 1; // Jumat sore -> Senin, lainnya -> besok
+						dayOffset = p.weekday === 5 ? 3 : 1;
 					}
 
-					// 09:00 WIB = 02:00 UTC
 					return Date.UTC(p.year, p.month - 1, p.day + dayOffset, 2, 0, 0, 0);
 				}
 
@@ -2803,7 +2804,6 @@
 					return sum / period;
 				}
 
-				// Normalisasi seluruh level trading agar patuh fraksi tick BEI & urutan logis
 				function swlNormalizeTradingLevels(raw) {
 					const price = Math.max(1, Number(raw.price || raw.savedPrice || 1));
 					let entryLow = Math.max(1, swlRoundTick(raw.entryLow || price * 0.97, "floor"));
@@ -2852,7 +2852,6 @@
 					};
 				}
 
-				// Perhitungan Fibonacci identik dengan AI Signal (renderAISignalUI)
 				function swlCalcAISignalFibo(high20, low20, price) {
 					let fibo = null;
 					if (typeof getDynamicFiboLevels === "function") {
@@ -2895,7 +2894,6 @@
 						}
 					}
 
-					// Terapkan pengali buffer AI Signal (-3%, -1%, -4%, dan +2% pada TP) lalu normalkan ke tick BEI
 					return swlNormalizeTradingLevels({
 						price,
 						entryLow: fibo.entryLow * 0.97,
@@ -2919,7 +2917,6 @@
 					return copy;
 				}
 
-				// Mengambil daftar saham reguler langsung dari ticker.js
 				function swlGetFullUniverse() {
 					let rawList = [];
 					if (typeof getRegularStockTickers === "function") {
@@ -3062,7 +3059,6 @@
 					const aboveMA10 = ma10 > 0 && price > ma10;
 					const aboveMA20 = ma20 > 0 && price > ma20;
 
-					// Kriteria Utama: Harga > (MA5 || MA10 || MA20), Volume > 5x, Transaksi > Rp 8 Miliar
 					if (!(aboveMA5 || aboveMA10 || aboveMA20)) return null;
 					if (volRatio <= SWL_MIN_VOL_RATIO) return null;
 					if (turnover <= SWL_MIN_TURNOVER) return null;
@@ -3104,6 +3100,7 @@
 						price,
 						dayHigh,
 						dayLow,
+						prevClose,
 						changePct,
 						volRatio,
 						turnover,
@@ -3131,7 +3128,7 @@
 				}
 
 				// ==============================================================
-				// MANAJEMEN LOCAL STORAGE RIWAYAT SIMPAN WATCHLIST (SCHEMA V2)
+				// MANAJEMEN LOCAL STORAGE RIWAYAT SIMPAN WATCHLIST
 				// ==============================================================
 				function swlMigrateSavedRecord(item) {
 					if (!item || typeof item !== "object") return null;
@@ -3152,7 +3149,7 @@
 
 					return {
 						...item,
-						schemaVersion: 2,
+						schemaVersion: 3,
 						savedAt,
 						effectiveSessionStartTs,
 						savedDateWIB: item.savedDateWIB || swlFormatWIBDateTime(savedAt),
@@ -3160,8 +3157,11 @@
 						currentPrice: Number(item.currentPrice || savedPrice),
 						peakPrice: Math.max(savedPrice, Number(item.peakPrice || savedPrice)),
 						troughPrice: Math.min(savedPrice, Number(item.troughPrice || savedPrice)),
-						todayHigh: Number(item.todayHigh || item.peakPrice || savedPrice),
-						todayLow: Number(item.todayLow || item.troughPrice || savedPrice),
+						todayDateKey: item.todayDateKey || swlGetWIBDateKey(Date.now()),
+						todayHigh: Number(item.todayHigh || item.currentPrice || savedPrice),
+						todayLow: Number(item.todayLow || item.currentPrice || savedPrice),
+						todayPrevClose: Number(item.todayPrevClose || savedPrice),
+						todayChangePct: Number(item.todayChangePct || 0),
 						lastSyncedCandleTs: Number(item.lastSyncedCandleTs || 0),
 						syncGranularity: item.syncGranularity || "pending",
 						corporateActionWarning: Boolean(item.corporateActionWarning),
@@ -3199,7 +3199,6 @@
 
 				function swlPersistSavedHistory(list) {
 					try {
-						// Simpan hanya ringkasan ringkas tanpa array candle mentah agar hemat Local Storage
 						localStorage.setItem(SWL_SAVED_HISTORY_KEY, JSON.stringify(list));
 					} catch (e) {
 						swlNotifyToast("Memori Local Storage penuh! Hapus sebagian riwayat lama.", "error");
@@ -3236,10 +3235,9 @@
 						tp2: item.tp2
 					});
 
-					// Saat baru disimpan, mulai dari 0.00% di harga simpan (tidak memakai High/Low pagi sebelum disimpan!)
 					return {
 						id: `swl_${nowTs}_${item.ticker}_${Math.random().toString(36).slice(2, 6)}`,
-						schemaVersion: 2,
+						schemaVersion: 3,
 						ticker: item.ticker,
 						name: item.name,
 						savedAt: nowTs,
@@ -3249,8 +3247,11 @@
 						currentPrice: item.price,
 						peakPrice: item.price,
 						troughPrice: item.price,
-						todayHigh: item.price,
-						todayLow: item.price,
+						todayDateKey: swlGetWIBDateKey(nowTs),
+						todayHigh: item.dayHigh || item.price,
+						todayLow: item.dayLow || item.price,
+						todayPrevClose: item.prevClose || item.price,
+						todayChangePct: Number(item.changePct || 0),
 						lastSyncedCandleTs: 0,
 						syncGranularity: awaitingSession ? "Menunggu Sesi" : "Baru Disimpan",
 						corporateActionWarning: false,
@@ -3276,7 +3277,6 @@
 					};
 				}
 
-				// Ambil harga live terbaru sesaat sebelum tombol Simpan ditekan jika bursa sedang buka & cache > 30 detik
 				async function swlRefreshFreshPriceBeforeSave(items) {
 					if (!swlIsWithinBEISession(Date.now())) return items;
 					const now = Date.now();
@@ -3300,9 +3300,15 @@
 								for (const ticker of batch) {
 									const symKey = typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(ticker) : ticker + ".JK";
 									const entry = mapObj[symKey] || mapObj[ticker];
-									const metaPrice = Number(entry?.chart?.result?.[0]?.meta?.regularMarketPrice || 0);
+									const meta = entry?.chart?.result?.[0]?.meta || {};
+									const metaPrice = Number(meta.regularMarketPrice || 0);
 									if (metaPrice > 0) {
-										livePriceMap[ticker] = metaPrice;
+										livePriceMap[ticker] = {
+											price: metaPrice,
+											dayHigh: Number(meta.regularMarketDayHigh || metaPrice),
+											dayLow: Number(meta.regularMarketDayLow || metaPrice),
+											prevClose: Number(meta.chartPreviousClose || meta.previousClose || metaPrice)
+										};
 									}
 								}
 							}
@@ -3310,9 +3316,18 @@
 					}
 
 					return items.map((it) => {
-						const freshPrice = livePriceMap[it.ticker];
-						if (freshPrice && freshPrice > 0 && freshPrice !== it.price) {
-							return { ...it, price: freshPrice, scannedAt: Date.now() };
+						const fresh = livePriceMap[it.ticker];
+						if (fresh && fresh.price > 0 && fresh.price !== it.price) {
+							const changePct = fresh.prevClose > 0 ? ((fresh.price - fresh.prevClose) / fresh.prevClose) * 100 : it.changePct;
+							return {
+								...it,
+								price: fresh.price,
+								dayHigh: fresh.dayHigh,
+								dayLow: fresh.dayLow,
+								prevClose: fresh.prevClose,
+								changePct,
+								scannedAt: Date.now()
+							};
 						}
 						return it;
 					});
@@ -3338,7 +3353,6 @@
 					const savedDateWIB = swlFormatWIBDateTime(nowTs);
 					const existing = swlLoadSavedHistory();
 
-					// Cegah duplikasi identik dalam 5 menit terakhir pada harga yang sama
 					const newRecords = [];
 					for (const item of itemsToSave) {
 						const isRecentDup = existing.some(
@@ -3367,6 +3381,7 @@
 					swlPersistSavedHistory(merged);
 					swlFeedback("success");
 					swlNotifyToast(`${newRecords.length} saham watchlist berhasil disimpan ke Local Storage!`, "success");
+					renderSmartWatchlistItems();
 
 					if (btn) {
 						btn.innerHTML = `<i class="fa-solid fa-check"></i><span>Tersimpan (${newRecords.length})</span>`;
@@ -3396,6 +3411,7 @@
 					swlPersistSavedHistory([record, ...existing]);
 					swlFeedback("success");
 					swlNotifyToast(`${ticker} disimpan ke Riwayat Watchlist!`, "success");
+					renderSmartWatchlistItems();
 
 					if (btn) {
 						btn.disabled = false;
@@ -3412,6 +3428,7 @@
 					const updated = existing.filter((item) => item.id !== id);
 					swlPersistSavedHistory(updated);
 					renderSavedWatchlistHistory();
+					renderSmartWatchlistItems();
 					swlNotifyToast("Item riwayat watchlist dihapus.", "info");
 				};
 
@@ -3428,12 +3445,13 @@
 					swlSyncedQuoteCache.clear();
 					swlUpdateSavedBadges();
 					renderSavedWatchlistHistory();
+					renderSmartWatchlistItems();
 					swlFeedback("success");
 					swlNotifyToast("Seluruh riwayat watchlist telah dihapus dari Local Storage.", "success");
 				};
 
 				// ==============================================================
-				// SINKRONISASI CANDLE PRESISI (INTRADAY + DAILY HYBRID) & HIT ENGINE
+				// SINKRONISASI CANDLE & EVALUASI HIT TARGET / PEAK / PENURUNAN
 				// ==============================================================
 				function swlSelectSyncParams(oldestEffectiveStartTs) {
 					const ageDays = Math.max(0, (Date.now() - oldestEffectiveStartTs) / (24 * 60 * 60 * 1000));
@@ -3496,8 +3514,18 @@
 					const currentPrice = metaPrice > 0 ? metaPrice : (lastCandle ? lastCandle.close : 0);
 					if (!currentPrice || currentPrice <= 0) return null;
 
+					const dayHigh = Math.max(currentPrice, Number(meta.regularMarketDayHigh || 0), lastCandle ? lastCandle.high : currentPrice);
+					const rawMetaLow = Number(meta.regularMarketDayLow || 0);
+					const dayLow = rawMetaLow > 0
+						? Math.min(currentPrice, rawMetaLow)
+						: (lastCandle && lastCandle.low > 0 ? Math.min(currentPrice, lastCandle.low) : currentPrice);
+					const prevClose = Number(meta.chartPreviousClose || meta.previousClose || currentPrice);
+
 					return {
 						currentPrice,
+						dayHigh,
+						dayLow,
+						prevClose,
 						candles,
 						granularity: actualGranularity,
 						intervalMs,
@@ -3506,7 +3534,7 @@
 					};
 				}
 
-				async function swlFetchSingleTickerSynced(ticker, minEffectiveStartTs, forceBypassCache) {
+				async function swlFetchSingleTickerSynced(ticker, minEffectiveStartTs, forceBypassCache, fallbackDailyParsed) {
 					const yahooSym = typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(ticker) : ticker + ".JK";
 					const { interval, range } = swlSelectSyncParams(minEffectiveStartTs);
 					const cacheKey = `${ticker}_${interval}`;
@@ -3518,24 +3546,24 @@
 						}
 					}
 
-					// 1. Utama: Cloudflare Worker dengan parameter interval & range
+					if (interval === "1d" && fallbackDailyParsed) {
+						swlSyncedQuoteCache.set(cacheKey, fallbackDailyParsed);
+						return fallbackDailyParsed;
+					}
+
 					try {
 						const resp = await fetch(`${SWL_WORKER}?symbol=${encodeURIComponent(yahooSym)}&interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`);
 						if (resp.ok) {
 							const json = await resp.json();
 							const chartResult = json?.chart?.result?.[0] || json?.results?.[yahooSym]?.chart?.result?.[0];
 							const parsed = swlParseSyncedCandles(chartResult, interval);
-							if (parsed && parsed.candles.length > 0) {
-								// Jika minta intraday tapi Worker mengembalikan 1d, lanjut coba proxy langsung sebelum menerima 1d
-								if (interval === "1d" || parsed.isIntraday) {
-									swlSyncedQuoteCache.set(cacheKey, parsed);
-									return parsed;
-								}
+							if (parsed && parsed.candles.length > 0 && (interval === "1d" || parsed.isIntraday)) {
+								swlSyncedQuoteCache.set(cacheKey, parsed);
+								return parsed;
 							}
 						}
 					} catch (e) {}
 
-					// 2. Fallback Intraday: Direct Yahoo Finance via CORS Proxy jika Worker mengembalikan granularitas default
 					if (interval !== "1d") {
 						const directYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
 						const proxyUrls = [
@@ -3558,21 +3586,10 @@
 						}
 					}
 
-					// 3. Fallback Terakhir: Batch Worker 1D
-					try {
-						const fallbackResp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(yahooSym)}&interval=1d&range=1mo`);
-						if (fallbackResp.ok) {
-							const fJson = await fallbackResp.json();
-							const mapObj = fJson.results || fJson;
-							const entry = mapObj[yahooSym] || mapObj[ticker];
-							const chartResult = entry?.chart?.result?.[0] || entry;
-							const parsed = swlParseSyncedCandles(chartResult, "1d");
-							if (parsed) {
-								swlSyncedQuoteCache.set(cacheKey, parsed);
-								return parsed;
-							}
-						}
-					} catch (e) {}
+					if (fallbackDailyParsed) {
+						swlSyncedQuoteCache.set(cacheKey, fallbackDailyParsed);
+						return fallbackDailyParsed;
+					}
 
 					return null;
 				}
@@ -3584,10 +3601,8 @@
 
 					for (const item of savedList) {
 						const effectiveStart = item.effectiveSessionStartTs || swlGetEffectiveSessionStartTs(item.savedAt);
-						// Lewati fetch untuk saham yang masih menunggu sesi buka berikutnya
 						if (nowTs < effectiveStart) continue;
 
-						// Gunakan waktu mulai incremental jika sudah pernah disinkronkan sebelumnya
 						const syncAnchor = item.lastSyncedCandleTs > 0
 							? Math.min(effectiveStart, item.lastSyncedCandleTs)
 							: effectiveStart;
@@ -3608,6 +3623,33 @@
 
 					if (progressWrap) progressWrap.classList.remove("hidden");
 
+					// Langkah 1: Prefetch batch 1D via Cloudflare Worker (cepat & anti rate-limit)
+					const dailyFallbackMap = {};
+					const allTickers = entries.map((x) => x[0]);
+					for (let i = 0; i < allTickers.length; i += SWL_BATCH_SIZE) {
+						const batch = allTickers.slice(i, i + SWL_BATCH_SIZE);
+						try {
+							const querySymbols = batch
+								.map((t) => (typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(t) : t + ".JK"))
+								.join(",");
+							const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}&interval=1d&range=1mo`);
+							if (resp.ok) {
+								const json = await resp.json();
+								const mapObj = json.results || json;
+								for (const ticker of batch) {
+									const symKey = typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(ticker) : ticker + ".JK";
+									const entry = mapObj[symKey] || mapObj[ticker];
+									const chartResult = entry?.chart?.result?.[0] || entry;
+									const parsed = swlParseSyncedCandles(chartResult, "1d");
+									if (parsed) {
+										dailyFallbackMap[ticker] = parsed;
+									}
+								}
+							}
+						} catch (e) {}
+					}
+
+					// Langkah 2: Sinkronisasi candle intraday (5m/15m/60m) untuk evaluasi Hit & Peak presisi
 					const concurrency = 4;
 					for (let i = 0; i < entries.length; i += concurrency) {
 						const chunk = entries.slice(i, i + concurrency);
@@ -3617,12 +3659,17 @@
 						if (progressBar) progressBar.style.width = pct + "%";
 						if (progressPct) progressPct.textContent = pct + "%";
 						if (progressText) {
-							progressText.textContent = `Sinkronisasi candle ${doneCount} dari ${entries.length} emiten (${chunk.map((x) => x[0]).join(", ")})...`;
+							progressText.textContent = `Sinkronisasi data ${doneCount} dari ${entries.length} emiten (${chunk.map((x) => x[0]).join(", ")})...`;
 						}
 
 						await Promise.all(
 							chunk.map(async ([ticker, minStartTs]) => {
-								const parsed = await swlFetchSingleTickerSynced(ticker, minStartTs, forceBypassCache);
+								const parsed = await swlFetchSingleTickerSynced(
+									ticker,
+									minStartTs,
+									forceBypassCache,
+									dailyFallbackMap[ticker] || null
+								);
 								if (parsed) {
 									quoteMap[ticker] = parsed;
 								}
@@ -3634,12 +3681,10 @@
 					return quoteMap;
 				}
 
-				// Deteksi anomali Stock Split / Reverse Split agar % kenaikan & Hit tidak bias
 				function swlCheckCorporateAction(item, candles, effectiveStartTs) {
 					if (!Array.isArray(candles) || candles.length === 0 || item.savedPrice <= 0) {
 						return { hasAnomaly: false, splitRatio: 1 };
 					}
-					// Cari candle terdekat dengan waktu efektif simpan
 					let nearest = null;
 					let minDiff = Infinity;
 					for (const c of candles) {
@@ -3659,7 +3704,6 @@
 					return { hasAnomaly: false, splitRatio: 1 };
 				}
 
-				// Tentukan status hasil akhir kronologis (SL Kena Duluan vs TP Tercapai vs Direct Breakout)
 				function swlClassifyChronologicalOutcome(hits, awaitingSession) {
 					if (awaitingSession) return "AWAITING_SESSION";
 					if (hits.sl && hits.tp) {
@@ -3678,7 +3722,6 @@
 				function swlEvaluateSingleSavedItem(item, live, nowTs) {
 					const effectiveStartTs = item.effectiveSessionStartTs || swlGetEffectiveSessionStartTs(item.savedAt);
 
-					// 1. Jika disimpan di luar jam bursa & sesi berikutnya belum buka, tahan di 0.00%
 					if (nowTs < effectiveStartTs) {
 						return {
 							...item,
@@ -3686,8 +3729,11 @@
 							currentPrice: item.savedPrice,
 							peakPrice: item.savedPrice,
 							troughPrice: item.savedPrice,
+							todayDateKey: swlGetWIBDateKey(nowTs),
 							todayHigh: item.savedPrice,
 							todayLow: item.savedPrice,
+							todayPrevClose: item.savedPrice,
+							todayChangePct: 0,
 							syncGranularity: "Menunggu Sesi",
 							lastCheckedAt: nowTs,
 							hits: {
@@ -3699,7 +3745,6 @@
 
 					if (!live) return item;
 
-					// 2. Cek apakah ada anomali aksi korporasi (Stock Split / Reverse Split)
 					const corpCheck = swlCheckCorporateAction(item, live.candles, effectiveStartTs);
 					if (corpCheck.hasAnomaly) {
 						return {
@@ -3713,26 +3758,42 @@
 						};
 					}
 
-					// 3. Saring candle yang terjadi SETELAH waktu simpan efektif (termasuk candle aktif yg sedang berjalan saat disimpan)
 					const savedDayKey = swlGetWIBDateKey(effectiveStartTs);
+					const todayDateKey = swlGetWIBDateKey(nowTs);
 					const incrementalFloorTs = item.lastSyncedCandleTs > 0
 						? Math.max(effectiveStartTs, item.lastSyncedCandleTs)
 						: effectiveStartTs;
 
 					const postSaveCandles = live.candles.filter((c) => {
 						if (live.isIntraday) {
-							// Active candle offset: c.endMs > effectiveStartTs memastikan candle yg sedang berjalan saat klik Simpan ikut terbaca
 							return c.endMs > effectiveStartTs;
 						}
-						// Fallback 1D: jika disimpan sebelum sesi buka (09:00 WIB), candle hari itu valid; jika disimpan saat sesi berjalan, mulai hari berikutnya
 						const p = swlGetWIBParts(item.savedAt);
 						const savedBeforeOpen = p.weekday >= 1 && p.weekday <= 5 && (p.hour * 60 + p.minute) < 9 * 60;
 						return savedBeforeOpen ? c.dateKey >= savedDayKey : c.dateKey > savedDayKey;
 					});
 
-					// 4. Hitung Peak & Low murni pasca waktu simpan (tanpa menimpa dengan regularMarketDayHigh/Low pagi!)
 					let postSaveHigh = Math.max(item.savedPrice, item.peakPrice || item.savedPrice, live.currentPrice);
 					let postSaveLow = Math.min(item.savedPrice, item.troughPrice || item.savedPrice, live.currentPrice);
+
+					// Hitung High & Low hari ini (setelah waktu simpan jika disimpan hari ini)
+					let todayHigh = live.currentPrice;
+					let todayLow = live.currentPrice;
+					const todayCandles = postSaveCandles.filter((c) => c.dateKey === todayDateKey);
+					if (todayCandles.length > 0) {
+						for (const tc of todayCandles) {
+							if (tc.high > todayHigh) todayHigh = tc.high;
+							if (tc.low > 0 && tc.low < todayLow) todayLow = tc.low;
+						}
+					} else if (savedDayKey !== todayDateKey) {
+						todayHigh = live.dayHigh || live.currentPrice;
+						todayLow = live.dayLow || live.currentPrice;
+					}
+
+					const todayPrevClose = live.prevClose || item.savedPrice;
+					const todayChangePct = todayPrevClose > 0
+						? ((live.currentPrice - todayPrevClose) / todayPrevClose) * 100
+						: 0;
 
 					const prevHits = item.hits || {};
 					const hits = {
@@ -3751,13 +3812,11 @@
 						outcome: prevHits.outcome || "ACTIVE"
 					};
 
-					// 5. Evaluasi kronologis dari candle terlama ke terbaru pasca waktu simpan
 					let latestCandleOpenTs = item.lastSyncedCandleTs || 0;
 					for (const c of postSaveCandles) {
 						if (c.tsMs > latestCandleOpenTs) {
 							latestCandleOpenTs = c.tsMs;
 						}
-						// Hanya evaluasi candle baru sejak incrementalFloorTs (atau semua jika belum pernah sync)
 						if (item.lastSyncedCandleTs > 0 && c.endMs <= incrementalFloorTs) {
 							continue;
 						}
@@ -3766,7 +3825,6 @@
 						if (c.low > 0 && c.low < postSaveLow) postSaveLow = c.low;
 
 						const baseEventTs = Math.max(effectiveStartTs, c.tsMs);
-						// Tie-breaker jika dalam 1 candle menyentuh SL & TP sekaligus: candle hijau -> Low dulu, candle merah -> High dulu
 						const isBullCandle = c.close >= c.open;
 						const lowEventTs = isBullCandle ? baseEventTs : baseEventTs + 1000;
 						const highEventTs = isBullCandle ? baseEventTs + 1000 : baseEventTs;
@@ -3797,7 +3855,7 @@
 						}
 					}
 
-					// 6. Cek juga tick harga live terakhir (live.currentPrice) jika belum terekam di candle
+					// Evaluasi titik harga terakhir saat dicek
 					if (!hits.entry && item.entryHigh > 0 && live.currentPrice <= item.entryHigh) {
 						hits.entry = true;
 						hits.entryAt = nowTs;
@@ -3831,8 +3889,11 @@
 						currentPrice: live.currentPrice,
 						peakPrice: postSaveHigh,
 						troughPrice: postSaveLow,
-						todayHigh: postSaveHigh,
-						todayLow: postSaveLow,
+						todayDateKey,
+						todayHigh,
+						todayLow,
+						todayPrevClose,
+						todayChangePct,
 						lastSyncedCandleTs: latestCandleOpenTs,
 						syncGranularity: live.granularity,
 						corporateActionWarning: false,
@@ -3880,17 +3941,18 @@
 					renderSavedWatchlistHistory();
 				};
 
-				function swlRenderHitBadge(isHit, customLabel, hitAtTs, savedAtTs, variant) {
+				function swlRenderHitBadge(isHit, subDetail, hitAtTs, savedAtTs, variant) {
 					if (isHit) {
 						const timeStr = hitAtTs ? swlFormatWIBShortTime(hitAtTs, savedAtTs) : "";
-						const badgeText = timeStr ? `${customLabel || "Hit"} • ${timeStr}` : (customLabel || "Hit");
+						const labelCore = subDetail ? `Hit (${subDetail})` : "Hit";
+						const badgeText = timeStr ? `${labelCore} • ${timeStr}` : labelCore;
 						const colorCls = variant === "danger"
 							? "border-rose-500/40 bg-rose-500/20 text-rose-300"
 							: "border-emerald-500/40 bg-emerald-500/20 text-emerald-300";
 						const iconCls = variant === "danger" ? "fa-triangle-exclamation" : "fa-check";
 						return `<span class="inline-flex items-center gap-1 rounded border ${colorCls} px-1.5 py-0.5 font-sans text-[9px] font-bold"><i class="fa-solid ${iconCls} text-[8px]"></i>${badgeText}</span>`;
 					}
-					return `<span class="inline-flex items-center rounded border border-slate-700/80 bg-slate-800/70 px-1.5 py-0.5 font-sans text-[9px] text-slate-400">Belum</span>`;
+					return `<span class="inline-flex items-center rounded border border-slate-700/80 bg-slate-800/70 px-1.5 py-0.5 font-sans text-[9px] text-slate-400">Belum Hit</span>`;
 				}
 
 				function swlRenderOutcomePill(item) {
@@ -3902,22 +3964,22 @@
 						case "AWAITING_SESSION":
 							return `<span class="inline-flex items-center gap-1 rounded border border-slate-600/60 bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"><i class="fa-regular fa-hourglass-half text-[9px] text-amber-400"></i>Menunggu Sesi Buka (09:00)</span>`;
 						case "SL_FIRST":
-							return `<span class="inline-flex items-center gap-1 rounded border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"><i class="fa-solid fa-shield-halved text-[9px]"></i>SL Kena Duluan</span>`;
+							return `<span class="inline-flex items-center gap-1 rounded border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"><i class="fa-solid fa-shield-halved text-[9px]"></i>SL Hit Duluan</span>`;
 						case "TP_THEN_SL":
-							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-trophy text-[9px]"></i>TP Tercapai Dulu</span>`;
+							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-trophy text-[9px]"></i>TP Hit Dulu</span>`;
 						case "HIT_SL":
-							return `<span class="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"><i class="fa-solid fa-circle-xmark text-[9px]"></i>Stop Loss Tersentuh</span>`;
+							return `<span class="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"><i class="fa-solid fa-circle-xmark text-[9px]"></i>Stop Loss Hit</span>`;
 						case "DIRECT_TP2":
 						case "DIRECT_TP":
-							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-bolt text-[9px]"></i>Direct Breakout ${outcome === "DIRECT_TP2" ? "TP2" : "TP1"}</span>`;
+							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-bolt text-[9px]"></i>Breakout ${outcome === "DIRECT_TP2" ? "TP2" : "TP1"} Hit</span>`;
 						case "HIT_TP2":
 						case "HIT_TP":
-							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-bullseye text-[9px]"></i>Target ${outcome === "HIT_TP2" ? "TP2" : "TP1"} Tercapai</span>`;
+							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-bullseye text-[9px]"></i>Target ${outcome === "HIT_TP2" ? "TP2" : "TP1"} Hit</span>`;
 						case "DIRECT_RESIS":
 						case "HIT_RESIS":
-							return `<span class="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"><i class="fa-solid fa-arrow-trend-up text-[9px]"></i>${outcome === "DIRECT_RESIS" ? "Breakout Resis" : "Hit Resis"}</span>`;
+							return `<span class="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"><i class="fa-solid fa-arrow-trend-up text-[9px]"></i>${outcome === "DIRECT_RESIS" ? "Breakout Resis Hit" : "Resis Hit"}</span>`;
 						case "IN_ENTRY":
-							return `<span class="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-300"><i class="fa-solid fa-crosshairs text-[9px]"></i>Masuk Area Entry</span>`;
+							return `<span class="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-300"><i class="fa-solid fa-crosshairs text-[9px]"></i>Area Entry Hit</span>`;
 						default:
 							return `<span class="inline-flex items-center gap-1 rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-[10px] text-slate-400"><i class="fa-solid fa-eye text-[9px]"></i>Aktif Dipantau</span>`;
 					}
@@ -3930,7 +3992,6 @@
 					const allSaved = swlLoadSavedHistory();
 					swlUpdateSavedBadges();
 
-					// Hitung ringkasan keseluruhan (kecualikan saham kena stock split agar rata-rata tidak terdistorsi)
 					let totalGainPct = 0;
 					let validGainCount = 0;
 					let hitTPCount = 0;
@@ -3966,7 +4027,6 @@
 					if (elEnt) elEnt.textContent = `${hitEntryCount} Saham`;
 					if (elSL) elSL.textContent = `${hitSLCount} Saham`;
 
-					// Terapkan filter pencarian & status
 					const q = (document.getElementById("swl-hist-search")?.value || "").trim().toUpperCase();
 					const filterMode = document.getElementById("swl-hist-filter")?.value || "ALL";
 
@@ -4003,13 +4063,19 @@
 						const diffPct = item.savedPrice > 0 ? (diffRp / item.savedPrice) * 100 : 0;
 						const isUp = diffRp >= 0;
 
+						// Kenaikan tertinggi (Peak) sejak disimpan
 						const peakPrice = Math.max(item.savedPrice, item.peakPrice || item.currentPrice);
 						const peakPct = item.savedPrice > 0 ? ((peakPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
 
-						// Low & penurunan murni pasca waktu simpan
+						// Penurunan terendah sejak disimpan & penurunan di hari itu / saat dicek
 						const troughPrice = item.troughPrice > 0 ? Math.min(item.savedPrice, item.troughPrice) : item.currentPrice;
 						const dropFromSavedPct = item.savedPrice > 0 ? ((troughPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
-						const dropFromPeakPct = peakPrice > 0 ? ((troughPrice - peakPrice) / peakPrice) * 100 : 0;
+						const dropFromPeakNowPct = peakPrice > 0 ? ((item.currentPrice - peakPrice) / peakPrice) * 100 : 0;
+
+						const todayLowPrice = item.todayLow > 0 ? item.todayLow : troughPrice;
+						const todayDropFromHighPct = (item.todayHigh && item.todayHigh > 0)
+							? ((todayLowPrice - item.todayHigh) / item.todayHigh) * 100
+							: 0;
 
 						const gainBadgeClass = isUp
 							? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
@@ -4017,8 +4083,9 @@
 						const diffRpSign = diffRp > 0 ? "+" : "";
 
 						const hits = item.hits || {};
-						const tpHitText = hits.tp2 ? "Hit TP2" : "Hit";
-						const resHitText = hits.resis2 ? "Hit R2" : "Hit";
+						const tpSubLabel = hits.tp2 ? "TP2" : "";
+						const resSubLabel = hits.resis2 ? "R2" : "";
+						const slSubLabel = hits.outcome === "SL_FIRST" ? "SL Dulu" : "";
 						const slVariant = hits.outcome === "SL_FIRST" ? "danger" : "normal";
 						const granLabel = item.syncGranularity && item.syncGranularity !== "pending"
 							? `Sync ${item.syncGranularity}`
@@ -4026,7 +4093,7 @@
 
 						return `
 							<div class="swl-card flex flex-col justify-between gap-3 p-3.5">
-								<!-- Baris 1: Info Emiten, Status Kronologis, Waktu Simpan & Tombol Hapus -->
+								<!-- Baris 1: Info Emiten, Kenaikan Sejak Disimpan & Tombol Hapus -->
 								<div class="flex items-start justify-between gap-2">
 									<div class="flex cursor-pointer items-start gap-2.5" onclick="selectFromSmartWatchlist('${item.ticker}')">
 										<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" onerror="this.style.display='none'" alt="${item.ticker}" class="mt-0.5 h-8 w-8 rounded-lg border border-slate-700/60 bg-slate-800/70 object-contain p-1">
@@ -4052,7 +4119,7 @@
 									</button>
 								</div>
 
-								<!-- Baris 2: Perbandingan Harga Simpan, Harga Sekarang, Peak & Low Pasca Simpan -->
+								<!-- Baris 2: Harga Simpan, Harga Dicek, Peak Tertinggi & Penurunan Hari Ini / Saat Dicek -->
 								<div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums sm:grid-cols-4">
 									<div class="swl-surface rounded-lg p-2">
 										<span class="block font-sans text-[10px] text-slate-400">Harga Simpan</span>
@@ -4061,46 +4128,48 @@
 									<div class="swl-surface rounded-lg p-2">
 										<span class="block font-sans text-[10px] text-slate-400">Harga Dicek</span>
 										<span class="font-bold ${isUp ? "text-emerald-400" : "text-rose-400"}">${swlFormatRp(item.currentPrice)}</span>
+										<span class="block text-[9px] text-slate-400">Hari ini: ${swlFormatSignedPct(item.todayChangePct)}</span>
 									</div>
 									<div class="swl-surface rounded-lg p-2">
-										<span class="block font-sans text-[10px] text-slate-400">Peak (Pasca Simpan)</span>
+										<span class="block font-sans text-[10px] text-slate-400">Peak (Tertinggi)</span>
 										<span class="font-bold text-emerald-400">${swlFormatRp(peakPrice)}</span>
 										<span class="block text-[9px] text-emerald-300/80">${swlFormatSignedPct(peakPct)} dr simpan</span>
 									</div>
 									<div class="swl-surface rounded-lg p-2">
-										<span class="block font-sans text-[10px] text-slate-400">Low (Pasca Simpan)</span>
+										<span class="block font-sans text-[10px] text-slate-400">Penurunan / Low</span>
 										<span class="font-bold text-rose-400">${swlFormatRp(troughPrice)}</span>
-										<span class="block text-[9px] text-rose-300/80">${swlFormatSignedPct(dropFromSavedPct)} (${dropFromPeakPct.toFixed(1)}% dr Peak)</span>
+										<span class="block text-[9px] text-rose-300/80">${swlFormatSignedPct(dropFromSavedPct)} (Dr Peak: ${dropFromPeakNowPct.toFixed(1)}%)</span>
+										<span class="block text-[9px] text-slate-400">Low Hari Ini: ${swlFormatRp(todayLowPrice)} (${todayDropFromHighPct.toFixed(1)}%)</span>
 									</div>
 								</div>
 
-								<!-- Baris 3: Status Target Entry, SL, Resis & TP dengan Jam Hit WIB -->
+								<!-- Baris 3: Status Target Entry, SL, Resis & TP dengan Penanda Hit -->
 								<div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums sm:grid-cols-4">
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
 										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">Entry</span>
-											${swlRenderHitBadge(hits.entry, "Hit", hits.entryAt, item.savedAt, "normal")}
+											${swlRenderHitBadge(hits.entry, "", hits.entryAt, item.savedAt, "normal")}
 										</div>
 										<span class="font-bold text-sky-400">${item.entryText}</span>
 									</div>
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
 										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">SL</span>
-											${swlRenderHitBadge(hits.sl, hits.outcome === "SL_FIRST" ? "SL Dulu" : "Hit", hits.slAt, item.savedAt, slVariant)}
+											${swlRenderHitBadge(hits.sl, slSubLabel, hits.slAt, item.savedAt, slVariant)}
 										</div>
 										<span class="font-bold text-rose-400">${item.slText}</span>
 									</div>
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
 										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">Resis</span>
-											${swlRenderHitBadge(hits.resis, resHitText, hits.resis2 ? hits.resis2At : hits.resisAt, item.savedAt, "normal")}
+											${swlRenderHitBadge(hits.resis, resSubLabel, hits.resis2 ? hits.resis2At : hits.resisAt, item.savedAt, "normal")}
 										</div>
 										<span class="font-bold text-amber-400">${item.resisText}</span>
 									</div>
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
 										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">TP</span>
-											${swlRenderHitBadge(hits.tp, tpHitText, hits.tp2 ? hits.tp2At : hits.tpAt, item.savedAt, "normal")}
+											${swlRenderHitBadge(hits.tp, tpSubLabel, hits.tp2 ? hits.tp2At : hits.tpAt, item.savedAt, "normal")}
 										</div>
 										<span class="font-bold text-emerald-400">${item.tpText}</span>
 									</div>
@@ -4139,16 +4208,16 @@
 						const dropPct = item.savedPrice > 0 ? ((troughPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
 						const h = item.hits || {};
 						const hitList = [
-							h.entry ? `Entry (Hit${h.entryAt ? " " + swlFormatWIBShortTime(h.entryAt, item.savedAt) : ""})` : null,
-							h.resis ? `Resis (Hit${h.resisAt ? " " + swlFormatWIBShortTime(h.resisAt, item.savedAt) : ""})` : null,
-							h.tp ? `TP (Hit${h.tpAt ? " " + swlFormatWIBShortTime(h.tpAt, item.savedAt) : ""})` : null,
-							h.sl ? `SL (${h.outcome === "SL_FIRST" ? "SL Dulu" : "Hit"}${h.slAt ? " " + swlFormatWIBShortTime(h.slAt, item.savedAt) : ""})` : null
-						].filter(Boolean).join(", ") || "Belum ada level Hit";
+							h.entry ? `Entry: Hit${h.entryAt ? " (" + swlFormatWIBShortTime(h.entryAt, item.savedAt) + ")" : ""}` : "Entry: Belum Hit",
+							h.sl ? `SL: Hit${h.slAt ? " (" + swlFormatWIBShortTime(h.slAt, item.savedAt) + ")" : ""}` : "SL: Belum Hit",
+							h.resis ? `Resis: Hit${h.resisAt ? " (" + swlFormatWIBShortTime(h.resisAt, item.savedAt) + ")" : ""}` : "Resis: Belum Hit",
+							h.tp ? `TP: Hit${h.tpAt ? " (" + swlFormatWIBShortTime(h.tpAt, item.savedAt) + ")" : ""}` : "TP: Belum Hit"
+						].join(" | ");
 
 						return [
 							`${idx + 1}. *${item.ticker}* (Simpan: ${item.savedDateWIB})`,
-							`   • Harga Simpan: ${swlFormatRp(item.savedPrice)} -> Sekarang: ${swlFormatRp(item.currentPrice)} (${swlFormatSignedPct(diffPct)})`,
-							`   • Peak Pasca Simpan: ${swlFormatRp(peakPrice)} (${swlFormatSignedPct(peakPct)}) | Low Pasca Simpan: ${swlFormatRp(troughPrice)} (${swlFormatSignedPct(dropPct)})`,
+							`   • Harga Simpan: ${swlFormatRp(item.savedPrice)} -> Dicek: ${swlFormatRp(item.currentPrice)} (${swlFormatSignedPct(diffPct)})`,
+							`   • Peak: ${swlFormatRp(peakPrice)} (${swlFormatSignedPct(peakPct)}) | Low: ${swlFormatRp(troughPrice)} (${swlFormatSignedPct(dropPct)})`,
 							`   • Status Target: ${hitList}`
 						].join("\n");
 					}).join("\n\n");
@@ -4280,6 +4349,8 @@ _Kriteria: Harga > MA5/10/20, Vol > 5x, Transaksi > Rp 8 M_`;
 					if (countPill) countPill.textContent = `${items.length} Saham`;
 					if (floatBadge) floatBadge.textContent = swlAllResults.length;
 
+					const savedTickersSet = new Set(swlLoadSavedHistory().map((x) => x.ticker));
+
 					if (items.length === 0) {
 						container.innerHTML = `
 							<div class="col-span-full py-12 text-center text-xs text-slate-400">
@@ -4296,6 +4367,7 @@ _Kriteria: Harga > MA5/10/20, Vol > 5x, Transaksi > Rp 8 M_`;
 							? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
 							: "bg-rose-500/15 text-rose-400 border-rose-500/30";
 						const sign = isUp ? "+" : "";
+						const isSavedBefore = savedTickersSet.has(item.ticker);
 
 						return `
 							<div class="swl-card flex flex-col justify-between gap-3 p-3.5">
@@ -4304,9 +4376,10 @@ _Kriteria: Harga > MA5/10/20, Vol > 5x, Transaksi > Rp 8 M_`;
 									<div class="flex cursor-pointer items-center gap-2.5" onclick="selectFromSmartWatchlist('${item.ticker}')">
 										<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" onerror="this.style.display='none'" alt="${item.ticker}" class="h-8 w-8 rounded-lg border border-slate-700/60 bg-slate-800/70 object-contain p-1">
 										<div>
-											<div class="flex items-center gap-1.5">
+											<div class="flex flex-wrap items-center gap-1.5">
 												<span class="text-sm font-bold tracking-wide transition hover:text-emerald-400">${item.ticker}</span>
 												<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${pctBadgeClass}">${sign}${item.changePct.toFixed(2)}%</span>
+												${isSavedBefore ? '<span class="rounded border border-sky-500/30 bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">Tersimpan</span>' : ""}
 											</div>
 											<p class="max-w-[150px] truncate text-[11px] text-slate-400">${item.name}</p>
 										</div>
