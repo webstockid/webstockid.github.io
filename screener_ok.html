@@ -2424,7 +2424,7 @@
 		</main>
 		
 
-				<!-- ================================================================== -->
+		<!-- ================================================================== -->
 		<!-- 3.3 MODAL WATCHLIST PANTAUAN & RIWAYAT SIMPAN WATCHLIST            -->
 		<!-- ================================================================== -->
 		<!-- Tombol Melayang Pojok Kiri Atas (Opsional - Hapus komentar jika ingin ditampilkan) -->
@@ -2746,11 +2746,11 @@
 						fibo = getDynamicFiboLevels(high20, low20, price);
 					} else if (!high20 || !low20 || high20 <= low20 || !price) {
 						fibo = {
-							entryLow: swlRoundTick(price * 0.95, "floor"),
-							entryHigh: swlRoundTick(price * 0.98, "floor"),
-							sl: swlRoundTick(price * 0.92, "floor"),
-							res1: swlRoundTick(price * 1.04, "ceil"),
-							res2: swlRoundTick(price * 1.08, "ceil"),
+							entryLow: swlRoundTick(price * 0.97, "floor"),
+							entryHigh: swlRoundTick(price * 0.99, "floor"),
+							sl: swlRoundTick(price * 0.96, "floor"),
+							res1: swlRoundTick(price * 1.02, "ceil"),
+							res2: swlRoundTick(price * 1.04, "ceil"),
 							tp1: swlRoundTick(price * 1.04, "ceil"),
 							tp2: swlRoundTick(price * 1.08, "ceil")
 						};
