@@ -7788,8 +7788,7 @@ async function runBacktestEngine() {
 							<span class="truncate">${item.triggerNote}</span>
 						</span>
 						<button type="button" onclick="selectTickerFromRadar('${item.ticker}')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-blue-600 bg-blue-500/15 text-blue-400 hover:text-slate-200 border hover:border-slate-700/80 border-blue-500/40 text-[10px] lg:text-[11px] font-bold transition-all duration-200 cursor-pointer shadow-sm group">
-							<i class="fa-solid fa-chart-line text-blue-400 text-[10px]"></i>
-							<span>Cek Chart</span>
+							<span>Lihat Chart</span>
 							<i class="fa-solid fa-arrow-right text-[9px] text-blue-400 group-hover:text-slate-200 group-hover:translate-x-0.5 transition-all"></i>
 						</button>
 					</div>
@@ -11084,12 +11083,12 @@ function initSystemSettings() {
 	const themeRadio = document.querySelector(`input[name="settingTheme"][value="${savedTheme}"]`);
 	if (themeRadio) themeRadio.checked = true;
 
-	const savedFontSize = localStorage.getItem('stockid_font_size') || '14';
+	const savedFontSize = localStorage.getItem('stockid_font_size') || '12';
 	applyFontSize(savedFontSize);
 	const fontInput = document.getElementById('settingFontSize');
 	if (fontInput) fontInput.value = savedFontSize;
 
-	const savedFontStyle = localStorage.getItem('stockid_font_style') || 'Chakra Petch';
+	const savedFontStyle = localStorage.getItem('stockid_font_style') || 'Plus Jakarta Sans';
 	applyFontStyle(savedFontStyle);
 
 	const savedFontWeight = localStorage.getItem('stockid_font_weight') || '600';

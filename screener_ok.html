@@ -1289,7 +1289,7 @@
 								<i class="fa-solid fa-clock-rotate-left text-base text-blue-400"></i>
 								<span>Custom Screener Backtesting Engine</span>
 							</h3>
-							<p class="mt-1 text-xs text-slate-300">Uji performa historis strategi screening (Golden Cross, Volume Spike, &amp; Breakout Resistance) terhadap pergerakan saham.</p>
+							<p class="mt-1 text-xs text-slate-300">Uji performa historis strategi screening (Golden Cross, Volume Spike, Volume Accumulation, Breakout Resistance &amp; Curi Start) terhadap pergerakan saham.</p>
 						</div>
 						<div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
 							<!-- Custom Dropdown: Strategi Filter -->
@@ -1421,8 +1421,8 @@
 						<div class="flex items-center gap-3">
 							<span class="text-xs font-bold text-slate-200">Mode Tampilan:</span>
 							<div class="flex rounded-lg border border-slate-800 bg-slate-900 p-1">
-								<button id="journalBtnTable" type="button" class="rounded bg-blue-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
-								<button id="journalBtnKanban" type="button" class="rounded bg-blue-400 px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('kanban')">Kanban Board</button>
+								<button id="journalBtnTable" type="button" class="rounded px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
+								<button id="journalBtnKanban" type="button" class="rounded px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('kanban')">Kanban Board</button>
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
@@ -4017,16 +4017,16 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 								<!-- Grid Level Trading: Entry, SL, Resistance, TP1 / TP2 -->
 								<div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums sm:grid-cols-4">
 									<div class="swl-surface rounded-lg p-2">
-										<span class="block font-sans text-[10px] text-slate-400">Entry Area</span>
-										<span class="font-bold text-sky-400">${item.entryText}</span>
-									</div>
-									<div class="swl-surface rounded-lg p-2">
 										<span class="block font-sans text-[10px] text-slate-400">Stop Loss (SL)</span>
 										<span class="font-bold text-rose-400">${item.slText}</span>
 									</div>
 									<div class="swl-surface rounded-lg p-2">
+										<span class="block font-sans text-[10px] text-slate-400">Entry Area</span>
+										<span class="font-bold text-amber-400">${item.entryText}</span>
+									</div>
+									<div class="swl-surface rounded-lg p-2">
 										<span class="block font-sans text-[10px] text-slate-400">Resistance</span>
-										<span class="font-bold text-amber-400">${item.resisText}</span>
+										<span class="font-bold text-blue-400">${item.resisText}</span>
 									</div>
 									<div class="swl-surface rounded-lg p-2">
 										<span class="block font-sans text-[10px] text-slate-400">TP1 / TP2</span>
@@ -4385,7 +4385,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 									</span>
 									<span>Radar Saham &amp; Custom Radar</span>
 								</div>
-								<p class="text-[10px] leading-relaxed text-slate-300">Pindai otomatis saham Breakout, Golden Cross, &amp; Akumulasi, ditambah filter kustom multi-indikator (MA, Volume Spike, &amp; Harga).</p>
+								<p class="text-[10px] leading-relaxed text-slate-300">Pindai otomatis saham Breakout, Golden Cross, &amp; Akumulasi, ditambah filter kustom multi-indikator (MA, Volume Spike &amp; Harga).</p>
 							</div>
 
 							<!-- 3. BSJP Radar -->
