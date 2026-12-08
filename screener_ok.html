@@ -2580,9 +2580,11 @@
 						<select id="swl-hist-filter" onchange="renderSavedWatchlistHistory()" class="rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-1.5 text-slate-200 focus:border-emerald-500 focus:outline-none">
 							<option value="ALL">Semua Riwayat</option>
 							<option value="HIT_TP">Status: Hit TP</option>
+							<option value="SL_FIRST">Peringatan: SL Kena Duluan</option>
 							<option value="HIT_RESIS">Status: Hit Resis</option>
 							<option value="HIT_ENTRY">Status: Hit Entry</option>
 							<option value="HIT_SL">Status: Hit SL</option>
+							<option value="AWAITING">Menunggu Sesi Buka</option>
 							<option value="PROFIT">Harga Naik (&gt; 0%)</option>
 							<option value="LOSS">Harga Turun (&lt; 0%)</option>
 						</select>
@@ -2617,6 +2619,7 @@
 				const SWL_SHOWN_HISTORY_KEY = "stockid_swl_shown_history_v2";
 				const SWL_SAVED_HISTORY_KEY = "stockid_swl_saved_history_v1";
 				const SWL_CACHE_TTL = 5 * 60 * 1000;
+				const SWL_SYNC_QUOTE_TTL = 2 * 60 * 1000; // Cache 2 menit agar tidak kena rate-limit saat klik Update berulang
 				const SWL_MIN_TURNOVER = 8000000000; // Rp 8 Miliar
 				const SWL_MIN_VOL_RATIO = 5; // Volume > 5x
 				const SWL_BATCH_SIZE = typeof WORKER_BATCH_LIMIT !== "undefined" ? WORKER_BATCH_LIMIT : 15;
@@ -2625,6 +2628,7 @@
 				let swlAllResults = [];
 				let swlIsScanning = false;
 				let swlIsUpdatingHistory = false;
+				const swlSyncedQuoteCache = new Map();
 
 				function swlFeedback(type) {
 					try {
@@ -2659,6 +2663,14 @@
 					return Math.round(price / tick) * tick;
 				}
 
+				function swlGetTickStep(price) {
+					if (price > 5000) return 25;
+					if (price > 2000) return 10;
+					if (price > 500) return 5;
+					if (price > 200) return 2;
+					return 1;
+				}
+
 				function swlFormatRp(num) {
 					if (num === null || num === undefined || isNaN(num)) return "Rp 0";
 					return "Rp " + Math.round(num).toLocaleString("id-ID");
@@ -2675,6 +2687,38 @@
 					if (val >= 1e9) return "Rp " + (val / 1e9).toFixed(2).replace(".", ",") + " M";
 					if (val >= 1e6) return "Rp " + (val / 1e6).toFixed(1).replace(".", ",") + " Jt";
 					return swlFormatRp(val);
+				}
+
+				function swlGetWIBParts(ts) {
+					try {
+						const parts = new Intl.DateTimeFormat("en-CA", {
+							timeZone: "Asia/Jakarta",
+							year: "numeric",
+							month: "2-digit",
+							day: "2-digit",
+							hour: "2-digit",
+							minute: "2-digit",
+							second: "2-digit",
+							hour12: false
+						}).formatToParts(new Date(ts));
+						const getVal = (t) => parts.find((p) => p.type === t)?.value || "00";
+						const year = Number(getVal("year"));
+						const month = Number(getVal("month"));
+						const day = Number(getVal("day"));
+						const hour = Number(getVal("hour")) % 24;
+						const minute = Number(getVal("minute"));
+						const second = Number(getVal("second"));
+						const dateKey = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+						const utcDate = new Date(Date.UTC(year, month - 1, day));
+						const weekday = utcDate.getUTCDay(); // 0 = Min, 6 = Sab
+						return { year, month, day, hour, minute, second, dateKey, weekday };
+					} catch (e) {
+						return { year: 1970, month: 1, day: 1, hour: 0, minute: 0, second: 0, dateKey: "1970-01-01", weekday: 4 };
+					}
+				}
+
+				function swlGetWIBDateKey(ts) {
+					return swlGetWIBParts(ts).dateKey;
 				}
 
 				function swlFormatWIBDateTime(ts) {
@@ -2697,21 +2741,59 @@
 					}
 				}
 
-				function swlGetWIBDateKey(ts) {
+				function swlFormatWIBShortTime(ts, savedAtTs) {
+					if (!ts || isNaN(ts)) return "";
 					try {
-						const parts = new Intl.DateTimeFormat("en-CA", {
+						const d = new Date(ts);
+						const jam = d.toLocaleTimeString("id-ID", {
 							timeZone: "Asia/Jakarta",
-							year: "numeric",
-							month: "2-digit",
-							day: "2-digit"
-						}).formatToParts(new Date(ts));
-						const y = parts.find((p) => p.type === "year")?.value || "1970";
-						const m = parts.find((p) => p.type === "month")?.value || "01";
-						const d = parts.find((p) => p.type === "day")?.value || "01";
-						return `${y}-${m}-${d}`;
+							hour: "2-digit",
+							minute: "2-digit"
+						});
+						if (savedAtTs && swlGetWIBDateKey(ts) !== swlGetWIBDateKey(savedAtTs)) {
+							const tgl = d.toLocaleDateString("id-ID", {
+								timeZone: "Asia/Jakarta",
+								day: "2-digit",
+								month: "short"
+							});
+							return `${tgl} ${jam}`;
+						}
+						return `${jam} WIB`;
 					} catch (e) {
-						return "1970-01-01";
+						return "";
 					}
+				}
+
+				// Cek apakah timestamp berada di dalam jam perdagangan reguler BEI (Senin-Jumat, 09:00 - 16:00 WIB)
+				function swlIsWithinBEISession(ts) {
+					const p = swlGetWIBParts(ts);
+					if (p.weekday === 0 || p.weekday === 6) return false;
+					const totalMins = p.hour * 60 + p.minute;
+					return totalMins >= 9 * 60 && totalMins < 16 * 60;
+				}
+
+				// Hitung timestamp pembukaan sesi BEI efektif (09:00 WIB) untuk suatu waktu simpan
+				function swlGetEffectiveSessionStartTs(savedAt) {
+					const p = swlGetWIBParts(savedAt);
+					const totalMins = p.hour * 60 + p.minute;
+
+					// Jika disimpan saat bursa sedang buka (Senin-Jumat 09:00 - 15:59 WIB), evaluasi mulai detik simpan
+					if (p.weekday >= 1 && p.weekday <= 5 && totalMins >= 9 * 60 && totalMins < 16 * 60) {
+						return savedAt;
+					}
+
+					// Jika disimpan sebelum jam 09:00 WIB di hari kerja, mulai sesi hari yang sama pukul 09:00 WIB
+					let dayOffset = 0;
+					if (p.weekday === 6) {
+						dayOffset = 2; // Sabtu -> Senin
+					} else if (p.weekday === 0) {
+						dayOffset = 1; // Minggu -> Senin
+					} else if (totalMins >= 16 * 60) {
+						dayOffset = p.weekday === 5 ? 3 : 1; // Jumat sore -> Senin, lainnya -> besok
+					}
+
+					// 09:00 WIB = 02:00 UTC
+					return Date.UTC(p.year, p.month - 1, p.day + dayOffset, 2, 0, 0, 0);
 				}
 
 				function swlCalcSMA(arr, period) {
@@ -2719,6 +2801,55 @@
 					const slice = arr.slice(arr.length - period);
 					const sum = slice.reduce((acc, v) => acc + v, 0);
 					return sum / period;
+				}
+
+				// Normalisasi seluruh level trading agar patuh fraksi tick BEI & urutan logis
+				function swlNormalizeTradingLevels(raw) {
+					const price = Math.max(1, Number(raw.price || raw.savedPrice || 1));
+					let entryLow = Math.max(1, swlRoundTick(raw.entryLow || price * 0.97, "floor"));
+					let entryHigh = Math.max(entryLow, swlRoundTick(raw.entryHigh || price * 0.99, "floor"));
+					let sl = Math.max(1, swlRoundTick(raw.sl || entryLow * 0.96, "floor"));
+
+					if (sl >= entryLow && entryLow > 1) {
+						sl = Math.max(1, swlRoundTick(entryLow - swlGetTickStep(entryLow), "floor"));
+					}
+
+					let res1 = swlRoundTick(raw.res1 || price * 1.03, "ceil");
+					if (res1 <= price) res1 = swlRoundTick(price + swlGetTickStep(price), "ceil");
+
+					let res2 = swlRoundTick(raw.res2 || res1 * 1.04, "ceil");
+					if (res2 <= res1) res2 = swlRoundTick(res1 + swlGetTickStep(res1), "ceil");
+
+					let tp1 = swlRoundTick(raw.tp1 || res1 * 1.02, "ceil");
+					if (tp1 <= res1) tp1 = swlRoundTick(res1 + swlGetTickStep(res1), "ceil");
+
+					let tp2 = swlRoundTick(raw.tp2 || res2 * 1.02, "ceil");
+					if (tp2 <= tp1) tp2 = swlRoundTick(tp1 + swlGetTickStep(tp1), "ceil");
+
+					const entryText = entryLow === entryHigh
+						? swlFormatRp(entryHigh)
+						: `${swlFormatRp(entryLow)} - ${swlFormatRp(entryHigh)}`;
+					const slText = swlFormatRp(sl);
+					const resisText = res1 === res2
+						? swlFormatRp(res1)
+						: `${swlFormatRp(res1)} / ${swlFormatRp(res2)}`;
+					const tpText = tp1 === tp2
+						? swlFormatRp(tp1)
+						: `${swlFormatRp(tp1)} / ${swlFormatRp(tp2)}`;
+
+					return {
+						entryLow,
+						entryHigh,
+						sl,
+						res1,
+						res2,
+						tp1,
+						tp2,
+						entryText,
+						slText,
+						resisText,
+						tpText
+					};
 				}
 
 				// Perhitungan Fibonacci identik dengan AI Signal (renderAISignalUI)
@@ -2764,29 +2895,17 @@
 						}
 					}
 
-					// Terapkan pengali buffer AI Signal (-3%, -1%, -4%, dan +2% pada TP)
-					let entryLow = Math.max(1, swlRoundTick(fibo.entryLow * 0.97, "floor"));
-					let entryHigh = Math.max(entryLow, swlRoundTick(fibo.entryHigh * 0.99, "floor"));
-					let sl = Math.max(1, swlRoundTick(fibo.sl * 0.96, "floor"));
-
-					if (sl >= entryLow) sl = Math.max(1, swlRoundTick(entryLow * 0.96, "floor"));
-					if (sl >= entryLow && entryLow > 1) sl = entryLow - 1;
-
-					let res1 = swlRoundTick(fibo.res1, "ceil");
-					if (res1 <= price) res1 = swlRoundTick(price * 1.02, "ceil");
-					if (res1 <= price) res1 = price + 1;
-
-					let res2 = swlRoundTick(fibo.res2, "ceil");
-					if (res2 <= res1) res2 = swlRoundTick(res1 * 1.03, "ceil");
-					if (res2 <= res1) res2 = res1 + 1;
-
-					let tp1 = swlRoundTick(res1 * 1.02, "ceil");
-					if (tp1 <= res1) tp1 = res1 + 1;
-
-					let tp2 = swlRoundTick(res2 * 1.02, "ceil");
-					if (tp2 <= tp1) tp2 = tp1 + 1;
-
-					return { entryLow, entryHigh, sl, res1, res2, tp1, tp2 };
+					// Terapkan pengali buffer AI Signal (-3%, -1%, -4%, dan +2% pada TP) lalu normalkan ke tick BEI
+					return swlNormalizeTradingLevels({
+						price,
+						entryLow: fibo.entryLow * 0.97,
+						entryHigh: fibo.entryHigh * 0.99,
+						sl: fibo.sl * 0.96,
+						res1: fibo.res1,
+						res2: fibo.res2,
+						tp1: fibo.res1 * 1.02,
+						tp2: fibo.res2 * 1.02
+					});
 				}
 
 				function swlShuffleArray(arr) {
@@ -2955,17 +3074,6 @@
 
 					const fiboLevels = swlCalcAISignalFibo(high20, low20, price);
 
-					const entryText = fiboLevels.entryLow === fiboLevels.entryHigh
-						? swlFormatRp(fiboLevels.entryHigh)
-						: `${swlFormatRp(fiboLevels.entryLow)} - ${swlFormatRp(fiboLevels.entryHigh)}`;
-					const slText = swlFormatRp(fiboLevels.sl);
-					const resisText = fiboLevels.res1 === fiboLevels.res2
-						? swlFormatRp(fiboLevels.res1)
-						: `${swlFormatRp(fiboLevels.res1)} / ${swlFormatRp(fiboLevels.res2)}`;
-					const tpText = fiboLevels.tp1 === fiboLevels.tp2
-						? swlFormatRp(fiboLevels.tp1)
-						: `${swlFormatRp(fiboLevels.tp1)} / ${swlFormatRp(fiboLevels.tp2)}`;
-
 					const slPct = fiboLevels.entryHigh > 0
 						? (((fiboLevels.sl - fiboLevels.entryHigh) / fiboLevels.entryHigh) * 100).toFixed(1)
 						: "0.0";
@@ -2992,6 +3100,7 @@
 					return {
 						ticker,
 						name: meta.shortName || meta.longName || ticker,
+						scannedAt: Date.now(),
 						price,
 						dayHigh,
 						dayLow,
@@ -3009,10 +3118,10 @@
 						res2: fiboLevels.res2,
 						tp1: fiboLevels.tp1,
 						tp2: fiboLevels.tp2,
-						entryText,
-						slText,
-						resisText,
-						tpText,
+						entryText: fiboLevels.entryText,
+						slText: fiboLevels.slText,
+						resisText: fiboLevels.resisText,
+						tpText: fiboLevels.tpText,
 						slPct,
 						tp1Pct,
 						tp2Pct,
@@ -3022,14 +3131,67 @@
 				}
 
 				// ==============================================================
-				// MANAJEMEN LOCAL STORAGE RIWAYAT SIMPAN WATCHLIST
+				// MANAJEMEN LOCAL STORAGE RIWAYAT SIMPAN WATCHLIST (SCHEMA V2)
 				// ==============================================================
+				function swlMigrateSavedRecord(item) {
+					if (!item || typeof item !== "object") return null;
+					const savedAt = Number(item.savedAt || Date.now());
+					const savedPrice = Number(item.savedPrice || item.currentPrice || 1);
+					const norm = swlNormalizeTradingLevels({
+						price: savedPrice,
+						entryLow: item.entryLow,
+						entryHigh: item.entryHigh,
+						sl: item.sl,
+						res1: item.res1,
+						res2: item.res2,
+						tp1: item.tp1,
+						tp2: item.tp2
+					});
+					const prevHits = item.hits || {};
+					const effectiveSessionStartTs = Number(item.effectiveSessionStartTs || swlGetEffectiveSessionStartTs(savedAt));
+
+					return {
+						...item,
+						schemaVersion: 2,
+						savedAt,
+						effectiveSessionStartTs,
+						savedDateWIB: item.savedDateWIB || swlFormatWIBDateTime(savedAt),
+						savedPrice,
+						currentPrice: Number(item.currentPrice || savedPrice),
+						peakPrice: Math.max(savedPrice, Number(item.peakPrice || savedPrice)),
+						troughPrice: Math.min(savedPrice, Number(item.troughPrice || savedPrice)),
+						todayHigh: Number(item.todayHigh || item.peakPrice || savedPrice),
+						todayLow: Number(item.todayLow || item.troughPrice || savedPrice),
+						lastSyncedCandleTs: Number(item.lastSyncedCandleTs || 0),
+						syncGranularity: item.syncGranularity || "pending",
+						corporateActionWarning: Boolean(item.corporateActionWarning),
+						splitRatio: Number(item.splitRatio || 1),
+						...norm,
+						hits: {
+							entry: Boolean(prevHits.entry),
+							entryAt: prevHits.entryAt || null,
+							sl: Boolean(prevHits.sl),
+							slAt: prevHits.slAt || null,
+							resis: Boolean(prevHits.resis),
+							resisAt: prevHits.resisAt || null,
+							resis2: Boolean(prevHits.resis2),
+							resis2At: prevHits.resis2At || null,
+							tp: Boolean(prevHits.tp),
+							tpAt: prevHits.tpAt || null,
+							tp2: Boolean(prevHits.tp2),
+							tp2At: prevHits.tp2At || null,
+							outcome: prevHits.outcome || "ACTIVE"
+						}
+					};
+				}
+
 				function swlLoadSavedHistory() {
 					try {
 						const raw = localStorage.getItem(SWL_SAVED_HISTORY_KEY);
 						if (!raw) return [];
 						const parsed = JSON.parse(raw);
-						return Array.isArray(parsed) ? parsed : [];
+						if (!Array.isArray(parsed)) return [];
+						return parsed.map(swlMigrateSavedRecord).filter(Boolean);
 					} catch (e) {
 						return [];
 					}
@@ -3037,6 +3199,7 @@
 
 				function swlPersistSavedHistory(list) {
 					try {
+						// Simpan hanya ringkasan ringkas tanpa array candle mentah agar hemat Local Storage
 						localStorage.setItem(SWL_SAVED_HISTORY_KEY, JSON.stringify(list));
 					} catch (e) {
 						swlNotifyToast("Memori Local Storage penuh! Hapus sebagian riwayat lama.", "error");
@@ -3060,60 +3223,117 @@
 				}
 
 				function swlBuildSavedRecord(item, nowTs, savedDateWIB) {
-					const initialPeak = Math.max(item.price, item.dayHigh || item.price);
-					const initialTrough = Math.min(item.price, item.dayLow || item.price);
-
-					const hitEntry = item.entryHigh > 0 && initialTrough <= item.entryHigh;
-					const hitSL = item.sl > 0 && initialTrough <= item.sl;
-					const hitResis = item.res1 > 0 && initialPeak >= item.res1;
-					const hitResis2 = item.res2 > 0 && initialPeak >= item.res2;
-					const hitTP = item.tp1 > 0 && initialPeak >= item.tp1;
-					const hitTP2 = item.tp2 > 0 && initialPeak >= item.tp2;
-
-					return {
-						id: `swl_${nowTs}_${item.ticker}_${Math.random().toString(36).slice(2, 6)}`,
-						ticker: item.ticker,
-						name: item.name,
-						savedAt: nowTs,
-						savedDateWIB: savedDateWIB,
-						savedPrice: item.price,
-						currentPrice: item.price,
-						peakPrice: initialPeak,
-						troughPrice: initialTrough,
-						todayHigh: item.dayHigh || item.price,
-						todayLow: item.dayLow || item.price,
+					const effectiveSessionStartTs = swlGetEffectiveSessionStartTs(nowTs);
+					const awaitingSession = nowTs < effectiveSessionStartTs;
+					const norm = swlNormalizeTradingLevels({
+						price: item.price,
 						entryLow: item.entryLow,
 						entryHigh: item.entryHigh,
 						sl: item.sl,
 						res1: item.res1,
 						res2: item.res2,
 						tp1: item.tp1,
-						tp2: item.tp2,
-						entryText: item.entryText,
-						slText: item.slText,
-						resisText: item.resisText,
-						tpText: item.tpText,
+						tp2: item.tp2
+					});
+
+					// Saat baru disimpan, mulai dari 0.00% di harga simpan (tidak memakai High/Low pagi sebelum disimpan!)
+					return {
+						id: `swl_${nowTs}_${item.ticker}_${Math.random().toString(36).slice(2, 6)}`,
+						schemaVersion: 2,
+						ticker: item.ticker,
+						name: item.name,
+						savedAt: nowTs,
+						effectiveSessionStartTs,
+						savedDateWIB: savedDateWIB,
+						savedPrice: item.price,
+						currentPrice: item.price,
+						peakPrice: item.price,
+						troughPrice: item.price,
+						todayHigh: item.price,
+						todayLow: item.price,
+						lastSyncedCandleTs: 0,
+						syncGranularity: awaitingSession ? "Menunggu Sesi" : "Baru Disimpan",
+						corporateActionWarning: false,
+						splitRatio: 1,
+						...norm,
 						keterangan: item.keterangan,
 						lastCheckedAt: nowTs,
 						hits: {
-							entry: hitEntry,
-							sl: hitSL,
-							resis: hitResis,
-							resis2: hitResis2,
-							tp: hitTP,
-							tp2: hitTP2
+							entry: false,
+							entryAt: null,
+							sl: false,
+							slAt: null,
+							resis: false,
+							resisAt: null,
+							resis2: false,
+							resis2At: null,
+							tp: false,
+							tpAt: null,
+							tp2: false,
+							tp2At: null,
+							outcome: awaitingSession ? "AWAITING_SESSION" : "ACTIVE"
 						}
 					};
 				}
 
-				window.saveAllSmartWatchlist = function () {
-					const itemsToSave = swlGetFilteredItems();
-					if (itemsToSave.length === 0) {
+				// Ambil harga live terbaru sesaat sebelum tombol Simpan ditekan jika bursa sedang buka & cache > 30 detik
+				async function swlRefreshFreshPriceBeforeSave(items) {
+					if (!swlIsWithinBEISession(Date.now())) return items;
+					const now = Date.now();
+					const staleTickers = items
+						.filter((it) => !it.scannedAt || now - it.scannedAt > 30000)
+						.map((it) => it.ticker);
+
+					if (staleTickers.length === 0) return items;
+
+					const livePriceMap = {};
+					for (let i = 0; i < staleTickers.length; i += SWL_BATCH_SIZE) {
+						const batch = staleTickers.slice(i, i + SWL_BATCH_SIZE);
+						try {
+							const querySymbols = batch
+								.map((t) => (typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(t) : t + ".JK"))
+								.join(",");
+							const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}`);
+							if (resp.ok) {
+								const json = await resp.json();
+								const mapObj = json.results || json;
+								for (const ticker of batch) {
+									const symKey = typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(ticker) : ticker + ".JK";
+									const entry = mapObj[symKey] || mapObj[ticker];
+									const metaPrice = Number(entry?.chart?.result?.[0]?.meta?.regularMarketPrice || 0);
+									if (metaPrice > 0) {
+										livePriceMap[ticker] = metaPrice;
+									}
+								}
+							}
+						} catch (e) {}
+					}
+
+					return items.map((it) => {
+						const freshPrice = livePriceMap[it.ticker];
+						if (freshPrice && freshPrice > 0 && freshPrice !== it.price) {
+							return { ...it, price: freshPrice, scannedAt: Date.now() };
+						}
+						return it;
+					});
+				}
+
+				window.saveAllSmartWatchlist = async function () {
+					const rawItems = swlGetFilteredItems();
+					if (rawItems.length === 0) {
 						swlFeedback("warning");
 						swlNotifyToast("Belum ada daftar saham hasil scan untuk disimpan.", "warning");
 						return;
 					}
 
+					const btn = document.getElementById("swl-btn-save-all");
+					const origBtnHtml = btn ? btn.innerHTML : "";
+					if (btn) {
+						btn.disabled = true;
+						btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan...</span>';
+					}
+
+					const itemsToSave = await swlRefreshFreshPriceBeforeSave(rawItems);
 					const nowTs = Date.now();
 					const savedDateWIB = swlFormatWIBDateTime(nowTs);
 					const existing = swlLoadSavedHistory();
@@ -3132,6 +3352,11 @@
 						}
 					}
 
+					if (btn) {
+						btn.disabled = false;
+						btn.innerHTML = origBtnHtml;
+					}
+
 					if (newRecords.length === 0) {
 						swlFeedback("warning");
 						swlNotifyToast("Daftar saham ini sudah tersimpan di riwayat.", "info");
@@ -3143,35 +3368,40 @@
 					swlFeedback("success");
 					swlNotifyToast(`${newRecords.length} saham watchlist berhasil disimpan ke Local Storage!`, "success");
 
-					const btn = document.getElementById("swl-btn-save-all");
 					if (btn) {
-						const orig = btn.innerHTML;
 						btn.innerHTML = `<i class="fa-solid fa-check"></i><span>Tersimpan (${newRecords.length})</span>`;
 						setTimeout(() => {
-							btn.innerHTML = orig;
+							btn.innerHTML = origBtnHtml;
 						}, 1800);
 					}
 				};
 
-				window.saveSingleSmartWatchlist = function (ticker) {
-					const item = swlAllResults.find((x) => x.ticker === ticker);
-					if (!item) return;
+				window.saveSingleSmartWatchlist = async function (ticker) {
+					const rawItem = swlAllResults.find((x) => x.ticker === ticker);
+					if (!rawItem) return;
 
+					const btn = document.getElementById("swl-save-btn-" + ticker);
+					const origBtnHtml = btn ? btn.innerHTML : "";
+					if (btn) {
+						btn.disabled = true;
+						btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-sky-400"></i><span>Simpan...</span>';
+					}
+
+					const [freshItem] = await swlRefreshFreshPriceBeforeSave([rawItem]);
 					const nowTs = Date.now();
 					const savedDateWIB = swlFormatWIBDateTime(nowTs);
 					const existing = swlLoadSavedHistory();
-					const record = swlBuildSavedRecord(item, nowTs, savedDateWIB);
+					const record = swlBuildSavedRecord(freshItem, nowTs, savedDateWIB);
 
 					swlPersistSavedHistory([record, ...existing]);
 					swlFeedback("success");
 					swlNotifyToast(`${ticker} disimpan ke Riwayat Watchlist!`, "success");
 
-					const btn = document.getElementById("swl-save-btn-" + ticker);
 					if (btn) {
-						const orig = btn.innerHTML;
+						btn.disabled = false;
 						btn.innerHTML = '<i class="fa-solid fa-check text-sky-400"></i><span>Tersimpan</span>';
 						setTimeout(() => {
-							btn.innerHTML = orig;
+							btn.innerHTML = origBtnHtml;
 						}, 1600);
 					}
 				};
@@ -3195,6 +3425,7 @@
 						return;
 					}
 					localStorage.removeItem(SWL_SAVED_HISTORY_KEY);
+					swlSyncedQuoteCache.clear();
 					swlUpdateSavedBadges();
 					renderSavedWatchlistHistory();
 					swlFeedback("success");
@@ -3202,47 +3433,57 @@
 				};
 
 				// ==============================================================
-				// UPDATE DATA SAHAM TERSIMPAN & DETEKSI STATUS "HIT"
+				// SINKRONISASI CANDLE PRESISI (INTRADAY + DAILY HYBRID) & HIT ENGINE
 				// ==============================================================
-				function swlExtractLiveQuoteFromChart(chartResult) {
+				function swlSelectSyncParams(oldestEffectiveStartTs) {
+					const ageDays = Math.max(0, (Date.now() - oldestEffectiveStartTs) / (24 * 60 * 60 * 1000));
+					if (ageDays <= 4.5) {
+						return { interval: "5m", range: "5d", intervalMs: 5 * 60 * 1000 };
+					}
+					if (ageDays <= 28) {
+						return { interval: "15m", range: "1mo", intervalMs: 15 * 60 * 1000 };
+					}
+					if (ageDays <= 85) {
+						return { interval: "60m", range: "3mo", intervalMs: 60 * 60 * 1000 };
+					}
+					return { interval: "1d", range: "1y", intervalMs: 24 * 60 * 60 * 1000 };
+				}
+
+				function swlGranularityToMs(granularity) {
+					const g = String(granularity || "").toLowerCase();
+					if (g === "1m") return 60 * 1000;
+					if (g === "2m") return 2 * 60 * 1000;
+					if (g === "5m") return 5 * 60 * 1000;
+					if (g === "15m") return 15 * 60 * 1000;
+					if (g === "30m") return 30 * 60 * 1000;
+					if (g === "60m" || g === "1h") return 60 * 60 * 1000;
+					return 24 * 60 * 60 * 1000;
+				}
+
+				function swlParseSyncedCandles(chartResult, requestedInterval) {
 					if (!chartResult) return null;
 					const meta = chartResult.meta || {};
 					const timestamps = chartResult.timestamp || [];
 					const quote = (chartResult.indicators && chartResult.indicators.quote && chartResult.indicators.quote[0]) || {};
-					const closes = quote.close || chartResult.close || [];
+					const opens = quote.open || chartResult.open || [];
 					const highs = quote.high || chartResult.high || [];
 					const lows = quote.low || chartResult.low || [];
+					const closes = quote.close || chartResult.close || [];
 
-					let lastValidClose = 0;
-					let lastValidHigh = 0;
-					let lastValidLow = 0;
-
-					for (let i = closes.length - 1; i >= 0; i--) {
-						if (closes[i] !== null && !isNaN(closes[i]) && Number(closes[i]) > 0) {
-							lastValidClose = Number(closes[i]);
-							lastValidHigh = Number(highs[i] || lastValidClose);
-							lastValidLow = Number(lows[i] || lastValidClose);
-							break;
-						}
-					}
-
-					const metaPrice = Number(meta.regularMarketPrice || 0);
-					const currentPrice = metaPrice > 0 ? metaPrice : lastValidClose;
-					if (!currentPrice || currentPrice <= 0) return null;
-
-					const metaHigh = Number(meta.regularMarketDayHigh || 0);
-					const metaLow = Number(meta.regularMarketDayLow || 0);
-					const todayHigh = Math.max(currentPrice, metaHigh, lastValidHigh);
-					const todayLow = metaLow > 0
-						? Math.min(currentPrice, metaLow, lastValidLow > 0 ? lastValidLow : currentPrice)
-						: Math.min(currentPrice, lastValidLow > 0 ? lastValidLow : currentPrice);
+					const actualGranularity = String(meta.dataGranularity || requestedInterval || "1d").toLowerCase();
+					const intervalMs = swlGranularityToMs(actualGranularity);
+					const isIntraday = actualGranularity !== "1d" && actualGranularity !== "1wk" && actualGranularity !== "1mo";
 
 					const candles = [];
 					for (let i = 0; i < timestamps.length; i++) {
 						const c = Number(closes[i] || 0);
-						if (c > 0) {
+						if (closes[i] !== null && !isNaN(c) && c > 0) {
+							const tsMs = timestamps[i] * 1000;
 							candles.push({
-								dateKey: swlGetWIBDateKey(timestamps[i] * 1000),
+								tsMs,
+								endMs: tsMs + intervalMs,
+								dateKey: swlGetWIBDateKey(tsMs),
+								open: Number(opens[i] || c),
 								high: Number(highs[i] || c),
 								low: Number(lows[i] || c),
 								close: c
@@ -3250,22 +3491,115 @@
 						}
 					}
 
+					const lastCandle = candles[candles.length - 1];
+					const metaPrice = Number(meta.regularMarketPrice || 0);
+					const currentPrice = metaPrice > 0 ? metaPrice : (lastCandle ? lastCandle.close : 0);
+					if (!currentPrice || currentPrice <= 0) return null;
+
 					return {
 						currentPrice,
-						todayHigh,
-						todayLow,
-						candles
+						candles,
+						granularity: actualGranularity,
+						intervalMs,
+						isIntraday,
+						fetchedAt: Date.now()
 					};
 				}
 
-				async function swlFetchQuotesForTickers(tickers) {
-					const uniqueTickers = Array.from(new Set(tickers));
-					const quoteMap = {};
-					const batches = [];
+				async function swlFetchSingleTickerSynced(ticker, minEffectiveStartTs, forceBypassCache) {
+					const yahooSym = typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(ticker) : ticker + ".JK";
+					const { interval, range } = swlSelectSyncParams(minEffectiveStartTs);
+					const cacheKey = `${ticker}_${interval}`;
 
-					for (let i = 0; i < uniqueTickers.length; i += SWL_BATCH_SIZE) {
-						batches.push(uniqueTickers.slice(i, i + SWL_BATCH_SIZE));
+					if (!forceBypassCache) {
+						const cached = swlSyncedQuoteCache.get(cacheKey);
+						if (cached && Date.now() - cached.fetchedAt < SWL_SYNC_QUOTE_TTL) {
+							return cached;
+						}
 					}
+
+					// 1. Utama: Cloudflare Worker dengan parameter interval & range
+					try {
+						const resp = await fetch(`${SWL_WORKER}?symbol=${encodeURIComponent(yahooSym)}&interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`);
+						if (resp.ok) {
+							const json = await resp.json();
+							const chartResult = json?.chart?.result?.[0] || json?.results?.[yahooSym]?.chart?.result?.[0];
+							const parsed = swlParseSyncedCandles(chartResult, interval);
+							if (parsed && parsed.candles.length > 0) {
+								// Jika minta intraday tapi Worker mengembalikan 1d, lanjut coba proxy langsung sebelum menerima 1d
+								if (interval === "1d" || parsed.isIntraday) {
+									swlSyncedQuoteCache.set(cacheKey, parsed);
+									return parsed;
+								}
+							}
+						}
+					} catch (e) {}
+
+					// 2. Fallback Intraday: Direct Yahoo Finance via CORS Proxy jika Worker mengembalikan granularitas default
+					if (interval !== "1d") {
+						const directYahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
+						const proxyUrls = [
+							`https://corsproxy.io/?${encodeURIComponent(directYahooUrl)}`,
+							`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(directYahooUrl)}`
+						];
+						for (const pUrl of proxyUrls) {
+							try {
+								const pResp = await fetch(pUrl);
+								if (pResp.ok) {
+									const pJson = await pResp.json();
+									const chartResult = pJson?.chart?.result?.[0];
+									const parsed = swlParseSyncedCandles(chartResult, interval);
+									if (parsed && parsed.candles.length > 0) {
+										swlSyncedQuoteCache.set(cacheKey, parsed);
+										return parsed;
+									}
+								}
+							} catch (e) {}
+						}
+					}
+
+					// 3. Fallback Terakhir: Batch Worker 1D
+					try {
+						const fallbackResp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(yahooSym)}`);
+						if (fallbackResp.ok) {
+							const fJson = await fallbackResp.json();
+							const mapObj = fJson.results || fJson;
+							const entry = mapObj[yahooSym] || mapObj[ticker];
+							const chartResult = entry?.chart?.result?.[0] || entry;
+							const parsed = swlParseSyncedCandles(chartResult, "1d");
+							if (parsed) {
+								swlSyncedQuoteCache.set(cacheKey, parsed);
+								return parsed;
+							}
+						}
+					} catch (e) {}
+
+					return null;
+				}
+
+				async function swlFetchSyncedQuotes(savedList, forceBypassCache) {
+					const quoteMap = {};
+					const nowTs = Date.now();
+					const tickerMinStartMap = new Map();
+
+					for (const item of savedList) {
+						const effectiveStart = item.effectiveSessionStartTs || swlGetEffectiveSessionStartTs(item.savedAt);
+						// Lewati fetch untuk saham yang masih menunggu sesi buka berikutnya
+						if (nowTs < effectiveStart) continue;
+
+						// Gunakan waktu mulai incremental jika sudah pernah disinkronkan sebelumnya
+						const syncAnchor = item.lastSyncedCandleTs > 0
+							? Math.min(effectiveStart, item.lastSyncedCandleTs)
+							: effectiveStart;
+
+						const prevMin = tickerMinStartMap.get(item.ticker);
+						if (!prevMin || syncAnchor < prevMin) {
+							tickerMinStartMap.set(item.ticker, syncAnchor);
+						}
+					}
+
+					const entries = Array.from(tickerMinStartMap.entries());
+					if (entries.length === 0) return quoteMap;
 
 					const progressWrap = document.getElementById("swl-hist-progress-wrap");
 					const progressBar = document.getElementById("swl-hist-progress-bar");
@@ -3274,38 +3608,237 @@
 
 					if (progressWrap) progressWrap.classList.remove("hidden");
 
-					for (let bIdx = 0; bIdx < batches.length; bIdx++) {
-						const batch = batches[bIdx];
-						const pct = Math.round(((bIdx + 1) / Math.max(1, batches.length)) * 100);
+					const concurrency = 4;
+					for (let i = 0; i < entries.length; i += concurrency) {
+						const chunk = entries.slice(i, i + concurrency);
+						const doneCount = Math.min(entries.length, i + concurrency);
+						const pct = Math.round((doneCount / entries.length) * 100);
+
 						if (progressBar) progressBar.style.width = pct + "%";
 						if (progressPct) progressPct.textContent = pct + "%";
 						if (progressText) {
-							progressText.textContent = `Memperbarui batch ${bIdx + 1} dari ${batches.length} (${batch.join(", ")})...`;
+							progressText.textContent = `Sinkronisasi candle ${doneCount} dari ${entries.length} emiten (${chunk.map((x) => x[0]).join(", ")})...`;
 						}
 
-						try {
-							const querySymbols = batch
-								.map((t) => (typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(t) : t + ".JK"))
-								.join(",");
-							const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}`);
-							if (resp.ok) {
-								const json = await resp.json();
-								const mapObj = json.results || json;
-								for (const ticker of batch) {
-									const symKey = typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(ticker) : ticker + ".JK";
-									const entry = mapObj[symKey] || mapObj[ticker];
-									const chartResult = entry && entry.chart && entry.chart.result ? entry.chart.result[0] : entry;
-									const parsed = swlExtractLiveQuoteFromChart(chartResult);
-									if (parsed) {
-										quoteMap[ticker] = parsed;
-									}
+						await Promise.all(
+							chunk.map(async ([ticker, minStartTs]) => {
+								const parsed = await swlFetchSingleTickerSynced(ticker, minStartTs, forceBypassCache);
+								if (parsed) {
+									quoteMap[ticker] = parsed;
 								}
-							}
-						} catch (e) {}
+							})
+						);
 					}
 
 					if (progressWrap) progressWrap.classList.add("hidden");
 					return quoteMap;
+				}
+
+				// Deteksi anomali Stock Split / Reverse Split agar % kenaikan & Hit tidak bias
+				function swlCheckCorporateAction(item, candles, effectiveStartTs) {
+					if (!Array.isArray(candles) || candles.length === 0 || item.savedPrice <= 0) {
+						return { hasAnomaly: false, splitRatio: 1 };
+					}
+					// Cari candle terdekat dengan waktu efektif simpan
+					let nearest = null;
+					let minDiff = Infinity;
+					for (const c of candles) {
+						const diff = Math.abs(c.tsMs - effectiveStartTs);
+						if (diff < minDiff) {
+							minDiff = diff;
+							nearest = c;
+						}
+					}
+					if (!nearest || minDiff > 4 * 24 * 60 * 60 * 1000 || nearest.close <= 0) {
+						return { hasAnomaly: false, splitRatio: 1 };
+					}
+					const ratio = item.savedPrice / nearest.close;
+					if (ratio >= 1.85 || ratio <= 0.54) {
+						return { hasAnomaly: true, splitRatio: ratio };
+					}
+					return { hasAnomaly: false, splitRatio: 1 };
+				}
+
+				// Tentukan status hasil akhir kronologis (SL Kena Duluan vs TP Tercapai vs Direct Breakout)
+				function swlClassifyChronologicalOutcome(hits, awaitingSession) {
+					if (awaitingSession) return "AWAITING_SESSION";
+					if (hits.sl && hits.tp) {
+						const slTs = hits.slAt || 0;
+						const tpTs = hits.tpAt || 0;
+						return slTs <= tpTs ? "SL_FIRST" : "TP_THEN_SL";
+					}
+					if (hits.sl) return "HIT_SL";
+					if (hits.tp2) return hits.entry ? "HIT_TP2" : "DIRECT_TP2";
+					if (hits.tp) return hits.entry ? "HIT_TP" : "DIRECT_TP";
+					if (hits.resis) return hits.entry ? "HIT_RESIS" : "DIRECT_RESIS";
+					if (hits.entry) return "IN_ENTRY";
+					return "ACTIVE";
+				}
+
+				function swlEvaluateSingleSavedItem(item, live, nowTs) {
+					const effectiveStartTs = item.effectiveSessionStartTs || swlGetEffectiveSessionStartTs(item.savedAt);
+
+					// 1. Jika disimpan di luar jam bursa & sesi berikutnya belum buka, tahan di 0.00%
+					if (nowTs < effectiveStartTs) {
+						return {
+							...item,
+							effectiveSessionStartTs: effectiveStartTs,
+							currentPrice: item.savedPrice,
+							peakPrice: item.savedPrice,
+							troughPrice: item.savedPrice,
+							todayHigh: item.savedPrice,
+							todayLow: item.savedPrice,
+							syncGranularity: "Menunggu Sesi",
+							lastCheckedAt: nowTs,
+							hits: {
+								...(item.hits || {}),
+								outcome: "AWAITING_SESSION"
+							}
+						};
+					}
+
+					if (!live) return item;
+
+					// 2. Cek apakah ada anomali aksi korporasi (Stock Split / Reverse Split)
+					const corpCheck = swlCheckCorporateAction(item, live.candles, effectiveStartTs);
+					if (corpCheck.hasAnomaly) {
+						return {
+							...item,
+							effectiveSessionStartTs: effectiveStartTs,
+							currentPrice: live.currentPrice,
+							corporateActionWarning: true,
+							splitRatio: corpCheck.splitRatio,
+							syncGranularity: live.granularity,
+							lastCheckedAt: nowTs
+						};
+					}
+
+					// 3. Saring candle yang terjadi SETELAH waktu simpan efektif (termasuk candle aktif yg sedang berjalan saat disimpan)
+					const savedDayKey = swlGetWIBDateKey(effectiveStartTs);
+					const incrementalFloorTs = item.lastSyncedCandleTs > 0
+						? Math.max(effectiveStartTs, item.lastSyncedCandleTs)
+						: effectiveStartTs;
+
+					const postSaveCandles = live.candles.filter((c) => {
+						if (live.isIntraday) {
+							// Active candle offset: c.endMs > effectiveStartTs memastikan candle yg sedang berjalan saat klik Simpan ikut terbaca
+							return c.endMs > effectiveStartTs;
+						}
+						// Fallback 1D: jika disimpan sebelum sesi buka (09:00 WIB), candle hari itu valid; jika disimpan saat sesi berjalan, mulai hari berikutnya
+						const p = swlGetWIBParts(item.savedAt);
+						const savedBeforeOpen = p.weekday >= 1 && p.weekday <= 5 && (p.hour * 60 + p.minute) < 9 * 60;
+						return savedBeforeOpen ? c.dateKey >= savedDayKey : c.dateKey > savedDayKey;
+					});
+
+					// 4. Hitung Peak & Low murni pasca waktu simpan (tanpa menimpa dengan regularMarketDayHigh/Low pagi!)
+					let postSaveHigh = Math.max(item.savedPrice, item.peakPrice || item.savedPrice, live.currentPrice);
+					let postSaveLow = Math.min(item.savedPrice, item.troughPrice || item.savedPrice, live.currentPrice);
+
+					const prevHits = item.hits || {};
+					const hits = {
+						entry: Boolean(prevHits.entry),
+						entryAt: prevHits.entryAt || null,
+						sl: Boolean(prevHits.sl),
+						slAt: prevHits.slAt || null,
+						resis: Boolean(prevHits.resis),
+						resisAt: prevHits.resisAt || null,
+						resis2: Boolean(prevHits.resis2),
+						resis2At: prevHits.resis2At || null,
+						tp: Boolean(prevHits.tp),
+						tpAt: prevHits.tpAt || null,
+						tp2: Boolean(prevHits.tp2),
+						tp2At: prevHits.tp2At || null,
+						outcome: prevHits.outcome || "ACTIVE"
+					};
+
+					// 5. Evaluasi kronologis dari candle terlama ke terbaru pasca waktu simpan
+					let latestCandleOpenTs = item.lastSyncedCandleTs || 0;
+					for (const c of postSaveCandles) {
+						if (c.tsMs > latestCandleOpenTs) {
+							latestCandleOpenTs = c.tsMs;
+						}
+						// Hanya evaluasi candle baru sejak incrementalFloorTs (atau semua jika belum pernah sync)
+						if (item.lastSyncedCandleTs > 0 && c.endMs <= incrementalFloorTs) {
+							continue;
+						}
+
+						if (c.high > postSaveHigh) postSaveHigh = c.high;
+						if (c.low > 0 && c.low < postSaveLow) postSaveLow = c.low;
+
+						const baseEventTs = Math.max(effectiveStartTs, c.tsMs);
+						// Tie-breaker jika dalam 1 candle menyentuh SL & TP sekaligus: candle hijau -> Low dulu, candle merah -> High dulu
+						const isBullCandle = c.close >= c.open;
+						const lowEventTs = isBullCandle ? baseEventTs : baseEventTs + 1000;
+						const highEventTs = isBullCandle ? baseEventTs + 1000 : baseEventTs;
+
+						if (!hits.entry && item.entryHigh > 0 && c.low <= item.entryHigh) {
+							hits.entry = true;
+							hits.entryAt = lowEventTs;
+						}
+						if (!hits.sl && item.sl > 0 && c.low <= item.sl) {
+							hits.sl = true;
+							hits.slAt = lowEventTs;
+						}
+						if (!hits.resis && item.res1 > 0 && c.high >= item.res1) {
+							hits.resis = true;
+							hits.resisAt = highEventTs;
+						}
+						if (!hits.resis2 && item.res2 > 0 && c.high >= item.res2) {
+							hits.resis2 = true;
+							hits.resis2At = highEventTs;
+						}
+						if (!hits.tp && item.tp1 > 0 && c.high >= item.tp1) {
+							hits.tp = true;
+							hits.tpAt = highEventTs;
+						}
+						if (!hits.tp2 && item.tp2 > 0 && c.high >= item.tp2) {
+							hits.tp2 = true;
+							hits.tp2At = highEventTs;
+						}
+					}
+
+					// 6. Cek juga tick harga live terakhir (live.currentPrice) jika belum terekam di candle
+					if (!hits.entry && item.entryHigh > 0 && live.currentPrice <= item.entryHigh) {
+						hits.entry = true;
+						hits.entryAt = nowTs;
+					}
+					if (!hits.sl && item.sl > 0 && live.currentPrice <= item.sl) {
+						hits.sl = true;
+						hits.slAt = nowTs;
+					}
+					if (!hits.resis && item.res1 > 0 && live.currentPrice >= item.res1) {
+						hits.resis = true;
+						hits.resisAt = nowTs;
+					}
+					if (!hits.resis2 && item.res2 > 0 && live.currentPrice >= item.res2) {
+						hits.resis2 = true;
+						hits.resis2At = nowTs;
+					}
+					if (!hits.tp && item.tp1 > 0 && live.currentPrice >= item.tp1) {
+						hits.tp = true;
+						hits.tpAt = nowTs;
+					}
+					if (!hits.tp2 && item.tp2 > 0 && live.currentPrice >= item.tp2) {
+						hits.tp2 = true;
+						hits.tp2At = nowTs;
+					}
+
+					hits.outcome = swlClassifyChronologicalOutcome(hits, false);
+
+					return {
+						...item,
+						effectiveSessionStartTs: effectiveStartTs,
+						currentPrice: live.currentPrice,
+						peakPrice: postSaveHigh,
+						troughPrice: postSaveLow,
+						todayHigh: postSaveHigh,
+						todayLow: postSaveLow,
+						lastSyncedCandleTs: latestCandleOpenTs,
+						syncGranularity: live.granularity,
+						corporateActionWarning: false,
+						lastCheckedAt: nowTs,
+						hits
+					};
 				}
 
 				window.refreshSavedWatchlistHistory = async function (force = true) {
@@ -3320,65 +3853,12 @@
 					const icon = document.getElementById("swl-hist-refresh-icon");
 					if (icon) icon.classList.add("fa-spin");
 
-					const tickers = savedList.map((item) => item.ticker);
-					const quoteMap = await swlFetchQuotesForTickers(tickers);
+					const quoteMap = await swlFetchSyncedQuotes(savedList, force);
 					const nowTs = Date.now();
 
-					const updatedList = savedList.map((item) => {
-						const live = quoteMap[item.ticker];
-						if (!live) return item;
-
-						const savedDayKey = swlGetWIBDateKey(item.savedAt);
-						let periodHigh = live.todayHigh;
-						let periodLow = live.todayLow;
-
-						for (const c of live.candles) {
-							if (c.dateKey >= savedDayKey) {
-								if (c.high > periodHigh) periodHigh = c.high;
-								if (c.low > 0 && c.low < periodLow) periodLow = c.low;
-							}
-						}
-
-						const peakPrice = Math.max(
-							item.savedPrice,
-							item.peakPrice || item.savedPrice,
-							live.currentPrice,
-							periodHigh
-						);
-
-						const troughPrice = Math.min(
-							item.savedPrice,
-							item.troughPrice || item.savedPrice,
-							live.currentPrice,
-							periodLow > 0 ? periodLow : item.savedPrice
-						);
-
-						const prevHits = item.hits || {};
-						const hitEntry = Boolean(prevHits.entry) || (item.entryHigh > 0 && troughPrice <= item.entryHigh);
-						const hitSL = Boolean(prevHits.sl) || (item.sl > 0 && troughPrice <= item.sl);
-						const hitResis = Boolean(prevHits.resis) || (item.res1 > 0 && peakPrice >= item.res1);
-						const hitResis2 = Boolean(prevHits.resis2) || (item.res2 > 0 && peakPrice >= item.res2);
-						const hitTP = Boolean(prevHits.tp) || (item.tp1 > 0 && peakPrice >= item.tp1);
-						const hitTP2 = Boolean(prevHits.tp2) || (item.tp2 > 0 && peakPrice >= item.tp2);
-
-						return {
-							...item,
-							currentPrice: live.currentPrice,
-							todayHigh: live.todayHigh,
-							todayLow: live.todayLow,
-							peakPrice: peakPrice,
-							troughPrice: troughPrice,
-							lastCheckedAt: nowTs,
-							hits: {
-								entry: hitEntry,
-								sl: hitSL,
-								resis: hitResis,
-								resis2: hitResis2,
-								tp: hitTP,
-								tp2: hitTP2
-							}
-						};
-					});
+					const updatedList = savedList.map((item) =>
+						swlEvaluateSingleSavedItem(item, quoteMap[item.ticker], nowTs)
+					);
 
 					swlPersistSavedHistory(updatedList);
 
@@ -3400,11 +3880,47 @@
 					renderSavedWatchlistHistory();
 				};
 
-				function swlRenderHitBadge(isHit, customLabel) {
+				function swlRenderHitBadge(isHit, customLabel, hitAtTs, savedAtTs, variant) {
 					if (isHit) {
-						return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 font-sans text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-check text-[9px]"></i>${customLabel || "Hit"}</span>`;
+						const timeStr = hitAtTs ? swlFormatWIBShortTime(hitAtTs, savedAtTs) : "";
+						const badgeText = timeStr ? `${customLabel || "Hit"} • ${timeStr}` : (customLabel || "Hit");
+						const colorCls = variant === "danger"
+							? "border-rose-500/40 bg-rose-500/20 text-rose-300"
+							: "border-emerald-500/40 bg-emerald-500/20 text-emerald-300";
+						const iconCls = variant === "danger" ? "fa-triangle-exclamation" : "fa-check";
+						return `<span class="inline-flex items-center gap-1 rounded border ${colorCls} px-1.5 py-0.5 font-sans text-[9px] font-bold"><i class="fa-solid ${iconCls} text-[8px]"></i>${badgeText}</span>`;
 					}
-					return `<span class="inline-flex items-center rounded border border-slate-700/80 bg-slate-800/70 px-1.5 py-0.5 font-sans text-[10px] text-slate-400">Belum</span>`;
+					return `<span class="inline-flex items-center rounded border border-slate-700/80 bg-slate-800/70 px-1.5 py-0.5 font-sans text-[9px] text-slate-400">Belum</span>`;
+				}
+
+				function swlRenderOutcomePill(item) {
+					if (item.corporateActionWarning) {
+						return `<span class="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"><i class="fa-solid fa-code-branch text-[9px]"></i>Stock Split / Aksi Korporasi</span>`;
+					}
+					const outcome = item.hits?.outcome || "ACTIVE";
+					switch (outcome) {
+						case "AWAITING_SESSION":
+							return `<span class="inline-flex items-center gap-1 rounded border border-slate-600/60 bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"><i class="fa-regular fa-hourglass-half text-[9px] text-amber-400"></i>Menunggu Sesi Buka (09:00)</span>`;
+						case "SL_FIRST":
+							return `<span class="inline-flex items-center gap-1 rounded border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"><i class="fa-solid fa-shield-halved text-[9px]"></i>SL Kena Duluan</span>`;
+						case "TP_THEN_SL":
+							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-trophy text-[9px]"></i>TP Tercapai Dulu</span>`;
+						case "HIT_SL":
+							return `<span class="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"><i class="fa-solid fa-circle-xmark text-[9px]"></i>Stop Loss Tersentuh</span>`;
+						case "DIRECT_TP2":
+						case "DIRECT_TP":
+							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-bolt text-[9px]"></i>Direct Breakout ${outcome === "DIRECT_TP2" ? "TP2" : "TP1"}</span>`;
+						case "HIT_TP2":
+						case "HIT_TP":
+							return `<span class="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-bullseye text-[9px]"></i>Target ${outcome === "HIT_TP2" ? "TP2" : "TP1"} Tercapai</span>`;
+						case "DIRECT_RESIS":
+						case "HIT_RESIS":
+							return `<span class="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"><i class="fa-solid fa-arrow-trend-up text-[9px]"></i>${outcome === "DIRECT_RESIS" ? "Breakout Resis" : "Hit Resis"}</span>`;
+						case "IN_ENTRY":
+							return `<span class="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-300"><i class="fa-solid fa-crosshairs text-[9px]"></i>Masuk Area Entry</span>`;
+						default:
+							return `<span class="inline-flex items-center gap-1 rounded border border-slate-700/80 bg-slate-800/60 px-1.5 py-0.5 text-[10px] text-slate-400"><i class="fa-solid fa-eye text-[9px]"></i>Aktif Dipantau</span>`;
+					}
 				}
 
 				window.renderSavedWatchlistHistory = function () {
@@ -3414,23 +3930,27 @@
 					const allSaved = swlLoadSavedHistory();
 					swlUpdateSavedBadges();
 
-					// Hitung ringkasan keseluruhan
+					// Hitung ringkasan keseluruhan (kecualikan saham kena stock split agar rata-rata tidak terdistorsi)
 					let totalGainPct = 0;
+					let validGainCount = 0;
 					let hitTPCount = 0;
 					let hitResisCount = 0;
 					let hitEntryCount = 0;
 					let hitSLCount = 0;
 
 					for (const item of allSaved) {
-						const gainPct = item.savedPrice > 0 ? ((item.currentPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
-						totalGainPct += gainPct;
+						if (!item.corporateActionWarning && item.savedPrice > 0) {
+							const gainPct = ((item.currentPrice - item.savedPrice) / item.savedPrice) * 100;
+							totalGainPct += gainPct;
+							validGainCount++;
+						}
 						if (item.hits?.tp) hitTPCount++;
 						if (item.hits?.resis) hitResisCount++;
 						if (item.hits?.entry) hitEntryCount++;
 						if (item.hits?.sl) hitSLCount++;
 					}
 
-					const avgGain = allSaved.length > 0 ? totalGainPct / allSaved.length : 0;
+					const avgGain = validGainCount > 0 ? totalGainPct / validGainCount : 0;
 					const elAvg = document.getElementById("swl-sum-avg-gain");
 					const elTP = document.getElementById("swl-sum-hit-tp");
 					const elRes = document.getElementById("swl-sum-hit-resis");
@@ -3456,9 +3976,11 @@
 						}
 						const gainPct = item.savedPrice > 0 ? ((item.currentPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
 						if (filterMode === "HIT_TP") return Boolean(item.hits?.tp);
+						if (filterMode === "SL_FIRST") return item.hits?.outcome === "SL_FIRST";
 						if (filterMode === "HIT_RESIS") return Boolean(item.hits?.resis);
 						if (filterMode === "HIT_ENTRY") return Boolean(item.hits?.entry);
 						if (filterMode === "HIT_SL") return Boolean(item.hits?.sl);
+						if (filterMode === "AWAITING") return item.hits?.outcome === "AWAITING_SESSION";
 						if (filterMode === "PROFIT") return gainPct > 0;
 						if (filterMode === "LOSS") return gainPct < 0;
 						return true;
@@ -3484,11 +4006,10 @@
 						const peakPrice = Math.max(item.savedPrice, item.peakPrice || item.currentPrice);
 						const peakPct = item.savedPrice > 0 ? ((peakPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
 
-						// Penurunan di hari itu / saat dicek (bandingkan Low hari ini terhadap harga simpan & High hari ini)
-						const dayLow = item.todayLow > 0 ? item.todayLow : item.currentPrice;
-						const dayHigh = item.todayHigh > 0 ? item.todayHigh : item.currentPrice;
-						const dropFromSavedPct = item.savedPrice > 0 ? ((dayLow - item.savedPrice) / item.savedPrice) * 100 : 0;
-						const dropIntradayPct = dayHigh > 0 ? ((dayLow - dayHigh) / dayHigh) * 100 : 0;
+						// Low & penurunan murni pasca waktu simpan
+						const troughPrice = item.troughPrice > 0 ? Math.min(item.savedPrice, item.troughPrice) : item.currentPrice;
+						const dropFromSavedPct = item.savedPrice > 0 ? ((troughPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
+						const dropFromPeakPct = peakPrice > 0 ? ((troughPrice - peakPrice) / peakPrice) * 100 : 0;
 
 						const gainBadgeClass = isUp
 							? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
@@ -3498,13 +4019,17 @@
 						const hits = item.hits || {};
 						const tpHitText = hits.tp2 ? "Hit TP2" : "Hit";
 						const resHitText = hits.resis2 ? "Hit R2" : "Hit";
+						const slVariant = hits.outcome === "SL_FIRST" ? "danger" : "normal";
+						const granLabel = item.syncGranularity && item.syncGranularity !== "pending"
+							? `Sync ${item.syncGranularity}`
+							: "Sync Candle";
 
 						return `
 							<div class="swl-card flex flex-col justify-between gap-3 p-3.5">
-								<!-- Baris 1: Info Emiten, Waktu Simpan & Tombol Hapus -->
+								<!-- Baris 1: Info Emiten, Status Kronologis, Waktu Simpan & Tombol Hapus -->
 								<div class="flex items-start justify-between gap-2">
-									<div class="flex cursor-pointer items-center gap-2.5" onclick="selectFromSmartWatchlist('${item.ticker}')">
-										<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" onerror="this.style.display='none'" alt="${item.ticker}" class="h-8 w-8 rounded-lg border border-slate-700/60 bg-slate-800/70 object-contain p-1">
+									<div class="flex cursor-pointer items-start gap-2.5" onclick="selectFromSmartWatchlist('${item.ticker}')">
+										<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" onerror="this.style.display='none'" alt="${item.ticker}" class="mt-0.5 h-8 w-8 rounded-lg border border-slate-700/60 bg-slate-800/70 object-contain p-1">
 										<div>
 											<div class="flex flex-wrap items-center gap-1.5">
 												<span class="text-sm font-bold tracking-wide transition hover:text-emerald-400">${item.ticker}</span>
@@ -3512,7 +4037,10 @@
 													${swlFormatSignedPct(diffPct)} (${diffRpSign}${swlFormatRp(diffRp)})
 												</span>
 											</div>
-											<p class="text-[10px] text-slate-400">
+											<div class="mt-1 flex flex-wrap items-center gap-1.5">
+												${swlRenderOutcomePill(item)}
+											</div>
+											<p class="mt-1 text-[10px] text-slate-400">
 												<i class="fa-regular fa-clock mr-1"></i>Disimpan: ${item.savedDateWIB}
 											</p>
 										</div>
@@ -3524,7 +4052,7 @@
 									</button>
 								</div>
 
-								<!-- Baris 2: Perbandingan Harga Simpan, Harga Sekarang, Peak & Penurunan Hari Ini -->
+								<!-- Baris 2: Perbandingan Harga Simpan, Harga Sekarang, Peak & Low Pasca Simpan -->
 								<div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums sm:grid-cols-4">
 									<div class="swl-surface rounded-lg p-2">
 										<span class="block font-sans text-[10px] text-slate-400">Harga Simpan</span>
@@ -3535,44 +4063,44 @@
 										<span class="font-bold ${isUp ? "text-emerald-400" : "text-rose-400"}">${swlFormatRp(item.currentPrice)}</span>
 									</div>
 									<div class="swl-surface rounded-lg p-2">
-										<span class="block font-sans text-[10px] text-slate-400">Peak (Tertinggi)</span>
+										<span class="block font-sans text-[10px] text-slate-400">Peak (Pasca Simpan)</span>
 										<span class="font-bold text-emerald-400">${swlFormatRp(peakPrice)}</span>
 										<span class="block text-[9px] text-emerald-300/80">${swlFormatSignedPct(peakPct)} dr simpan</span>
 									</div>
 									<div class="swl-surface rounded-lg p-2">
-										<span class="block font-sans text-[10px] text-slate-400">Low / Penurunan</span>
-										<span class="font-bold text-rose-400">${swlFormatRp(dayLow)}</span>
-										<span class="block text-[9px] text-rose-300/80">${swlFormatSignedPct(dropFromSavedPct)} (${dropIntradayPct.toFixed(1)}% H/L)</span>
+										<span class="block font-sans text-[10px] text-slate-400">Low (Pasca Simpan)</span>
+										<span class="font-bold text-rose-400">${swlFormatRp(troughPrice)}</span>
+										<span class="block text-[9px] text-rose-300/80">${swlFormatSignedPct(dropFromSavedPct)} (${dropFromPeakPct.toFixed(1)}% dr Peak)</span>
 									</div>
 								</div>
 
-								<!-- Baris 3: Status Target Entry, SL, Resis & TP dengan Indikator Hit -->
+								<!-- Baris 3: Status Target Entry, SL, Resis & TP dengan Jam Hit WIB -->
 								<div class="grid grid-cols-2 gap-1.5 font-mono text-[11px] tabular-nums sm:grid-cols-4">
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
-										<div class="flex items-center justify-between gap-1">
+										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">Entry</span>
-											${swlRenderHitBadge(hits.entry, "Hit")}
+											${swlRenderHitBadge(hits.entry, "Hit", hits.entryAt, item.savedAt, "normal")}
 										</div>
 										<span class="font-bold text-sky-400">${item.entryText}</span>
 									</div>
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
-										<div class="flex items-center justify-between gap-1">
+										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">SL</span>
-											${swlRenderHitBadge(hits.sl, "Hit")}
+											${swlRenderHitBadge(hits.sl, hits.outcome === "SL_FIRST" ? "SL Dulu" : "Hit", hits.slAt, item.savedAt, slVariant)}
 										</div>
 										<span class="font-bold text-rose-400">${item.slText}</span>
 									</div>
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
-										<div class="flex items-center justify-between gap-1">
+										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">Resis</span>
-											${swlRenderHitBadge(hits.resis, resHitText)}
+											${swlRenderHitBadge(hits.resis, resHitText, hits.resis2 ? hits.resis2At : hits.resisAt, item.savedAt, "normal")}
 										</div>
 										<span class="font-bold text-amber-400">${item.resisText}</span>
 									</div>
 									<div class="swl-surface flex flex-col justify-between gap-1 rounded-lg p-2">
-										<div class="flex items-center justify-between gap-1">
+										<div class="flex flex-wrap items-center justify-between gap-1">
 											<span class="font-sans text-[10px] text-slate-400">TP</span>
-											${swlRenderHitBadge(hits.tp, tpHitText)}
+											${swlRenderHitBadge(hits.tp, tpHitText, hits.tp2 ? hits.tp2At : hits.tpAt, item.savedAt, "normal")}
 										</div>
 										<span class="font-bold text-emerald-400">${item.tpText}</span>
 									</div>
@@ -3580,7 +4108,10 @@
 
 								<!-- Footer Card -->
 								<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/40 px-2.5 py-1.5 text-[10px] text-slate-400">
-									<span class="truncate">${item.name}</span>
+									<div class="flex min-w-0 items-center gap-1.5">
+										<span class="shrink-0 rounded border border-slate-700/80 bg-slate-800/80 px-1.5 py-0.5 font-mono text-[9px] text-slate-300">${granLabel}</span>
+										<span class="truncate">${item.name}</span>
+									</div>
 									<button type="button" onclick="selectFromSmartWatchlist('${item.ticker}')" class="shrink-0 font-bold text-emerald-400 hover:underline">Buka Chart &rarr;</button>
 								</div>
 							</div>
@@ -3595,28 +4126,35 @@
 						return;
 					}
 					const nowWIB = swlFormatWIBDateTime(Date.now());
-					const header = `📋 *EVALUASI RIWAYAT WATCHLIST — STOCK'S ID*\n🕒 Dicek: ${nowWIB} | Total: ${allSaved.length} Saham\n━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+					const header = `📋 *EVALUASI RIWAYAT WATCHLIST — STOCK'S ID*
+🕒 Dicek: ${nowWIB} | Total: ${allSaved.length} Saham
+━━━━━━━━━━━━━━━━━━━━━━
+
+`;
 					const body = allSaved.map((item, idx) => {
 						const diffPct = item.savedPrice > 0 ? ((item.currentPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
 						const peakPrice = Math.max(item.savedPrice, item.peakPrice || item.currentPrice);
 						const peakPct = item.savedPrice > 0 ? ((peakPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
-						const dayLow = item.todayLow > 0 ? item.todayLow : item.currentPrice;
-						const dropPct = item.savedPrice > 0 ? ((dayLow - item.savedPrice) / item.savedPrice) * 100 : 0;
+						const troughPrice = item.troughPrice > 0 ? Math.min(item.savedPrice, item.troughPrice) : item.currentPrice;
+						const dropPct = item.savedPrice > 0 ? ((troughPrice - item.savedPrice) / item.savedPrice) * 100 : 0;
 						const h = item.hits || {};
 						const hitList = [
-							h.entry ? "Entry (Hit)" : null,
-							h.resis ? "Resis (Hit)" : null,
-							h.tp ? "TP (Hit)" : null,
-							h.sl ? "SL (Hit)" : null
+							h.entry ? `Entry (Hit${h.entryAt ? " " + swlFormatWIBShortTime(h.entryAt, item.savedAt) : ""})` : null,
+							h.resis ? `Resis (Hit${h.resisAt ? " " + swlFormatWIBShortTime(h.resisAt, item.savedAt) : ""})` : null,
+							h.tp ? `TP (Hit${h.tpAt ? " " + swlFormatWIBShortTime(h.tpAt, item.savedAt) : ""})` : null,
+							h.sl ? `SL (${h.outcome === "SL_FIRST" ? "SL Dulu" : "Hit"}${h.slAt ? " " + swlFormatWIBShortTime(h.slAt, item.savedAt) : ""})` : null
 						].filter(Boolean).join(", ") || "Belum ada level Hit";
 
 						return [
 							`${idx + 1}. *${item.ticker}* (Simpan: ${item.savedDateWIB})`,
 							`   • Harga Simpan: ${swlFormatRp(item.savedPrice)} -> Sekarang: ${swlFormatRp(item.currentPrice)} (${swlFormatSignedPct(diffPct)})`,
-							`   • Peak Tertinggi: ${swlFormatRp(peakPrice)} (${swlFormatSignedPct(peakPct)}) | Low Hari Ini: ${swlFormatRp(dayLow)} (${swlFormatSignedPct(dropPct)})`,
+							`   • Peak Pasca Simpan: ${swlFormatRp(peakPrice)} (${swlFormatSignedPct(peakPct)}) | Low Pasca Simpan: ${swlFormatRp(troughPrice)} (${swlFormatSignedPct(dropPct)})`,
 							`   • Status Target: ${hitList}`
-						].join("\n");
-					}).join("\n\n");
+						].join("
+");
+					}).join("
+
+");
 
 					navigator.clipboard.writeText(header + body).then(() => {
 						swlFeedback("success");
@@ -3655,7 +4193,8 @@
 						`• Resis: ${item.resisText}`,
 						`• TP: ${item.tpText} (${tpPctLabel})`,
 						`• Keterangan: ${item.keterangan}`
-					].join("\n");
+					].join("
+");
 				}
 
 				window.copySingleSmartWatchlist = function (ticker) {
@@ -3682,9 +4221,18 @@
 						return;
 					}
 					const now = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
-					const header = `📊 *DAFTAR WATCHLIST PANTAUAN — STOCK'S ID*\n🕒 Update: ${now} WIB | Total: ${filtered.length} Saham\n━━━━━━━━━━━━━━━━━━━━━━\n\n`;
-					const body = filtered.map((item, idx) => `${idx + 1}. ${swlFormatSingleCopyText(item)}`).join("\n\n");
-					const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━\n_Kriteria: Harga > MA5/10/20, Vol > 5x, Transaksi > Rp 8 M_`;
+					const header = `📊 *DAFTAR WATCHLIST PANTAUAN — STOCK'S ID*
+🕒 Update: ${now} WIB | Total: ${filtered.length} Saham
+━━━━━━━━━━━━━━━━━━━━━━
+
+`;
+					const body = filtered.map((item, idx) => `${idx + 1}. ${swlFormatSingleCopyText(item)}`).join("
+
+");
+					const footer = `
+
+━━━━━━━━━━━━━━━━━━━━━━
+_Kriteria: Harga > MA5/10/20, Vol > 5x, Transaksi > Rp 8 M_`;
 
 					navigator.clipboard.writeText(header + body + footer).then(() => {
 						swlFeedback("success");
