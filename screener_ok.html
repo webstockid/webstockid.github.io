@@ -2349,7 +2349,7 @@
 							<div class="space-y-2 text-[10px] text-slate-200 lg:text-xs">
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Pengembang Utama</span>
-									<span class="font-bold text-slate-200">Hardiansyah</span>
+									<span class="font-bold text-slate-200" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Saham">Hardiansyah</span>
 								</div>
 								<div class="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 p-2.5">
 									<span class="text-slate-300">Bahasa Pemrograman</span>
@@ -2391,12 +2391,12 @@
 		</main>
 		
 <!-- Tombol Melayang Pojok Kiri Atas -->
-<button id="swl-floating-btn" type="button" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Saham">
+<!--<button id="swl-floating-btn" type="button" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Saham">
 	<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
 	<i class="fa-solid fa-binoculars text-emerald-400 text-xs"></i>
 	<span>Watchlist</span>
 	<span id="swl-float-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0</span>
-</button>
+</button>-->
 
 <!-- Modal Watchlist Pantauan -->
 <div id="swl-modal-backdrop" onclick="if (event.target === this) closeSmartWatchlistModal()">
@@ -2475,8 +2475,8 @@
 		const SWL_RAW_PREFIX = "swl_raw_chart_v2_";
 		const SWL_SHOWN_HISTORY_KEY = "stockid_swl_shown_history_v2";
 		const SWL_CACHE_TTL = 5 * 60 * 1000;
-		const SWL_MIN_TURNOVER = 6000000000; // Rp 6 Miliar
-		const SWL_MIN_VOL_RATIO = 3; // Volume > 3x
+		const SWL_MIN_TURNOVER = 8000000000; // Rp 6 Miliar
+		const SWL_MIN_VOL_RATIO = 5; // Volume > 3x
 		const SWL_BATCH_SIZE = typeof WORKER_BATCH_LIMIT !== "undefined" ? WORKER_BATCH_LIMIT : 15;
 		const SWL_WORKER = typeof WORKER_URL !== "undefined" ? WORKER_URL : "https://stockid-api.accespy-mail.workers.dev";
 
