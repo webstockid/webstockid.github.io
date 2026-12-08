@@ -2412,7 +2412,7 @@
 						<h3 class="text-sm sm:text-base font-bold tracking-tight">Watchlist Pantauan Saham</h3>
 						<span id="swl-count-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">0 Saham</span>
 					</div>
-					<p class="text-[11px] text-slate-400">Filter: Harga &gt; MA5 / MA10 / MA20 &bull; Volume &gt; 3x &bull; Transaksi &gt; Rp 6 Miliar</p>
+					<p class="text-[11px] text-slate-400">Filter: Harga &gt; MA5 / MA10 / MA20 &bull; Volume &gt; 5x &bull; Transaksi &gt; Rp 8 Miliar</p>
 				</div>
 			</div>
 
@@ -2471,12 +2471,12 @@
 
 <script>
 	(function () {
-		const SWL_CACHE_KEY = "stockid_smart_watchlist_modal_v2";
+		const SWL_CACHE_KEY = "stockid_smart_watchlist_modal_v3";
 		const SWL_RAW_PREFIX = "swl_raw_chart_v2_";
 		const SWL_SHOWN_HISTORY_KEY = "stockid_swl_shown_history_v2";
 		const SWL_CACHE_TTL = 5 * 60 * 1000;
-		const SWL_MIN_TURNOVER = 8000000000; // Rp 6 Miliar
-		const SWL_MIN_VOL_RATIO = 5; // Volume > 3x
+		const SWL_MIN_TURNOVER = 8000000000; // Rp 8 Miliar
+		const SWL_MIN_VOL_RATIO = 5; // Volume > 5x
 		const SWL_BATCH_SIZE = typeof WORKER_BATCH_LIMIT !== "undefined" ? WORKER_BATCH_LIMIT : 15;
 		const SWL_WORKER = typeof WORKER_URL !== "undefined" ? WORKER_URL : "https://stockid-api.accespy-mail.workers.dev";
 
@@ -2527,6 +2527,74 @@
 			const slice = arr.slice(arr.length - period);
 			const sum = slice.reduce((acc, v) => acc + v, 0);
 			return sum / period;
+		}
+
+		// Perhitungan Fibonacci identik dengan AI Signal (renderAISignalUI)
+		function swlCalcAISignalFibo(high20, low20, price) {
+			let fibo = null;
+			if (typeof getDynamicFiboLevels === "function") {
+				fibo = getDynamicFiboLevels(high20, low20, price);
+			} else {
+				const diff = high20 - low20;
+				if (diff > 0) {
+					const ratios = [-0.618, -0.272, 0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0, 1.272, 1.618, 2.618];
+					const rawLevels = ratios.map((r) => low20 + diff * r);
+					const belowLevels = rawLevels.filter((v) => v < price).sort((a, b) => b - a);
+					const aboveLevels = rawLevels.filter((v) => v > price).sort((a, b) => a - b);
+
+					const baseEntryHigh = swlRoundTick(belowLevels[0] || price * 0.985, "floor");
+					const baseEntryLow = swlRoundTick(belowLevels[1] || baseEntryHigh * 0.97, "floor");
+					const baseSl = swlRoundTick(belowLevels[2] || baseEntryLow * 0.96, "floor");
+					const baseRes1 = swlRoundTick(aboveLevels[0] || price * 1.03, "ceil");
+					const baseRes2 = swlRoundTick(aboveLevels[1] || baseRes1 * 1.04, "ceil");
+
+					fibo = {
+						entryLow: baseEntryLow,
+						entryHigh: baseEntryHigh,
+						sl: baseSl,
+						res1: baseRes1,
+						res2: baseRes2
+					};
+				} else {
+					const baseEntryHigh = swlRoundTick(price * 0.985, "floor");
+					const baseEntryLow = swlRoundTick(baseEntryHigh * 0.97, "floor");
+					const baseSl = swlRoundTick(baseEntryLow * 0.96, "floor");
+					const baseRes1 = swlRoundTick(price * 1.03, "ceil");
+					const baseRes2 = swlRoundTick(baseRes1 * 1.04, "ceil");
+
+					fibo = {
+						entryLow: baseEntryLow,
+						entryHigh: baseEntryHigh,
+						sl: baseSl,
+						res1: baseRes1,
+						res2: baseRes2
+					};
+				}
+			}
+
+			// Terapkan pengali buffer AI Signal (-3%, -1%, -4%, dan +2% pada TP)
+			let entryLow = Math.max(1, swlRoundTick(fibo.entryLow * 0.97, "floor"));
+			let entryHigh = Math.max(entryLow, swlRoundTick(fibo.entryHigh * 0.99, "floor"));
+			let sl = Math.max(1, swlRoundTick(fibo.sl * 0.96, "floor"));
+
+			if (sl >= entryLow) sl = Math.max(1, swlRoundTick(entryLow * 0.96, "floor"));
+			if (sl >= entryLow && entryLow > 1) sl = entryLow - 1;
+
+			let res1 = swlRoundTick(fibo.res1, "ceil");
+			if (res1 <= price) res1 = swlRoundTick(price * 1.02, "ceil");
+			if (res1 <= price) res1 = price + 1;
+
+			let res2 = swlRoundTick(fibo.res2, "ceil");
+			if (res2 <= res1) res2 = swlRoundTick(res1 * 1.03, "ceil");
+			if (res2 <= res1) res2 = res1 + 1;
+
+			let tp1 = swlRoundTick(res1 * 1.02, "ceil");
+			if (tp1 <= res1) tp1 = res1 + 1;
+
+			let tp2 = swlRoundTick(res2 * 1.02, "ceil");
+			if (tp2 <= tp1) tp2 = tp1 + 1;
+
+			return { entryLow, entryHigh, sl, res1, res2, tp1, tp2 };
 		}
 
 		function swlShuffleArray(arr) {
@@ -2681,42 +2749,39 @@
 			const aboveMA10 = ma10 > 0 && price > ma10;
 			const aboveMA20 = ma20 > 0 && price > ma20;
 
-			// Kriteria Utama: Harga > (MA5 || MA10 || MA20), Volume > 3x, Transaksi > Rp 6 Miliar
+			// Kriteria Utama: Harga > (MA5 || MA10 || MA20), Volume > 5x, Transaksi > Rp 8 Miliar
 			if (!(aboveMA5 || aboveMA10 || aboveMA20)) return null;
 			if (volRatio <= SWL_MIN_VOL_RATIO) return null;
 			if (turnover <= SWL_MIN_TURNOVER) return null;
 
-			// Hitung Level Entry, SL, Resis, TP sesuai fraksi harga BEI
-			const recentSlice = Math.min(20, highs.length);
-			const swingHigh = Math.max(...highs.slice(highs.length - recentSlice), price);
-			const swingLow = Math.min(...lows.slice(lows.length - recentSlice), price);
+			// Hitung Level Entry, SL, Resis (Res1/Res2), TP (TP1/TP2) sama persis dengan AI Signal
+			const recentHighs = highs.slice(-20);
+			const recentLows = lows.slice(-20);
+			const high20 = recentHighs.length > 0 ? Math.max(...recentHighs) : price * 1.05;
+			const low20 = recentLows.length > 0 ? Math.min(...recentLows) : price * 0.95;
 
-			let entryLow = 0;
-			let entryHigh = 0;
-			let sl = 0;
-			let resis = 0;
-			let tp = 0;
+			const fiboLevels = swlCalcAISignalFibo(high20, low20, price);
 
-			if (typeof getDynamicFiboLevels === "function" && swingHigh > swingLow) {
-				const fibo = getDynamicFiboLevels(swingHigh, swingLow, price);
-				entryLow = swlRoundTick(Math.min(fibo.entryLow || price * 0.985, price), "floor");
-				entryHigh = swlRoundTick(Math.max(fibo.entryHigh || price, entryLow), "nearest");
-				sl = swlRoundTick(Math.min(fibo.sl || entryLow * 0.96, entryLow * 0.975), "floor");
-				resis = swlRoundTick(Math.max(fibo.res1 || price * 1.04, price * 1.025), "ceil");
-				tp = swlRoundTick(Math.max(fibo.tp1 || resis * 1.04, resis * 1.03), "ceil");
-			} else {
-				const nearestMA = Math.max(aboveMA5 ? ma5 : 0, aboveMA10 ? ma10 : 0, aboveMA20 ? ma20 : 0) || price * 0.98;
-				entryLow = swlRoundTick(Math.max(nearestMA, price * 0.98), "floor");
-				entryHigh = swlRoundTick(price, "nearest");
-				if (entryLow > entryHigh) entryLow = entryHigh;
-				sl = swlRoundTick(entryLow * 0.96, "floor");
-				resis = swlRoundTick(Math.max(swingHigh, price * 1.045), "ceil");
-				tp = swlRoundTick(Math.max(resis * 1.045, price * 1.09), "ceil");
-			}
+			const entryText = fiboLevels.entryLow === fiboLevels.entryHigh
+				? swlFormatRp(fiboLevels.entryHigh)
+				: `${swlFormatRp(fiboLevels.entryLow)} - ${swlFormatRp(fiboLevels.entryHigh)}`;
+			const slText = swlFormatRp(fiboLevels.sl);
+			const resisText = fiboLevels.res1 === fiboLevels.res2
+				? swlFormatRp(fiboLevels.res1)
+				: `${swlFormatRp(fiboLevels.res1)} / ${swlFormatRp(fiboLevels.res2)}`;
+			const tpText = fiboLevels.tp1 === fiboLevels.tp2
+				? swlFormatRp(fiboLevels.tp1)
+				: `${swlFormatRp(fiboLevels.tp1)} / ${swlFormatRp(fiboLevels.tp2)}`;
 
-			if (sl >= entryLow) sl = swlRoundTick(entryLow * 0.965, "floor");
-			if (resis <= price) resis = swlRoundTick(price * 1.035, "ceil");
-			if (tp <= resis) tp = swlRoundTick(resis * 1.04, "ceil");
+			const slPct = fiboLevels.entryHigh > 0
+				? (((fiboLevels.sl - fiboLevels.entryHigh) / fiboLevels.entryHigh) * 100).toFixed(1)
+				: "0.0";
+			const tp1Pct = fiboLevels.entryHigh > 0
+				? (((fiboLevels.tp1 - fiboLevels.entryHigh) / fiboLevels.entryHigh) * 100).toFixed(1)
+				: "0.0";
+			const tp2Pct = fiboLevels.entryHigh > 0
+				? (((fiboLevels.tp2 - fiboLevels.entryHigh) / fiboLevels.entryHigh) * 100).toFixed(1)
+				: "0.0";
 
 			const maTags = [];
 			if (aboveMA5) maTags.push("MA5");
@@ -2742,18 +2807,23 @@
 				aboveMA10,
 				aboveMA20,
 				maTags,
-				entryText: entryLow === entryHigh ? swlFormatRp(entryHigh) : `${swlFormatRp(entryLow)} - ${swlFormatRp(entryHigh)}`,
-				slText: swlFormatRp(sl),
-				resisText: swlFormatRp(resis),
-				tpText: swlFormatRp(tp),
-				slPct: entryHigh > 0 ? (((sl - entryHigh) / entryHigh) * 100).toFixed(1) : "0.0",
-				tpPct: entryHigh > 0 ? (((tp - entryHigh) / entryHigh) * 100).toFixed(1) : "0.0",
+				entryText,
+				slText,
+				resisText,
+				tpText,
+				slPct,
+				tp1Pct,
+				tp2Pct,
+				tpPct: tp2Pct,
 				keterangan
 			};
 		}
 
 		function swlFormatSingleCopyText(item) {
 			const sign = item.changePct >= 0 ? "+" : "";
+			const tpPctLabel = item.tp1Pct && item.tp2Pct && item.tp1Pct !== item.tp2Pct
+				? `+${item.tp1Pct}% / +${item.tp2Pct}%`
+				: `+${item.tpPct}%`;
 			return [
 				`📌 *WATCHLIST PANTAUAN — ${item.ticker}*`,
 				`• Nama Saham: ${item.ticker} (${item.name})`,
@@ -2761,7 +2831,7 @@
 				`• Entry: ${item.entryText}`,
 				`• SL: ${item.slText} (${item.slPct}%)`,
 				`• Resis: ${item.resisText}`,
-				`• TP: ${item.tpText} (+${item.tpPct}%)`,
+				`• TP: ${item.tpText} (${tpPctLabel})`,
 				`• Keterangan: ${item.keterangan}`
 			].join("\n");
 		}
@@ -2792,7 +2862,7 @@
 			const now = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
 			const header = `📊 *DAFTAR WATCHLIST PANTAUAN — STOCK'S ID*\n🕒 Update: ${now} WIB | Total: ${filtered.length} Saham\n━━━━━━━━━━━━━━━━━━━━━━\n\n`;
 			const body = filtered.map((item, idx) => `${idx + 1}. ${swlFormatSingleCopyText(item)}`).join("\n\n");
-			const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━\n_Kriteria: Harga > MA5/10/20, Vol > 3x, Transaksi > Rp 6 M_`;
+			const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━\n_Kriteria: Harga > MA5/10/20, Vol > 5x, Transaksi > Rp 8 M_`;
 
 			navigator.clipboard.writeText(header + body + footer).then(() => {
 				swlFeedback("success");
@@ -2889,7 +2959,7 @@
 							</div>
 						</div>
 
-						<!-- Grid Level Trading: Entry, SL, Resis, TP -->
+						<!-- Grid Level Trading: Entry, SL, Resistance, TP1 / TP2 (Rumus AI Signal) -->
 						<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono tabular-nums">
 							<div class="p-2 rounded-lg swl-surface">
 								<span class="block text-[10px] text-slate-400 font-sans">Entry Area</span>
@@ -2900,11 +2970,11 @@
 								<span class="font-bold text-rose-400">${item.slText}</span>
 							</div>
 							<div class="p-2 rounded-lg swl-surface">
-								<span class="block text-[10px] text-slate-400 font-sans">Resis</span>
+								<span class="block text-[10px] text-slate-400 font-sans">Resistance</span>
 								<span class="font-bold text-amber-400">${item.resisText}</span>
 							</div>
 							<div class="p-2 rounded-lg swl-surface">
-								<span class="block text-[10px] text-slate-400 font-sans">Take Profit</span>
+								<span class="block text-[10px] text-slate-400 font-sans">TP1 / TP2</span>
 								<span class="font-bold text-emerald-400">${item.tpText}</span>
 							</div>
 						</div>
@@ -3117,6 +3187,7 @@
 		});
 	})();
 </script>
+
 
 		<!-- ================================================================== -->
 		<!-- 4. KOMPONEN MODAL, OVERLAY, FLOATING TOOLS & EXPORT CARD           -->
