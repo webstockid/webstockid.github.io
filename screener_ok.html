@@ -3293,7 +3293,7 @@
 							const querySymbols = batch
 								.map((t) => (typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(t) : t + ".JK"))
 								.join(",");
-							const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}`);
+							const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}&interval=1d&range=1mo`);
 							if (resp.ok) {
 								const json = await resp.json();
 								const mapObj = json.results || json;
@@ -3560,7 +3560,7 @@
 
 					// 3. Fallback Terakhir: Batch Worker 1D
 					try {
-						const fallbackResp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(yahooSym)}`);
+						const fallbackResp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(yahooSym)}&interval=1d&range=1mo`);
 						if (fallbackResp.ok) {
 							const fJson = await fallbackResp.json();
 							const mapObj = fJson.results || fJson;
@@ -4150,11 +4150,8 @@
 							`   • Harga Simpan: ${swlFormatRp(item.savedPrice)} -> Sekarang: ${swlFormatRp(item.currentPrice)} (${swlFormatSignedPct(diffPct)})`,
 							`   • Peak Pasca Simpan: ${swlFormatRp(peakPrice)} (${swlFormatSignedPct(peakPct)}) | Low Pasca Simpan: ${swlFormatRp(troughPrice)} (${swlFormatSignedPct(dropPct)})`,
 							`   • Status Target: ${hitList}`
-						].join("
-");
-					}).join("
-
-");
+						].join("\n");
+					}).join("\n\n");
 
 					navigator.clipboard.writeText(header + body).then(() => {
 						swlFeedback("success");
@@ -4193,8 +4190,7 @@
 						`• Resis: ${item.resisText}`,
 						`• TP: ${item.tpText} (${tpPctLabel})`,
 						`• Keterangan: ${item.keterangan}`
-					].join("
-");
+					].join("\n");
 				}
 
 				window.copySingleSmartWatchlist = function (ticker) {
@@ -4226,9 +4222,7 @@
 ━━━━━━━━━━━━━━━━━━━━━━
 
 `;
-					const body = filtered.map((item, idx) => `${idx + 1}. ${swlFormatSingleCopyText(item)}`).join("
-
-");
+					const body = filtered.map((item, idx) => `${idx + 1}. ${swlFormatSingleCopyText(item)}`).join("\n\n");
 					const footer = `
 
 ━━━━━━━━━━━━━━━━━━━━━━
@@ -4368,7 +4362,7 @@ _Kriteria: Harga > MA5/10/20, Vol > 5x, Transaksi > Rp 8 M_`;
 					const querySymbols = batch
 						.map((t) => (typeof toYahooTickerSymbol === "function" ? toYahooTickerSymbol(t) : t + ".JK"))
 						.join(",");
-					const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}`);
+					const resp = await fetch(`${SWL_WORKER}?symbols=${encodeURIComponent(querySymbols)}&interval=1d&range=1mo`);
 					if (!resp.ok) return [];
 
 					const json = await resp.json();
