@@ -17,7 +17,6 @@
 		<meta property="og:title" content="Stock ID Screener #Andaimology">
 		<meta property="og:description" content="Alat Screening Saham yang dilengkapi AI dan Analisa Teknikal">
 		<meta property="og:type" content="website">
-		<link rel="apple-touch-icon" href="stockid_gambar/apple-touch-icon.png" sizes="180x180">
 		<link rel="manifest" href="manifest.json">
 		<meta name="theme-color" content="#0b0f19">
 
@@ -209,26 +208,6 @@
 				filter: brightness(1.2);
 			}
 
-			body,
-			.heading-font,
-			a,
-			p,
-			b,
-			button,
-			nav,
-			ul,
-			li,
-			ol,
-			option,
-			select,
-			strong,
-			div,
-			span,
-			label,
-			input {
-				font-family: var(--app-font-family) !important;
-			}
-
 			/* 1.3.5 Override Tema Terang (Light Mode) */
 			/* Komentar: Menyesuaikan warna latar belakang, teks, input, dan border saat pengguna memilih Mode Terang di Pengaturan. */
 			body.light-mode {
@@ -258,7 +237,6 @@
 				border-color: #cbd5e1 !important;
 			}
 
-			body.light-mode .text-slate-200,
 			body.light-mode .text-slate-200 {
 				color: #0f172a !important;
 			}
@@ -3227,15 +3205,18 @@
 					renderSavedWatchlistHistory();
 				};
 
-				window.clearAllSavedWatchlistHistory = function () {
-					const history = swlLoadSavedHistory();
-					if (history.length === 0) return;
-					if (!confirm("Hapus seluruh riwayat saham watchlist yang tersimpan?")) return;
-					swlPersistSavedHistory([]);
-					swlFeedback("warning");
-					renderSavedWatchlistHistory();
-					swlNotifyToast("Seluruh riwayat simpan watchlist telah dihapus.", "info");
-				};
+				window.clearAllSavedWatchlistHistory = async function () {
+	const history = swlLoadSavedHistory();
+	if (history.length === 0) return;
+	const confirmed = typeof showConfirm === "function"
+		? await showConfirm("Hapus seluruh riwayat saham watchlist yang tersimpan?")
+		: confirm("Hapus seluruh riwayat saham watchlist yang tersimpan?");
+	if (!confirmed) return;
+	swlPersistSavedHistory([]);
+	swlFeedback("warning");
+	renderSavedWatchlistHistory();
+	swlNotifyToast("Seluruh riwayat simpan watchlist telah dihapus.", "info");
+};
 
 				function swlParseSyncedCandles(chartResult, intervalSec) {
 					const meta = (chartResult && chartResult.meta) || {};
@@ -3893,19 +3874,17 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 				};
 
 				window.selectFromSmartWatchlist = function (ticker) {
-					swlFeedback("click");
-					closeSavedWatchlistHistoryModal();
-					closeSmartWatchlistModal();
-					const searchInput = document.getElementById("stockSearch");
-					if (searchInput) searchInput.value = ticker;
-					if (typeof selectStock === "function") {
-						selectStock(ticker);
-					} else if (typeof analyzeStock === "function") {
-						analyzeStock(ticker);
-					} else if (typeof loadStockData === "function") {
-						loadStockData(ticker);
-					}
-				};
+	swlFeedback("click");
+	closeSavedWatchlistHistoryModal();
+	closeSmartWatchlistModal();
+	const searchInput = document.getElementById("stockSearch");
+	if (searchInput) searchInput.value = ticker;
+	if (typeof selectStock === "function") {
+		selectStock(ticker);
+	} else if (typeof searchStock === "function") {
+		searchStock();
+	}
+};
 
 				function swlGetFilteredItems() {
 					const q = (document.getElementById("swl-search-input")?.value || "").trim().toUpperCase();
