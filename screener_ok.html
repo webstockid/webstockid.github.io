@@ -2725,12 +2725,12 @@
 					} else if (!high20 || !low20 || high20 <= low20 || !price) {
 						fibo = {
 							entryLow: swlRoundTick(price * 0.97, "floor"),
-							entryHigh: swlRoundTick(price * 0.99, "floor"),
+							entryHigh: swlRoundTick(price * 0.98, "floor"),
 							sl: swlRoundTick(price * 0.96, "floor"),
-							res1: swlRoundTick(price * 1.02, "ceil"),
-							res2: swlRoundTick(price * 1.04, "ceil"),
-							tp1: swlRoundTick(price * 1.04, "ceil"),
-							tp2: swlRoundTick(price * 1.08, "ceil")
+							res1: swlRoundTick(price * 1.01, "ceil"),
+							res2: swlRoundTick(price * 1.03, "ceil"),
+							tp1: swlRoundTick(price * 1.02, "ceil"),
+							tp2: swlRoundTick(price * 1.05, "ceil")
 						};
 					} else {
 						const diff = high20 - low20;
@@ -2751,9 +2751,9 @@
 						const belowLevels = levels.filter((l) => l < price).sort((a, b) => b - a);
 						const aboveLevels = levels.filter((l) => l > price).sort((a, b) => a - b);
 
-						const entryHighRaw = belowLevels.length > 0 ? belowLevels[0] : price * 0.96;
-						const entryLowRaw = belowLevels.length > 1 ? belowLevels[1] : entryHighRaw * 0.95;
-						const slRaw = belowLevels.length > 2 ? belowLevels[2] : entryLowRaw * 0.93;
+						const entryHighRaw = belowLevels.length > 0 ? belowLevels[0] : price * 0.98;
+						const entryLowRaw = belowLevels.length > 1 ? belowLevels[1] : entryHighRaw * 0.97;
+						const slRaw = belowLevels.length > 2 ? belowLevels[2] : entryLowRaw * 0.96;
 						const res1Raw = aboveLevels.length > 0 ? aboveLevels[0] : price * 1.04;
 						const res2Raw = aboveLevels.length > 1 ? aboveLevels[1] : res1Raw * 1.04;
 						const tp2Raw = aboveLevels.length > 2 ? aboveLevels[2] : res2Raw * 1.04;
@@ -2773,7 +2773,7 @@
 					const res1 = Math.max(1, swlRoundTick(fibo.res1, "ceil"));
 					const res2 = Math.max(res1, swlRoundTick(fibo.res2, "ceil"));
 					const entryLow = Math.max(1, swlRoundTick(fibo.entryLow * 0.97, "floor"));
-					const entryHigh = Math.max(entryLow, swlRoundTick(fibo.entryHigh * 0.99, "floor"));
+					const entryHigh = Math.max(entryLow, swlRoundTick(fibo.entryHigh * 0.98, "floor"));
 					const sl = Math.max(1, swlRoundTick(fibo.sl * 0.96, "floor"));
 					const tp1 = Math.max(res1, swlRoundTick(res1 * 1.02, "ceil"));
 					const tp2 = Math.max(tp1, swlRoundTick(res2 * 1.02, "ceil"));
@@ -3817,7 +3817,7 @@
 						`• Nama Saham: ${item.ticker} (${item.name})`,
 						`• Harga: ${swlFormatRp(item.price)} (${sign}${item.changePct.toFixed(2)}%)`,
 						`• Entry: ${item.entryText}`,
-						`• SL: ${item.slText} (${item.slPct}%)`,
+						`• SL: ${item.slText}`,
 						`• Resis: ${item.resisText}`,
 						`• TP: ${item.tpText} (${tpPctLabel})`,
 						`• Keterangan: ${item.keterangan}`
