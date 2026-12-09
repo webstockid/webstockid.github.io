@@ -340,6 +340,150 @@
 					animation: none;
 				}
 			}
+			
+			/* Navigasi Tab Melayang (Bottom Navigation) */
+			body {
+				padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+			}
+
+			.app-tab-nav {
+				position: fixed;
+				right: 0;
+				bottom: 0;
+				left: 0;
+				z-index: 45;
+				display: flex;
+				justify-content: center;
+				padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+				pointer-events: none;
+			}
+
+			.app-tab-nav__shell {
+				max-width: 100%;
+				padding: 0.375rem;
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				border-radius: 1.25rem;
+				background: rgba(15, 23, 42, 0.82);
+				box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+				backdrop-filter: blur(16px) saturate(140%);
+				-webkit-backdrop-filter: blur(16px) saturate(140%);
+				pointer-events: auto;
+			}
+
+			.app-tab-nav__scroller {
+				position: relative;
+				display: flex;
+				gap: 0.25rem;
+				padding: 0.125rem 0.5rem;
+				overflow-x: auto;
+				overscroll-behavior-x: contain;
+				scroll-snap-type: x proximity;
+				scrollbar-width: none;
+				-webkit-overflow-scrolling: touch;
+				-webkit-mask-image: linear-gradient(90deg, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent);
+				mask-image: linear-gradient(90deg, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent);
+			}
+
+			.app-tab-nav__scroller::-webkit-scrollbar {
+				display: none;
+			}
+
+			.app-tab-btn {
+				position: relative;
+				display: flex;
+				flex: 0 0 auto;
+				flex-direction: column;
+				align-items: center;
+				gap: 0.25rem;
+				min-width: 4.75rem;
+				padding: 0.5rem 0.75rem 0.4rem;
+				border-radius: 0.9rem;
+				color: #94a3b8;
+				font-size: 0.625rem;
+				font-weight: 700;
+				line-height: 1;
+				white-space: nowrap;
+				scroll-snap-align: center;
+				-webkit-tap-highlight-color: transparent;
+				transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+			}
+
+			.app-tab-btn__icon {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 2rem;
+				height: 1.5rem;
+				font-size: 1rem;
+				transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+			}
+
+			.app-tab-btn:hover {
+				background: rgba(148, 163, 184, 0.12);
+				color: #e2e8f0;
+			}
+
+			.app-tab-btn:active {
+				transform: scale(0.94);
+			}
+
+			.app-tab-btn.is-active {
+				background: rgba(16, 185, 129, 0.14);
+				color: #34d399;
+			}
+
+			.app-tab-btn.is-active .app-tab-btn__icon {
+				transform: translateY(-1px) scale(1.12);
+			}
+
+			.app-tab-btn.is-active::before {
+				content: "";
+				position: absolute;
+				top: 0.1875rem;
+				left: 50%;
+				width: 1rem;
+				height: 0.1875rem;
+				border-radius: 999px;
+				background: #34d399;
+				box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+				transform: translateX(-50%);
+			}
+
+			@media (min-width: 1024px) {
+				.app-tab-btn {
+					min-width: 5.5rem;
+					font-size: 0.6875rem;
+				}
+
+				.app-tab-btn__icon {
+					font-size: 1.125rem;
+				}
+			}
+
+			body.light-mode .app-tab-nav__shell {
+				border-color: rgba(0, 0, 0, 0.1);
+				background: rgba(255, 255, 255, 0.9);
+				box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+			}
+
+			body.light-mode .app-tab-btn {
+				color: #64748b;
+			}
+
+			body.light-mode .app-tab-btn:hover {
+				background: rgba(15, 23, 42, 0.06);
+				color: #0f172a;
+			}
+
+			body.light-mode .app-tab-btn.is-active {
+				background: rgba(16, 185, 129, 0.14);
+				color: #059669;
+			}
+
+			body.light-mode .app-tab-btn.is-active::before {
+				background: #059669;
+				box-shadow: none;
+			}
 
 			@keyframes vipModalEntrance {
 				0% {
@@ -655,86 +799,90 @@
 			<!-- ============================================================== -->
 			<section class="rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-xl lg:p-6">
 
-				<!-- 3.2.0 Baris Menu Navigasi Tab (19 Fitur Terurut dari Utama ke Pendukung) -->
-				<!-- Komentar: Menu tab horizontal sticky untuk berpindah antar 19 modul analisa saham dari fitur inti hingga pengaturan sistem. -->
-				<div class="scrollbar-thin sticky top-[133px] z-20 mb-6 flex gap-1.5 overflow-x-auto rounded-xl border border-slate-800 glassmorphism p-2 shadow-xl lg:top-[140px] lg:gap-3 lg:p-2.5">
-					<button id="tabBtn-ai" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-emerald-400 transition lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('ai')">
-						<i class="fa-solid fa-wand-magic-sparkles text-base text-blue-400"></i>
-						<span>AI Signal</span>
-					</button>
-					<button id="tabBtn-bigmoney" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bigmoney')">
-						<i class="fa-solid fa-bolt text-base text-blue-400"></i>
-						<span>Radar Saham</span>
-					</button>
-					<button id="tabBtn-custom" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('custom')">
-						<i class="fa-solid fa-sliders text-base text-blue-400"></i>
-						<span>Custom Radar</span>
-					</button>
-					<button id="tabBtn-bsjp" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('bsjp')">
-						<i class="fa-solid fa-sun text-base text-blue-400"></i>
-						<span>BSJP Radar</span>
-					</button>
-					<button id="tabBtn-foreign" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('foreign')">
-						<i class="fa-solid fa-globe text-base text-blue-400"></i>
-						<span>Asing Flow</span>
-					</button>
-					<button id="tabBtn-valuation" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('valuation')">
-						<i class="fa-solid fa-chart-pie text-base text-blue-400"></i>
-						<span>Valuasi Matrix</span>
-					</button>
-					<button id="tabBtn-peer" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('peer')">
-						<i class="fa-solid fa-code-compare text-base text-blue-400"></i>
-						<span>Peer Komparasi</span>
-					</button>
-					<button id="tabBtn-backtest" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('backtest')">
-						<i class="fa-solid fa-clock-rotate-left text-base text-blue-400"></i>
-						<span>Backtest</span>
-					</button>
-					<button id="tabBtn-warrant" type="button" class="relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('warrant')">
-						<i class="fa-solid fa-bolt text-base text-blue-400"></i>
-						<span>Waran Tracker</span>
-					</button>
-					<button id="tabBtn-journal" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('journal')">
-						<i class="fa-solid fa-book-open text-base text-blue-400"></i>
-						<span>Journal Trading</span>
-					</button>
-					<button id="tabBtn-rrr" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('rrr')">
-						<i class="fa-solid fa-calculator text-base text-blue-400"></i>
-						<span>Smart RRR</span>
-					</button>
-					<button id="tabBtn-alert" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('alert')">
-						<i class="fa-solid fa-bell text-base text-blue-400"></i>
-						<span>Smart Alert</span>
-					</button>
-					<button id="tabBtn-paper" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('paper')">
-						<i class="fa-solid fa-gamepad text-base text-blue-400"></i>
-						<span>Paper Trade</span>
-					</button>
-					<button id="tabBtn-news" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('news')">
-						<i class="fa-solid fa-newspaper text-base text-blue-400"></i>
-						<span>Berita</span>
-					</button>
-					<button id="tabBtn-corporate" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('corporate')">
-						<i class="fa-solid fa-calendar-days text-base text-blue-400"></i>
-						<span>Korporasi</span>
-					</button>
-					<button id="tabBtn-fundamental" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('fundamental')">
-						<i class="fa-solid fa-chart-pie text-base text-blue-400"></i>
-						<span>Fundamental</span>
-					</button>
-					<button id="tabBtn-insider" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('insider')">
-						<i class="fa-solid fa-chart-pie text-base text-blue-400"></i>
-						<span>Insider</span>
-					</button>
-					<button id="tabBtn-heatmap" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('heatmap')">
-						<i class="fa-solid fa-globe text-base text-blue-400"></i>
-						<span>Sektor Heatmap</span>
-					</button>
-					<button id="tabBtn-setting" type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold text-slate-200 transition hover:text-slate-200 lg:px-4 lg:py-2.5 lg:text-sm" onclick="switchTab('setting')">
-						<i class="fa-solid fa-gear text-sm text-slate-300"></i>
-						<span>Pengaturan</span>
-					</button>
-				</div>
+				<!-- 3.2.0 Navigasi Tab Melayang (19 Fitur Terurut dari Utama ke Pendukung) -->
+				<!-- Komentar: Menu tab fixed di bawah layar (bottom navigation) yang bisa digeser kiri-kanan untuk berpindah antar 19 modul analisa saham hingga pengaturan sistem. -->
+				<nav id="appTabNav" class="app-tab-nav" aria-label="Navigasi Fitur Utama">
+					<div class="app-tab-nav__shell">
+						<div id="appTabScroller" class="app-tab-nav__scroller">
+							<button id="tabBtn-ai" type="button" class="app-tab-btn is-active" aria-current="page" onclick="switchTab('ai')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+								<span class="app-tab-btn__label">AI Signal</span>
+							</button>
+							<button id="tabBtn-bigmoney" type="button" class="app-tab-btn" onclick="switchTab('bigmoney')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-bolt"></i></span>
+								<span class="app-tab-btn__label">Radar Saham</span>
+							</button>
+							<button id="tabBtn-custom" type="button" class="app-tab-btn" onclick="switchTab('custom')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-sliders"></i></span>
+								<span class="app-tab-btn__label">Custom Radar</span>
+							</button>
+							<button id="tabBtn-bsjp" type="button" class="app-tab-btn" onclick="switchTab('bsjp')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-sun"></i></span>
+								<span class="app-tab-btn__label">BSJP Radar</span>
+							</button>
+							<button id="tabBtn-foreign" type="button" class="app-tab-btn" onclick="switchTab('foreign')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-globe"></i></span>
+								<span class="app-tab-btn__label">Asing Flow</span>
+							</button>
+							<button id="tabBtn-valuation" type="button" class="app-tab-btn" onclick="switchTab('valuation')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-chart-pie"></i></span>
+								<span class="app-tab-btn__label">Valuasi Matrix</span>
+							</button>
+							<button id="tabBtn-peer" type="button" class="app-tab-btn" onclick="switchTab('peer')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-code-compare"></i></span>
+								<span class="app-tab-btn__label">Peer Komparasi</span>
+							</button>
+							<button id="tabBtn-backtest" type="button" class="app-tab-btn" onclick="switchTab('backtest')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+								<span class="app-tab-btn__label">Backtest</span>
+							</button>
+							<button id="tabBtn-warrant" type="button" class="app-tab-btn" onclick="switchTab('warrant')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-ticket"></i></span>
+								<span class="app-tab-btn__label">Waran Tracker</span>
+							</button>
+							<button id="tabBtn-journal" type="button" class="app-tab-btn" onclick="switchTab('journal')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-book-open"></i></span>
+								<span class="app-tab-btn__label">Journal Trading</span>
+							</button>
+							<button id="tabBtn-rrr" type="button" class="app-tab-btn" onclick="switchTab('rrr')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-calculator"></i></span>
+								<span class="app-tab-btn__label">Smart RRR</span>
+							</button>
+							<button id="tabBtn-alert" type="button" class="app-tab-btn" onclick="switchTab('alert')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-bell"></i></span>
+								<span class="app-tab-btn__label">Smart Alert</span>
+							</button>
+							<button id="tabBtn-paper" type="button" class="app-tab-btn" onclick="switchTab('paper')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-gamepad"></i></span>
+								<span class="app-tab-btn__label">Paper Trade</span>
+							</button>
+							<button id="tabBtn-news" type="button" class="app-tab-btn" onclick="switchTab('news')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-newspaper"></i></span>
+								<span class="app-tab-btn__label">Berita</span>
+							</button>
+							<button id="tabBtn-corporate" type="button" class="app-tab-btn" onclick="switchTab('corporate')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-calendar-days"></i></span>
+								<span class="app-tab-btn__label">Korporasi</span>
+							</button>
+							<button id="tabBtn-fundamental" type="button" class="app-tab-btn" onclick="switchTab('fundamental')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+								<span class="app-tab-btn__label">Fundamental</span>
+							</button>
+							<button id="tabBtn-insider" type="button" class="app-tab-btn" onclick="switchTab('insider')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-user-secret"></i></span>
+								<span class="app-tab-btn__label">Insider</span>
+							</button>
+							<button id="tabBtn-heatmap" type="button" class="app-tab-btn" onclick="switchTab('heatmap')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-border-all"></i></span>
+								<span class="app-tab-btn__label">Sektor Heatmap</span>
+							</button>
+							<button id="tabBtn-setting" type="button" class="app-tab-btn" onclick="switchTab('setting')">
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-gear"></i></span>
+								<span class="app-tab-btn__label">Pengaturan</span>
+							</button>
+						</div>
+					</div>
+				</nav>
 
 				<!-- 3.2.1 Tab 1 (Fitur Utama Saat Dibuka): AI Signal, Trading Map & ARA/ARB -->
 				<!-- Komentar: Tab default pertama saat web dibuka; menampilkan Trading Map (Entry, Resistance, TP, SL), Verdik & Skor AI, bukti katalis teknikal, batas ARA/ARB BEI, berita relevan, skenario harga, dan kesimpulan AI. -->
@@ -4443,7 +4591,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 
 		<!-- 4.3 Floating AI Assistant Chatbox & Tombol Aksi Kanan Bawah -->
 		<!-- Komentar: Tombol mengambang dan jendela chat interaktif Stock ID AI Assistant di sudut kanan bawah untuk tanya jawab analisa saham secara cepat. -->
-		<div class="fixed bottom-6 right-6 z-40 flex flex-col items-end">
+		<div class="fixed bottom-24 right-6 z-40 flex flex-col items-end">
 			<!-- Jendela Chat Modal (Hidden by default) -->
 			<div id="aiChatWindow" class="mb-4 hidden flex h-[450px] w-80 scale-95 flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 opacity-0 shadow-2xl transition-all duration-300 ease-out sm:w-96">
 				<!-- Header Chat -->
@@ -4486,7 +4634,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 
 		<!-- 4.4 Floating Quick Tools Kiri Bawah & Toast Notification Container -->
 		<!-- Komentar: Tombol pintasan cepat di sudut kiri bawah untuk membuka Market Screener Global dan Whale Detector Radar, serta kontainer notifikasi toast. -->
-		<div class="fixed bottom-6 left-6 z-40 flex flex-col items-center gap-4">
+		<div class="fixed bottom-24 left-6 z-40 flex flex-col items-center gap-4">
 			<!-- Tombol TV Screener Modal (Baru) -->
 			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-blue-300/40 bg-gradient-to-tr from-blue-400 to-indigo-500 p-3.5 shadow-[0_0_25px_rgba(59,130,246,0.4)] transition hover:scale-110 active:scale-95" title="TradingView Market Screener" onclick="toggleTVScreenerModal()">
 				<i class="fa-solid fa-table-columns text-xl text-slate-950 transition-transform group-hover:rotate-12"></i>
@@ -4497,7 +4645,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 			</button>
 		</div>
 
-		<div id="toastContainer" class="pointer-events-none fixed bottom-10 left-4 z-[100] flex flex-col gap-3"></div>
+		<div id="toastContainer" class="pointer-events-none fixed bottom-28 left-4 z-[100] flex flex-col gap-3"></div>
 
 		<!-- 4.5 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
 		<!-- Komentar: Dialog modal untuk menyesuaikan target harga Entry, Resistance, Take Profit, dan Stop Loss sebelum disimpan ke daftar pantauan Smart Alert. -->

@@ -11123,19 +11123,34 @@ document.addEventListener("click", function(event) {
 	}
 });
 
+// Komentar: Menggeser bar navigasi melayang agar tab yang aktif berada di tengah.
+function centerActiveTabButton(btn) {
+	const scroller = document.getElementById('appTabScroller');
+	if (!scroller || !btn) return;
+
+	const targetLeft = btn.offsetLeft - (scroller.clientWidth - btn.offsetWidth) / 2;
+	scroller.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+}
+
 // Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna.
 function switchTab(tabName) {
-	const tabs = ['ai','bigmoney','custom','bsjp','peer','news','fundamental','paper','rrr','journal','alert','corporate','insider','heatmap','setting','foreign','backtest','valuation','warrant'];
+	const tabs = ['ai', 'bigmoney', 'custom', 'bsjp', 'peer', 'news', 'fundamental', 'paper', 'rrr', 'journal', 'alert', 'corporate', 'insider', 'heatmap', 'setting', 'foreign', 'backtest', 'valuation', 'warrant'];
+
 	tabs.forEach(tab => {
 		const btn = document.getElementById(`tabBtn-${tab}`);
 		const content = document.getElementById(`tabContent-${tab}`);
-		if (tab === tabName) {
-			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-emerald-400 bg-slate-800 border border-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
-			if (content) content.classList.remove('hidden');
-		} else {
-			if(btn) btn.className = "flex-1 py-2 lg:py-2.5 text-xs lg:text-sm font-bold rounded-lg text-slate-200 hover:text-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap px-3 lg:px-4 transition relative";
-			if (content) content.classList.add('hidden');
+		const isActive = tab === tabName;
+
+		if (btn) {
+			btn.classList.toggle('is-active', isActive);
+			if (isActive) {
+				btn.setAttribute('aria-current', 'page');
+				centerActiveTabButton(btn);
+			} else {
+				btn.removeAttribute('aria-current');
+			}
 		}
+		if (content) content.classList.toggle('hidden', !isActive);
 	});
 
 	// Re-apply badge setelah perpindahan tab
@@ -11144,7 +11159,6 @@ function switchTab(tabName) {
 	if (tabName === 'journal') renderJournalTable();
 	if (tabName === 'alert') renderAllAlerts();
 	if (tabName === 'paper') renderPaperTradingUI();
-	// 2 & 3. Di dalam switchTab(tabName)
 	if (tabName === 'heatmap') {
 		renderSectorHeatmap();
 		loadLiveMacro();
