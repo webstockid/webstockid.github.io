@@ -248,14 +248,14 @@
 				}
 			}
 
-			@keyframes alertPendingPulse {
+			/*@keyframes alertPendingPulse {
 				0%, 100% {
 					box-shadow: 0 0 0 0 rgba(var(--alert-rgb), 0.35);
 				}
 				50% {
 					box-shadow: 0 0 0 5px rgba(var(--alert-rgb), 0);
 				}
-			}
+			}*/
 
 			@keyframes alertDotBlink {
 				0%, 100% {
@@ -304,9 +304,9 @@
 				animation: alertCardIn 0.35s ease-out both;
 			}
 
-			.alert-level-pending {
+			/*.alert-level-pending {
 				animation: alertPendingPulse 2s ease-in-out infinite;
-			}
+			}*/
 
 			.alert-dot-pending {
 				animation: alertDotBlink 1.2s ease-in-out infinite;
@@ -333,7 +333,6 @@
 
 			@media (prefers-reduced-motion: reduce) {
 				.alert-card,
-				.alert-level-pending,
 				.alert-dot-pending,
 				.alert-level-hit,
 				.alert-level-hit::after,
@@ -2103,23 +2102,23 @@
 					</div>
 					<hr class="my-2 border-slate-800/60">
 					<!-- Sektor & Saham Unggulan Penggerak IHSG -->
-				<!-- Komentar: Menampilkan sektor BEI terurut dari yang paling menguat beserta saham-saham unggulan penggerak IHSG di tiap sektor. -->
-				<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-lg lg:p-5">
-					<div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-700/80 pb-3">
-						<div>
-							<h3 class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
-								<i class="fa-solid fa-ranking-star text-sm text-lime-400"></i>
-								<span>Sektor &amp; Saham Unggulan Penggerak IHSG</span>
-							</h3>
-							<p class="mt-0.5 text-[10px] text-slate-300 lg:text-xs">Sektor diurutkan dari yang paling menguat. Ikon <i class="fa-solid fa-fire text-amber-400"></i> menandai saham dengan pergerakan terbesar di sektornya.</p>
+					<!-- Komentar: Menampilkan sektor BEI terurut dari yang paling menguat beserta saham-saham unggulan penggerak IHSG di tiap sektor. -->
+					<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-lg lg:p-5">
+						<div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-700/80 pb-3">
+							<div>
+								<h3 class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
+									<i class="fa-solid fa-ranking-star text-sm text-lime-400"></i>
+									<span>Sektor &amp; Saham Unggulan Penggerak IHSG</span>
+								</h3>
+								<p class="mt-0.5 text-[10px] text-slate-300 lg:text-xs">Sektor diurutkan dari yang paling menguat. Ikon <i class="fa-solid fa-fire text-amber-400"></i> menandai saham dengan pergerakan terbesar di sektornya.</p>
+							</div>
+							<button type="button" class="flex shrink-0 items-center gap-1 rounded bg-slate-800/50 px-2 py-1 text-[10px] text-slate-300 transition-colors hover:text-lime-400" onclick="loadIdxLeadingSectors(true)">
+								<i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+								<span>Segarkan</span>
+							</button>
 						</div>
-						<button type="button" class="flex shrink-0 items-center gap-1 rounded bg-slate-800/50 px-2 py-1 text-[10px] text-slate-300 transition-colors hover:text-lime-400" onclick="loadIdxLeadingSectors(true)">
-							<i class="fa-solid fa-arrows-rotate text-[11px]"></i>
-							<span>Segarkan</span>
-						</button>
+						<div id="idx-leaders-container" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"></div>
 					</div>
-					<div id="idx-leaders-container" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"></div>
-				</div>
 				</div>
 
 				<!-- 3.2.19 Tab 19 (Konfigurasi Sistem): Pengaturan Tampilan, Notifikasi, Audio & Info Perangkat -->

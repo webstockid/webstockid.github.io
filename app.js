@@ -8743,7 +8743,8 @@ function buildAlertLevelTile(meta, level) {
 	const isHit = hasPrice && level.triggered;
 	const isPending = hasPrice && !level.triggered && level.active;
 	const priceText = hasPrice ? `Rp ${new Intl.NumberFormat('id-ID').format(level.price)}` : '-';
-	const stateClass = isHit ? 'alert-level-hit' : (isPending ? 'alert-level-pending' : '');
+	// const stateClass = isHit ? 'alert-level-hit' : (isPending ? 'alert-level-pending' : '');
+	const stateClass = isHit ? 'alert-level-hit' : '';
 	const borderClass = isHit ? '' : 'border-slate-800/80';
 
 	let chip = '';
