@@ -8692,7 +8692,86 @@ function saveAlerts(ticker, alerts) {
 	renderAllAlerts();
 }
 
-// Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang tersimpan di LocalStorage.
+// Komentar: Fallback berantai logo saham (Stockbit -> TradingView -> inisial huruf) agar kartu tidak pernah kosong.
+function handleStockLogoFallback(img) {
+	const ticker = img.dataset.ticker || '';
+	if (img.dataset.step !== '2') {
+		img.dataset.step = '2';
+		img.src = `https://s3-symbol-logo.tradingview.com/idx/${ticker.toLowerCase()}.svg`;
+		return;
+	}
+	img.onerror = null;
+	img.outerHTML = `<span class="text-[10px] font-extrabold text-slate-300">${ticker.slice(0, 2)}</span>`;
+}
+
+// Komentar: Membangun kotak logo saham berukuran seragam dengan fallback otomatis.
+function buildStockLogoHtml(ticker, sizeClass = 'h-9 w-9') {
+	const logoTicker = getParentTicker(ticker);
+	return `
+		<div class="${sizeClass} flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-700/80 bg-slate-800 p-1 shadow-inner">
+			<img
+				src="https://assets.stockbit.com/logos/companies/${logoTicker}.png"
+				alt="${ticker}"
+				data-ticker="${logoTicker}"
+				class="h-full w-full object-contain drop-shadow-sm"
+				onerror="handleStockLogoFallback(this)"
+			>
+		</div>`;
+}
+
+// Komentar: Definisi empat level target Smart Alert beserta ikon dan warna aksennya.
+const ALERT_LEVEL_META = [
+	{ key: 'entry', label: 'Target Entry', icon: 'fa-bullseye', rgb: '251,191,36', textClass: 'text-amber-400' },
+	{ key: 'resistance', label: 'Resistance', icon: 'fa-arrow-up-right-dots', rgb: '96,165,250', textClass: 'text-blue-400' },
+	{ key: 'tp', label: 'Take Profit', icon: 'fa-flag-checkered', rgb: '52,211,153', textClass: 'text-emerald-400' },
+	{ key: 'sl', label: 'Stop Loss', icon: 'fa-shield-halved', rgb: '251,113,133', textClass: 'text-rose-400' }
+];
+
+// Komentar: Memetakan label alert tersimpan ke kunci level (entry / resistance / tp / sl).
+function resolveAlertLevelKey(label) {
+	const text = String(label || '').toLowerCase();
+	if (text.includes('entry') || text.includes('support')) return 'entry';
+	if (text.includes('resistance')) return 'resistance';
+	if (text.includes('take profit') || text === 'tp') return 'tp';
+	if (text.includes('stop loss') || text === 'sl') return 'sl';
+	return null;
+}
+
+// Komentar: Membuat kotak satu level target lengkap dengan penanda Hit / Menunggu beranimasi.
+function buildAlertLevelTile(meta, level) {
+	const hasPrice = level && level.price > 0;
+	const isHit = hasPrice && level.triggered;
+	const isPending = hasPrice && !level.triggered && level.active;
+	const priceText = hasPrice ? `Rp ${new Intl.NumberFormat('id-ID').format(level.price)}` : '-';
+	const stateClass = isHit ? 'alert-level-hit' : (isPending ? 'alert-level-pending' : '');
+	const borderClass = isHit ? '' : 'border-slate-800/80';
+
+	let chip = '';
+	if (isHit) {
+		chip = `
+			<span class="alert-hit-badge inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] font-extrabold tracking-wide" style="background:rgba(${meta.rgb},.18);color:rgb(${meta.rgb});border:1px solid rgba(${meta.rgb},.45)">
+				<i class="fa-solid fa-check text-[7px]"></i>HIT
+			</span>`;
+	} else if (isPending) {
+		chip = `
+			<span class="inline-flex items-center gap-1 text-[8px] font-bold text-slate-400">
+				<span class="alert-dot-pending h-1.5 w-1.5 rounded-full" style="background:rgb(${meta.rgb})"></span>Menunggu
+			</span>`;
+	}
+
+	return `
+		<div class="${stateClass} ${borderClass} relative rounded-lg border bg-slate-950/60 p-2 ${hasPrice ? '' : 'opacity-60'}" style="--alert-rgb:${meta.rgb};${isHit ? `border-color:rgba(${meta.rgb},.55)` : ''}">
+			<div class="flex items-center justify-between gap-1">
+				<span class="flex items-center gap-1 text-[9px] text-slate-400">
+					<i class="fa-solid ${meta.icon} ${meta.textClass} text-[9px]"></i>${meta.label}
+				</span>
+				${chip}
+			</div>
+			<span class="mt-1 block text-[11px] font-bold ${meta.textClass}">${priceText}</span>
+		</div>`;
+}
+
+// Komentar: Merender seluruh kartu rincian alert saham (logo, status Hit/Menunggu, progres target) dari LocalStorage.
 function renderAllAlerts() {
 	const container = document.getElementById("alertListContainer");
 	if (!container) return;
@@ -8710,68 +8789,76 @@ function renderAllAlerts() {
 			const items = JSON.parse(localStorage.getItem(key) || "[]");
 			if (!Array.isArray(items) || items.length === 0) continue;
 
-			let entry = 0;
-			let resistance = 0;
-			let tp = 0;
-			let sl = 0;
+			const levels = {};
 			let createdAt = "Aktif Dipantau";
-			let hasActive = false;
-			let hasTriggered = false;
 
 			items.forEach((item) => {
 				if (!item || typeof item !== "object") return;
-				const label = String(item.label || "").toLowerCase();
-				const price = Number(item.price) || 0;
-
-				if (label.includes("entry") || label.includes("support")) entry = price;
-				else if (label.includes("resistance")) resistance = price;
-				else if (label.includes("take profit") || label === "tp") tp = price;
-				else if (label.includes("stop loss") || label === "sl") sl = price;
-
+				const levelKey = resolveAlertLevelKey(item.label);
+				if (levelKey) {
+					levels[levelKey] = {
+						price: Number(item.price) || 0,
+						active: Boolean(item.active),
+						triggered: Boolean(item.triggered)
+					};
+				}
 				if (item.date) createdAt = item.date;
-				if (item.active) hasActive = true;
-				if (item.triggered) hasTriggered = true;
 			});
 
-			groupedAlerts.push({
-				ticker,
-				entry,
-				resistance,
-				tp,
-				sl,
-				createdAt,
-				hasActive,
-				hasTriggered
-			});
+			const configured = Object.values(levels).filter((lv) => lv.price > 0);
+			const hitCount = configured.filter((lv) => lv.triggered).length;
+			const pendingCount = configured.filter((lv) => !lv.triggered && lv.active).length;
+
+			groupedAlerts.push({ ticker, levels, createdAt, total: configured.length, hitCount, pendingCount });
 		} catch (e) {}
 	}
 
-	groupedAlerts.sort((a, b) => a.ticker.localeCompare(b.ticker));
+	// Alert yang sudah Hit ditampilkan paling atas, sisanya urut abjad.
+	groupedAlerts.sort((a, b) => (b.hitCount > 0) - (a.hitCount > 0) || a.ticker.localeCompare(b.ticker));
 
 	if (groupedAlerts.length === 0) {
-		container.innerHTML = `<div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</div>`;
+		container.innerHTML = `
+			<div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-10 text-center text-xs text-slate-300 md:col-span-2 lg:col-span-3">
+				<span class="flex h-10 w-10 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-slate-400"><i class="fa-regular fa-bell-slash"></i></span>
+				<span>Belum ada alert harga yang dipasang pada saham manapun. Klik tombol <strong class="text-blue-400">"Tambahkan ke Alert"</strong> di atas.</span>
+			</div>`;
 		return;
 	}
 
-	const formatRp = (val) => (val && Number(val) > 0 ? `Rp ${new Intl.NumberFormat("id-ID").format(Number(val))}` : "-");
-
-	container.innerHTML = groupedAlerts.map((item) => {
-		let statusBadge = `<span class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">Aktif</span>`;
-		if (!item.hasActive && item.hasTriggered) {
-			statusBadge = `<span class="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">Terpicu</span>`;
-		} else if (!item.hasActive) {
-			statusBadge = `<span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-400">Nonaktif</span>`;
+	container.innerHTML = groupedAlerts.map((item, index) => {
+		let statusBadge;
+		if (item.hitCount > 0) {
+			statusBadge = `
+				<span class="alert-hit-badge inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-400">
+					<i class="fa-solid fa-circle-check text-[9px]"></i>HIT ${item.hitCount}/${item.total}
+				</span>`;
+		} else if (item.pendingCount > 0) {
+			statusBadge = `
+				<span class="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-400">
+					<span class="alert-dot-pending h-1.5 w-1.5 rounded-full bg-amber-400"></span>Menunggu
+				</span>`;
+		} else {
+			statusBadge = `<span class="rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-400">Nonaktif</span>`;
 		}
 
+		const progressPct = item.total > 0 ? Math.round((item.hitCount / item.total) * 100) : 0;
+		const cardBorder = item.hitCount > 0 ? 'border-emerald-500/30' : 'border-slate-800';
+		const tiles = ALERT_LEVEL_META.map((meta) => buildAlertLevelTile(meta, item.levels[meta.key])).join("");
+
 		return `
-			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 shadow-sm transition hover:border-blue-500/40">
-				<div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-					<div class="flex flex-wrap items-center gap-1.5">
-						<button type="button" class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-extrabold text-blue-400 transition hover:bg-blue-500 hover:text-slate-950" title="Muat Analisis ${item.ticker}" onclick="openTickerFromNotification('${item.ticker}')">${item.ticker}</button>
-						${statusBadge}
-						<span class="text-[10px] text-slate-400">${item.createdAt}</span>
+			<div class="alert-card space-y-3 rounded-xl border ${cardBorder} bg-slate-900/80 p-3.5 shadow-sm transition hover:border-blue-500/40" style="animation-delay:${Math.min(index, 8) * 40}ms">
+				<div class="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+					<div class="flex min-w-0 items-center gap-2.5">
+						${buildStockLogoHtml(item.ticker)}
+						<div class="min-w-0">
+							<div class="flex flex-wrap items-center gap-1.5">
+								<button type="button" class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-blue-400 transition hover:bg-blue-500 hover:text-slate-950" title="Muat Analisis ${item.ticker}" onclick="openTickerFromNotification('${item.ticker}')">${item.ticker}</button>
+								${statusBadge}
+							</div>
+							<span class="mt-0.5 block truncate text-[10px] text-slate-400"><i class="fa-regular fa-clock mr-1"></i>${item.createdAt}</span>
+						</div>
 					</div>
-					<div class="flex items-center gap-1">
+					<div class="flex shrink-0 items-center gap-1">
 						<button type="button" class="rounded-lg border border-blue-500/25 bg-blue-500/10 px-2 py-1 text-[10px] font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" title="Edit Target Alert" onclick="openEditAlertModal('${item.ticker}')">
 							<i class="fa-solid fa-pen-to-square"></i>
 						</button>
@@ -8780,33 +8867,24 @@ function renderAllAlerts() {
 						</button>
 					</div>
 				</div>
-				<div class="grid grid-cols-2 gap-2 text-[11px]">
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Target Entry</span>
-						<span class="font-bold text-amber-400">${formatRp(item.entry)}</span>
+				<div class="grid grid-cols-2 gap-2 text-[11px]">${tiles}</div>
+				<div class="flex items-center gap-2">
+					<div class="h-1 flex-1 overflow-hidden rounded-full bg-slate-800">
+						<div class="h-full rounded-full bg-emerald-400 transition-all duration-700" style="width:${progressPct}%"></div>
 					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Resistance</span>
-						<span class="font-bold text-blue-400">${formatRp(item.resistance)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Take Profit</span>
-						<span class="font-bold text-emerald-400">${formatRp(item.tp)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2">
-						<span class="block text-[9px] text-slate-400">Stop Loss</span>
-						<span class="font-bold text-rose-400">${formatRp(item.sl)}</span>
-					</div>
+					<span class="text-[9px] font-bold text-slate-400">${item.hitCount}/${item.total} tercapai</span>
 				</div>
-			</div>
-		`;
+			</div>`;
 	}).join("");
 }
 
-// Komentar: Menghapus konfigurasi Smart Alert untuk emiten tertentu dari LocalStorage.
-function deleteSmartAlert(ticker) {
+// Komentar: Menghapus konfigurasi Smart Alert satu emiten setelah pengguna menyetujui dialog konfirmasi.
+async function deleteSmartAlert(ticker) {
 	const cleanTicker = normalizeTickerSymbol(ticker);
 	if (!cleanTicker) return;
+
+	const isConfirmed = await showConfirm(`Hapus alert saham ${cleanTicker}? Seluruh target (Entry, Resistance, Take Profit & Stop Loss) akan dihapus.`);
+	if (!isConfirmed) return;
 
 	localStorage.removeItem(`alerts_${cleanTicker}`);
 	openAlertDropdowns.delete(cleanTicker);
@@ -8834,7 +8912,9 @@ async function clearAllAlerts() {
 	}
 }
 
-// Komentar: Membuka modal konfigurasi Smart Alert dengan nilai existing atau kalkulasi AI Signal.
+let editAlertModalCloseTimer = null;
+
+// Komentar: Membuka modal konfigurasi Smart Alert dengan animasi fade + zoom, berisi nilai existing atau kalkulasi AI Signal.
 function openEditAlertModal(targetTicker = null) {
 	const rawTicker = targetTicker || currentTicker || document.getElementById('alertTickerLabel')?.innerText || '';
 	const ticker = normalizeTickerSymbol(rawTicker);
@@ -8846,12 +8926,12 @@ function openEditAlertModal(targetTicker = null) {
 	if (existingAlerts.length > 0) {
 		existingAlerts.forEach((item) => {
 			if (!item || typeof item !== 'object') return;
-			const label = String(item.label || '').toLowerCase();
 			const val = Number(item.price) || 0;
-			if (label.includes('entry') || label.includes('support')) entry = val;
-			else if (label.includes('resistance')) resist = val;
-			else if (label.includes('take profit') || label === 'tp') tp = val;
-			else if (label.includes('stop loss') || label === 'sl') sl = val;
+			const levelKey = resolveAlertLevelKey(item.label);
+			if (levelKey === 'entry') entry = val;
+			else if (levelKey === 'resistance') resist = val;
+			else if (levelKey === 'tp') tp = val;
+			else if (levelKey === 'sl') sl = val;
 		});
 	} else {
 		const stockRef = (globalStockData && normalizeTickerSymbol(globalStockData.ticker || ticker) === ticker)
@@ -8876,13 +8956,29 @@ function openEditAlertModal(targetTicker = null) {
 	document.getElementById('alertModalSL').value = sl || 0;
 
 	const modal = document.getElementById('editAlertModal');
-	if (modal) modal.classList.remove('hidden');
+	const content = document.getElementById('editAlertModalContent');
+	if (!modal) return;
+
+	clearTimeout(editAlertModalCloseTimer);
+	modal.classList.remove('hidden');
+	void modal.offsetWidth; // Paksa reflow supaya transisi awal terbaca browser.
+	requestAnimationFrame(() => {
+		modal.classList.remove('opacity-0');
+		if (content) content.classList.remove('translate-y-4', 'scale-95');
+	});
 }
 
-// Komentar: Menutup paksa jendela form pengubahan pengaturan alert.
+// Komentar: Menutup modal konfigurasi Smart Alert dengan animasi fade + zoom out sebelum disembunyikan.
 function closeEditAlertModal() {
 	const modal = document.getElementById('editAlertModal');
-	if (modal) modal.classList.add('hidden');
+	const content = document.getElementById('editAlertModalContent');
+	if (!modal || modal.classList.contains('hidden')) return;
+
+	modal.classList.add('opacity-0');
+	if (content) content.classList.add('translate-y-4', 'scale-95');
+
+	clearTimeout(editAlertModalCloseTimer);
+	editAlertModalCloseTimer = setTimeout(() => modal.classList.add('hidden'), 300);
 }
 
 // Komentar: Menerapkan dan menyimpan nilai peringatan batas harga saham dari hasil penyuntingan.
@@ -9791,107 +9887,315 @@ function renderSectorHeatmap() {
 	container.appendChild(script);
 }
 
-// Komentar: Menjalankan proses Load live macro.
+// Komentar: Konfigurasi grup instrumen Live Macro (kurs rupiah, komoditas, kripto, indeks & indikator makro).
+const MACRO_GROUPS = [
+	{
+		title: 'Kurs Rupiah',
+		icon: 'fa-solid fa-money-bill-transfer',
+		accent: 'text-cyan-400',
+		locale: 'id-ID',
+		items: [
+			{ id: 'IDR=X', name: 'USD/IDR', sub: 'Dolar AS', icon: 'fa-solid fa-dollar-sign', prefix: 'Rp ', decimals: 0 },
+			{ id: 'EURIDR=X', name: 'EUR/IDR', sub: 'Euro', icon: 'fa-solid fa-euro-sign', prefix: 'Rp ', decimals: 0 },
+			{ id: 'CNYIDR=X', name: 'CNY/IDR', sub: 'Yuan China', icon: 'fa-solid fa-yen-sign', prefix: 'Rp ', decimals: 0 },
+			{ id: 'JPYIDR=X', name: 'JPY/IDR', sub: 'Yen Jepang', icon: 'fa-solid fa-yen-sign', prefix: 'Rp ', decimals: 2 },
+			{ id: 'SGDIDR=X', name: 'SGD/IDR', sub: 'Dolar Singapura', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 },
+			{ id: 'AUDIDR=X', name: 'AUD/IDR', sub: 'Dolar Australia', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 },
+			{ id: 'GBPIDR=X', name: 'GBP/IDR', sub: 'Poundsterling', icon: 'fa-solid fa-sterling-sign', prefix: 'Rp ', decimals: 0 },
+			{ id: 'MYRIDR=X', name: 'MYR/IDR', sub: 'Ringgit Malaysia', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 }
+		]
+	},
+	{
+		title: 'Komoditas',
+		icon: 'fa-solid fa-gem',
+		accent: 'text-amber-400',
+		locale: 'en-US',
+		items: [
+			{ id: 'GC=F', name: 'Emas', sub: 'Gold / oz', icon: 'fa-solid fa-coins', prefix: '$', decimals: 2 },
+			{ id: 'SI=F', name: 'Perak', sub: 'Silver / oz', icon: 'fa-solid fa-ring', prefix: '$', decimals: 2 },
+			{ id: 'PL=F', name: 'Platinum', sub: 'Platinum / oz', icon: 'fa-solid fa-gem', prefix: '$', decimals: 2 },
+			{ id: 'HG=F', name: 'Tembaga', sub: 'Copper / lb', icon: 'fa-solid fa-microchip', prefix: '$', decimals: 3 },
+			{ id: 'CL=F', name: 'Minyak WTI', sub: 'Crude Oil / bbl', icon: 'fa-solid fa-droplet', prefix: '$', decimals: 2 },
+			{ id: 'BZ=F', name: 'Minyak Brent', sub: 'Brent Oil / bbl', icon: 'fa-solid fa-oil-can', prefix: '$', decimals: 2 },
+			{ id: 'NG=F', name: 'Gas Alam', sub: 'Natural Gas', icon: 'fa-solid fa-fire-flame-curved', prefix: '$', decimals: 3 },
+			{ id: 'MTF=F', name: 'Batubara', sub: 'Newcastle / ton', icon: 'fa-solid fa-industry', prefix: '$', decimals: 2 }
+		]
+	},
+	{
+		title: 'Kripto',
+		icon: 'fa-brands fa-bitcoin',
+		accent: 'text-orange-400',
+		locale: 'en-US',
+		items: [
+			{ id: 'BTC-USD', name: 'Bitcoin', sub: 'BTC', icon: 'fa-brands fa-bitcoin', prefix: '$', decimals: 0 },
+			{ id: 'ETH-USD', name: 'Ethereum', sub: 'ETH', icon: 'fa-brands fa-ethereum', prefix: '$', decimals: 2 },
+			{ id: 'BNB-USD', name: 'BNB', sub: 'Binance Coin', icon: 'fa-solid fa-cube', prefix: '$', decimals: 2 },
+			{ id: 'SOL-USD', name: 'Solana', sub: 'SOL', icon: 'fa-solid fa-sun', prefix: '$', decimals: 2 },
+			{ id: 'XRP-USD', name: 'XRP', sub: 'Ripple', icon: 'fa-solid fa-water', prefix: '$', decimals: 4 }
+		]
+	},
+	{
+		title: 'Indeks & Indikator Makro',
+		icon: 'fa-solid fa-chart-line',
+		accent: 'text-violet-400',
+		locale: 'en-US',
+		items: [
+			{ id: '^JKSE', name: 'IHSG', sub: 'Indeks Saham Gabungan', icon: 'fa-solid fa-landmark', prefix: '', decimals: 2 },
+			{ id: '^GSPC', name: 'S&P 500', sub: 'Wall Street', icon: 'fa-solid fa-building-columns', prefix: '', decimals: 2 },
+			{ id: '^VIX', name: 'VIX', sub: 'Indeks Ketakutan', icon: 'fa-solid fa-triangle-exclamation', prefix: '', decimals: 2 },
+			{ id: 'DX-Y.NYB', name: 'Indeks Dolar', sub: 'DXY', icon: 'fa-solid fa-dollar-sign', prefix: '', decimals: 2 },
+			{ id: '^TNX', name: 'US Treasury 10Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 }
+		]
+	}
+];
+
+// Komentar: Membuat sparkline SVG kecil dari deret harga penutupan terbaru.
+function buildMacroSparkline(values, colorClass) {
+	const series = values.slice(-30);
+	if (series.length < 3) return '';
+
+	const width = 100;
+	const height = 24;
+	const min = Math.min(...series);
+	const max = Math.max(...series);
+	const range = max - min || 1;
+	const step = width / (series.length - 1);
+	const points = series.map((v, i) => `${(i * step).toFixed(1)},${(height - 2 - ((v - min) / range) * (height - 4)).toFixed(1)}`).join(' ');
+
+	return `
+		<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" class="h-6 w-full ${colorClass}">
+			<polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${points}"></polyline>
+		</svg>`;
+}
+
+// Komentar: Mengambil satu instrumen makro dari Worker dan mengubahnya menjadi harga, perubahan, rentang harian & deret sparkline.
+async function fetchMacroQuote(item, workerUrl) {
+	try {
+		const res = await fetch(`${workerUrl}?symbol=${encodeURIComponent(item.id)}`, { signal: AbortSignal.timeout(8000) });
+		const json = await res.json();
+		const result = json?.chart?.result?.[0];
+		if (!result) return null;
+
+		const closes = (result.indicators?.quote?.[0]?.close || []).filter(p => p !== null && p !== undefined);
+		if (closes.length < 2) return null;
+
+		const price = result.meta?.regularMarketPrice || closes[closes.length - 1];
+		const prevClose = result.meta?.chartPreviousClose || closes[closes.length - 2];
+		if (!price || !prevClose) return null;
+
+		return {
+			price,
+			change: price - prevClose,
+			changePct: ((price - prevClose) / prevClose) * 100,
+			dayHigh: Number(result.meta?.regularMarketDayHigh) || 0,
+			dayLow: Number(result.meta?.regularMarketDayLow) || 0,
+			closes
+		};
+	} catch (e) {
+		return null;
+	}
+}
+
+// Komentar: Membuat satu kartu instrumen makro (ikon, harga, perubahan, rentang harian, sparkline).
+function buildMacroCard(item, quote, locale) {
+	const isUp = quote.changePct > 0;
+	const isDown = quote.changePct < 0;
+	const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
+	const bgClass = isUp ? 'bg-emerald-500/5 border-emerald-500/20' : (isDown ? 'bg-rose-500/5 border-rose-500/20' : 'bg-slate-800/50 border-slate-700');
+	const arrow = isUp ? 'fa-caret-up' : (isDown ? 'fa-caret-down' : 'fa-minus');
+	const sign = isUp ? '+' : '';
+	const fmt = (v) => v.toLocaleString(locale, { minimumFractionDigits: item.decimals, maximumFractionDigits: item.decimals });
+
+	const rangeHtml = (quote.dayHigh > 0 && quote.dayLow > 0)
+		? `<div class="mt-1 flex items-center justify-between text-[9px] text-slate-400"><span>L ${fmt(quote.dayLow)}</span><span>H ${fmt(quote.dayHigh)}</span></div>`
+		: '';
+
+	return `
+		<div class="flex flex-col justify-between rounded-xl border p-3 shadow-sm transition-colors hover:bg-slate-800/80 ${bgClass}">
+			<div class="mb-2 flex items-start justify-between gap-2">
+				<div class="flex min-w-0 items-center gap-2">
+					<div class="rounded-lg border border-slate-700/50 bg-slate-900 p-1.5 shadow-inner">
+						<i class="${item.icon} text-xs text-slate-300"></i>
+					</div>
+					<div class="min-w-0">
+						<span class="block truncate text-[10px] font-bold text-slate-200 lg:text-[11px]">${item.name}</span>
+						<span class="block truncate text-[9px] text-slate-400">${item.sub}</span>
+					</div>
+				</div>
+				<span class="flex shrink-0 items-center gap-1 text-[10px] font-bold ${colorClass}">
+					<i class="fa-solid ${arrow}"></i>${sign}${quote.changePct.toFixed(2)}%
+				</span>
+			</div>
+			<div class="mb-1 text-sm font-bold tracking-tight text-slate-200 lg:text-base">${item.prefix || ''}${fmt(quote.price)}${item.suffix || ''}</div>
+			<div class="text-[10px] font-semibold ${colorClass}">${sign}${fmt(quote.change)}</div>
+			${buildMacroSparkline(quote.closes, colorClass)}
+			${rangeHtml}
+		</div>`;
+}
+
+// Komentar: Memuat Live Macro (kurs rupiah, komoditas, kripto, indeks) dengan antrean 8 request paralel agar tidak timeout.
 async function loadLiveMacro() {
 	const container = document.getElementById('macro-container');
 	if (!container) return;
 
 	container.innerHTML = `
-		<div class="col-span-full flex justify-center items-center py-6 text-cyan-400 text-xs animate-pulse">
-			<i class="fa-solid fa-circle-notch text-sm animate-spin mr-2"></i> Menghubungkan ke Worker Live Macro...
+		<div class="col-span-full flex items-center justify-center py-6 text-xs text-cyan-400 animate-pulse">
+			<i class="fa-solid fa-circle-notch mr-2 animate-spin text-sm"></i> Menghubungkan ke Worker Live Macro...
 		</div>`;
 
 	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
-
-	const symbols = [
-		{ id: 'IDR=X', name: 'USD/IDR', icon: 'fa-solid fa-money-bill-wave', prefix: 'Rp ', suffix: '' },
-		{ id: 'EURIDR=X', name: 'EUR/IDR', icon: 'fa-solid fa-euro-sign', prefix: 'Rp ', suffix: '' },
-		{ id: 'GC=F', name: 'Gold (Emas)', icon: 'fa-solid fa-coins', prefix: '$', suffix: '' },
-		{ id: 'SI=F', name: 'Silver (Perak)', icon: 'fa-solid fa-coins', prefix: '$', suffix: '' },
-		{ id: 'HG=F', name: 'Copper (Tembaga)', icon: 'fa-solid fa-microchip', prefix: '$', suffix: '' },
-		{ id: 'CL=F', name: 'WTI Crude Oil', icon: 'fa-solid fa-droplet', prefix: '$', suffix: '' },
-		{ id: 'NG=F', name: 'Natural Gas', icon: 'fa-solid fa-fire-flame-curved', prefix: '$', suffix: '' },
-		{ id: 'BTC-USD', name: 'Bitcoin (BTC)', icon: 'fa-brands fa-bitcoin', prefix: '$', suffix: '' }
-	];
-
-	let htmlContent = '';
+	const queue = MACRO_GROUPS.flatMap((group, gi) => group.items.map(item => ({ item, gi })));
+	const quotes = new Map();
 
 	try {
-		const promises = symbols.map(async (sym) => {
-			try {
-				const res = await fetch(`${WORKER_URL}?symbol=${sym.id}`, { signal: AbortSignal.timeout(6000) });
-				const json = await res.json();
-				const result = json?.chart?.result?.[0];
-
-				if (!result) return null;
-
-				const quote = result.indicators?.quote?.[0];
-				const prices = quote?.close?.filter(p => p !== null && p !== undefined) || [];
-
-				if (prices.length < 2) return null;
-
-				const currentPrice = result.meta?.regularMarketPrice || prices[prices.length - 1];
-				const previousClose = result.meta?.chartPreviousClose || prices[prices.length - 2];
-				const changePct = ((currentPrice - previousClose) / previousClose) * 100;
-
-				return { ...sym, price: currentPrice, changePct };
-			} catch(e) {
-				return null;
+		const runWorker = async () => {
+			while (queue.length > 0) {
+				const task = queue.shift();
+				quotes.set(task.item.id, await fetchMacroQuote(task.item, WORKER_URL));
 			}
-		});
+		};
+		await Promise.all(Array.from({ length: 8 }, runWorker));
 
-		const results = await Promise.all(promises);
+		const total = MACRO_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
+		const successCount = [...quotes.values()].filter(Boolean).length;
+		if (successCount === 0) throw new Error('API Timeout / Tidak ada data respons dari Worker.');
 
-		let successCount = 0;
-		results.forEach(data => {
-			if (!data) return;
-			successCount++;
+		const sections = MACRO_GROUPS.map((group) => {
+			const cards = group.items
+				.filter(item => quotes.get(item.id))
+				.map(item => buildMacroCard(item, quotes.get(item.id), group.locale))
+				.join('');
+			if (!cards) return '';
 
-			const isUp = data.changePct > 0;
-			const isDown = data.changePct < 0;
-			const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
-			const bgClass = isUp ? 'bg-emerald-500/5 border-emerald-500/20' : (isDown ? 'bg-rose-500/5 border-rose-500/20' : 'bg-slate-800/50 border-slate-700');
-			const sign = isUp ? '+' : '';
-
-			let formattedPrice = data.price;
-			if (data.id === 'IDR=X' || data.id === 'EURIDR=X') {
-				formattedPrice = data.price.toLocaleString('id-ID', { maximumFractionDigits: 0 });
-			} else {
-				formattedPrice = data.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-			}
-
-			htmlContent += `
-				<div class="p-3 rounded-xl border ${bgClass} flex flex-col justify-between hover:bg-slate-800/80 transition-colors shadow-sm">
-					<div class="flex items-start justify-between mb-2">
-						<div class="flex items-center gap-2">
-							<div class="p-1.5 rounded-lg bg-slate-900 border border-slate-700/50 shadow-inner">
-								<i class="${data.icon} text-xs text-slate-300"></i>
-							</div>
-							<span class="text-[10px] lg:text-[11px] text-slate-300 font-bold whitespace-nowrap">${data.name}</span>
-						</div>
-					</div>
-					<div>
-						<div class="text-sm lg:text-base font-bold text-slate-200 mb-0.5 tracking-tight">
-							${data.prefix}${formattedPrice}${data.suffix}
-						</div>
-						<div class="text-[10px] lg:text-[11px] font-bold ${colorClass}">
-							${sign}${data.changePct.toFixed(2)}%
-						</div>
-					</div>
+			return `
+				<div class="col-span-full mt-1 flex items-center gap-2 border-b border-slate-800/80 pb-1.5 first:mt-0">
+					<i class="${group.icon} ${group.accent} text-xs"></i>
+					<span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">${group.title}</span>
 				</div>
-			`;
-		});
+				${cards}`;
+		}).join('');
 
-		if (successCount === 0) throw new Error("API Timeout / Tidak ada data respons dari Worker.");
-		container.innerHTML = htmlContent;
-
+		const updatedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+		container.innerHTML = `
+			${sections}
+			<div class="col-span-full flex items-center justify-between pt-1 text-[10px] text-slate-400">
+				<span><i class="fa-regular fa-clock mr-1"></i>Diperbarui ${updatedAt}</span>
+				<span>${successCount}/${total} instrumen termuat</span>
+			</div>`;
 	} catch (error) {
 		container.innerHTML = `
-			<div class="col-span-full bg-rose-500/10 p-3 rounded-lg border border-rose-500/30 flex items-center justify-center gap-2 text-rose-400 text-xs">
+			<div class="col-span-full flex items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
 				<i class="fa-solid fa-plug-circle-xmark text-sm"></i> Gagal menghubungkan ke Worker Macro. Silakan klik Segarkan.
 			</div>`;
 	}
+}
 
+// Komentar: Daftar sektor BEI beserta saham-saham unggulan / big caps yang kerap menggerakkan IHSG.
+const IDX_LEADING_SECTORS = [
+	{ name: 'Perbankan', icon: 'fa-solid fa-building-columns', tickers: ['BBCA', 'BBRI', 'BMRI', 'BBNI', 'BRIS'] },
+	{ name: 'Energi & Batubara', icon: 'fa-solid fa-bolt', tickers: ['BYAN', 'ADRO', 'PTBA', 'ITMG', 'PGAS'] },
+	{ name: 'Tambang & Logam', icon: 'fa-solid fa-gem', tickers: ['AMMN', 'ANTM', 'MDKA', 'INCO', 'MBMA'] },
+	{ name: 'Konglomerasi & Energi Baru', icon: 'fa-solid fa-solar-panel', tickers: ['BREN', 'BRPT', 'TPIA', 'CUAN', 'DSSA'] },
+	{ name: 'Telekomunikasi', icon: 'fa-solid fa-tower-cell', tickers: ['TLKM', 'ISAT', 'EXCL', 'MTEL'] },
+	{ name: 'Konsumer Primer', icon: 'fa-solid fa-basket-shopping', tickers: ['ICBP', 'INDF', 'UNVR', 'MYOR', 'AMRT'] },
+	{ name: 'Infrastruktur', icon: 'fa-solid fa-road', tickers: ['TOWR', 'TBIG', 'JSMR', 'PGEO'] },
+	{ name: 'Industri & Otomotif', icon: 'fa-solid fa-industry', tickers: ['ASII', 'UNTR', 'AUTO'] },
+	{ name: 'Kesehatan', icon: 'fa-solid fa-heart-pulse', tickers: ['KLBF', 'MIKA', 'HEAL', 'SIDO'] },
+	{ name: 'Teknologi', icon: 'fa-solid fa-microchip', tickers: ['GOTO', 'BUKA', 'EMTK', 'WIFI'] },
+	{ name: 'Properti', icon: 'fa-solid fa-city', tickers: ['BSDE', 'CTRA', 'SMRA', 'PWON'] },
+	{ name: 'Konsumer Non-Primer', icon: 'fa-solid fa-bag-shopping', tickers: ['ACES', 'MAPI', 'MAPA', 'ERAA'] }
+];
+
+// Komentar: Memuat harga & perubahan saham unggulan tiap sektor, lalu mengurutkan sektor dari yang paling menguat.
+async function loadIdxLeadingSectors(forceRefresh = false) {
+	const container = document.getElementById('idx-leaders-container');
+	if (!container) return;
+
+	container.innerHTML = `
+		<div class="col-span-full flex items-center justify-center py-6 text-xs text-lime-400 animate-pulse">
+			<i class="fa-solid fa-circle-notch mr-2 animate-spin text-sm"></i> Memuat sektor & saham penggerak IHSG...
+		</div>`;
+
+	try {
+		const allTickers = IDX_LEADING_SECTORS.flatMap(sector => sector.tickers);
+		const stocks = await fetchBatchRealtimeStockData(allTickers, forceRefresh, true);
+		const stockMap = new Map(stocks.map(stock => [normalizeTickerSymbol(stock.ticker), stock]));
+
+		const sectors = IDX_LEADING_SECTORS.map((sector) => {
+			const members = sector.tickers
+				.map(ticker => {
+					const stock = stockMap.get(normalizeTickerSymbol(ticker));
+					if (!stock || !stock.price) return null;
+					return { ticker, price: stock.price, changePct: Number(stock.changePct ?? stock.changePercent) || 0 };
+				})
+				.filter(Boolean);
+			if (members.length === 0) return null;
+
+			const avgChange = members.reduce((sum, m) => sum + m.changePct, 0) / members.length;
+			const topMover = members.reduce((best, m) => Math.abs(m.changePct) > Math.abs(best.changePct) ? m : best, members[0]);
+			return { ...sector, members, avgChange, topMover };
+		}).filter(Boolean).sort((a, b) => b.avgChange - a.avgChange);
+
+		if (sectors.length === 0) throw new Error('Data saham unggulan kosong.');
+
+		const fmtPct = (v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
+		const colorOf = (v) => v > 0 ? 'text-emerald-400' : (v < 0 ? 'text-rose-400' : 'text-slate-300');
+		const best = sectors[0];
+		const worst = sectors[sectors.length - 1];
+
+		const summary = `
+			<div class="col-span-full grid grid-cols-1 gap-2 sm:grid-cols-2">
+				<div class="flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-[11px]">
+					<span class="flex items-center gap-1.5 font-semibold text-slate-300"><i class="fa-solid fa-arrow-trend-up text-emerald-400"></i>Sektor terkuat: ${best.name}</span>
+					<span class="font-extrabold ${colorOf(best.avgChange)}">${fmtPct(best.avgChange)}</span>
+				</div>
+				<div class="flex items-center justify-between rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-[11px]">
+					<span class="flex items-center gap-1.5 font-semibold text-slate-300"><i class="fa-solid fa-arrow-trend-down text-rose-400"></i>Sektor terlemah: ${worst.name}</span>
+					<span class="font-extrabold ${colorOf(worst.avgChange)}">${fmtPct(worst.avgChange)}</span>
+				</div>
+			</div>`;
+
+		const cards = sectors.map((sector, index) => {
+			const barWidth = Math.min(100, Math.abs(sector.avgChange) * 25);
+			const barColor = sector.avgChange >= 0 ? 'bg-emerald-400' : 'bg-rose-400';
+			const border = sector.avgChange > 0 ? 'border-emerald-500/20' : (sector.avgChange < 0 ? 'border-rose-500/20' : 'border-slate-800');
+
+			const chips = sector.members.map((m) => {
+				const isTop = m.ticker === sector.topMover.ticker && Math.abs(m.changePct) > 0;
+				return `
+					<button type="button" class="flex items-center gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-2 py-1.5 text-left transition hover:border-blue-500/40" title="Muat Analisis ${m.ticker}" onclick="openTickerFromNotification('${m.ticker}')">
+						${buildStockLogoHtml(m.ticker, 'h-6 w-6')}
+						<span class="min-w-0 flex-1">
+							<span class="flex items-center gap-1 text-[11px] font-extrabold text-slate-200">${m.ticker}${isTop ? '<i class="fa-solid fa-fire text-[9px] text-amber-400" title="Penggerak utama sektor"></i>' : ''}</span>
+							<span class="block text-[9px] text-slate-400">Rp ${new Intl.NumberFormat('id-ID').format(m.price)}</span>
+						</span>
+						<span class="text-[11px] font-bold ${colorOf(m.changePct)}">${fmtPct(m.changePct)}</span>
+					</button>`;
+			}).join('');
+
+			return `
+				<div class="alert-card rounded-xl border ${border} bg-slate-900/70 p-3 shadow-sm" style="animation-delay:${Math.min(index, 8) * 40}ms">
+					<div class="mb-2 flex items-center justify-between gap-2">
+						<span class="flex min-w-0 items-center gap-2 text-xs font-bold text-slate-200">
+							<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-[11px] ${colorOf(sector.avgChange)}"><i class="${sector.icon}"></i></span>
+							<span class="truncate">${sector.name}</span>
+						</span>
+						<span class="text-xs font-extrabold ${colorOf(sector.avgChange)}">${fmtPct(sector.avgChange)}</span>
+					</div>
+					<div class="mb-2.5 h-1 overflow-hidden rounded-full bg-slate-800">
+						<div class="h-full rounded-full ${barColor} transition-all duration-700" style="width:${barWidth}%"></div>
+					</div>
+					<div class="grid grid-cols-1 gap-1.5">${chips}</div>
+				</div>`;
+		}).join('');
+
+		container.innerHTML = summary + cards;
+	} catch (error) {
+		container.innerHTML = `
+			<div class="col-span-full flex items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
+				<i class="fa-solid fa-plug-circle-xmark text-sm"></i> Gagal memuat saham penggerak IHSG. Silakan klik Segarkan.
+			</div>`;
+	}
 }
 
 // ==========================================
@@ -10757,6 +11061,7 @@ function switchTab(tabName) {
 	if (tabName === 'heatmap') {
 		renderSectorHeatmap();
 		loadLiveMacro();
+		loadIdxLeadingSectors();
 	}
 	if (tabName === 'fundamental') {
 		fetchRealtimeFundamentals(currentTicker);

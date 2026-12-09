@@ -235,6 +235,112 @@
 				box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
 				user-select: none;
 			}
+			
+			/* Smart Alert & Sektor: animasi kartu, status Menunggu dan Hit */
+			@keyframes alertCardIn {
+				from {
+					opacity: 0;
+					transform: translateY(8px) scale(0.98);
+				}
+				to {
+					opacity: 1;
+					transform: none;
+				}
+			}
+
+			@keyframes alertPendingPulse {
+				0%, 100% {
+					box-shadow: 0 0 0 0 rgba(var(--alert-rgb), 0.35);
+				}
+				50% {
+					box-shadow: 0 0 0 5px rgba(var(--alert-rgb), 0);
+				}
+			}
+
+			@keyframes alertDotBlink {
+				0%, 100% {
+					opacity: 1;
+					transform: scale(1);
+				}
+				50% {
+					opacity: 0.35;
+					transform: scale(0.7);
+				}
+			}
+
+			@keyframes alertHitPop {
+				0% {
+					opacity: 0;
+					transform: scale(0.5);
+				}
+				60% {
+					opacity: 1;
+					transform: scale(1.18);
+				}
+				100% {
+					transform: scale(1);
+				}
+			}
+
+			@keyframes alertHitGlow {
+				0%, 100% {
+					box-shadow: 0 0 0 0 rgba(var(--alert-rgb), 0.4);
+				}
+				50% {
+					box-shadow: 0 0 14px 2px rgba(var(--alert-rgb), 0.3);
+				}
+			}
+
+			@keyframes alertShine {
+				from {
+					transform: translateX(-130%) skewX(-20deg);
+				}
+				to {
+					transform: translateX(260%) skewX(-20deg);
+				}
+			}
+
+			.alert-card {
+				animation: alertCardIn 0.35s ease-out both;
+			}
+
+			.alert-level-pending {
+				animation: alertPendingPulse 2s ease-in-out infinite;
+			}
+
+			.alert-dot-pending {
+				animation: alertDotBlink 1.2s ease-in-out infinite;
+			}
+
+			.alert-level-hit {
+				overflow: hidden;
+				animation: alertHitGlow 2.2s ease-in-out infinite;
+			}
+
+			.alert-level-hit::after {
+				content: "";
+				position: absolute;
+				inset: 0 auto 0 0;
+				width: 35%;
+				background: linear-gradient(90deg, transparent, rgba(var(--alert-rgb), 0.18), transparent);
+				animation: alertShine 3.2s ease-in-out infinite;
+				pointer-events: none;
+			}
+
+			.alert-hit-badge {
+				animation: alertHitPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.alert-card,
+				.alert-level-pending,
+				.alert-dot-pending,
+				.alert-level-hit,
+				.alert-level-hit::after,
+				.alert-hit-badge {
+					animation: none;
+				}
+			}
 
 			@keyframes vipModalEntrance {
 				0% {
@@ -2006,6 +2112,24 @@
 							<p class="mt-0.5 text-[10px] text-slate-300 lg:text-xs">Memantau aliran kapital dan performa sektoral Bursa Efek Indonesia secara visual interaktif.</p>
 						</div>
 					</div>
+					<!-- Sektor & Saham Unggulan Penggerak IHSG -->
+				<!-- Komentar: Menampilkan sektor BEI terurut dari yang paling menguat beserta saham-saham unggulan penggerak IHSG di tiap sektor. -->
+				<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 shadow-lg lg:p-5">
+					<div class="mb-4 flex items-center justify-between gap-3 border-b border-slate-700/80 pb-3">
+						<div>
+							<h3 class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
+								<i class="fa-solid fa-ranking-star text-sm text-lime-400"></i>
+								<span>Sektor &amp; Saham Unggulan Penggerak IHSG</span>
+							</h3>
+							<p class="mt-0.5 text-[10px] text-slate-300 lg:text-xs">Sektor diurutkan dari yang paling menguat. Ikon <i class="fa-solid fa-fire text-amber-400"></i> menandai saham dengan pergerakan terbesar di sektornya.</p>
+						</div>
+						<button type="button" class="flex shrink-0 items-center gap-1 rounded bg-slate-800/50 px-2 py-1 text-[10px] text-slate-300 transition-colors hover:text-lime-400" onclick="loadIdxLeadingSectors(true)">
+							<i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+							<span>Segarkan</span>
+						</button>
+					</div>
+					<div id="idx-leaders-container" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"></div>
+				</div>
 					<div class="h-[600px] overflow-hidden rounded-xl border border-slate-800 bg-slate-950/10 p-3">
 						<div id="tv_heatmap_container" class="tradingview-widget-container h-full w-full"></div>
 					</div>
@@ -4391,8 +4515,10 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 
 		<!-- 4.5 Modal Konfigurasi Smart Alert (Entry, Resistance, TP & SL) -->
 		<!-- Komentar: Dialog modal untuk menyesuaikan target harga Entry, Resistance, Take Profit, dan Stop Loss sebelum disimpan ke daftar pantauan Smart Alert. -->
-		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity" onclick="if (event.target === this) closeEditAlertModal()">
-			<div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
+		<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeEditAlertModal()">
+			<div id="editAlertModalContent" class="w-full max-w-md translate-y-4 scale-95 transform overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl transition-all duration-300 ease-out">
+		<!--<div id="editAlertModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm transition-opacity" onclick="if (event.target === this) closeEditAlertModal()">
+			<div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">-->
 				<!-- Header Modal -->
 				<div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-5 py-4">
 					<div class="flex items-center gap-2.5">
