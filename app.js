@@ -2123,7 +2123,7 @@ function ensureGlobalMarqueeStyles() {
 		.global-marquee-track {
 			display: flex;
 			width: max-content;
-			animation: stockidGlobalMarqueeFlow 48s linear infinite;
+			animation: stockidGlobalMarqueeFlow 18s linear infinite;
 			will-change: transform;
 		}
 		.global-marquee-wrapper:hover .global-marquee-track {
