@@ -9887,7 +9887,10 @@ function renderSectorHeatmap() {
 	container.appendChild(script);
 }
 
-// Komentar: Konfigurasi grup instrumen Live Macro (kurs rupiah, komoditas, kripto, indeks & indikator makro).
+// Komentar: Endpoint Worker utama untuk data harga instrumen makro.
+const MACRO_WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
+
+// Komentar: Konfigurasi grup Live Macro. Kurs rupiah dihitung dari pasangan USD (cross) karena simbol XXXIDR=X sering tidak tersedia.
 const MACRO_GROUPS = [
 	{
 		title: 'Kurs Rupiah',
@@ -9896,13 +9899,13 @@ const MACRO_GROUPS = [
 		locale: 'id-ID',
 		items: [
 			{ id: 'IDR=X', name: 'USD/IDR', sub: 'Dolar AS', icon: 'fa-solid fa-dollar-sign', prefix: 'Rp ', decimals: 0 },
-			{ id: 'EURIDR=X', name: 'EUR/IDR', sub: 'Euro', icon: 'fa-solid fa-euro-sign', prefix: 'Rp ', decimals: 0 },
-			{ id: 'CNYIDR=X', name: 'CNY/IDR', sub: 'Yuan China', icon: 'fa-solid fa-yen-sign', prefix: 'Rp ', decimals: 0 },
-			{ id: 'JPYIDR=X', name: 'JPY/IDR', sub: 'Yen Jepang', icon: 'fa-solid fa-yen-sign', prefix: 'Rp ', decimals: 2 },
-			{ id: 'SGDIDR=X', name: 'SGD/IDR', sub: 'Dolar Singapura', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 },
-			{ id: 'AUDIDR=X', name: 'AUD/IDR', sub: 'Dolar Australia', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 },
-			{ id: 'GBPIDR=X', name: 'GBP/IDR', sub: 'Poundsterling', icon: 'fa-solid fa-sterling-sign', prefix: 'Rp ', decimals: 0 },
-			{ id: 'MYRIDR=X', name: 'MYR/IDR', sub: 'Ringgit Malaysia', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 }
+			{ id: 'EURIDR=X', cross: { symbol: 'EURUSD=X', op: 'mul' }, name: 'EUR/IDR', sub: 'Euro', icon: 'fa-solid fa-euro-sign', prefix: 'Rp ', decimals: 0 },
+			{ id: 'CNYIDR=X', cross: { symbol: 'CNY=X', op: 'div' }, name: 'CNY/IDR', sub: 'Yuan China', icon: 'fa-solid fa-yen-sign', prefix: 'Rp ', decimals: 0 },
+			{ id: 'JPYIDR=X', cross: { symbol: 'JPY=X', op: 'div' }, name: 'JPY/IDR', sub: 'Yen Jepang', icon: 'fa-solid fa-yen-sign', prefix: 'Rp ', decimals: 2 },
+			{ id: 'SGDIDR=X', cross: { symbol: 'SGD=X', op: 'div' }, name: 'SGD/IDR', sub: 'Dolar Singapura', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 },
+			{ id: 'AUDIDR=X', cross: { symbol: 'AUDUSD=X', op: 'mul' }, name: 'AUD/IDR', sub: 'Dolar Australia', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 },
+			{ id: 'GBPIDR=X', cross: { symbol: 'GBPUSD=X', op: 'mul' }, name: 'GBP/IDR', sub: 'Poundsterling', icon: 'fa-solid fa-sterling-sign', prefix: 'Rp ', decimals: 0 },
+			{ id: 'MYRIDR=X', cross: { symbol: 'MYR=X', op: 'div' }, name: 'MYR/IDR', sub: 'Ringgit Malaysia', icon: 'fa-solid fa-coins', prefix: 'Rp ', decimals: 0 }
 		]
 	},
 	{
@@ -9918,7 +9921,7 @@ const MACRO_GROUPS = [
 			{ id: 'CL=F', name: 'Minyak WTI', sub: 'Crude Oil / bbl', icon: 'fa-solid fa-droplet', prefix: '$', decimals: 2 },
 			{ id: 'BZ=F', name: 'Minyak Brent', sub: 'Brent Oil / bbl', icon: 'fa-solid fa-oil-can', prefix: '$', decimals: 2 },
 			{ id: 'NG=F', name: 'Gas Alam', sub: 'Natural Gas', icon: 'fa-solid fa-fire-flame-curved', prefix: '$', decimals: 3 },
-			{ id: 'MTF=F', name: 'Batubara', sub: 'Newcastle / ton', icon: 'fa-solid fa-industry', prefix: '$', decimals: 2 }
+			{ id: 'MTF=F', alts: ['NCF=F'], name: 'Batubara', sub: 'Newcastle / ton', icon: 'fa-solid fa-industry', prefix: '$', decimals: 2 }
 		]
 	},
 	{
@@ -9968,32 +9971,98 @@ function buildMacroSparkline(values, colorClass) {
 		</svg>`;
 }
 
-// Komentar: Mengambil satu instrumen makro dari Worker dan mengubahnya menjadi harga, perubahan, rentang harian & deret sparkline.
-async function fetchMacroQuote(item, workerUrl) {
+// Komentar: Mengambil JSON dengan batas waktu agar satu endpoint lambat tidak menahan seluruh antrean.
+async function fetchMacroJson(url, timeoutMs = 5000) {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
 	try {
-		const res = await fetch(`${workerUrl}?symbol=${encodeURIComponent(item.id)}`, { signal: AbortSignal.timeout(8000) });
-		const json = await res.json();
-		const result = json?.chart?.result?.[0];
-		if (!result) return null;
-
-		const closes = (result.indicators?.quote?.[0]?.close || []).filter(p => p !== null && p !== undefined);
-		if (closes.length < 2) return null;
-
-		const price = result.meta?.regularMarketPrice || closes[closes.length - 1];
-		const prevClose = result.meta?.chartPreviousClose || closes[closes.length - 2];
-		if (!price || !prevClose) return null;
-
-		return {
-			price,
-			change: price - prevClose,
-			changePct: ((price - prevClose) / prevClose) * 100,
-			dayHigh: Number(result.meta?.regularMarketDayHigh) || 0,
-			dayLow: Number(result.meta?.regularMarketDayLow) || 0,
-			closes
-		};
-	} catch (e) {
-		return null;
+		const res = await fetch(url, { signal: controller.signal });
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+		return await res.json();
+	} finally {
+		clearTimeout(timer);
 	}
+}
+
+// Komentar: Mengubah respons chart Yahoo Finance menjadi harga, perubahan, rentang harian, dan deret penutupan.
+function parseMacroChart(json) {
+	const result = json?.chart?.result?.[0];
+	if (!result) return null;
+
+	const closes = (result.indicators?.quote?.[0]?.close || []).filter(p => typeof p === 'number' && !isNaN(p) && p > 0);
+	const metaPrice = result.meta?.regularMarketPrice;
+	const price = (metaPrice && metaPrice > 0) ? metaPrice : (closes.length > 0 ? closes[closes.length - 1] : 0);
+	if (!price) return null;
+
+	const metaPrev = result.meta?.previousClose || result.meta?.chartPreviousClose;
+	const prevClose = (metaPrev && metaPrev > 0) ? metaPrev : (closes.length >= 2 ? closes[closes.length - 2] : price);
+
+	return {
+		price,
+		prevClose,
+		change: price - prevClose,
+		changePct: prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0,
+		dayHigh: Number(result.meta?.regularMarketDayHigh) || 0,
+		dayLow: Number(result.meta?.regularMarketDayLow) || 0,
+		closes
+	};
+}
+
+// Komentar: Mengambil satu simbol lewat Worker, lalu fallback ke dua proxy Yahoo Finance jika Worker tidak mengenalinya.
+async function fetchMacroSymbol(symbol) {
+	const encoded = encodeURIComponent(symbol);
+	const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encoded}?interval=1d&range=1mo`;
+	const endpoints = [
+		`${MACRO_WORKER_URL}?symbol=${encoded}`,
+		`https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`,
+		`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`
+	];
+
+	for (const url of endpoints) {
+		try {
+			const parsed = parseMacroChart(await fetchMacroJson(url));
+			if (parsed) return parsed;
+		} catch (e) {}
+	}
+	return null;
+}
+
+// Komentar: Menghitung kurs silang terhadap rupiah (USD/IDR dikali atau dibagi pasangan USD lainnya).
+function combineMacroCross(base, pair, op) {
+	const calc = (a, b) => op === 'mul' ? a * b : a / b;
+	const price = calc(base.price, pair.price);
+	const prevClose = calc(base.prevClose, pair.prevClose);
+	const length = Math.min(base.closes.length, pair.closes.length);
+	const closes = Array.from({ length }, (_, i) => calc(
+		base.closes[base.closes.length - length + i],
+		pair.closes[pair.closes.length - length + i]
+	));
+
+	return {
+		price,
+		prevClose,
+		change: price - prevClose,
+		changePct: prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0,
+		dayHigh: 0,
+		dayLow: 0,
+		closes
+	};
+}
+
+// Komentar: Mengambil data satu instrumen: kurs silang lebih dulu (jika ada), lalu simbol langsung beserta simbol alternatifnya.
+async function resolveMacroItem(item, getQuote) {
+	if (item.cross) {
+		const [base, pair] = await Promise.all([getQuote('IDR=X'), getQuote(item.cross.symbol)]);
+		if (base && pair && base.prevClose > 0 && pair.prevClose > 0) {
+			return combineMacroCross(base, pair, item.cross.op);
+		}
+	}
+
+	for (const symbol of [item.id, ...(item.alts || [])]) {
+		const quote = await getQuote(symbol);
+		if (quote) return quote;
+	}
+	return null;
 }
 
 // Komentar: Membuat satu kartu instrumen makro (ikon, harga, perubahan, rentang harian, sparkline).
@@ -10033,61 +10102,78 @@ function buildMacroCard(item, quote, locale) {
 		</div>`;
 }
 
-// Komentar: Memuat Live Macro (kurs rupiah, komoditas, kripto, indeks) dengan antrean 8 request paralel agar tidak timeout.
+let macroLoadToken = 0;
+
+// Komentar: Merender semua grup Live Macro yang datanya sudah tersedia beserta status pemuatan di bagian bawah.
+function renderMacroGrid(container, quotes, doneCount, total, isFinished) {
+	const sections = MACRO_GROUPS.map((group) => {
+		const cards = group.items
+			.filter(item => quotes.get(item.id))
+			.map(item => buildMacroCard(item, quotes.get(item.id), group.locale))
+			.join('');
+		if (!cards) return '';
+
+		return `
+			<div class="col-span-full mt-1 flex items-center gap-2 border-b border-slate-800/80 pb-1.5 first:mt-0">
+				<i class="${group.icon} ${group.accent} text-xs"></i>
+				<span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">${group.title}</span>
+			</div>
+			${cards}`;
+	}).join('');
+
+	const loadedCount = [...quotes.values()].filter(Boolean).length;
+	const footer = isFinished
+		? `<span><i class="fa-regular fa-clock mr-1"></i>Diperbarui ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span><span>${loadedCount}/${total} instrumen termuat</span>`
+		: `<span class="animate-pulse text-cyan-400"><i class="fa-solid fa-circle-notch mr-1 animate-spin"></i>Memuat instrumen ${doneCount}/${total}...</span><span>${loadedCount} termuat</span>`;
+
+	container.innerHTML = `
+		${sections}
+		<div class="col-span-full flex items-center justify-between pt-1 text-[10px] text-slate-400">${footer}</div>`;
+}
+
+// Komentar: Memuat Live Macro secara bertahap (6 request paralel); kartu tampil begitu datanya masuk tanpa menunggu semua selesai.
 async function loadLiveMacro() {
 	const container = document.getElementById('macro-container');
 	if (!container) return;
 
+	const token = ++macroLoadToken;
 	container.innerHTML = `
 		<div class="col-span-full flex items-center justify-center py-6 text-xs text-cyan-400 animate-pulse">
 			<i class="fa-solid fa-circle-notch mr-2 animate-spin text-sm"></i> Menghubungkan ke Worker Live Macro...
 		</div>`;
 
-	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
-	const queue = MACRO_GROUPS.flatMap((group, gi) => group.items.map(item => ({ item, gi })));
+	const quoteCache = new Map();
+	const getQuote = (symbol) => {
+		if (!quoteCache.has(symbol)) quoteCache.set(symbol, fetchMacroSymbol(symbol));
+		return quoteCache.get(symbol);
+	};
+
+	const queue = MACRO_GROUPS.flatMap(group => group.items);
+	const total = queue.length;
 	const quotes = new Map();
+	let doneCount = 0;
 
-	try {
-		const runWorker = async () => {
-			while (queue.length > 0) {
-				const task = queue.shift();
-				quotes.set(task.item.id, await fetchMacroQuote(task.item, WORKER_URL));
-			}
-		};
-		await Promise.all(Array.from({ length: 8 }, runWorker));
+	const runWorker = async () => {
+		while (queue.length > 0) {
+			const item = queue.shift();
+			quotes.set(item.id, await resolveMacroItem(item, getQuote));
+			doneCount++;
+			if (token !== macroLoadToken) return;
+			if (quotes.get(item.id)) renderMacroGrid(container, quotes, doneCount, total, false);
+		}
+	};
 
-		const total = MACRO_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
-		const successCount = [...quotes.values()].filter(Boolean).length;
-		if (successCount === 0) throw new Error('API Timeout / Tidak ada data respons dari Worker.');
+	await Promise.all(Array.from({ length: 6 }, runWorker));
+	if (token !== macroLoadToken) return;
 
-		const sections = MACRO_GROUPS.map((group) => {
-			const cards = group.items
-				.filter(item => quotes.get(item.id))
-				.map(item => buildMacroCard(item, quotes.get(item.id), group.locale))
-				.join('');
-			if (!cards) return '';
-
-			return `
-				<div class="col-span-full mt-1 flex items-center gap-2 border-b border-slate-800/80 pb-1.5 first:mt-0">
-					<i class="${group.icon} ${group.accent} text-xs"></i>
-					<span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">${group.title}</span>
-				</div>
-				${cards}`;
-		}).join('');
-
-		const updatedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-		container.innerHTML = `
-			${sections}
-			<div class="col-span-full flex items-center justify-between pt-1 text-[10px] text-slate-400">
-				<span><i class="fa-regular fa-clock mr-1"></i>Diperbarui ${updatedAt}</span>
-				<span>${successCount}/${total} instrumen termuat</span>
-			</div>`;
-	} catch (error) {
+	if ([...quotes.values()].filter(Boolean).length === 0) {
 		container.innerHTML = `
 			<div class="col-span-full flex items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
 				<i class="fa-solid fa-plug-circle-xmark text-sm"></i> Gagal menghubungkan ke Worker Macro. Silakan klik Segarkan.
 			</div>`;
+		return;
 	}
+	renderMacroGrid(container, quotes, doneCount, total, true);
 }
 
 // Komentar: Daftar sektor BEI beserta saham-saham unggulan / big caps yang kerap menggerakkan IHSG.
