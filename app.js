@@ -21,17 +21,13 @@ let isBSJPScanning = false;
 let bsjpCooldownTimer = null;
 let isForeignFlowLoading = false;
 let isValuationLoading = false;
-let isWarrantLoading = false;
 let foreignFlowCooldownTimer = null;
 let valuationCooldownTimer = null;
 let backtestCooldownTimer = null;
 let isBacktestCooldown = false;
-let isWarrantScanning = false;
- // 3 Menit
 let globalMarqueeRefreshTimer = null;
 
 let openAlertDropdowns = new Set();
-let isHeatmapLoaded = false;
 const pendingFetchRequests = new Map();
 let peerComparisonList = [];
 let peerActiveTarget = '';
@@ -136,11 +132,6 @@ if (typeof getAllCombinedTickers !== 'function') {
 	window.getAllCombinedTickers = function() {
 		return [...new Set([...getRegularStockTickers(), ...getWarrantStockTickers()])];
 	};
-}
-
-// Helper kecil untuk memastikan format ticker bersih
-function targetCleanTicker(arr) {
-	return arr;
 }
 
 // ==========================================
@@ -272,12 +263,12 @@ function roundToBEITick(price, mode = 'round') {
 // Komentar: Menghitung batas persentase Auto Rejection Atas (ARA) dan Bawah (ARB) harian.
 function calculateARA_ARB(prevClose) {
 	if (!prevClose || prevClose <= 0) return null;
-	
+
 	let araRaw = 0;
 	let arbRaw = 0;
 	let araLimitPct = 0;
 	let arbLimitPct = 0;
-	
+
 	let isAraNominal = false;
 	let isArbNominal = false;
 
@@ -330,7 +321,7 @@ function calculateARA_ARB(prevClose) {
 function renderAraArbUI(prevClose) {
 	const container = document.getElementById('araArbContainer');
 	if (!container) return;
-	
+
 	const limits = calculateARA_ARB(prevClose);
 	if (!limits) {
 		container.innerHTML = "";
@@ -353,7 +344,7 @@ function renderAraArbUI(prevClose) {
 			</div>
 		</div>
 	`;
-	
+
 }
 
 // Komentar: Menghitung titik support dan resistance dinamis menggunakan deret Fibonacci.
@@ -389,8 +380,8 @@ function getDynamicFiboLevels(high, low, currentPrice) {
 	];
 
 	// Filter Fibo adaptif
-	const belowLevels = levels.filter(l => l < currentPrice).sort((a, b) => b - a); 
-	const aboveLevels = levels.filter(l => l > currentPrice).sort((a, b) => a - b); 
+	const belowLevels = levels.filter(l => l < currentPrice).sort((a, b) => b - a);
+	const aboveLevels = levels.filter(l => l > currentPrice).sort((a, b) => a - b);
 
 	// Penentuan Mutlak
 	let entryHighRaw = belowLevels.length > 0 ? belowLevels[0] : currentPrice * 0.96; //98
@@ -400,9 +391,9 @@ function getDynamicFiboLevels(high, low, currentPrice) {
 	// Penentuan Mutlak
 	let res1Raw = aboveLevels.length > 0 ? aboveLevels[0] : currentPrice * 1.04;
 	let res2Raw = aboveLevels.length > 1 ? aboveLevels[1] : res1Raw * 1.04;
-	
-	let tp1Raw = res1Raw; 
-	let tp2Raw = aboveLevels.length > 2 ? aboveLevels[2] : res2Raw * 1.04; 
+
+	let tp1Raw = res1Raw;
+	let tp2Raw = aboveLevels.length > 2 ? aboveLevels[2] : res2Raw * 1.04;
 
 	return {
 		entryLow: roundToBEITick(entryLowRaw, 'floor'),
@@ -553,8 +544,7 @@ function shareStockUrl() {
 // ==========================================
 // 4. SISTEM AUTENTIKASI VIP TOKEN & LIMITASI HARIAN
 // ==========================================
-const UNLIMITED_TOKENS = ["VIPKING", "SULTANVIP", "AEZAKMI"];
- // 2 Token khusus tanpa limit
+const UNLIMITED_TOKENS = ["VIPKING", "SULTANVIP", "AEZAKMI"]; // 2 Token khusus tanpa limit
 
 const databaseVIP = {
 	"HARDIGANTENG": { "tanggalExpired": "2026-10-15" },
@@ -618,7 +608,7 @@ function getDailyLimits(token) {
 	const dateStr = new Date().toLocaleDateString('id-ID');
 	const key = `stockid_limits_${token}_${dateStr}`;
 	let limits = localStorage.getItem(key);
-	
+
 	const defaultLimits = {
 		search: 100,
 		radar: 50,
@@ -650,7 +640,7 @@ function getDailyLimits(token) {
 function checkAndUpdateLimit(feature, deductNow = true) {
 	const token = localStorage.getItem('vip_token');
 	if (!token) return false;
-	
+
 	if (UNLIMITED_TOKENS.includes(token)) return true;
 
 	let limits = getDailyLimits(token);
@@ -675,7 +665,7 @@ function checkAndUpdateLimit(feature, deductNow = true) {
 function deductFeatureLimit(feature) {
 	const token = localStorage.getItem('vip_token');
 	if (!token || UNLIMITED_TOKENS.includes(token)) return;
-	
+
 	let limits = getDailyLimits(token);
 	if (limits && limits[feature] > 0) {
 		limits[feature] -= 1;
@@ -754,8 +744,6 @@ function updateDashboardLimitsUI() {
 
 	// F. Whale Detector Radar
 	applyBadgeToElement(document.getElementById('btnScanWhales'), limits.whaleRadar);
-	//const whaleTriggers = document.querySelectorAll("[onclick*='toggleWhaleModal'], [onclick*='scanWhales']");
-	//whaleTriggers.forEach(btn => applyBadgeToElement(btn, limits.whaleRadar));
 
 }
 
@@ -807,7 +795,7 @@ function checkVIPAuth() {
 	document.getElementById('vipUserName').innerText = name;
 	document.getElementById('vipDaysLeft').innerText = `${daysLeft} Hari Lagi`;
 	document.getElementById('vipAccountStatus').innerText = `Status: VIP Aktif (${account.tanggalExpired})`;
-	
+
 	updateDashboardLimitsUI();
 }
 
@@ -844,7 +832,6 @@ function showError(msg) {
 		errEl.classList.remove('hidden');
 	}
 }
-
 
 // Komentar: Mengembalikan tampilan kolom input token VIP ke kondisi awal saat pengguna mengetik ulang.
 function resetVipInputState() {
@@ -1140,10 +1127,6 @@ const AudioFX = {
 	}
 };
 
-function playSound(key = "click") {
-	AudioFX.playSoundKey(key);
-}
-
 function playSoundKey(key = "click") {
 	AudioFX.playSoundKey(key);
 }
@@ -1153,15 +1136,15 @@ function updateGlobalAudioVibrateUI() {
 	const settingSoundBtn = document.getElementById('settingBtnSound');
 	if (settingSoundBtn) {
 		settingSoundBtn.innerText = isSoundMuted ? 'Mati' : 'Menyala';
-		settingSoundBtn.className = isSoundMuted 
-			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition" 
+		settingSoundBtn.className = isSoundMuted
+			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition"
 			: "px-4 py-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[10px] font-bold transition";
 	}
 	const settingVibrateBtn = document.getElementById('settingBtnVibrate');
 	if (settingVibrateBtn) {
 		settingVibrateBtn.innerText = isVibrateMuted ? 'Mati' : 'Menyala';
-		settingVibrateBtn.className = isVibrateMuted 
-			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition" 
+		settingVibrateBtn.className = isVibrateMuted
+			? "px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-[10px] font-bold transition"
 			: "px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-[10px] font-bold transition";
 	}
 }
@@ -1199,19 +1182,19 @@ document.addEventListener('click', function(e) {
 		const hasTrashIcon = target.querySelector('.fa-trash') !== null || e.target.classList.contains('fa-trash');
 		const isNormalDelete = hasTrashIcon || onclickAttr.includes('deleteJournalItem') || onclickAttr.includes('removePriceAlert');
 		const isPopupAction = !isNormalDelete && (
-			textContent.includes('Hapus Semua') || 
-			textContent.includes('Bersihkan Semua') || 
-			textContent.includes('Reset Akun') || 
-			onclickAttr.includes('clearJournalHistory') || 
+			textContent.includes('Hapus Semua') ||
+			textContent.includes('Bersihkan Semua') ||
+			textContent.includes('Reset Akun') ||
+			onclickAttr.includes('clearJournalHistory') ||
 			onclickAttr.includes('clearAllAlerts') ||
 			onclickAttr.includes('ptResetAccount') ||
 			onclickAttr.includes('closeCuanCelebration') ||
 			onclickAttr.includes('closeLossCelebration') ||
-			textContent === '✕' || 
+			textContent === '✕' ||
 			textContent === 'X'
 		);
 		if (isPopupAction) {
-			AudioFX.playDelete(true); 
+			AudioFX.playDelete(true);
 		} else if (isNormalDelete) {
 			AudioFX.playDelete(false);
 		} else if (!onclickAttr.includes('toggleGlobalSound') && !onclickAttr.includes('toggleGlobalVibrate')) {
@@ -1235,51 +1218,50 @@ document.addEventListener('mouseover', function(e) {
 // Komentar: Menjalankan proses Apply global button gradients.
 function applyGlobalButtonGradients() {
 	const buttons = document.querySelectorAll('button, a[class*="bg-"]');
-	
+
 	buttons.forEach(btn => {
 		if (btn.classList.contains('bg-gradient-to-r') || btn.classList.contains('bg-gradient-to-tr') || btn.classList.contains('bg-gradient-to-l')) return;
-		
+
 		const bgClassMatch = Array.from(btn.classList).find(c => /^bg-([a-z]+)-(\d+)(\/\d+)?$/.test(c));
-		
+
 		if (bgClassMatch) {
 			const match = bgClassMatch.match(/^bg-([a-z]+)-(\d+)(\/\d+)?$/);
 			const color = match[1];
 			const shade = parseInt(match[2]);
 			const opacity = match[3] || '';
-			
+
 			let toShade = shade - 100;
-			
+
 			if (toShade < 100) toShade = 200;
 			if (color === 'slate' || color === 'black') {
 				toShade = shade >= 800 ? shade - 100 : shade + 100;
 			}
-			
+
 			const fromClass = `from-${color}-${shade}${opacity}`;
 			const toClass = `to-${color}-${toShade}${opacity}`;
-			
+
 			btn.classList.remove(bgClassMatch);
 			btn.classList.add('bg-gradient-to-r', fromClass, toClass);
-			
+
 			const hoverClassMatch = Array.from(btn.classList).find(c => /^hover:bg-([a-z]+)-(\d+)(\/\d+)?$/.test(c));
 			if (hoverClassMatch) {
 				const hMatch = hoverClassMatch.match(/^hover:bg-([a-z]+)-(\d+)(\/\d+)?$/);
 				const hColor = hMatch[1];
 				const hShade = parseInt(hMatch[2]);
 				const hOpacity = hMatch[3] || '';
-				
+
 				let hToShade = hShade - 100;
 				if (hToShade < 100) hToShade = 200;
 				if (hColor === 'slate' || hColor === 'black') {
 					hToShade = hShade >= 800 ? hShade - 100 : hShade + 100;
 				}
-				
+
 				btn.classList.remove(hoverClassMatch);
 				btn.classList.add(`hover:from-${hColor}-${hShade}${hOpacity}`, `hover:to-${hColor}-${hToShade}${hOpacity}`);
 			}
 		}
 	});
 }
-
 
 // Komentar: Mengaktifkan pemantau perubahan DOM untuk menerapkan gaya gradien tombol secara otomatis.
 function initGlobalButtonGradientObserver() {
@@ -2427,7 +2409,7 @@ async function fetchYahooTrending() {
 		<span class="text-[10px] font-bold text-amber-400 uppercase flex items-center gap-1.5 border-r border-slate-700 pr-2 py-0.5">
 			<i class="fa-solid fa-fire-flame-curved text-xs"></i> Trending ID:
 		</span>`;
-	
+
 	quotes.forEach(q => {
 		const cleanTicker = q.symbol.replace('.JK', '');
 		html += `<button onclick="document.getElementById('stockSearch').value='${cleanTicker}'; searchStock(true);" class="text-[9px] lg:text-[10px] bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-md transition font-bold cursor-pointer shadow-sm">
@@ -2490,9 +2472,6 @@ function initSearchSuggestions() {
 		if (searchContainer && !searchContainer.contains(e.target)) box.classList.add('hidden');
 	});
 }
-
-// Pada bagian awal fungsi searchStock(bypassCooldown = false), normalisasi input:
-// const input = normalizeTickerSymbol(document.getElementById('stockSearch').value);
 
 // Komentar: Merespons saat pengguna memilih kode saham dari daftar saran pencarian.
 function selectSuggestion(ticker) {
@@ -2593,7 +2572,7 @@ function startVoiceSearch() {
 	const voiceIcon = document.getElementById('voiceIcon');
 	const input = document.getElementById('stockSearch');
 	const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-	
+
 	if (!SpeechRecognition) {
 		showToast("Browser kamu belum mendukung fitur pencarian suara. Coba gunakan Chrome.");
 		return;
@@ -2669,7 +2648,7 @@ const klineChartState = {
 	resizeObserver: null,
 	bars: [],
 	chartType: 'candle_solid',
-	mainIndicators: new Set(['BOLL'], ['SAR']),
+	mainIndicators: new Set(['BOLL']),
 	subIndicators: new Map([['VOL', null], ['MACD', null]]),
 	cache: new Map(),
 	requestSeq: 0
@@ -3628,10 +3607,10 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		scoreEl.className = scoreClass;
 
 		const trendText = stockData.changePct >= 0 ? `menguat +${stockData.changePct}%` : `terkoreksi ${stockData.changePct}%`;
-		const volText = isVolSpike 
-			? `<strong class="text-emerald-400">terjadi lonjakan volume (${stockData.volRatio}x rerata volume harian)</strong>` 
+		const volText = isVolSpike
+			? `<strong class="text-emerald-400">terjadi lonjakan volume (${stockData.volRatio}x rerata volume harian)</strong>`
 			: `volume transaksi cenderung moderat <strong class="text-amber-400">(${stockData.volRatio}x rerata volume harian)</strong>`;
-		
+
 		const maAlignText = (isAboveMA5 && isAboveMA10 && isAboveMA20)
 			? "Struktur tren berada dalam susunan <strong class='text-emerald-400'>Bullish Alignment</strong> (Harga > MA5 > MA10 > MA20). Ini menandakan partisipasi pembeli mendominasi penuh seluruh horizon waktu jangka pendek."
 			: (!isAboveMA10 && !isAboveMA20)
@@ -3866,12 +3845,12 @@ function renderAISignalUI(ticker, stockData, isCached) {
 	// 1. Dynamic Fibo
 	const fibo = getDynamicFiboLevels(stockData?.high20, stockData?.low20, price);
 	let res1 = fibo.res1, res2 = fibo.res2;
-	
+
 	let sup1 = roundToBEITick(fibo.entryLow * 0.97, 'floor');
 	let sup2 = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
-	
+
 	let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-	let tp1 = roundToBEITick(res1 * 1.02, 'ceil'); 
+	let tp1 = roundToBEITick(res1 * 1.02, 'ceil');
 	let tp2 = roundToBEITick(res2 * 1.02, 'ceil');
 
 	document.getElementById('mapSupport1').innerText = `Rp ${sup1.toLocaleString('id-ID')} - ${sup2.toLocaleString('id-ID')}`;
@@ -3922,9 +3901,9 @@ function renderAISignalUI(ticker, stockData, isCached) {
 async function analyzeAITimeframe(tfLabel) {
 	const targetSymbol = toYahooTickerSymbol(currentTicker);
 	const resultContainer = document.getElementById('ai-tf-result');
-	
+
 	if (!resultContainer) return;
-	
+
 	let displayLabel = tfLabel;
 	if (tfLabel === '15m') displayLabel = '15 Menit';
 	if (tfLabel === '30m') displayLabel = '30 Menit';
@@ -3935,7 +3914,7 @@ async function analyzeAITimeframe(tfLabel) {
 	resultContainer.innerHTML = `<div class="flex items-center gap-2 text-amber-400 animate-pulse py-2"><i class="fa-solid fa-circle-notch text-sm animate-spin"></i> Menganalisis pergerakan timeframe ${displayLabel}...</div>`;
 
 	try {
-		let apiInterval = '15m'; 
+		let apiInterval = '15m';
 		let apiRange = '5d';
 		let lookbackCandles = 2;
 
@@ -3951,20 +3930,20 @@ async function analyzeAITimeframe(tfLabel) {
 			`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
 			`https://corsproxy.io/?${encodeURIComponent(url)}`
 		];
-		
+
 		let data = null;
 		for (let p of proxies) {
 			try {
 				const res = await fetch(p, { signal: AbortSignal.timeout(6000) });
-				if (res.ok) { 
-					data = await res.json(); 
-					break; 
+				if (res.ok) {
+					data = await res.json();
+					break;
 				}
 			} catch(e) {
 				console.warn(`Proxy gagal untuk timeframe: ${p}`);
 			}
 		}
-		
+
 		if (!data || !data.chart || !data.chart.result || data.chart.result.length === 0) {
 			throw new Error("Data bursa tidak merespons atau kosong.");
 		}
@@ -3976,17 +3955,17 @@ async function analyzeAITimeframe(tfLabel) {
 		if (closes.length < lookbackCandles) {
 			throw new Error("Data candlestick terlalu sedikit untuk rentang waktu ini.");
 		}
-		
+
 		const currentClose = closes[closes.length - 1];
-		const prevClose = closes[closes.length - lookbackCandles] || closes[0]; 
-		
+		const prevClose = closes[closes.length - lookbackCandles] || closes[0];
+
 		const avgVol = volumes.slice(-lookbackCandles).reduce((a, b) => a + b, 0) / lookbackCandles;
 		const currentVol = volumes.slice(-(Math.ceil(lookbackCandles / 2))).reduce((a, b) => a + b, 0) / Math.ceil(lookbackCandles / 2); // Volume terbaru relatif
 
 		const changePct = (((currentClose - prevClose) / prevClose) * 100).toFixed(2);
 		let trend = currentClose > prevClose ? "BULLISH" : (currentClose < prevClose ? "BEARISH" : "SIDEWAYS");
 		let momentum = currentVol > (avgVol * 1.1) ? "STRONG (Akumulasi)" : "WEAK (Distribusi/Sepi)";
-		
+
 		let signalColor = trend === "BULLISH" ? "text-emerald-400" : (trend === "BEARISH" ? "text-rose-400" : "text-amber-400");
 		let iconTrend = trend === "BULLISH" ? "fa-solid fa-arrow-trend-up" : (trend === "BEARISH" ? "fa-solid fa-arrow-trend-down" : "fa-solid fa-minus");
 
@@ -4061,16 +4040,16 @@ function exportTradingCard() {
 
 	startExportCardCooldown(15);
 	const price = roundToBEITick(globalStockData.price);
-	
+
 	// Dynamic Fibo
 	const fibo = getDynamicFiboLevels(globalStockData?.high20, globalStockData?.low20, price);
 	let res1 = fibo.res1, res2 = fibo.res2;
-	
-	let sup1 = roundToBEITick(fibo.entryLow * 0.97, 'floor'); 
+
+	let sup1 = roundToBEITick(fibo.entryLow * 0.97, 'floor');
 	let sup2 = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
-	
+
 	let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-	let tp1 = roundToBEITick(res1 * 1.02, 'ceil'); 
+	let tp1 = roundToBEITick(res1 * 1.02, 'ceil');
 	let tp2 = roundToBEITick(res2 * 1.02, 'ceil');
 
 	const now = new Date();
@@ -4112,42 +4091,42 @@ function exportTradingCard() {
 async function fetchRealtimeFundamentals(ticker) {
 	const customContainer = document.getElementById('yahooFundamentalContainer');
 	const tvContainer = document.getElementById('tv_fundamental_container');
-	
+
 	// Sembunyikan UI custom lama karena kita beralih ke Widget TradingView
 	if (customContainer) {
 		customContainer.classList.add('hidden');
 		customContainer.innerHTML = '';
 	}
-	
+
 	if (!tvContainer) return;
-	
+
 	// Update label tab agar sesuai dengan sumber data
 	const labelMetrik = document.querySelector('#tabContent-fundamental .text-fuchsia-400.font-bold:not(#fundTickerLabel)');
 	if (labelMetrik) {
 		labelMetrik.innerHTML = '<i class="fa-solid fa-chart-simple text-xs inline"></i> TradingView Financials';
 	}
-	
+
 	// Tampilkan container utama TradingView dan bersihkan isi sebelumnya
 	tvContainer.classList.remove('hidden');
 	tvContainer.innerHTML = '';
-	
+
 	// Setup format simbol khusus untuk Bursa Efek Indonesia (contoh: IDX:BBCA)
 	// 1. Pada fetchRealtimeFundamentals(ticker) — ubah baris setup simbol TradingView:
 	const tvSymbol = toTradingViewSymbol(ticker);
-	
+
 	const profileWrapper = document.createElement('div');
 	profileWrapper.className = "tradingview-widget-container w-full mb-4 rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
-	
+
 	const profileInner = document.createElement('div');
 	profileInner.className = "tradingview-widget-container__widget w-full";
 	profileWrapper.appendChild(profileInner);
 	tvContainer.appendChild(profileWrapper);
-	
+
 	const scriptProfile = document.createElement('script');
 	scriptProfile.type = 'text/javascript';
 	scriptProfile.src = 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-profile.js';
 	scriptProfile.async = true;
-	
+
 	const configProfile = {
 		"width": "100%",
 		"height": "200",
@@ -4156,23 +4135,23 @@ async function fetchRealtimeFundamentals(ticker) {
 		"symbol": tvSymbol,
 		"locale": "id"
 	};
-	
+
 	scriptProfile.innerHTML = JSON.stringify(configProfile);
 	profileInner.appendChild(scriptProfile);
-	
+
 	const financialWrapper = document.createElement('div');
 	financialWrapper.className = "tradingview-widget-container h-[600px] w-full rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
-	
+
 	const financialInner = document.createElement('div');
 	financialInner.className = "tradingview-widget-container__widget h-full w-full";
 	financialWrapper.appendChild(financialInner);
 	tvContainer.appendChild(financialWrapper);
-	
+
 	const scriptFinancials = document.createElement('script');
 	scriptFinancials.type = 'text/javascript';
 	scriptFinancials.src = 'https://s3.tradingview.com/external-embedding/embed-widget-financials.js';
 	scriptFinancials.async = true;
-	
+
 	const configFinancials = {
 		"colorTheme": "dark",
 		"isTransparent": true,
@@ -4183,10 +4162,10 @@ async function fetchRealtimeFundamentals(ticker) {
 		"symbol": tvSymbol,
 		"locale": "id"
 	};
-	
+
 	scriptFinancials.innerHTML = JSON.stringify(configFinancials);
 	financialInner.appendChild(scriptFinancials);
-	
+
 	// Render ikon dan jalankan audio jika fungsi tersedia di global
 	if (typeof AudioFX !== 'undefined') {
 		AudioFX.playSuccess();
@@ -4479,30 +4458,30 @@ async function startRadarProcess() {
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai Instan...`;
 
 	container.innerHTML = `<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memindai saham secara otomatis berdasarkan seluruh indikator...</span></div>`;
-	
+
 	const baseList = getRegularStockTickers();
 	const shuffled = baseList.length > 0 ? [...baseList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : []);
 	for (let i = shuffled.length - 1; i > 0; i--) {
 		const j = Math.floor(Math.random() * (i + 1));
 		[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
 	}
-	
+
 	const validData = [];
-	const BATCH_SIZE = 20; 
-	let maxBatchLimit = 0; 
+	const BATCH_SIZE = 20;
+	let maxBatchLimit = 0;
 
 	for (let i = 0; i < shuffled.length; i += BATCH_SIZE) {
 		maxBatchLimit++;
-		if (maxBatchLimit > 3) break; 
+		if (maxBatchLimit > 3) break;
 
 		const batch = shuffled.slice(i, i + BATCH_SIZE);
 		const results = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker)));
 		for (const res of results) {
 			if (res && res.price > 0) validData.push(res);
 		}
-		
+
 		await new Promise(resolve => setTimeout(resolve, 50));
-		
+
 		if (validData.length > 0) renderRadarItems(validData);
 		if (validData.length >= 10) break;
 	}
@@ -4536,13 +4515,13 @@ function renderRadarItems(dataList) {
 		const ticker = item.ticker;
 		const price = roundToBEITick(item.price);
 		const changePct = item.changePct;
-		
+
 		// Dynamic Fibo
 		const fibo = getDynamicFiboLevels(item.high20, item.low20, price);
-		
+
 		let entryLow = roundToBEITick(fibo.entryLow * 0.97, 'floor');
 		let entryHigh = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
-		
+
 		let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
 		let res1 = fibo.res1;
 		let res2 = fibo.res2;
@@ -4804,7 +4783,7 @@ async function runCustomScreener() {
 		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 		return;
 	}
-	
+
 	if (btn) {
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
@@ -4816,28 +4795,28 @@ async function runCustomScreener() {
 		const ruleMA = document.getElementById('csRuleMA').value;
 		const ruleVol = document.getElementById('csRuleVol').value;
 		const rulePrice = document.getElementById('csRulePrice').value;
-		
+
 		const ruleRSI = document.getElementById('csRuleRSI') ? document.getElementById('csRuleRSI').value : 'ALL';
 
 		container.innerHTML = `<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Memfilter saham sesuai custom rules Kamu...</span></div>`;
-		
+
 		const baseCsList = getRegularStockTickers();
 		const shuffled = (baseCsList.length > 0 ? [...baseCsList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
 		let passedItems = [];
 		const BATCH_SIZE = 20;
-		let maxBatchLimit = 0; 
+		let maxBatchLimit = 0;
 
 		for (let i = 0; i < shuffled.length; i += BATCH_SIZE) {
 			maxBatchLimit++;
-			if (maxBatchLimit > 3) break; 
-			
+			if (maxBatchLimit > 3) break;
+
 			const batch = shuffled.slice(i, i + BATCH_SIZE);
-			
+
 			const results = await Promise.all(batch.map(ticker => fetchRealtimeStockData(ticker)));
 
 			for (const item of results) {
 				if (!item || !item.price) continue;
-				
+
 				let matchMA = true;
 				if (ruleMA === 'ABOVE_MA5') matchMA = item.price > (item.ma5 || 0);
 				else if (ruleMA === 'ABOVE_MA20') matchMA = item.price > (item.ma20 || 0);
@@ -4857,18 +4836,16 @@ async function runCustomScreener() {
 				let matchRSI = true;
 				if (item.historicalPrices && ruleRSI !== 'ALL') {
 					const rsiValue = calculateRSI(item.historicalPrices);
-					// if (ruleRSI === 'OVERSOLD' && rsiValue >= 20) matchRSI = false;
-					// if (ruleRSI === 'OVERBOUGHT' && rsiValue <= 100) matchRSI = false;
 					if (ruleRSI === 'OVERSOLD' && rsiValue > 30) matchRSI = false;
 					if (ruleRSI === 'OVERBOUGHT' && rsiValue < 70) matchRSI = false;
 				}
-				
+
 				if (matchMA && matchVol && matchPrice && matchRSI) passedItems.push(item);
 			}
 			await new Promise(resolve => setTimeout(resolve, 50));
 			if (passedItems.length >= 8) break;
 		}
-		
+
 		if (passedItems.length === 0) {
 			container.innerHTML = `<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">Tidak ada saham yang cocok dengan kombinasi filter tersebut. Coba longgarkan kriterianya. (Limit aman, tidak dikurangi)</div>`;
 			return;
@@ -4880,13 +4857,13 @@ async function runCustomScreener() {
 		let html = '';
 		passedItems.forEach((item, index) => {
 			const price = roundToBEITick(item.price);
-			
+
 			// Dynamic Fibo
 			const fibo = getDynamicFiboLevels(item.high20, item.low20, price);
-			
+
 			let entryLow = roundToBEITick(fibo.entryLow * 0.97, 'floor');
 			let entryHigh = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
-			
+
 			let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
 			let res1 = fibo.res1;
 			let res2 = fibo.res2;
@@ -4911,7 +4888,7 @@ async function runCustomScreener() {
 			else if (rulePrice === 'RED') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-circle-arrow-down text-xs text-rose-400 mt-0.5 shrink-0"></i> <span><strong class="text-rose-400">Koreksi:</strong> Mengalami penurunan (${item.changePct}%).</span></li>`;
 			else if (rulePrice === 'BREAKOUT') infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-rocket text-xs text-amber-400 mt-0.5 shrink-0"></i> <span><strong class="text-amber-400">Breakout Kuat:</strong> Akselerasi (+${item.changePct}%).</span></li>`;
 			else infoPrice = `<li class="flex gap-2"><i class="fa-solid fa-hashtag text-xs text-slate-300 mt-0.5 shrink-0"></i> <span><strong class="text-slate-200">Harian:</strong> Pergerakan ${item.changePct >= 0 ? '+' : ''}${item.changePct}%.</span></li>`;
-			
+
 			let filterBadgeHtml = '';
 			if (ruleMA === 'ABOVE_MA5') { filterBadgeHtml = '<i class="fa-solid fa-arrow-trend-up text-xs"></i> Uptrend MA5'; }
 			else if (ruleMA === 'ABOVE_MA20') { filterBadgeHtml = '<i class="fa-solid fa-arrow-trend-up text-xs"></i> Uptrend MA20'; }
@@ -5007,37 +4984,6 @@ function selectTickerFromCustom(ticker) {
 	switchTab('ai');
 }
 
-// ==========================================
-// 15. BSJP RADAR (BELI SORE JUAL PAGI)
-// ==========================================
-// Komentar: Mengecek status jam bursa BEI (09:00 - 16:00 WIB) untuk informasi sesi.
-function isBSJPIntradayCacheActive() {
-	const now = new Date();
-	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-	const day = wibDate.getDay();
-	if (day === 0 || day === 6) return false;
-	const hours = wibDate.getHours();
-	return hours >= 9 && hours < 16;
-}
-
-// Komentar: Menghasilkan kunci tanggal sesi bursa WIB.
-function getBSJPClosingSessionKey() {
-	const now = new Date();
-	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-	if (wibDate.getHours() < 9) {
-		wibDate.setDate(wibDate.getDate() - 1);
-	}
-	if (wibDate.getDay() === 0) {
-		wibDate.setDate(wibDate.getDate() - 2);
-	} else if (wibDate.getDay() === 6) {
-		wibDate.setDate(wibDate.getDate() - 1);
-	}
-	const year = wibDate.getFullYear();
-	const month = String(wibDate.getMonth() + 1).padStart(2, '0');
-	const day = String(wibDate.getDate()).padStart(2, '0');
-	return `${year}-${month}-${day}`;
-}
-
 // Komentar: Mengambil data saham dari cache BSJP Radar dengan masa berlaku 5 menit selama 24 jam penuh.
 function getBSJPWorkerCache() {
 	const CACHE_KEY = 'stockid_bsjp_worker_cache';
@@ -5103,11 +5049,11 @@ async function startBSJPProcess() {
 
 	const btn = document.getElementById('btnStartBSJP');
 	const container = document.getElementById('bsjpListContainer');
-	
+
 	if (btn.disabled && btn.innerHTML.includes('Pending')) {
 		return;
 	}
-	
+
 	if (!checkAndUpdateLimit('bsjpRadar', false)) {
 		showToast("Limit harian BSJP Radar Kamu telah habis (20x/hari).", "error");
 		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
@@ -5115,13 +5061,13 @@ async function startBSJPProcess() {
 	}
 
 	isBSJPScanning = true;
-	
+
 	btn.disabled = true;
 	btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
 	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai BSJP...`;
-	
+
 	container.innerHTML = `<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span>Menyaring saham yang cocok untuk BSJP...</span></div>`;
-	
+
 	const baseBsjpList = getRegularStockTickers();
 	const shuffledWatchlist = (baseBsjpList.length > 0 ? [...baseBsjpList] : (typeof uniqueRadarWatchlist !== 'undefined' ? [...uniqueRadarWatchlist] : [])).sort(() => 0.5 - Math.random());
 	let bsjpCandidates = [];
@@ -5139,7 +5085,6 @@ async function startBSJPProcess() {
 	};
 
 	try {
-		const isIntraday = isBSJPIntradayCacheActive();
 		const bsjpCache = getBSJPWorkerCache();
 		const stockPoolMap = new Map();
 
@@ -5212,7 +5157,7 @@ async function startBSJPProcess() {
 				bsjpCache ? bsjpCache.timestamp : null
 			);
 		}
-		
+
 		if (bsjpCandidates.length === 0) {
 			container.innerHTML = `<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30">Belum ada saham yang memenuhi syarat ketat BSJP pada sesi ini. (Limit tidak dikurangi)</div>`;
 		} else {
@@ -5226,14 +5171,14 @@ async function startBSJPProcess() {
 		}
 	} finally {
 		isBSJPScanning = false;
-		
+
 		let cooldown = 5;
 		if (bsjpCooldownTimer) clearInterval(bsjpCooldownTimer);
-		
+
 		bsjpCooldownTimer = setInterval(() => {
 			cooldown--;
 			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${cooldown}s)`;
-			
+
 			if (cooldown <= 0) {
 				clearInterval(bsjpCooldownTimer);
 				btn.disabled = false;
@@ -5248,7 +5193,7 @@ async function startBSJPProcess() {
 // Komentar: Mencetak hasil emiten-emiten yang lolos kriteria BSJP ke tampilan kartu informasi.
 function renderBSJPItems(dataList) {
 	const container = document.getElementById('bsjpListContainer');
-	
+
 	const sortedData = [...dataList].sort((a, b) => b.volRatio - a.volRatio);
 	let html = '';
 
@@ -5259,15 +5204,15 @@ function renderBSJPItems(dataList) {
 
 	sortedData.forEach((item, index) => {
 		const price = roundToBEITick(item.price);
-		
+
 		const fibo = getDynamicFiboLevels(item.high20, item.low20, price);
 		const entryAman = fibo.entryLow;
 		const entryAgresif = fibo.entryHigh;
-		
+
 		const stopLoss = roundToBEITick(fibo.sl * 0.99, 'floor');
 		const tp1 = roundToBEITick(fibo.res1 * 1.03, 'ceil');
 		const tp2 = roundToBEITick(fibo.res2 * 1.03, 'ceil');
-		
+
 		const riskPct = price > stopLoss ? (((price - stopLoss) / price) * 100).toFixed(2) : 0;
 		const rewardPct = tp1 > price ? (((tp1 - price) / price) * 100).toFixed(2) : 0;
 
@@ -5278,7 +5223,7 @@ function renderBSJPItems(dataList) {
 			: isAboveMA5
 			? `garis Moving Average 5 (Rp ${item.ma5.toLocaleString('id-ID')})`
 			: `garis Moving Average 10 (Rp ${item.ma10.toLocaleString('id-ID')})`;
-		
+
 		html += `
 			<div class="bg-slate-950/30 p-4 lg:p-5 rounded-xl border border-slate-700/60 hover:border-blue-500/50 transition-colors duration-300 relative shadow-sm flex flex-col justify-between">
 				<!-- Badge Potensi Profit (Absolute Top Right dengan z-index) -->
@@ -5367,11 +5312,7 @@ function renderBSJPItems(dataList) {
 // 16. ASING FLOW TRACKER (CLV PROXY MODEL)
 // ==========================================
 const FOREIGN_FLOW_CACHE_KEY = 'stockid_foreign_flow_cache_v4';
-const FOREIGN_FLOW_CACHE_TTL = 5 * 60 * 1000;
- // 5 menit
-const FOREIGN_FLOW_TARGET_PER_SIDE = 20;
-
- // 20 Net Buy + 20 Net Sell = 40 saham
+const FOREIGN_FLOW_TARGET_PER_SIDE = 20; // 20 Net Buy + 20 Net Sell = 40 saham
 
 const FOREIGN_FLOW_TYPE_META = {
 	ALL: {
@@ -6202,41 +6143,6 @@ const VALUATION_FILTER_META = {
 		activeRowClass: 'bg-amber-500/10 text-amber-300'
 	}
 };
-
-// Helper untuk menjalankan interval cooldown 15 detik dengan animasi loading pada tombol
-function startFeatureButtonCooldown(btn, timerType, defaultHtml, accentColorClass = 'text-blue-400', seconds = 5) {
-	if (!btn) return;
-
-	if (timerType === 'foreign' && foreignFlowCooldownTimer) {
-		clearInterval(foreignFlowCooldownTimer);
-	}
-	if (timerType === 'valuation' && valuationCooldownTimer) {
-		clearInterval(valuationCooldownTimer);
-	}
-
-	let remaining = seconds;
-	btn.disabled = true;
-	btn.classList.add('cursor-not-allowed', 'opacity-75');
-	btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
-
-	const intervalId = setInterval(() => {
-		remaining--;
-		if (remaining <= 0) {
-			clearInterval(intervalId);
-			if (timerType === 'foreign') foreignFlowCooldownTimer = null;
-			if (timerType === 'valuation') valuationCooldownTimer = null;
-
-			btn.disabled = false;
-			btn.classList.remove('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = defaultHtml;
-		} else {
-			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
-		}
-	}, 1000);
-
-	if (timerType === 'foreign') foreignFlowCooldownTimer = intervalId;
-	if (timerType === 'valuation') valuationCooldownTimer = intervalId;
-}
 
 // Komentar: Menjalankan proses Evaluate valuation status.
 function evaluateValuationStatus(stock) {
@@ -7249,42 +7155,6 @@ function buildBacktestDropdownMenuHTML(inputId, dropdownId, options, activeValue
 	}).join('');
 }
 
-// Komentar: Menjalankan proses Update backtest dropdown ui.
-function updateBacktestDropdownUI(inputId, dropdownId, value, label) {
-	const meta = getBacktestOptionMeta(inputId, value, label);
-	const labelEl = document.getElementById(`${inputId}_Label`) || document.getElementById(`${inputId}Label`);
-	const badgeEl = document.getElementById(`${inputId}_Badge`);
-	const dropdownEl = document.getElementById(dropdownId);
-
-	if (labelEl) {
-		labelEl.innerHTML = `
-			<i class="${meta.icon} w-4 text-center shrink-0"></i>
-			<span class="truncate">${escapeHtml(String(label))}</span>
-		`;
-	}
-
-	if (badgeEl) {
-		badgeEl.innerText = meta.badge;
-		badgeEl.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}`;
-	}
-
-	if (dropdownEl) {
-		dropdownEl.querySelectorAll('.bt-dropdown-option').forEach(optBtn => {
-			const optVal = optBtn.getAttribute('data-bt-value');
-			const optLabel = optBtn.getAttribute('data-bt-label') || optBtn.textContent.trim();
-			const optMeta = getBacktestOptionMeta(inputId, optVal, optLabel);
-			const isSelected = String(optVal) === String(value);
-			const checkIcon = optBtn.querySelector('.bt-check-icon');
-
-			optBtn.className = `bt-dropdown-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${optMeta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}`;
-			if (checkIcon) {
-				checkIcon.classList.toggle('opacity-100', isSelected);
-				checkIcon.classList.toggle('opacity-0', !isSelected);
-			}
-		});
-	}
-}
-
 // Komentar: Menginisialisasi dan menyinkronkan dropdown kostum STRATEGI FILTER dan PERIODE UJI pada Backtest.
 function initBacktestCustomDropdowns() {
 	const configs = [
@@ -7716,11 +7586,6 @@ async function runBacktestEngine() {
 			? matchedList.reduce((sum, s) => sum + s.returnPct, 0) / totalSignals
 			: 0;
 		const avgProfit = `${avgProfitNum >= 0 ? '+' : ''}${avgProfitNum.toFixed(2)}%`;
-
-		const worstDrawdownNum = totalSignals > 0
-			? Math.min(...matchedList.map(s => s.drawdownPct), -1.2)
-			: -3.2;
-		const maxDrawdown = `${worstDrawdownNum.toFixed(2)}%`;
 
 		const grossWin = winSignals.reduce((sum, s) => sum + Math.max(0.5, s.returnPct), 0);
 		const grossLoss = Math.abs(lossSignals.reduce((sum, s) => sum + Math.min(-0.5, s.returnPct), 0)) || 1;
@@ -8289,7 +8154,7 @@ function renderJournalTable() {
 		body.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td></tr>`;
 		return;
 	}
-	
+
 	if (currentJournalView === 'kanban') renderKanbanBoard();
 
 	let rows = '';
@@ -8387,8 +8252,8 @@ function renderKanbanBoard() {
 			</div>
 		`;
 
-		if (item.status === 'WIN') { htmlWin += cardHTML; countWin++; } 
-		else if (item.status === 'LOSS') { htmlLoss += cardHTML; countLoss++; } 
+		if (item.status === 'WIN') { htmlWin += cardHTML; countWin++; }
+		else if (item.status === 'LOSS') { htmlLoss += cardHTML; countLoss++; }
 		else { htmlOpen += cardHTML; countOpen++; }
 	});
 
@@ -8399,42 +8264,6 @@ function renderKanbanBoard() {
 	document.getElementById('kanbanCountOpen').innerText = countOpen;
 	document.getElementById('kanbanCountWin').innerText = countWin;
 	document.getElementById('kanbanCountLoss').innerText = countLoss;
-}
-
-// ==========================================
-// 22. SMART RRR & KALKULATOR TRADING (AVERAGING, TRAILING STOP, DIVIDEN)
-// ==========================================
-// Komentar: Menyinkronkan nilai Smart RRR dengan proyeksi AI Signal secara presisi.
-function autoFillRRRFromAI() {
-	if (!globalStockData || !globalStockData.price) {
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		showToast("Data saham belum tersedia. Silakan cari saham terlebih dahulu!", "warning");
-		return;
-	}
-
-	const basePrice = globalStockData.price;
-	const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, basePrice);
-	
-	const entryLow = roundToBEITick(fibo.entryLow * 0.97, 'floor');
-	let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-	const res1 = fibo.res1;
-	let tp1 = roundToBEITick(res1 * 1.02, 'ceil');
-
-	if (sl >= entryLow) {
-		sl = roundToBEITick(entryLow * 0.95, 'floor');
-	}
-	if (tp1 <= entryLow) {
-		tp1 = roundToBEITick(entryLow * 1.05, 'ceil');
-	}
-
-	document.getElementById('rrrEntry').value = entryLow;
-	document.getElementById('rrrSL').value = sl;
-	document.getElementById('rrrTP').value = tp1;
-	
-	calculateSmartRRR();
-	
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-	showToast(`Berhasil menyinkronkan sinyal AI untuk saham $${globalStockData.ticker}!`, "success");
 }
 
 // Komentar: Mengkalkulasi tingkat risiko (Risk/Reward Ratio) dan merekomendasikan jumlah lot pembelian.
@@ -8479,7 +8308,7 @@ function calculateSmartRRR() {
 
 	resEl.innerText = `1 : ${rrr}`;
 	maxRiskAmountEl.innerText = `Rp ${Math.round(maxRiskAmount).toLocaleString('id-ID')}`;
-	maxLotsEl.innerText = `${maxLots.toLocaleString('id-ID')} Lot`; 
+	maxLotsEl.innerText = `${maxLots.toLocaleString('id-ID')} Lot`;
 	capitalNeededEl.innerText = `Rp ${Math.round(totalCapitalRequired).toLocaleString('id-ID')}`;
 	rewardEl.innerText = `Rp ${Math.round(totalRewardAmount).toLocaleString('id-ID')}`;
 
@@ -8513,7 +8342,7 @@ function calculateAveraging() {
 	const newTotalValue = newPrice * (newLot * 100);
 	const totalValue = currentTotalValue + newTotalValue;
 	const totalLot = currentLot + newLot;
-	
+
 	let newAvgPrice = 0;
 	if (totalLot > 0) {
 		newAvgPrice = totalValue / (totalLot * 100);
@@ -8545,19 +8374,19 @@ function calculateTrailingStop() {
 		descEl.innerHTML = "Masukkan harga modal, total lot, dan 2 titik target profit (TP) untuk melihat kalkulasi skenario pengamanan modal <i>Risk-Free</i>.";
 		return;
 	}
-	
+
 	const lotTP1 = Math.floor(totalLot / 2);
 	const lotTP2 = totalLot - lotTP1;
-	
+
 	const profitTP1 = (tp1Price - avgPrice) * (lotTP1 * 100);
-	
+
 	const newTrailingStop = avgPrice;
-	
+
 	let profitTP2 = 0;
 	if (tp2Price > avgPrice) {
 		profitTP2 = (tp2Price - avgPrice) * (lotTP2 * 100);
 	}
-	
+
 	const totalProfit = profitTP1 + profitTP2;
 
 	resProfit1.innerText = `Rp ${Math.round(profitTP1).toLocaleString('id-ID')}`;
@@ -8576,7 +8405,7 @@ function calculateTrailingStop() {
 function initDividendCalculator() {
 	const inputPrice = document.getElementById('divInputPrice');
 	const inputDPS = document.getElementById('divInputDPS');
-	
+
 	if (!inputPrice || !inputDPS) return;
 
 	// Komentar: Fungsi untuk Menghitung dividend.
@@ -8621,7 +8450,7 @@ function initDividendCalculator() {
 			trapIconEl.className = 'w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5';
 			trapMessageEl.innerHTML = `Yield tembus <b>${grossYield.toFixed(1)}%</b>. Saham ini sangat rawan diguyur ARB berjilid-jilid pada saat Ex-Date.`;
 			trapIconEl.className = 'fa-solid fa-triangle-exclamation text-sm text-rose-400 flex-shrink-0 mt-0.5';
-		
+
 		} else if (grossYield >= 5 && grossYield < 10) {
 			trapAlertEl.classList.remove('hidden');
 			trapAlertEl.className = 'flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-lg transition-all duration-300';
@@ -8630,7 +8459,7 @@ function initDividendCalculator() {
 			trapIconEl.className = 'w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5';
 			trapMessageEl.innerHTML = `Yield moderat <b>(${grossYield.toFixed(1)}%)</b>. Penurunan harga saat Ex-Date berpotensi setara dengan yield yang dibagikan.`;
 			trapIconEl.className = 'fa-solid fa-circle-info text-sm text-amber-400 flex-shrink-0 mt-0.5';
-		
+
 		} else {
 			// Aman / Yield Kecil
 			trapAlertEl.classList.add('hidden');
@@ -8670,7 +8499,7 @@ function checkNotificationStatus() {
 // Komentar: Menunda sementara (snooze) masuknya pengiriman peringatan dari bot Telegram.
 function toggleTelegramSnooze() {
 	const snoozeUntil = localStorage.getItem('telegram_snooze_until');
-	
+
 	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
 		// Batalkan Snooze
 		localStorage.removeItem('telegram_snooze_until');
@@ -8678,7 +8507,7 @@ function toggleTelegramSnooze() {
 		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	} else {
 		// Aktifkan Snooze (1 Jam)
-		const snoozeTime = Date.now() + (60 * 60 * 1000); 
+		const snoozeTime = Date.now() + (60 * 60 * 1000);
 		localStorage.setItem('telegram_snooze_until', snoozeTime.toString());
 		showToast("Notifikasi Telegram ditunda selama 1 Jam.", "info");
 		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
@@ -8695,7 +8524,7 @@ function updateTelegramSnoozeUI() {
 	if (snoozeUntil && Date.now() < parseInt(snoozeUntil)) {
 		const dateObj = new Date(parseInt(snoozeUntil));
 		const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-		
+
 		btnSnooze.innerHTML = `<i class="fa-solid fa-bell-slash text-sm"></i> Ditunda s/d ${timeStr}`;
 		btnSnooze.className = "w-full sm:w-auto bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 font-bold px-4 py-2.5 rounded-lg transition text-xs flex items-center justify-center gap-2";
 	} else {
@@ -8708,7 +8537,7 @@ function updateTelegramSnoozeUI() {
 function initTelegramConfig() {
 	const tokenInput = document.getElementById('inputTeleToken');
 	const chatInput = document.getElementById('inputTeleChat');
-	
+
 	if (tokenInput && chatInput) {
 		tokenInput.value = localStorage.getItem('telegram_bot_token') || '';
 		chatInput.value = localStorage.getItem('telegram_chat_id') || '';
@@ -8720,59 +8549,56 @@ function initTelegramConfig() {
 async function saveTelegramConfig() {
 	const tokenInput = document.getElementById('inputTeleToken');
 	const chatInput = document.getElementById('inputTeleChat');
-	
+
 	if (!tokenInput || !chatInput) return;
 
-	//const token = tokenInput.value.trim();
-	//const chatId = chatInput.value.trim();
-	
 	const token = tokenInput.value.trim();
 	let chatId = chatInput.value.trim();
 	chatId = chatId.replace(/\s+/g, '');
-	
+
 	if (!token || !chatId) {
 		showToast("Harap isi Token Bot dan Chat ID terlebih dahulu!", "warning");
 		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 		return;
 	}
-	
+
 	localStorage.setItem('telegram_bot_token', token);
 	localStorage.setItem('telegram_chat_id', chatId);
-	
+
 	showToast("Konfigurasi disimpan! Menguji koneksi Telegram...", "info", 5000);
 	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-	
+
 	await testTelegramConnection(token, chatId);
 }
 
 // Komentar: Mengirimkan sinyal uji coba untuk memastikan bot Telegram terhubung dengan perangkat pengguna.
 async function testTelegramConnection(token, chatId) {
-		try {
-			const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ 
-					chat_id: chatId, 
-					text: "🤖 <b>STOCK ID RADAR:</b> Integrasi Bot Telegram Berhasil Terhubung!", 
-					parse_mode: 'HTML' 
-				})
-			});
-			
-			const data = await response.json();
-			if (data.ok) {
-				showToast("Sukses! Pesan tes berhasil dikirim ke Telegram Kamu.", "success", 5000);
-			} else {
-				let errorMsg = data.description || "Token/Chat ID salah";
-				if (errorMsg.toLowerCase().includes('chat not found')) {
-					errorMsg = "Chat not found! Pastikan Kamu sudah menekan tombol START / kirim pesan minimal 1x ke Bot Kamu di aplikasi Telegram terlebih dahulu.";
-				}
-				showToast(`Gagal terhubung: ${errorMsg}`, "error", 5000);
+	try {
+		const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				chat_id: chatId,
+				text: "🤖 <b>STOCK ID RADAR:</b> Integrasi Bot Telegram Berhasil Terhubung!",
+				parse_mode: 'HTML'
+			})
+		});
+
+		const data = await response.json();
+		if (data.ok) {
+			showToast("Sukses! Pesan tes berhasil dikirim ke Telegram Kamu.", "success", 5000);
+		} else {
+			let errorMsg = data.description || "Token/Chat ID salah";
+			if (errorMsg.toLowerCase().includes('chat not found')) {
+				errorMsg = "Chat not found! Pastikan Kamu sudah menekan tombol START / kirim pesan minimal 1x ke Bot Kamu di aplikasi Telegram terlebih dahulu.";
 			}
-		} catch (error) {
-			showToast("Gagal mengirim pesan tes. Periksa koneksi internet Kamu.", "error", 5000);
-			console.error("Telegram Test Error:", error);
+			showToast(`Gagal terhubung: ${errorMsg}`, "error", 5000);
 		}
+	} catch (error) {
+		showToast("Gagal mengirim pesan tes. Periksa koneksi internet Kamu.", "error", 5000);
+		console.error("Telegram Test Error:", error);
 	}
+}
 
 // Komentar: Mengirim pesan teks peringatan (alert) harga secara langsung ke aplikasi Telegram.
 async function sendTelegramAlert(message) {
@@ -8783,7 +8609,7 @@ async function sendTelegramAlert(message) {
 
 	const botToken = localStorage.getItem('telegram_bot_token')?.trim();
 	const chatId = localStorage.getItem('telegram_chat_id')?.trim();
-	
+
 	if (!botToken || !chatId) return;
 
 	try {
@@ -8792,11 +8618,11 @@ async function sendTelegramAlert(message) {
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'HTML' })
 		});
-		
+
 		const data = await response.json();
 		if (!data.ok) console.error("Telegram API Error:", data.description);
-	} catch (error) { 
-		console.error("Gagal mengirim Telegram Alert:", error); 
+	} catch (error) {
+		console.error("Gagal mengirim Telegram Alert:", error);
 	}
 }
 
@@ -8864,23 +8690,6 @@ function saveAlerts(ticker, alerts) {
 	if (!cleanTicker) return;
 	localStorage.setItem(`alerts_${cleanTicker}`, JSON.stringify(alerts));
 	renderAllAlerts();
-}
-
-// Komentar: Mengembangkan atau menyusutkan daftar rincian alert harga pada tampilan Smart Alert.
-function toggleAlertAccordion(ticker) {
-	const body = document.getElementById(`alert-body-${ticker}`);
-	const icon = document.getElementById(`alert-icon-${ticker}`);
-	if (body) {
-		if (body.classList.contains('hidden')) {
-			body.classList.remove('hidden');
-			openAlertDropdowns.add(ticker);
-			if (icon) icon.style.transform = "rotate(180deg)";
-		} else {
-			body.classList.add('hidden');
-			openAlertDropdowns.delete(ticker);
-			if (icon) icon.style.transform = "rotate(0deg)";
-		}
-	}
 }
 
 // Komentar: Merender seluruh kartu rincian konfigurasi alert saham yang tersimpan di LocalStorage.
@@ -8992,10 +8801,6 @@ function renderAllAlerts() {
 			</div>
 		`;
 	}).join("");
-}
-
-function renderAlertList() {
-	renderAllAlerts();
 }
 
 // Komentar: Menghapus konfigurasi Smart Alert untuk emiten tertentu dari LocalStorage.
@@ -9112,58 +8917,6 @@ function saveFinalEditedAlert() {
 	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 
 	closeEditAlertModal();
-}
-
-// Komentar: Menyelaraskan form nilai pengaturan Smart Alert secara otomatis menggunakan hasil AI.
-function syncAlertsFromAI() {
-	let price = 100;
-	let sl = 92, sup2 = 96, res2 = 108, tp2 = 110;
-
-	if (globalStockData && globalStockData.price) {
-		price = roundToBEITick(globalStockData.price);
-		const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
-		
-		sup2 = roundToBEITick(fibo.entryHigh * 0.99, 'floor');
-		res2 = fibo.res2;
-		sl = roundToBEITick(fibo.sl * 0.96, 'floor');
-		tp2 = roundToBEITick(res2 * 1.02, 'ceil');
-	}
-
-	const now = new Date();
-	const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-	const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear().toString().slice(-2)}`;
-
-	const syncTargets = [
-		{ price: sl, label: 'Stop Loss', active: true, triggered: false, date: dateStr },
-		{ price: sup2, label: 'Entry / Support', active: true, triggered: false, date: dateStr },
-		{ price: res2, label: 'Resistance', active: true, triggered: false, date: dateStr },
-		{ price: tp2, label: 'Take Profit', active: true, triggered: false, date: dateStr }
-	];
-
-	saveAlerts(currentTicker, syncTargets);
-	openAlertDropdowns.add(currentTicker); 
-	renderAllAlerts();
-	AudioFX.playSuccess();
-	showToast(`4 Target Harga AI ($${currentTicker}) berhasil disinkronkan ke Push Notification Alert!`);
-}
-
-// Komentar: Mengaktifkan atau menonaktifkan status pantauan target harga (alert) pada entri spesifik.
-function toggleAlertStatus(ticker, index) {
-	const cleanTicker = normalizeTickerSymbol(ticker);
-	let alerts = getAlerts(cleanTicker);
-	if (alerts[index]) {
-		if (typeof alerts[index] === 'object') {
-			if (alerts[index].triggered) {
-				alerts[index].triggered = false;
-				alerts[index].active = true;
-			} else {
-				alerts[index].active = !alerts[index].active;
-			}
-		} else {
-			alerts[index] = { price: alerts[index], active: false, triggered: false };
-		}
-		saveAlerts(cleanTicker, alerts);
-	}
 }
 
 // Komentar: Menjalankan proses Remove price alert.
@@ -9307,15 +9060,15 @@ function ptSyncCurrentTicker() {
 	const price = roundToBEITick(globalStockData.price);
 	document.getElementById('ptTicker').value = globalStockData.ticker;
 	document.getElementById('ptPrice').value = price;
-	
+
 	// Sinkronisasi Fibo sesuai AI Signal
 	const fibo = getDynamicFiboLevels(globalStockData.high20, globalStockData.low20, price);
 	const sl = roundToBEITick(fibo.sl * 0.96, 'floor');
 	const tp1 = roundToBEITick(fibo.res1 * 1.02, 'ceil');
-	
+
 	document.getElementById('ptSL').value = sl;
 	document.getElementById('ptTP').value = tp1;
-	
+
 	ptCalculateTotal();
 	showToast(`Berhasil sinkronisasi saham $${globalStockData.ticker} ke form Paper Trade. (SL & TP terisi)`);
 }
@@ -9399,7 +9152,7 @@ async function ptExecuteSell(id, autoPrice = null) {
 	if (!tempItem) return;
 
 	let sellPrice = tempItem.avgPrice;
-	
+
 	if (autoPrice !== null) {
 		sellPrice = autoPrice;
 	} else {
@@ -9414,7 +9167,7 @@ async function ptExecuteSell(id, autoPrice = null) {
 		}
 	}
 
-	// STATE LOCK FIX: Kunci ulang state akun secara sinkron setelah fetch 
+	// STATE LOCK FIX: Kunci ulang state akun secara sinkron setelah fetch
 	// Ini mencegah Race Condition/Data Tertimpa jika banyak saham dijual bersamaan
 	let acc = getPaperAccount();
 	const itemIndex = acc.portfolio.findIndex(p => p.id === id);
@@ -9440,7 +9193,7 @@ async function ptExecuteSell(id, autoPrice = null) {
 	});
 
 	savePaperAccount(acc);
-	
+
 	if (profitLoss >= 0) {
 		AudioFX.playWinJournal();
 		triggerCuanCelebration();
@@ -9479,19 +9232,19 @@ async function ptRefreshPortoPrices(isAuto = false) {
 		if (data && data.price) {
 			hasUpdates = true;
 			// ASYNC FIX: Auto Jual jika kena SL atau TP
-			if (item.tp > 0 && data.price >= item.tp) { 
+			if (item.tp > 0 && data.price >= item.tp) {
 				showToast(`Auto Sell TP Triggered: $${item.ticker} menyentuh target!`, "success");
-				await ptExecuteSell(item.id, data.price); 
-				continue; 
+				await ptExecuteSell(item.id, data.price);
+				continue;
 			}
-			if (item.sl > 0 && data.price <= item.sl) { 
+			if (item.sl > 0 && data.price <= item.sl) {
 				showToast(`Auto Sell SL Triggered: $${item.ticker} menyentuh batas risiko!`, "warning");
-				await ptExecuteSell(item.id, data.price); 
-				continue; 
+				await ptExecuteSell(item.id, data.price);
+				continue;
 			}
 		}
 	}
-	
+
 	if (hasUpdates) renderPaperTradingUI();
 	if (!isAuto) AudioFX.playSuccess();
 }
@@ -9500,7 +9253,7 @@ async function ptRefreshPortoPrices(isAuto = false) {
 function renderPaperTradingUI() {
 	const acc = getPaperAccount();
 	let stockAssetValue = 0;
-	let totalUnrealizedPnL = 0; 
+	let totalUnrealizedPnL = 0;
 	let totalModalAktif = 0;
 
 	acc.portfolio.forEach(item => {
@@ -9525,7 +9278,7 @@ function renderPaperTradingUI() {
 
 	document.getElementById('ptCash').innerText = `Rp ${Math.round(acc.cash).toLocaleString('id-ID')}`;
 	document.getElementById('ptEquity').innerText = `Rp ${Math.round(totalEquity).toLocaleString('id-ID')}`;
-	
+
 	const elRealized = document.getElementById('ptRealizedPnL');
 	if (elRealized) {
 		elRealized.className = `text-sm lg:text-base font-bold ${realizedColor}`;
@@ -9535,7 +9288,7 @@ function renderPaperTradingUI() {
 	const unrealizedPct = totalModalAktif > 0 ? ((totalUnrealizedPnL / totalModalAktif) * 100).toFixed(2) : 0;
 	const unrealizedColor = totalUnrealizedPnL > 0 ? 'text-emerald-400' : (totalUnrealizedPnL < 0 ? 'text-rose-400' : 'text-slate-300');
 	const unrealizedSign = totalUnrealizedPnL > 0 ? '+' : '';
-	
+
 	const elUnrealized = document.getElementById('ptUnrealizedPnL');
 	if (elUnrealized) {
 		elUnrealized.className = `px-3 py-1.5 rounded-t-lg text-[10px] lg:text-xs font-bold border-t border-l border-r border-slate-500/20 bg-slate-950/60 ${unrealizedColor} translate-y-[1px] relative z-10 shadow-inner`;
@@ -9641,7 +9394,7 @@ function renderPaperTradingUI() {
 		acc.history.slice(0, 6).forEach(h => {
 			const isWin = h.status === 'WIN';
 			const modal = h.buyPrice * h.lots * 100;
-			
+
 			hHtml += `
 				<div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1 shadow-sm hover:border-slate-500/30 transition-colors">
 					<div class="flex justify-between items-center">
@@ -9682,17 +9435,17 @@ function renderPaperTradingUI() {
 async function checkPaperTradeAutoSellRealtime(ticker, currentPrice) {
 	let acc = getPaperAccount();
 	let hasUpdates = false;
-	
+
 	for (let item of acc.portfolio) {
 		if (item.ticker === ticker) {
-			if (item.tp > 0 && currentPrice >= item.tp) { 
+			if (item.tp > 0 && currentPrice >= item.tp) {
 				showToast(`Auto Sell TP Triggered: $${item.ticker} menyentuh target!`, "success");
-				await ptExecuteSell(item.id, currentPrice); 
+				await ptExecuteSell(item.id, currentPrice);
 				hasUpdates = true;
 			}
-			else if (item.sl > 0 && currentPrice <= item.sl) { 
+			else if (item.sl > 0 && currentPrice <= item.sl) {
 				showToast(`Auto Sell SL Triggered: $${item.ticker} menyentuh batas risiko!`, "warning");
-				await ptExecuteSell(item.id, currentPrice); 
+				await ptExecuteSell(item.id, currentPrice);
 				hasUpdates = true;
 			}
 		}
@@ -9984,11 +9737,11 @@ async function handleInsiderSearch() {
 function renderFMPTable(portfolioData) {
 	const tableBody = document.getElementById('insiderTableBody');
 	let html = '';
-	
+
 	portfolioData.forEach(item => {
 		const sharesFormatted = new Intl.NumberFormat('id-ID').format(item.shares);
 		const valueFormatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(item.value);
-		
+
 		html += `
 			<tr class="hover:bg-slate-800/40 transition-colors border-b border-slate-800/50 last:border-0">
 				<th scope="row" class="p-3.5 font-medium text-slate-200 whitespace-nowrap">
@@ -10008,19 +9761,19 @@ function renderFMPTable(portfolioData) {
 function renderSectorHeatmap() {
 	const container = document.getElementById('tv_heatmap_container');
 	if (!container) return;
-	
+
 	container.innerHTML = '';
 
 	const script = document.createElement('script');
 	script.type = 'text/javascript';
 	script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js';
 	script.async = true;
-	
+
 	script.innerHTML = JSON.stringify({
 		"exchanges": [
 			"IDX"
 		],
-		"dataSource": "IDX", 
+		"dataSource": "IDX",
 		"grouping": "sector",
 		"blockSize": "market_cap_basic",
 		"blockColor": "change",
@@ -10049,7 +9802,7 @@ async function loadLiveMacro() {
 		</div>`;
 
 	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
-	
+
 	const symbols = [
 		{ id: 'IDR=X', name: 'USD/IDR', icon: 'fa-solid fa-money-bill-wave', prefix: 'Rp ', suffix: '' },
 		{ id: 'EURIDR=X', name: 'EUR/IDR', icon: 'fa-solid fa-euro-sign', prefix: 'Rp ', suffix: '' },
@@ -10069,14 +9822,14 @@ async function loadLiveMacro() {
 				const res = await fetch(`${WORKER_URL}?symbol=${sym.id}`, { signal: AbortSignal.timeout(6000) });
 				const json = await res.json();
 				const result = json?.chart?.result?.[0];
-				
+
 				if (!result) return null;
-				
+
 				const quote = result.indicators?.quote?.[0];
 				const prices = quote?.close?.filter(p => p !== null && p !== undefined) || [];
-				
+
 				if (prices.length < 2) return null;
-				
+
 				const currentPrice = result.meta?.regularMarketPrice || prices[prices.length - 1];
 				const previousClose = result.meta?.chartPreviousClose || prices[prices.length - 2];
 				const changePct = ((currentPrice - previousClose) / previousClose) * 100;
@@ -10088,12 +9841,12 @@ async function loadLiveMacro() {
 		});
 
 		const results = await Promise.all(promises);
-		
+
 		let successCount = 0;
 		results.forEach(data => {
 			if (!data) return;
 			successCount++;
-			
+
 			const isUp = data.changePct > 0;
 			const isDown = data.changePct < 0;
 			const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
@@ -10138,7 +9891,7 @@ async function loadLiveMacro() {
 				<i class="fa-solid fa-plug-circle-xmark text-sm"></i> Gagal menghubungkan ke Worker Macro. Silakan klik Segarkan.
 			</div>`;
 	}
-	
+
 }
 
 // ==========================================
@@ -10167,29 +9920,6 @@ function toggleWhaleModal() {
 		}, 300);
 		if (typeof AudioFX !== 'undefined') AudioFX.playDelete();
 	}
-}
-
-// Komentar: Mengecek status jam bursa BEI (09:00 - 16:00 WIB) untuk informasi sesi Whale Radar.
-function isWhaleIntradayCacheActive() {
-	const now = new Date();
-	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-	const day = wibDate.getDay();
-	if (day === 0 || day === 6) return false;
-	const hours = wibDate.getHours();
-	return hours >= 9 && hours < 16;
-}
-
-// Komentar: Menghasilkan kunci tanggal sesi bursa WIB untuk Whale Radar.
-function getWhaleClosingSessionKey() {
-	const now = new Date();
-	const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-	if (wibDate.getHours() < 9) {
-		wibDate.setDate(wibDate.getDate() - 1);
-	}
-	const year = wibDate.getFullYear();
-	const month = String(wibDate.getMonth() + 1).padStart(2, '0');
-	const day = String(wibDate.getDate()).padStart(2, '0');
-	return `${year}-${month}-${day}`;
 }
 
 // Komentar: Mengambil data saham dari cache Whale Radar dengan masa berlaku 5 menit selama 24 jam penuh.
@@ -10259,7 +9989,7 @@ async function scanWhalesData() {
 			<span>Menyisir saham untuk mencari anomali volume...</span>
 		</div>
 	`;
-	
+
 	await new Promise(resolve => setTimeout(resolve, 400));
 	let foundWhales = [];
 	const baseWhaleList = getRegularStockTickers();
@@ -10301,7 +10031,6 @@ async function scanWhalesData() {
 	};
 
 	try {
-		const isIntraday = isWhaleIntradayCacheActive();
 		const whaleCache = getWhaleWorkerCache();
 		const stockPoolMap = new Map();
 
@@ -10375,7 +10104,7 @@ async function scanWhalesData() {
 
 			setWhaleWorkerCache(Array.from(stockPoolMap.values()), isAllScanned);
 		}
-		
+
 		foundWhales.sort((a, b) => b.currentValuation - a.currentValuation);
 		foundWhales = foundWhales.slice(0, 10);
 
@@ -10462,7 +10191,7 @@ async function scanWhalesData() {
 		whaleScanCooldownTimer = setInterval(() => {
 			cooldown--;
 			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-amber-400"></i> Pending (${cooldown}s)`;
-			
+
 			if (cooldown <= 0) {
 				clearInterval(whaleScanCooldownTimer);
 				btn.disabled = false;
@@ -10486,13 +10215,13 @@ function toggleTVScreenerModal() {
 			content.classList.remove('scale-95');
 			content.classList.add('scale-100');
 		}, 10);
-		
+
 		// Muat widget secara dinamis jika kontainer masih kosong (hemat resource di awal)
 		const container = document.getElementById('tvScreenerContainer');
 		if (container && container.innerHTML.trim() === '') {
 			refreshTVScreener();
 		}
-		
+
 		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	} else {
 		modal.classList.add('opacity-0');
@@ -10501,7 +10230,7 @@ function toggleTVScreenerModal() {
 		setTimeout(() => {
 			modal.classList.add('hidden');
 		}, 300);
-		
+
 		if (typeof AudioFX !== 'undefined') AudioFX.playDelete();
 	}
 }
@@ -10510,17 +10239,17 @@ function toggleTVScreenerModal() {
 function refreshTVScreener() {
 	const container = document.getElementById('tvScreenerContainer');
 	const iconBtn = document.getElementById('iconRefreshTVScreener');
-	
+
 	if (!container) return;
-	
+
 	if (iconBtn) iconBtn.classList.add('animate-spin');
 	container.innerHTML = "";
-	
+
 	const script = document.createElement('script');
 	script.type = 'text/javascript';
 	script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-screener.js';
 	script.async = true;
-	
+
 	// Konfigurasi parameter widget persis seperti pada versi file watchlist
 	script.text = JSON.stringify({
 		"width": "100%",
@@ -10533,9 +10262,9 @@ function refreshTVScreener() {
 		"locale": "id",
 		"isTransparent": true
 	});
-	
+
 	container.appendChild(script);
-	
+
 	// Matikan animasi loading ikon setelah widget berhasil diinjeksi
 	setTimeout(() => {
 		if (iconBtn) iconBtn.classList.remove('animate-spin');
@@ -10736,18 +10465,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Tangkap pesan dari sw.js jika user mengetuk notifikasi untuk langsung membuka chart emiten
-/*if ('serviceWorker' in navigator) {
-navigator.serviceWorker.addEventListener('message', (event) => {
-	if (event.data && event.data.type === 'OPEN_TICKER' && event.data.ticker) {
-		const searchInput = document.getElementById('stockSearch');
-		if (searchInput && typeof searchStock === 'function') {
-			searchInput.value = event.data.ticker;
-			searchStock();
-		}
-	}
-});
-}*/
-
 if ('serviceWorker' in navigator) {
 	navigator.serviceWorker.addEventListener('message', (event) => {
 		if (event.data && event.data.type === 'OPEN_TICKER' && event.data.ticker) {
@@ -10895,7 +10612,7 @@ function generateAIResponse(prompt) {
 
 	let price = data ? roundToBEITick(data.price) : 100;
 	const fibo = getDynamicFiboLevels(data?.high20, data?.low20, price);
-	
+
 	let sl = roundToBEITick(fibo.sl * 0.96, 'floor');
 	// Area support disinkronkan dengan kartu AI Signal utama
 	const sup1 = roundToBEITick(fibo.entryLow * 0.97);
@@ -10904,7 +10621,7 @@ function generateAIResponse(prompt) {
 	let res2 = fibo.res2;
 	let tp1 = roundToBEITick(res1 * 1.02, 'ceil');
 	let tp2 = roundToBEITick(res2 * 1.02, 'ceil');
-	
+
 	if (lower.includes('entry') || lower.includes('support') || lower.includes('masuk') || lower.includes('beli')) {
 		return `
 			<strong class="text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-crosshairs text-xs"></i> Area Entry & Support $${targetTicker}:</strong>
@@ -10957,8 +10674,8 @@ function generateAIResponse(prompt) {
 	}
 
 	if (lower.includes('coba') || lower.includes('prospek') || lower.includes('analisa') || lower.includes('bagaimana') || lower.includes('teknikal')) {
-		const saran = (price >= data.ma5 && data.volRatio >= 1) 
-			? 'Tren cukup solid, pertimbangkan <strong class="text-emerald-400">Buy on Breakout</strong> atau *Pullback*.' 
+		const saran = (price >= data.ma5 && data.volRatio >= 1)
+			? 'Tren cukup solid, pertimbangkan <strong class="text-emerald-400">Buy on Breakout</strong> atau *Pullback*.'
 			: 'Tren cenderung tertekan, sebaiknya <strong class="text-amber-400">Wait & See</strong> atau *Buy on Support* dengan SL ketat.';
 		return `
 			<strong class="text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-microchip text-xs"></i> Ringkasan Teknis AI untuk $${targetTicker}:</strong>
@@ -11044,9 +10761,6 @@ function switchTab(tabName) {
 	if (tabName === 'fundamental') {
 		fetchRealtimeFundamentals(currentTicker);
 	}
-	//if (tabName === 'foreign') loadForeignFlowData();
-	//if (tabName === 'valuation') runValuationScreener();
-	//if (tabName === 'warrant') loadWarrantData();
 }
 
 const NOTIF_CATEGORY_META = {
@@ -11135,7 +10849,7 @@ function applyNotifSnooze(val, isInit = false) {
 	const statusEl = document.getElementById('notifSnoozeStatus');
 	const estimateContainer = document.getElementById('notifSnoozeEstimate');
 	const resumeTimeEl = document.getElementById('notifResumeTime');
-	
+
 	if (!isInit) {
 		let target = 0;
 		const now = Date.now();
@@ -11143,21 +10857,21 @@ function applyNotifSnooze(val, isInit = false) {
 		else if (value === 2) target = now + (3 * 60 * 60 * 1000); // 3 Jam
 		else if (value === 3) target = now + (8 * 60 * 60 * 1000); // 8 Jam
 		else if (value === 4) target = now + (24 * 60 * 60 * 1000); // 1 Hari
-		
+
 		localStorage.setItem('stockid_notif_snooze_val', value);
 		localStorage.setItem('stockid_notif_snooze_target', target);
 		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	}
 
 	const currentTarget = parseInt(localStorage.getItem('stockid_notif_snooze_target') || '0');
-	
+
 	if (value === 0 || currentTarget < Date.now()) {
 		if (statusEl) {
 			statusEl.innerText = "Aktif";
 			statusEl.className = "text-emerald-400 font-bold text-[10px] lg:text-[11px] bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/30";
 		}
 		if (estimateContainer) estimateContainer.classList.add('hidden');
-		
+
 		// Auto reset UI jika expired
 		if (isInit && currentTarget > 0 && currentTarget < Date.now()) {
 			const snoozeInput = document.getElementById('settingNotifSnooze');
@@ -11171,7 +10885,7 @@ function applyNotifSnooze(val, isInit = false) {
 			statusEl.className = "text-amber-400 font-bold text-[10px] lg:text-[11px] bg-amber-500/10 px-2 py-1 rounded border border-amber-500/30";
 		}
 		if (estimateContainer) estimateContainer.classList.remove('hidden');
-		
+
 		const dateObj = new Date(currentTarget);
 		const timeStr = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 		const dateStr = dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -11405,7 +11119,7 @@ function startBackgroundAutoCache() {
 					const parsedData = parseYahooDataGlobal(rawData, ticker);
 					if (parsedData) {
 						setCachedStockData(ticker, parsedData);
-						checkPriceAlertsRealtime(ticker, parsedData.price); 
+						checkPriceAlertsRealtime(ticker, parsedData.price);
 						checkWhaleAlertRealtime(ticker, parsedData);
 						checkPaperTradeAutoSellRealtime(ticker, parsedData.price);
 					}
@@ -11436,36 +11150,7 @@ function startBackgroundAutoCache() {
 	setInterval(runBackgroundFetch, FIVE_MINUTES);
 }
 
-// ANTI LAG
-/*function processScreenerAntiLag(stockList, processFn, onComplete) {
-const BATCH_SIZE = 20; 
-const MAX_BATCH_LIMIT = 3; // Maksimal 60 saham diproses per loop
-let currentIndex = 0;
-let batchCount = 0;
-
-// Komentar: Fungsi untuk Process next batch.
-function processNextBatch() {
-	if (currentIndex >= stockList.length || batchCount >= MAX_BATCH_LIMIT) {
-		if (typeof onComplete === 'function') onComplete();
-		return;
-	}
-
-	const end = Math.min(currentIndex + BATCH_SIZE, stockList.length);
-	for (let i = currentIndex; i < end; i++) {
-		processFn(stockList[i]); // Panggil fungsi utama di sini
-	}
-
-	currentIndex = end;
-	batchCount++;
-	
-	// Jeda 50ms agar browser/CPU HP bisa bernapas dan UI tidak freeze
-	setTimeout(processNextBatch, 50);
-}
-
-processNextBatch();
-}*/
-
-// 2. Urutan Inisialisasi Utama di bagian paling bawah app_11.js:
+// Komentar: Membaca parameter ?ticker= dari URL untuk menentukan emiten awal.
 function checkUrlParamTicker() {
 	const urlParams = new URLSearchParams(window.location.search);
 	const tickerParam = urlParams.get('ticker');
@@ -11478,7 +11163,6 @@ function checkUrlParamTicker() {
 		}
 	}
 }
-
 
 // Komentar: Menjalankan inisialisasi seluruh modul utama dan pendukung aplikasi secara terpusat dan idempoten.
 function initMainApp() {

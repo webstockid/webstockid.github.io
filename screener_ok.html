@@ -83,26 +83,6 @@
 
 			/* 1.3.3 Keyframe Animasi UI (Progress Bar, Pulse, Shimmer, Marquee, Float) */
 			/* Komentar: Mendefinisikan animasi loading skeleton, teks berjalan marquee, tombol mengambang, dan indikator pulse. */
-			@keyframes progress-bar-stripes {
-				0% {
-					background-position: 0 0;
-				}
-
-				100% {
-					background-position: 16px 0;
-				}
-			}
-
-			@keyframes barberShopMove {
-				0% {
-					background-position: 0 0;
-				}
-
-				100% {
-					background-position: 40px 0;
-				}
-			}
-
 			@keyframes pulse-glow {
 				0%,
 				100% {
@@ -134,26 +114,6 @@
 				background: linear-gradient(90deg, rgba(30, 41, 59, 0.6) 25%, rgba(51, 65, 85, 0.8) 50%, rgba(30, 41, 59, 0.6) 75%);
 				background-size: 200% 100%;
 				animation: shimmer 1.5s infinite;
-			}
-
-			@keyframes marquee {
-				0% {
-					transform: translateX(0%);
-				}
-
-				100% {
-					transform: translateX(-50%);
-				}
-			}
-
-			.animate-marquee {
-				display: inline-flex;
-				width: max-content;
-				animation: marquee 35s linear infinite;
-			}
-
-			.animate-marquee:hover {
-				animation-play-state: paused;
 			}
 
 			@keyframes float-bounce {
@@ -288,120 +248,10 @@
 				}
 			}
 
-			@keyframes vipModalSuccessExit {
-				0% {
-					opacity: 1;
-					transform: translateY(0) scale(1);
-				}
-
-				100% {
-					opacity: 0;
-					transform: translateY(-8px) scale(0.99);
-				}
-			}
-
 			/* Animasi Input: Token Salah (Shake Halus) */
-			@keyframes vipInputShake {
-				0%,
-				100% {
-					transform: translateX(0);
-				}
-
-				20%,
-				60% {
-					transform: translateX(-5px);
-				}
-
-				40%,
-				80% {
-					transform: translateX(5px);
-				}
-			}
-
 			/* Animasi Pesan Notifikasi & Ikon Status */
-			@keyframes vipStatusPop {
-				0% {
-					opacity: 0;
-					transform: translateY(-4px);
-				}
-
-				100% {
-					opacity: 1;
-					transform: translateY(0);
-				}
-			}
-
 			.vip-modal-card {
 				animation: vipModalEntrance 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-			}
-
-			.vip-modal-exit {
-				animation: vipModalSuccessExit 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-			}
-
-			/* Class State Input Dinamis (Kalem & Halus) */
-			.vip-input-error {
-				border-color: rgb(244 63 94 / 0.55) !important;
-				box-shadow: 0 0 0 2px rgb(244 63 94 / 0.12) !important;
-				color: rgb(253 164 175) !important;
-				animation: vipInputShake 0.35s ease-in-out both;
-			}
-
-			.vip-input-expired {
-				border-color: rgb(245 158 11 / 0.55) !important;
-				box-shadow: 0 0 0 2px rgb(245 158 11 / 0.12) !important;
-				color: rgb(253 230 138) !important;
-			}
-
-			.vip-input-success {
-				border-color: rgb(16 185 129 / 0.6) !important;
-				box-shadow: 0 0 0 2px rgb(16 185 129 / 0.15) !important;
-				color: rgb(167 243 208) !important;
-			}
-
-			.vip-msg-animate {
-				animation: vipStatusPop 0.25s ease-out forwards;
-			}
-			
-			#swl-floating-btn {
-				position: fixed;
-				top: 14px;
-				left: 14px;
-				z-index: 65;
-				display: inline-flex;
-				align-items: center;
-				gap: 8px;
-				padding: 7px 12px;
-				border-radius: 12px;
-				background: rgba(15, 23, 42, 0.94);
-				border: 1px solid rgba(16, 185, 129, 0.38);
-				color: #ecfdf5;
-				font-size: 12px;
-				font-weight: 700;
-				letter-spacing: 0.02em;
-				backdrop-filter: blur(8px);
-				transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
-				box-shadow: none !important;
-			}
-
-			#swl-floating-btn:hover {
-				border-color: #10b981;
-				background: rgba(6, 78, 59, 0.94);
-			}
-
-			#swl-floating-btn:active {
-				transform: scale(0.97);
-			}
-
-			body.light-mode #swl-floating-btn {
-				background: rgba(255, 255, 255, 0.96);
-				border-color: #cbd5e1;
-				color: #0f172a;
-			}
-
-			body.light-mode #swl-floating-btn:hover {
-				border-color: #10b981;
-				background: #ecfdf5;
 			}
 
 			#swl-modal-backdrop,
@@ -2400,19 +2250,10 @@
 				</div>
 			</section>
 		</main>
-		
 
 		<!-- ================================================================== -->
 		<!-- 3.3 MODAL WATCHLIST PANTAUAN & RIWAYAT SIMPAN WATCHLIST            -->
 		<!-- ================================================================== -->
-		<!-- Tombol Melayang Pojok Kiri Atas (Opsional - Hapus komentar jika ingin ditampilkan) -->
-		<!--<button id="swl-floating-btn" type="button" onclick="openSmartWatchlistModal()" title="Buka Watchlist Pantauan Saham">
-			<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
-			<i class="fa-solid fa-binoculars text-xs text-emerald-400"></i>
-			<span>Watchlist</span>
-			<span id="swl-float-badge" class="rounded-md border border-emerald-500/30 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">0</span>
-		</button>-->
-
 		<!-- Modal 1: Watchlist Pantauan Saham (Hasil Scan Real-Time) -->
 		<div id="swl-modal-backdrop" onclick="if (event.target === this) closeSmartWatchlistModal()">
 			<div id="swl-modal-panel">
@@ -3206,17 +3047,17 @@
 				};
 
 				window.clearAllSavedWatchlistHistory = async function () {
-	const history = swlLoadSavedHistory();
-	if (history.length === 0) return;
-	const confirmed = typeof showConfirm === "function"
-		? await showConfirm("Hapus seluruh riwayat saham watchlist yang tersimpan?")
-		: confirm("Hapus seluruh riwayat saham watchlist yang tersimpan?");
-	if (!confirmed) return;
-	swlPersistSavedHistory([]);
-	swlFeedback("warning");
-	renderSavedWatchlistHistory();
-	swlNotifyToast("Seluruh riwayat simpan watchlist telah dihapus.", "info");
-};
+					const history = swlLoadSavedHistory();
+					if (history.length === 0) return;
+					const confirmed = typeof showConfirm === "function"
+						? await showConfirm("Hapus seluruh riwayat saham watchlist yang tersimpan?")
+						: confirm("Hapus seluruh riwayat saham watchlist yang tersimpan?");
+					if (!confirmed) return;
+					swlPersistSavedHistory([]);
+					swlFeedback("warning");
+					renderSavedWatchlistHistory();
+					swlNotifyToast("Seluruh riwayat simpan watchlist telah dihapus.", "info");
+				};
 
 				function swlParseSyncedCandles(chartResult, intervalSec) {
 					const meta = (chartResult && chartResult.meta) || {};
@@ -3874,17 +3715,17 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 				};
 
 				window.selectFromSmartWatchlist = function (ticker) {
-	swlFeedback("click");
-	closeSavedWatchlistHistoryModal();
-	closeSmartWatchlistModal();
-	const searchInput = document.getElementById("stockSearch");
-	if (searchInput) searchInput.value = ticker;
-	if (typeof selectStock === "function") {
-		selectStock(ticker);
-	} else if (typeof searchStock === "function") {
-		searchStock();
-	}
-};
+					swlFeedback("click");
+					closeSavedWatchlistHistoryModal();
+					closeSmartWatchlistModal();
+					const searchInput = document.getElementById("stockSearch");
+					if (searchInput) searchInput.value = ticker;
+					if (typeof selectStock === "function") {
+						selectStock(ticker);
+					} else if (typeof searchStock === "function") {
+						searchStock();
+					}
+				};
 
 				function swlGetFilteredItems() {
 					const q = (document.getElementById("swl-search-input")?.value || "").trim().toUpperCase();
@@ -3938,12 +3779,10 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 				window.renderSmartWatchlistItems = function () {
 					const container = document.getElementById("swl-list-container");
 					const countPill = document.getElementById("swl-count-pill");
-					const floatBadge = document.getElementById("swl-float-badge");
 					if (!container) return;
 
 					const items = swlGetFilteredItems();
 					if (countPill) countPill.textContent = `${items.length} Saham`;
-					if (floatBadge) floatBadge.textContent = swlAllResults.length;
 
 					if (items.length === 0) {
 						container.innerHTML = `
@@ -4272,15 +4111,12 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 							const parsed = JSON.parse(rawCache);
 							if (parsed && Array.isArray(parsed.data)) {
 								swlAllResults = parsed.data;
-								const badge = document.getElementById("swl-float-badge");
-								if (badge) badge.textContent = swlAllResults.length;
 							}
 						}
 					} catch (e) {}
 				});
 			})();
 		</script>
-
 
 		<!-- ================================================================== -->
 		<!-- 4. KOMPONEN MODAL, OVERLAY, FLOATING TOOLS & EXPORT CARD           -->
@@ -4705,7 +4541,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 				<p id="cuanDesc" class="mt-2 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-4 py-1.5 text-center text-xs text-slate-200 md:text-sm">Saya bilang juga apa, cuan luber kan lo!</p>
 			</div>
 		</div>
-		
+
 		<div id="lossModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-slate-950/80 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" onclick="if (event.target === this) closeLossCelebration()">
 			<div id="lossModalContent" class="flex w-full max-w-md scale-50 transform flex-col items-center transition-transform duration-500 ease-out">
 				<div class="relative w-full rounded-2xl border-4 border-rose-500 bg-slate-900 p-3 shadow-[0_0_40px_rgba(244,63,94,0.5)]">
