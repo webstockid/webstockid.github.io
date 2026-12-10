@@ -858,11 +858,7 @@
 							</button>
 							<button id="tabBtn-news" type="button" class="app-tab-btn" onclick="switchTab('news')">
 								<span class="app-tab-btn__icon"><i class="fa-solid fa-newspaper"></i></span>
-								<span class="app-tab-btn__label">Berita</span>
-							</button>
-							<button id="tabBtn-corporate" type="button" class="app-tab-btn" onclick="switchTab('corporate')">
-								<span class="app-tab-btn__icon"><i class="fa-solid fa-calendar-days"></i></span>
-								<span class="app-tab-btn__label">Korporasi</span>
+								<span class="app-tab-btn__label">News</span>
 							</button>
 							<button id="tabBtn-fundamental" type="button" class="app-tab-btn" onclick="switchTab('fundamental')">
 								<span class="app-tab-btn__icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
@@ -1263,43 +1259,61 @@
 					</div>
 				</div>
 
-				<!-- 3.2.5 Tab 5 (Aliran Dana): Foreign Net Flow & Bandarmology Asing -->
-				<!-- Komentar: Memantau estimasi aliran dana masuk/keluar (Net Buy / Net Sell) harian lengkap dengan filter arah flow dan skala nominal transaksi. -->
+				<!-- 3.2.5 Tab 5 (Aliran Dana): Foreign Flow Radar (Estimasi Net Buy / Net Sell Asing) -->
+				<!-- Komentar: Memantau estimasi akumulasi dan distribusi dana asing harian lengkap dengan ringkasan pasar, filter, urutan, dan indikator posisi harga. -->
 				<div id="tabContent-foreign" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
-					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
-						<div>
-							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
-								<i class="fa-solid fa-globe text-base text-blue-400"></i>
-								<span>Foreign Net Flow &amp; Accumulation (Bandarmology Asing)</span>
-							</h3>
-							<p class="mt-1 text-xs text-slate-300">Pemantauan estimasi akumulasi dan distribusi aliran dana harian berdasarkan turnover &amp; lonjakan volume.</p>
-						</div>
-						<button id="btnStartForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="document.getElementById('foreignFlowFilterWrapper')?.classList.remove('hidden'); document.getElementById('foreignFlowFilterContainer')?.classList.remove('hidden'); loadForeignFlowData();">
-							<i class="fa-solid fa-play text-sm"></i>
-							<span>Mulai Pindai Flow</span>
-						</button>
-					</div>
-					<div id="foreignFlowFilterWrapper" class="hidden">
-						<div id="foreignFlowFilterContainer" class="z-50 grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 sm:grid-cols-2 lg:p-4">
-							<div class="custom-dropdown-wrapper relative flex flex-wrap items-center gap-1.5">
-								<span class="mr-1 text-[10px] uppercase tracking-wider text-slate-300">Arah Flow:</span>
-								<button id="ffTypeBtn-ALL" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3 py-1.5 text-[10px] font-bold text-sky-400 transition lg:text-xs" onclick="setForeignFlowFilter('type', 'ALL')">Semua</button>
-								<button id="ffTypeBtn-BUY" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-300 transition hover:text-emerald-400 lg:text-xs" onclick="setForeignFlowFilter('type', 'BUY')">NET BUY</button>
-								<button id="ffTypeBtn-SELL" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-[10px] font-bold text-slate-300 transition hover:text-rose-400 lg:text-xs" onclick="setForeignFlowFilter('type', 'SELL')">NET SELL</button>
+					<div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg lg:p-5">
+						<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+							<div class="flex items-start gap-3">
+								<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-lg text-blue-400">
+									<i class="fa-solid fa-globe"></i>
+								</span>
+								<div>
+									<h3 class="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-200">
+										<span>Foreign Flow Radar</span>
+										<span class="rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-400">Estimasi</span>
+									</h3>
+									<p class="mt-1 text-[11px] text-slate-300 lg:text-xs">Pemantauan estimasi akumulasi dan distribusi dana asing berdasarkan turnover, posisi harga penutupan, dan lonjakan volume.</p>
+								</div>
 							</div>
-							<div class="custom-dropdown-wrapper relative flex flex-wrap items-center gap-1.5">
-								<span class="mr-1 text-[10px] uppercase tracking-wider text-slate-300">Nominal:</span>
-								<button id="ffNominalBtn-ALL" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/20 px-2.5 py-1 text-[10px] font-bold text-sky-400 transition" onclick="setForeignFlowFilter('nominal', 'ALL')">Semua</button>
-								<button id="ffNominalBtn-RIBU" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-300 transition hover:text-slate-200" onclick="setForeignFlowFilter('nominal', 'RIBU')">Ribu</button>
-								<button id="ffNominalBtn-JUTA" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-300 transition hover:text-slate-200" onclick="setForeignFlowFilter('nominal', 'JUTA')">Juta</button>
-								<button id="ffNominalBtn-MILIAR" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-300 transition hover:text-slate-200" onclick="setForeignFlowFilter('nominal', 'MILIAR')">Miliar</button>
-								<button id="ffNominalBtn-TRILIUN" type="button" class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-slate-300 transition hover:text-slate-200" onclick="setForeignFlowFilter('nominal', 'TRILIUN')">Triliun</button>
+							<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+								<div class="relative">
+									<select id="foreignFlowDepthSelect" class="w-full cursor-pointer appearance-none rounded-lg border border-slate-700 bg-slate-950/60 py-2.5 pl-3 pr-8 text-xs font-bold text-slate-200 outline-none transition focus:border-blue-500 sm:w-auto" title="Jumlah emiten yang dipindai">
+										<option value="60">Cepat (60 emiten)</option>
+										<option value="120" selected>Standar (120 emiten)</option>
+										<option value="240">Mendalam (240 emiten)</option>
+									</select>
+									<i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
+								</div>
+								<button id="btnStartForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="loadForeignFlowData()">
+									<i class="fa-solid fa-play text-sm"></i>
+									<span>Mulai Pindai Flow</span>
+								</button>
+								<button id="btnRefreshForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 font-bold text-slate-200 transition hover:bg-slate-700 sm:w-auto" title="Abaikan cache dan pindai ulang" onclick="loadForeignFlowData(true)">
+									<i class="fa-solid fa-rotate-right text-sm"></i>
+									<span>Segarkan</span>
+								</button>
+							</div>
+						</div>
+						<div id="foreignFlowProgress" class="mt-4 hidden">
+							<div class="mb-1.5 flex items-center justify-between text-[10px] font-bold text-slate-300">
+								<span id="foreignFlowProgressText">Memindai...</span>
+								<span id="foreignFlowProgressPct">0%</span>
+							</div>
+							<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+								<div id="foreignFlowProgressBar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
 							</div>
 						</div>
 					</div>
-					<div id="foreign-flow-list" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
-						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-blue-400">"Mulai Pindai Flow"</strong> untuk memuat data aliran dana.</div>
+					<div id="foreignFlowSummary" class="hidden grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
+					<div id="foreignFlowFilterBar" class="hidden"></div>
+					<div id="foreign-flow-list" class="scrollbar-thin grid max-h-[900px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3">
+						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 md:col-span-2 xl:col-span-3 lg:text-sm">Klik tombol <strong class="text-blue-400">"Mulai Pindai Flow"</strong> untuk memuat data aliran dana asing.</div>
 					</div>
+					<p class="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-900/40 p-3 text-[10px] leading-relaxed text-slate-400 lg:text-xs">
+						<i class="fa-solid fa-circle-info mt-0.5 text-slate-400"></i>
+						<span>Angka di tab ini adalah <strong class="text-slate-300">estimasi</strong> yang dihitung dari turnover &times; posisi harga penutupan dalam range harian (CLV) &times; bobot partisipasi asing 15&ndash;35% (naik bersama lonjakan volume). Ini bukan data resmi broker summary BEI dan hasil pindai berasal dari sampel acak emiten, bukan seluruh pasar.</span>
+					</p>
 				</div>
 
 				<!-- 3.2.6 Tab 6 (Valuasi Harga): Valuation Matrix & 52-Week Range Screener -->
@@ -2101,30 +2115,33 @@
 					</div>
 				</div>
 
-				<!-- 3.2.14 Tab 14 (Informasi Pasar): Berita Saham Terkini -->
-				<!-- Komentar: Menampilkan berita pasar modal terkini yang relevan dengan emiten aktif melalui live news aggregator. -->
-				<div id="tabContent-news" class="hidden min-h-[250px] space-y-3">
-					<div class="mb-2 flex items-center justify-between">
-						<span class="text-xs text-slate-200 lg:text-sm">Update Terkini: <strong id="newsTickerLabel" class="text-slate-200">MDIA</strong></span>
-						<span class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] text-sky-400 lg:text-xs">Live News Aggregator</span>
+				<!-- 3.2.14 Tab 14 (Informasi Pasar): News & Aksi Korporasi -->
+				<!-- Komentar: Menggabungkan berita pasar modal dan aksi korporasi emiten (dividen, stock split, right issue, RUPS, buyback, laporan keuangan) dalam satu linimasa dengan penanda kategori. -->
+				<div id="tabContent-news" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
+					<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
+						<div class="flex min-w-0 items-center gap-3">
+							<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 text-lg text-sky-400">
+								<i class="fa-solid fa-newspaper"></i>
+							</span>
+							<div class="min-w-0">
+								<h3 class="text-base font-extrabold text-slate-200">News &amp; Aksi Korporasi</h3>
+								<p class="mt-0.5 text-[11px] text-slate-300 lg:text-xs">
+									Emiten: <strong id="newsTickerLabel" class="text-sky-400">MDIA</strong>
+									<span id="newsUpdatedLabel" class="ml-1 text-slate-400"></span>
+								</p>
+							</div>
+						</div>
+						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-sky-400 transition hover:bg-slate-700 sm:w-auto" onclick="fetchStockNews(currentTicker, true)">
+							<i class="fa-solid fa-rotate-right text-xs"></i>
+							<span>Segarkan</span>
+						</button>
 					</div>
-					<div id="newsContainer" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-						<div class="py-10 text-center text-xs text-slate-200 lg:col-span-4 lg:text-sm">Memuat berita terkini...</div>
-					</div>
-				</div>
-
-				<!-- 3.2.15 Tab 15 (Jadwal Emiten): Aksi Korporasi BEI (Dividen, RUPS, Split) -->
-				<!-- Komentar: Menampilkan jadwal dan informasi aksi korporasi emiten seperti dividen tunai, RUPS, stock split, dan right issue. -->
-				<div id="tabContent-corporate" class="hidden min-h-[250px] space-y-3.5 text-xs lg:text-sm">
-					<div class="mb-2 flex items-center justify-between">
-						<span class="text-xs text-slate-200 lg:text-sm">Aksi Korporasi: <strong id="corpTickerLabel" class="text-slate-200">MDIA</strong></span>
-						<span class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-fuchsia-400 lg:text-xs">Dividen / RUPS / Split</span>
-					</div>
-					<div id="corporateContainer" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-						<div class="py-10 text-center text-xs text-slate-200 lg:col-span-3 lg:text-sm">Memuat data aksi korporasi...</div>
+					<div id="newsFilterBar" class="scrollbar-thin flex gap-2 overflow-x-auto pb-1"></div>
+					<div id="newsContainer" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+						<div class="py-10 text-center text-xs text-slate-200 md:col-span-2 xl:col-span-3 lg:text-sm">Memuat berita &amp; aksi korporasi...</div>
 					</div>
 					<div class="border-t border-slate-800 pt-2.5 text-right">
-						<a href="https://www.idx.co.id/id/perusahaan-tercatat/aksi-korporasi" target="_blank" class="text-[11px] text-cyan-400 hover:underline lg:text-xs">Lihat Pengumuman Resmi BEI &rarr;</a>
+						<a href="https://www.idx.co.id/id/perusahaan-tercatat/aksi-korporasi" target="_blank" rel="noopener noreferrer" class="text-[11px] text-cyan-400 hover:underline lg:text-xs">Lihat Pengumuman Resmi BEI &rarr;</a>
 					</div>
 				</div>
 

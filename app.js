@@ -2552,7 +2552,7 @@ async function searchStock(bypassCooldown = false) {
 		setTxt('fundTickerLabel', currentTicker);
 		setTxt('rrrTickerLabel', currentTicker);
 		setTxt('alertTickerLabel', currentTicker);
-		setTxt('corpTickerLabel', currentTicker);
+		//setTxt('corpTickerLabel', currentTicker);
 		setTxt('peerTickerLabel', currentTicker);
 
 		renderChart(currentTicker);
@@ -2561,7 +2561,7 @@ async function searchStock(bypassCooldown = false) {
 		generateAISignal(currentTicker, false);
 		fetchRealtimeFundamentals(currentTicker);
 		fetchStockNews(currentTicker);
-		fetchCorporateAction(currentTicker);
+		//fetchCorporateAction(currentTicker);
 
 		if (!bypassCooldown) startSearchCooldown(5);
 	}
@@ -4189,9 +4189,11 @@ function formatParsedNewsEntry(rawTitle, link, pubDateRaw, rawSource) {
 	}
 
 	let date = '-';
+	let timestamp = 0;
 	if (pubDateRaw) {
 		const parsedDate = new Date(pubDateRaw);
 		if (!isNaN(parsedDate.getTime())) {
+			timestamp = parsedDate.getTime();
 			date = parsedDate.toLocaleDateString('id-ID', {
 				day: 'numeric',
 				month: 'short',
@@ -4206,7 +4208,8 @@ function formatParsedNewsEntry(rawTitle, link, pubDateRaw, rawSource) {
 		title,
 		link: link || '#',
 		source,
-		date
+		date,
+		timestamp
 	};
 }
 
@@ -4344,96 +4347,285 @@ async function fetchGoogleNewsRSS(query, cacheType = 'news') {
 	return parsedItems;
 }
 
-// Komentar: Memuat daftar berita terbaru saham yang sedang dipantau.
-async function fetchStockNews(ticker) {
+// Komentar: Metadata kategori penanda pada kartu News (berita umum dan jenis-jenis aksi korporasi).
+const NEWS_CATEGORY_META = {
+	ALL: {
+		label: 'Semua',
+		icon: 'fa-solid fa-layer-group',
+		textClass: 'text-slate-200',
+		badgeClass: 'border-slate-600 bg-slate-700/40 text-slate-200',
+		stripeClass: 'bg-slate-500',
+		chipActiveClass: 'border-slate-400/60 bg-slate-500/20 text-slate-100'
+	},
+	NEWS: {
+		label: 'Berita',
+		icon: 'fa-solid fa-newspaper',
+		textClass: 'text-sky-400',
+		badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-400',
+		stripeClass: 'bg-sky-400',
+		chipActiveClass: 'border-sky-500/50 bg-sky-500/20 text-sky-300'
+	},
+	DIVIDEND: {
+		label: 'Dividen',
+		icon: 'fa-solid fa-hand-holding-dollar',
+		textClass: 'text-emerald-400',
+		badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
+		stripeClass: 'bg-emerald-400',
+		chipActiveClass: 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
+	},
+	SPLIT: {
+		label: 'Stock Split',
+		icon: 'fa-solid fa-scissors',
+		textClass: 'text-orange-400',
+		badgeClass: 'border-orange-500/30 bg-orange-500/10 text-orange-400',
+		stripeClass: 'bg-orange-400',
+		chipActiveClass: 'border-orange-500/50 bg-orange-500/20 text-orange-300'
+	},
+	RIGHTS: {
+		label: 'Right Issue',
+		icon: 'fa-solid fa-file-signature',
+		textClass: 'text-violet-400',
+		badgeClass: 'border-violet-500/30 bg-violet-500/10 text-violet-400',
+		stripeClass: 'bg-violet-400',
+		chipActiveClass: 'border-violet-500/50 bg-violet-500/20 text-violet-300'
+	},
+	RUPS: {
+		label: 'RUPS',
+		icon: 'fa-solid fa-people-group',
+		textClass: 'text-amber-400',
+		badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+		stripeClass: 'bg-amber-400',
+		chipActiveClass: 'border-amber-500/50 bg-amber-500/20 text-amber-300'
+	},
+	BUYBACK: {
+		label: 'Buyback',
+		icon: 'fa-solid fa-arrow-rotate-left',
+		textClass: 'text-cyan-400',
+		badgeClass: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-400',
+		stripeClass: 'bg-cyan-400',
+		chipActiveClass: 'border-cyan-500/50 bg-cyan-500/20 text-cyan-300'
+	},
+	FINANCIAL: {
+		label: 'Laporan Keuangan',
+		icon: 'fa-solid fa-file-invoice-dollar',
+		textClass: 'text-indigo-400',
+		badgeClass: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400',
+		stripeClass: 'bg-indigo-400',
+		chipActiveClass: 'border-indigo-500/50 bg-indigo-500/20 text-indigo-300'
+	},
+	CORPORATE: {
+		label: 'Aksi Korporasi',
+		icon: 'fa-solid fa-building-columns',
+		textClass: 'text-fuchsia-400',
+		badgeClass: 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-400',
+		stripeClass: 'bg-fuchsia-400',
+		chipActiveClass: 'border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-300'
+	}
+};
+
+// Komentar: Aturan kata kunci untuk menentukan kategori sebuah judul; urutan menentukan prioritas.
+const NEWS_CATEGORY_RULES = [
+	['SPLIT', /stock split|reverse stock|pemecahan saham|penggabungan saham|\bsplit\b/],
+	['DIVIDEND', /dividen|dividend|cum[\s-]?date|ex[\s-]?date|bagi laba/],
+	['RIGHTS', /rights? issue|hmetd|penambahan modal/],
+	['RUPS', /\brups(lb|t)?\b|rapat umum pemegang saham/],
+	['BUYBACK', /buy ?back|pembelian kembali/],
+	['CORPORATE', /akuisisi|akusisi|merger|tender offer|\bipo\b|delisting|suspensi|go private|private placement|penggabungan usaha|obligasi|sukuk|\bmtn\b|konversi waran|penerbitan saham|aksi korporasi/],
+	['FINANCIAL', /laporan keuangan|laba bersih|rugi bersih|kinerja (keuangan|kuartal|semester)|\bq[1-4]\b|pendapatan/]
+];
+
+let newsFeedState = { ticker: '', items: [], filter: 'ALL', loadedAt: 0, token: 0 };
+
+// Komentar: Menentukan kategori (berita atau jenis aksi korporasi) berdasarkan kata kunci pada judul.
+function classifyNewsItem(title) {
+	const text = String(title || '').toLowerCase();
+	const matched = NEWS_CATEGORY_RULES.find(([, pattern]) => pattern.test(text));
+	return matched ? matched[0] : 'NEWS';
+}
+
+// Komentar: Mengamankan teks dari sumber eksternal sebelum disisipkan ke dalam HTML.
+function escapeNewsHtml(value) {
+	return String(value ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
+}
+
+// Komentar: Mengubah timestamp menjadi waktu relatif singkat (menit/jam/hari lalu).
+function formatNewsRelativeTime(timestamp, fallbackText = '-') {
+	if (!timestamp) return fallbackText;
+
+	const diffMinutes = Math.max(0, Math.round((Date.now() - timestamp) / 60000));
+	if (diffMinutes < 1) return 'Baru saja';
+	if (diffMinutes < 60) return `${diffMinutes} menit lalu`;
+	if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)} jam lalu`;
+	if (diffMinutes < 10080) return `${Math.floor(diffMinutes / 1440)} hari lalu`;
+	return fallbackText;
+}
+
+// Komentar: Menggambar kerangka kartu saat data berita sedang dimuat.
+function renderNewsSkeleton(container) {
+	container.innerHTML = Array.from({ length: 6 }, () => `
+		<div class="animate-pulse space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+			<div class="flex items-center justify-between">
+				<div class="h-4 w-20 rounded bg-slate-800"></div>
+				<div class="h-3 w-14 rounded bg-slate-800"></div>
+			</div>
+			<div class="h-3 w-full rounded bg-slate-800"></div>
+			<div class="h-3 w-4/5 rounded bg-slate-800"></div>
+			<div class="h-3 w-1/3 rounded bg-slate-800"></div>
+		</div>`).join('');
+}
+
+// Komentar: Merender deretan chip filter kategori beserta jumlah item pada setiap kategori.
+function renderNewsFilterBar() {
+	const bar = document.getElementById('newsFilterBar');
+	if (!bar) return;
+
+	const counts = { ALL: newsFeedState.items.length };
+	newsFeedState.items.forEach((item) => {
+		counts[item.category] = (counts[item.category] || 0) + 1;
+	});
+
+	bar.innerHTML = Object.keys(NEWS_CATEGORY_META)
+		.filter(key => key === 'ALL' || counts[key] > 0)
+		.map((key) => {
+			const meta = NEWS_CATEGORY_META[key];
+			const isActive = newsFeedState.filter === key;
+			const stateClass = isActive ? meta.chipActiveClass : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600 hover:text-slate-100';
+
+			return `
+				<button type="button" class="flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${stateClass}" onclick="setNewsFilter('${key}')">
+					<i class="${meta.icon} text-[10px]"></i>
+					<span>${meta.label}</span>
+					<span class="rounded-full bg-slate-950/50 px-1.5 text-[10px]">${counts[key] || 0}</span>
+				</button>`;
+		}).join('');
+}
+
+// Komentar: Merender kartu News sesuai filter kategori yang sedang aktif.
+function renderNewsFeed() {
 	const container = document.getElementById('newsContainer');
 	if (!container) return;
 
-	container.className = 'w-full rounded-xl border border-slate-800 bg-slate-900/60 mt-2 p-4';
-	container.innerHTML = `<div class="flex flex-col items-center justify-center h-32 gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i><span class="text-xs text-slate-300">Menghubungkan Berita Realtime ${ticker}...</span></div>`;
+	renderNewsFilterBar();
 
-	try {
-		const query = `${ticker} saham IDX`;
-		const newsItems = await fetchGoogleNewsRSS(query, 'news');
-
-		if (newsItems.length > 0) {
-			let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
-			newsItems.slice(0, 8).forEach(item => {
-				html += `
-					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-4 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800/80 hover:border-emerald-500/40 rounded-xl transition duration-200 shadow-sm flex flex-col justify-between group">
-						<div>
-							<div class="flex items-center justify-between mb-2">
-								<span class="text-[10px] lg:text-xs bg-emerald-500/10 text-emerald-400 font-bold px-2 py-0.5 rounded border border-emerald-500/20">${item.source}</span>
-								<span class="text-[10px] lg:text-xs text-slate-300 font-medium">${item.date}</span>
-							</div>
-							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-emerald-400 transition-colors line-clamp-2 leading-relaxed">${item.title}</h4>
-						</div>
-					</a>
-				`;
-			});
-			html += '</div>';
-			container.innerHTML = html;
-			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-		} else {
-			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8">Belum ada rilis berita terkini untuk emiten $${ticker}.</div>`;
-		}
-	} catch (e) {
-		console.warn("Gagal memuat Berita RSS:", e);
+	const visibleItems = newsFeedState.items.filter(item => newsFeedState.filter === 'ALL' || item.category === newsFeedState.filter);
+	if (visibleItems.length === 0) {
 		container.innerHTML = `
-			<div class="text-center py-8 space-y-3">
-				<p class="text-rose-400 text-xs lg:text-sm font-semibold">${e.message}</p>
-				<button onclick="fetchStockNews('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
-					<i class="fa-solid fa-rotate-right text-xs inline mr-1"></i> Coba Lagi
-				</button>
-			</div>
-		`;
+			<div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 py-10 text-center text-xs text-slate-300 md:col-span-2 xl:col-span-3">
+				<i class="fa-regular fa-folder-open text-xl text-slate-400"></i>
+				<span>Belum ada rilis untuk kategori ini pada emiten <strong class="text-slate-200">${escapeNewsHtml(newsFeedState.ticker)}</strong>.</span>
+			</div>`;
+		return;
 	}
+
+	container.innerHTML = visibleItems.map((item) => {
+		const meta = NEWS_CATEGORY_META[item.category] || NEWS_CATEGORY_META.NEWS;
+		const isCorporate = item.category !== 'NEWS';
+		const cardBg = isCorporate ? 'bg-slate-900/90' : 'bg-slate-900/60';
+
+		return `
+			<a href="${escapeNewsHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="group relative flex flex-col gap-2.5 overflow-hidden rounded-xl border border-slate-800 ${cardBg} p-4 pl-5 transition hover:-translate-y-0.5 hover:border-slate-600 hover:shadow-lg">
+				<span class="absolute inset-y-0 left-0 w-1 ${meta.stripeClass}"></span>
+				<div class="flex items-center justify-between gap-2">
+					<span class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${meta.badgeClass}">
+						<i class="${meta.icon} text-[10px]"></i>${meta.label}
+					</span>
+					<span class="shrink-0 text-[10px] font-medium text-slate-400" title="${escapeNewsHtml(item.date)}">${formatNewsRelativeTime(item.timestamp, item.date)}</span>
+				</div>
+				<h4 class="line-clamp-3 text-xs font-bold leading-relaxed text-slate-200 transition-colors group-hover:text-white lg:text-sm">${escapeNewsHtml(item.title)}</h4>
+				<div class="mt-auto flex items-center justify-between gap-2 pt-1 text-[10px] text-slate-400">
+					<span class="flex min-w-0 items-center gap-1.5">
+						<i class="fa-regular fa-newspaper"></i>
+						<span class="truncate">${escapeNewsHtml(item.source)}</span>
+					</span>
+					<span class="flex shrink-0 items-center gap-1 font-bold ${meta.textClass}">Baca <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></span>
+				</div>
+			</a>`;
+	}).join('');
 }
 
-// Komentar: Memuat agenda aksi korporasi (dividen, RUPS, laporan keuangan, buyback, rights issue) saham terkait.
-async function fetchCorporateAction(ticker) {
-	const container = document.getElementById('corporateContainer');
+// Komentar: Mengganti filter kategori News lalu merender ulang daftar.
+function setNewsFilter(key) {
+	newsFeedState.filter = NEWS_CATEGORY_META[key] ? key : 'ALL';
+	renderNewsFeed();
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+}
+
+// Komentar: Memuat berita dan aksi korporasi emiten dari tiga kueri RSS, menandai kategorinya, lalu menyusun satu linimasa terbaru.
+async function fetchStockNews(ticker, forceRefresh = false) {
+	const container = document.getElementById('newsContainer');
 	if (!container) return;
 
-	container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
-	container.innerHTML = `<div class="text-center text-slate-200 text-xs lg:text-sm py-10 lg:col-span-3 flex flex-col items-center gap-2"><i class="fa-solid fa-circle-notch text-xl animate-spin mx-auto text-fuchsia-400"></i><span class="text-xs text-slate-300">Menyisir Aksi Korporasi $${ticker}...</span></div>`;
+	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
+	const token = ++newsFeedState.token;
+	const updatedLabel = document.getElementById('newsUpdatedLabel');
+
+	const sources = [
+		{ type: 'news', query: `${cleanTicker} saham IDX` },
+		{ type: 'corp', query: `${cleanTicker} saham dividen OR "stock split" OR "right issue" OR RUPS OR buyback` },
+		{ type: 'corp', query: `${cleanTicker} saham laporan keuangan OR akuisisi OR "tender offer" OR "aksi korporasi"` }
+	];
+
+	if (forceRefresh) {
+		sources.forEach(({ type, query }) => {
+			try {
+				localStorage.removeItem(`${type}_cache_${query.replace(/[^a-zA-Z0-9]/g, '_')}`);
+			} catch (e) {}
+		});
+	}
+
+	newsFeedState = { ...newsFeedState, ticker: cleanTicker, items: [], filter: 'ALL' };
+	renderNewsSkeleton(container);
+	renderNewsFilterBar();
+	if (updatedLabel) updatedLabel.textContent = '· memuat...';
 
 	try {
-		const query = `${ticker} saham dividen OR RUPS OR laporan keuangan OR buyback OR rights issue`;
-		const corpItems = await fetchGoogleNewsRSS(query, 'corp');
+		const settled = await Promise.allSettled(sources.map(({ type, query }) => fetchGoogleNewsRSS(query, type)));
+		if (token !== newsFeedState.token) return;
 
-		if (corpItems.length > 0) {
-			let html = '';
-			corpItems.slice(0, 6).forEach(item => {
-				html += `
-					<a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block p-3.5 bg-slate-950/40 hover:bg-slate-800/80 border border-slate-800 hover:border-fuchsia-500/40 rounded-xl transition duration-150 shadow-sm col-span-1 flex flex-col justify-between group">
-						<div>
-							<div class="flex items-center justify-between gap-1.5 mb-2">
-								<span class="text-[9px] lg:text-[10px] bg-fuchsia-500/10 text-fuchsia-400 font-bold px-2 py-0.5 rounded border border-fuchsia-500/20 truncate max-w-[150px]">${item.source}</span>
-								<span class="text-[10px] lg:text-xs text-slate-300 shrink-0 font-medium">${item.date}</span>
-							</div>
-							<h4 class="text-xs lg:text-sm font-bold text-slate-200 group-hover:text-fuchsia-400 transition-colors line-clamp-3 leading-relaxed">${item.title}</h4>
-						</div>
-					</a>
-				`;
+		const fulfilled = settled.filter(result => result.status === 'fulfilled');
+		if (fulfilled.length === 0) throw settled[0].reason;
+
+		const seen = new Set();
+		const merged = [];
+		fulfilled.forEach((result) => {
+			(result.value || []).forEach((entry) => {
+				const key = String(entry.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 70);
+				if (!key || seen.has(key)) return;
+				seen.add(key);
+				merged.push({ ...entry, category: classifyNewsItem(entry.title) });
 			});
-			container.innerHTML = html;
-			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-		} else {
-			container.innerHTML = `<div class="text-center text-slate-300 text-xs lg:text-sm py-8 lg:col-span-3">Belum ada agenda aksi korporasi / dividen tercatat untuk $${ticker}.</div>`;
+		});
+
+		merged.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+		newsFeedState = { ...newsFeedState, items: merged.slice(0, 30), loadedAt: Date.now() };
+		renderNewsFeed();
+
+		if (updatedLabel) {
+			const timeText = new Date(newsFeedState.loadedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+			updatedLabel.textContent = `· ${newsFeedState.items.length} item · diperbarui ${timeText}`;
 		}
+		if (newsFeedState.items.length > 0 && typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (e) {
-		console.warn("Gagal memuat Aksi Korporasi RSS:", e);
+		if (token !== newsFeedState.token) return;
+		console.warn('Gagal memuat News & Aksi Korporasi:', e);
+		if (updatedLabel) updatedLabel.textContent = '';
+
 		container.innerHTML = `
-			<div class="text-center py-8 lg:col-span-3 space-y-3">
-				<p class="text-rose-400 text-xs lg:text-sm font-semibold">${e.message}</p>
-				<button onclick="fetchCorporateAction('${ticker}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-fuchsia-400 px-3 py-1.5 rounded-lg border border-slate-700 transition font-bold">
-					<i class="fa-solid fa-rotate-right text-xs inline mr-1"></i> Coba Cek Ulang
+			<div class="space-y-3 rounded-xl border border-rose-500/20 bg-rose-500/5 py-8 text-center md:col-span-2 xl:col-span-3">
+				<p class="text-xs font-semibold text-rose-400 lg:text-sm">${escapeNewsHtml(e?.message || 'Gagal memuat berita.')}</p>
+				<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-sky-400 transition hover:bg-slate-700" onclick="fetchStockNews('${cleanTicker}', true)">
+					<i class="fa-solid fa-rotate-right mr-1 text-xs"></i> Coba Lagi
 				</button>
-			</div>
-		`;
+			</div>`;
 	}
 }
+
+window.setNewsFilter = setNewsFilter;
 
 // ==========================================
 // 13. RADAR SAHAM OTOMATIS (AUTO SCREENER / BIG MONEY RADAR)
@@ -5313,90 +5505,68 @@ function renderBSJPItems(dataList) {
 // ==========================================
 const FOREIGN_FLOW_CACHE_KEY = 'stockid_foreign_flow_cache_v4';
 const FOREIGN_FLOW_TARGET_PER_SIDE = 20; // 20 Net Buy + 20 Net Sell = 40 saham
+const FOREIGN_FLOW_DEFAULT_DEPTH = 120;
+const FOREIGN_FLOW_COOLDOWN_SECONDS = 10;
 
-const FOREIGN_FLOW_TYPE_META = {
-	ALL: {
-		label: 'Semua Arah Flow',
-		desc: 'Tampilkan Net Buy & Net Sell',
-		icon: 'fa-solid fa-layer-group',
-		iconClass: 'text-blue-400',
-		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-		activeRowClass: 'bg-blue-500/10 text-blue-300'
-	},
-	BUY: {
-		label: 'Net Buy',
-		desc: 'Hanya akumulasi beli asing',
-		icon: 'fa-solid fa-arrow-trend-up',
-		iconClass: 'text-emerald-400',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-300'
-	},
-	SELL: {
-		label: 'Net Sell',
-		desc: 'Hanya distribusi jual asing',
-		icon: 'fa-solid fa-arrow-trend-down',
-		iconClass: 'text-rose-400',
-		badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-		activeRowClass: 'bg-rose-500/10 text-rose-300'
-	}
+// Komentar: Metadata skala nominal untuk chip filter Asing Flow.
+const FOREIGN_FLOW_NOMINAL_META = {
+	ALL: { label: 'Semua Nominal', activeClass: 'border-blue-500/50 bg-blue-500/20 text-blue-300' },
+	TRILIUN: { label: 'Triliun', activeClass: 'border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-300' },
+	MILIAR: { label: 'Miliar', activeClass: 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300' },
+	JUTA: { label: 'Juta', activeClass: 'border-cyan-500/50 bg-cyan-500/20 text-cyan-300' },
+	RIBU: { label: 'Ribu', activeClass: 'border-slate-400/50 bg-slate-500/20 text-slate-200' }
 };
 
-const FOREIGN_FLOW_NOMINAL_META = {
-	ALL: {
-		label: 'Semua Nominal',
-		desc: 'Seluruh skala nilai transaksi',
-		icon: 'fa-solid fa-layer-group',
-		iconClass: 'text-blue-400',
-		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
-		activeRowClass: 'bg-blue-500/10 text-blue-300'
-	},
-	TRILIUN: {
-		label: 'Triliun (≥ 1 T)',
-		desc: 'Arus dana skala Triliun',
-		icon: 'fa-solid fa-coins',
-		iconClass: 'text-fuchsia-400',
-		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
-		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300'
-	},
-	MILIAR: {
-		label: 'Miliar (≥ 1 M)',
-		desc: 'Arus dana skala Miliar',
-		icon: 'fa-solid fa-sack-dollar',
-		iconClass: 'text-emerald-400',
-		badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-		activeRowClass: 'bg-emerald-500/10 text-emerald-300'
-	},
-	JUTA: {
-		label: 'Juta (≥ 1 Jt)',
-		desc: 'Arus dana skala Juta',
-		icon: 'fa-solid fa-money-bill-1-wave',
-		iconClass: 'text-cyan-400',
-		badgeClass: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
-		activeRowClass: 'bg-cyan-500/10 text-cyan-300'
-	},
-	RIBU: {
-		label: 'Ribu (< 1 Jt)',
-		desc: 'Arus dana skala Ribu',
-		icon: 'fa-solid fa-money-bill-1',
-		iconClass: 'text-slate-300',
-		badgeClass: 'bg-slate-500/15 text-slate-200 border-slate-500/30',
-		activeRowClass: 'bg-slate-500/10 text-slate-200'
-	}
+// Komentar: Pilihan urutan daftar Asing Flow.
+const FOREIGN_FLOW_SORT_OPTIONS = {
+	FLOW: 'Nominal Flow Terbesar',
+	CHANGE: 'Kenaikan Harga Tertinggi',
+	DROP: 'Penurunan Harga Terdalam',
+	VOLUME: 'Volume Terbesar',
+	RATIO: 'Lonjakan Volume Tertinggi'
 };
 
 let foreignFlowCacheItems = [];
 let foreignFlowTypeFilter = 'ALL';
 let foreignFlowNominalFilter = 'ALL';
+let foreignFlowSortKey = 'FLOW';
+let foreignFlowSearchQuery = '';
 let foreignFlowScanInProgress = false;
+let foreignFlowMeta = { timestamp: 0, scanned: 0, fromCache: false };
+
 // Komentar: Memformat nominal estimasi arus dana asing ke satuan Rupiah (Ribu/Juta/Miliar/Triliun).
 function formatForeignFlowNominal(val) {
 	const absVal = Math.abs(Number(val) || 0);
+	const fmt = (n) => n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 	if (absVal <= 0) return 'Rp 0';
-	if (absVal >= 1e12) return `Rp ${(absVal / 1e12).toFixed(2)} Triliun`;
-	if (absVal >= 1e9) return `Rp ${(absVal / 1e9).toFixed(2)} Miliar`;
-	if (absVal >= 1e6) return `Rp ${(absVal / 1e6).toFixed(2)} Juta`;
-	if (absVal >= 1e3) return `Rp ${(absVal / 1e3).toFixed(2)} Ribu`;
+	if (absVal >= 1e12) return `Rp ${fmt(absVal / 1e12)} Triliun`;
+	if (absVal >= 1e9) return `Rp ${fmt(absVal / 1e9)} Miliar`;
+	if (absVal >= 1e6) return `Rp ${fmt(absVal / 1e6)} Juta`;
+	if (absVal >= 1e3) return `Rp ${fmt(absVal / 1e3)} Ribu`;
 	return `Rp ${Math.round(absVal).toLocaleString('id-ID')}`;
+}
+
+// Komentar: Memformat nominal secara ringkas (T / M / Jt / Rb) untuk ruang sempit seperti kartu ringkasan.
+function formatForeignFlowCompact(val) {
+	const absVal = Math.abs(Number(val) || 0);
+	const fmt = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+
+	if (absVal >= 1e12) return `Rp ${fmt(absVal / 1e12)} T`;
+	if (absVal >= 1e9) return `Rp ${fmt(absVal / 1e9)} M`;
+	if (absVal >= 1e6) return `Rp ${fmt(absVal / 1e6)} Jt`;
+	if (absVal >= 1e3) return `Rp ${fmt(absVal / 1e3)} Rb`;
+	return `Rp ${Math.round(absVal).toLocaleString('id-ID')}`;
+}
+
+// Komentar: Memformat volume saham (lembar) menjadi satuan lot yang ringkas.
+function formatForeignFlowLot(volumeShares) {
+	const lots = Math.max(0, Number(volumeShares) || 0) / 100;
+	const fmt = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+
+	if (lots >= 1e6) return `${fmt(lots / 1e6)} Jt lot`;
+	if (lots >= 1e3) return `${fmt(lots / 1e3)} Rb lot`;
+	return `${Math.round(lots).toLocaleString('id-ID')} lot`;
 }
 
 // Komentar: Mengelompokkan skala nominal arus dana asing untuk kebutuhan filter cepat.
@@ -5406,6 +5576,14 @@ function getNominalScaleCategory(val) {
 	if (absVal >= 1e9) return 'MILIAR';
 	if (absVal >= 1e6) return 'JUTA';
 	return 'RIBU';
+}
+
+// Komentar: Menentukan arah flow; nilai nol dianggap netral agar tidak ikut tampil sebagai Net Buy.
+function getForeignFlowDirection(item) {
+	const flow = Number(item?.netFlowEstimate) || 0;
+	if (flow > 0) return 'BUY';
+	if (flow < 0) return 'SELL';
+	return 'NEUTRAL';
 }
 
 // Komentar: Menghitung Close Location Value (CLV) dalam rentang -1.0 hingga +1.0 berdasarkan posisi harga terhadap High-Low.
@@ -5518,459 +5696,446 @@ function getRandomizedAZTickers(watchlist) {
 	return randomizedAZ;
 }
 
-// Komentar: Menyusun daftar seimbang 20 saham Net Buy dan 20 saham Net Sell (total 40 saham).
+// Komentar: Menyusun daftar seimbang saham Net Buy dan Net Sell; emiten tanpa volume atau tanpa arah flow dibuang.
 function buildBalancedForeignFlowList(items, targetPerSide = FOREIGN_FLOW_TARGET_PER_SIDE) {
-	const activeVolList = items.filter(item => item.volume > 0);
-	const zeroVolList = items.filter(item => item.volume <= 0);
-	const prioritizedPool = [...activeVolList, ...zeroVolList];
-
-	const netBuyItems = prioritizedPool
-		.filter(item => item.netFlowEstimate >= 0)
+	const validItems = items.filter(item => item.volume > 0 && getForeignFlowDirection(item) !== 'NEUTRAL');
+	const topBySide = (direction) => validItems
+		.filter(item => getForeignFlowDirection(item) === direction)
 		.sort((a, b) => Math.abs(b.netFlowEstimate) - Math.abs(a.netFlowEstimate))
 		.slice(0, targetPerSide);
 
-	const netSellItems = prioritizedPool
-		.filter(item => item.netFlowEstimate < 0)
-		.sort((a, b) => Math.abs(b.netFlowEstimate) - Math.abs(a.netFlowEstimate))
-		.slice(0, targetPerSide);
-
-	return [...netBuyItems, ...netSellItems]
+	return [...topBySide('BUY'), ...topBySide('SELL')]
 		.sort((a, b) => Math.abs(b.netFlowEstimate) - Math.abs(a.netFlowEstimate));
 }
 
-// Komentar: Membangun markup HTML Custom Dropdown untuk filter ARAH FLOW dan NOMINAL.
-function buildForeignFlowFilterBarHTML() {
-	const typeOptionsHtml = Object.keys(FOREIGN_FLOW_TYPE_META).map(key => {
-		const meta = FOREIGN_FLOW_TYPE_META[key];
-		return `
-			<button type="button" data-ff-type="${key}" onclick="selectForeignFlowOption('type', '${key}', event)" class="ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-200 hover:bg-slate-800/80">
-				<div class="flex items-center gap-2.5 min-w-0">
-					<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
-					<div class="min-w-0">
-						<div class="text-xs font-bold truncate">${meta.label}</div>
-						<div class="text-[10px] text-slate-300 truncate">${meta.desc}</div>
-					</div>
-				</div>
-				<div class="flex items-center gap-2 shrink-0">
-					<span id="ffTypeCount-${key}" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">0</span>
-					<i class="fa-solid fa-check ff-check-icon text-xs ${meta.iconClass} opacity-0"></i>
-				</div>
-			</button>
-		`;
-	}).join('');
+// Komentar: Membaca cache Asing Flow (5 menit) dan memastikan kedalaman pindai cache memenuhi pilihan pengguna.
+function readForeignFlowCache(minScanned = 0) {
+	try {
+		const cached = JSON.parse(localStorage.getItem(FOREIGN_FLOW_CACHE_KEY) || 'null');
+		if (!cached || !isCacheValid5Min(cached.timestamp) || !Array.isArray(cached.data) || cached.data.length === 0) return null;
+		if ((cached.scanned || FOREIGN_FLOW_DEFAULT_DEPTH) < minScanned) return null;
 
-	const nominalOptionsHtml = Object.keys(FOREIGN_FLOW_NOMINAL_META).map(key => {
-		const meta = FOREIGN_FLOW_NOMINAL_META[key];
-		return `
-			<button type="button" data-ff-nominal="${key}" onclick="selectForeignFlowOption('nominal', '${key}', event)" class="ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer text-slate-200 hover:bg-slate-800/80">
-				<div class="flex items-center gap-2.5 min-w-0">
-					<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
-					<div class="min-w-0">
-						<div class="text-xs font-bold truncate">${meta.label}</div>
-						<div class="text-[10px] text-slate-300 truncate">${meta.desc}</div>
-					</div>
-				</div>
-				<div class="flex items-center gap-2 shrink-0">
-					<span id="ffNominalCount-${key}" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">0</span>
-					<i class="fa-solid fa-check ff-check-icon text-xs ${meta.iconClass} opacity-0"></i>
-				</div>
-			</button>
-		`;
-	}).join('');
+		const items = cached.data.filter(item => item.volume > 0 && getForeignFlowDirection(item) !== 'NEUTRAL');
+		if (items.length === 0) return null;
 
+		return { timestamp: cached.timestamp, scanned: cached.scanned || FOREIGN_FLOW_DEFAULT_DEPTH, data: items };
+	} catch (err) {
+		console.warn('[Asing Flow] Gagal membaca cache:', err);
+		return null;
+	}
+}
+
+// Komentar: Menerapkan data cache ke state dan antarmuka, dipanggil saat aplikasi dibuka maupun saat pindai ulang dalam 5 menit.
+function applyForeignFlowCache(cached) {
+	foreignFlowCacheItems = cached.data;
+	foreignFlowMeta = { timestamp: cached.timestamp, scanned: cached.scanned, fromCache: true };
+	window.foreignFlowData = foreignFlowCacheItems;
+	renderFilteredForeignFlow();
+}
+
+// Komentar: Memulihkan hasil pindai terakhir dari cache saat aplikasi dibuka agar tab langsung berisi data.
+function restoreForeignFlowFromCache() {
+	if (foreignFlowCacheItems.length > 0) return;
+
+	const cached = readForeignFlowCache(0);
+	if (cached) applyForeignFlowCache(cached);
+}
+
+// Komentar: Menghitung statistik ringkasan (total buy/sell, net bersih, dominasi, top akumulasi/distribusi).
+function buildForeignFlowStats(items) {
+	const buys = items.filter(item => getForeignFlowDirection(item) === 'BUY');
+	const sells = items.filter(item => getForeignFlowDirection(item) === 'SELL');
+	const totalBuy = buys.reduce((sum, item) => sum + item.netFlowEstimate, 0);
+	const totalSell = sells.reduce((sum, item) => sum + Math.abs(item.netFlowEstimate), 0);
+	const gross = totalBuy + totalSell;
+	const pickTop = (list) => list.reduce((best, item) => (!best || Math.abs(item.netFlowEstimate) > Math.abs(best.netFlowEstimate)) ? item : best, null);
+
+	return {
+		buyCount: buys.length,
+		sellCount: sells.length,
+		totalBuy,
+		totalSell,
+		netTotal: totalBuy - totalSell,
+		buyShare: gross > 0 ? (totalBuy / gross) * 100 : 50,
+		topBuy: pickTop(buys),
+		topSell: pickTop(sells)
+	};
+}
+
+// Komentar: Membuat kartu ringkas "Top Akumulasi" atau "Top Distribusi" lengkap dengan logo emiten.
+function buildForeignFlowTopCard(item, isBuy) {
+	const title = isBuy ? 'Top Akumulasi Asing' : 'Top Distribusi Asing';
+	const icon = isBuy ? 'fa-arrow-trend-up text-emerald-400' : 'fa-arrow-trend-down text-rose-400';
+	const border = isBuy ? 'border-emerald-500/20' : 'border-rose-500/20';
+	const textClass = isBuy ? 'text-emerald-400' : 'text-rose-400';
+
+	if (!item) {
+		return `
+			<div class="col-span-2 flex items-center justify-center rounded-xl border ${border} bg-slate-900/60 p-4 text-[11px] text-slate-400">
+				<i class="fa-solid ${icon} mr-2"></i>${title}: belum ada data
+			</div>`;
+	}
+
+	const change = Number(item.changePercent) || 0;
 	return `
-		<div id="foreignFlowCustomFilterBar" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 mb-4">
-			<div class="custom-dropdown-wrapper relative">
-				<label class="text-[10px] font-bold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-					<i class="fa-solid fa-arrow-right-arrow-left text-[11px] text-sky-400"></i>
-					<span>ARAH FLOW</span>
-				</label>
-				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfType', 'iconFfTypeDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
-					<span id="ffTypeSelectedLabel" class="flex items-center gap-2 min-w-0">
-						<i class="fa-solid fa-layer-group text-sm text-sky-400 shrink-0"></i>
-						<span class="truncate">Semua Arah Flow</span>
-					</span>
-					<span class="flex items-center gap-2 shrink-0">
-						<span id="ffTypeSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
-						<i id="iconFfTypeDropdown" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
-					</span>
-				</button>
-				<div id="dropdownFfType" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
-					${typeOptionsHtml}
+		<button type="button" class="col-span-2 flex items-center justify-between gap-3 rounded-xl border ${border} bg-slate-900/60 p-3.5 text-left transition hover:bg-slate-800/70" onclick="selectTickerFromRadar('${item.ticker}')" title="Buka analisis ${item.ticker}">
+			<div class="flex min-w-0 items-center gap-3">
+				${buildStockLogoHtml(item.ticker, 'h-10 w-10')}
+				<div class="min-w-0">
+					<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid ${icon}"></i>${title}</span>
+					<span class="block text-sm font-extrabold text-slate-200">${item.ticker}</span>
 				</div>
 			</div>
-
-			<div class="custom-dropdown-wrapper relative">
-				<label class="text-[10px] font-bold text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-					<i class="fa-solid fa-coins text-[11px] text-emerald-400"></i>
-					<span>NOMINAL</span>
-				</label>
-				<button type="button" onclick="toggleForeignFlowDropdown('dropdownFfNominal', 'iconFfNominalDropdown', event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
-					<span id="ffNominalSelectedLabel" class="flex items-center gap-2 min-w-0">
-						<i class="fa-solid fa-coins text-sm text-sky-400 shrink-0"></i>
-						<span class="truncate">Semua Nominal</span>
-					</span>
-					<span class="flex items-center gap-2 shrink-0">
-						<span id="ffNominalSelectedBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-500/15 text-sky-400 border-sky-500/30">0</span>
-						<i id="iconFfNominalDropdown" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
-					</span>
-				</button>
-				<div id="dropdownFfNominal" class="hidden absolute left-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
-					${nominalOptionsHtml}
-				</div>
+			<div class="shrink-0 text-right">
+				<span class="block text-sm font-extrabold ${textClass}">${isBuy ? '+' : '-'}${formatForeignFlowCompact(item.netFlowEstimate)}</span>
+				<span class="block text-[10px] font-bold ${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</span>
 			</div>
-		</div>
-	`;
+		</button>`;
 }
 
-// Komentar: Memperbarui label aktif, tanda centang, dan jumlah emiten pada Custom Dropdown Asing Flow.
-function updateForeignFlowDropdownUI() {
-	const typeCounts = {
-		ALL: foreignFlowCacheItems.length,
-		BUY: foreignFlowCacheItems.filter(s => s.netFlowEstimate >= 0).length,
-		SELL: foreignFlowCacheItems.filter(s => s.netFlowEstimate < 0).length
-	};
+// Komentar: Merender panel ringkasan Asing Flow (total buy/sell, net bersih, dominasi, sampel, top akumulasi & distribusi).
+function renderForeignFlowSummary() {
+	const box = document.getElementById('foreignFlowSummary');
+	if (!box) return;
 
-	const typeFilteredPool = foreignFlowCacheItems.filter(s => {
-		if (foreignFlowTypeFilter === 'BUY') return s.netFlowEstimate >= 0;
-		if (foreignFlowTypeFilter === 'SELL') return s.netFlowEstimate < 0;
-		return true;
-	});
-
-	const nominalCounts = {
-		ALL: typeFilteredPool.length,
-		TRILIUN: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'TRILIUN').length,
-		MILIAR: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'MILIAR').length,
-		JUTA: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'JUTA').length,
-		RIBU: typeFilteredPool.filter(s => getNominalScaleCategory(s.netFlowEstimate) === 'RIBU').length
-	};
-
-	const activeTypeMeta = FOREIGN_FLOW_TYPE_META[foreignFlowTypeFilter] || FOREIGN_FLOW_TYPE_META.ALL;
-	const typeLabelEl = document.getElementById('ffTypeSelectedLabel');
-	const typeBadgeEl = document.getElementById('ffTypeSelectedBadge');
-	if (typeLabelEl) {
-		typeLabelEl.innerHTML = `
-			<i class="${activeTypeMeta.icon} text-sm ${activeTypeMeta.iconClass} shrink-0"></i>
-			<span class="truncate">${activeTypeMeta.label}</span>
-		`;
-	}
-	if (typeBadgeEl) {
-		typeBadgeEl.innerText = typeCounts[foreignFlowTypeFilter] ?? 0;
-		typeBadgeEl.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeTypeMeta.badgeClass}`;
-	}
-
-	const activeNominalMeta = FOREIGN_FLOW_NOMINAL_META[foreignFlowNominalFilter] || FOREIGN_FLOW_NOMINAL_META.ALL;
-	const nominalLabelEl = document.getElementById('ffNominalSelectedLabel');
-	const nominalBadgeEl = document.getElementById('ffNominalSelectedBadge');
-	if (nominalLabelEl) {
-		nominalLabelEl.innerHTML = `
-			<i class="${activeNominalMeta.icon} text-sm ${activeNominalMeta.iconClass} shrink-0"></i>
-			<span class="truncate">${activeNominalMeta.label}</span>
-		`;
-	}
-	if (nominalBadgeEl) {
-		nominalBadgeEl.innerText = nominalCounts[foreignFlowNominalFilter] ?? 0;
-		nominalBadgeEl.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeNominalMeta.badgeClass}`;
-	}
-
-	document.querySelectorAll('.ff-type-option').forEach(btn => {
-		const key = btn.getAttribute('data-ff-type');
-		const meta = FOREIGN_FLOW_TYPE_META[key] || FOREIGN_FLOW_TYPE_META.ALL;
-		const isSelected = key === foreignFlowTypeFilter;
-		const checkIcon = btn.querySelector('.ff-check-icon');
-		const countEl = document.getElementById(`ffTypeCount-${key}`);
-
-		if (countEl) countEl.innerText = typeCounts[key] ?? 0;
-		btn.className = `ff-type-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}`;
-		if (checkIcon) {
-			checkIcon.classList.toggle('opacity-100', isSelected);
-			checkIcon.classList.toggle('opacity-0', !isSelected);
-		}
-	});
-
-	document.querySelectorAll('.ff-nominal-option').forEach(btn => {
-		const key = btn.getAttribute('data-ff-nominal');
-		const meta = FOREIGN_FLOW_NOMINAL_META[key] || FOREIGN_FLOW_NOMINAL_META.ALL;
-		const isSelected = key === foreignFlowNominalFilter;
-		const checkIcon = btn.querySelector('.ff-check-icon');
-		const countEl = document.getElementById(`ffNominalCount-${key}`);
-
-		if (countEl) countEl.innerText = nominalCounts[key] ?? 0;
-		btn.className = `ff-nominal-option w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80'}`;
-		if (checkIcon) {
-			checkIcon.classList.toggle('opacity-100', isSelected);
-			checkIcon.classList.toggle('opacity-0', !isSelected);
-		}
-	});
-
-}
-
-// Komentar: Mengganti kontrol filter tombol lama pada ARAH FLOW dan NOMINAL menjadi Custom Dropdown yang rapi.
-function initForeignFlowCustomDropdowns() {
-	if (document.getElementById('foreignFlowCustomFilterBar')) {
-		updateForeignFlowDropdownUI();
+	if (foreignFlowCacheItems.length === 0) {
+		box.classList.add('hidden');
 		return;
 	}
 
-	const typeBtn = document.getElementById('ffTypeBtn-ALL');
-	const nomBtn = document.getElementById('ffNominalBtn-ALL');
-	const listContainer = document.getElementById('foreign-flow-list') || document.getElementById('asing-flow-container');
+	const stats = buildForeignFlowStats(foreignFlowCacheItems);
+	const isNetPositive = stats.netTotal >= 0;
+	const netClass = isNetPositive ? 'text-emerald-400' : 'text-rose-400';
+	const timeText = foreignFlowMeta.timestamp
+		? new Date(foreignFlowMeta.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+		: '-';
 
-	if (typeBtn && nomBtn) {
-		let commonParent = typeBtn.parentElement;
-		while (commonParent && !commonParent.contains(nomBtn)) {
-			commonParent = commonParent.parentElement;
-		}
-
-		if (
-			commonParent &&
-			commonParent.id !== 'tabContent-foreign' &&
-			!commonParent.querySelector('#foreign-flow-list, #asing-flow-container') &&
-			!commonParent.querySelector('button[onclick*="loadForeignFlowData"]')
-		) {
-			commonParent.outerHTML = buildForeignFlowFilterBarHTML();
-		} else if (commonParent) {
-			let typeGroup = typeBtn;
-			while (typeGroup && typeGroup.parentElement !== commonParent) {
-				typeGroup = typeGroup.parentElement;
-			}
-			let nomGroup = nomBtn;
-			while (nomGroup && nomGroup.parentElement !== commonParent) {
-				nomGroup = nomGroup.parentElement;
-			}
-
-			if (
-				typeGroup &&
-				nomGroup &&
-				typeGroup !== nomGroup &&
-				!typeGroup.querySelector('#foreign-flow-list, #asing-flow-container') &&
-				!nomGroup.querySelector('#foreign-flow-list, #asing-flow-container')
-			) {
-				typeGroup.outerHTML = buildForeignFlowFilterBarHTML();
-				nomGroup.remove();
-			} else if (listContainer) {
-				listContainer.insertAdjacentHTML('beforebegin', buildForeignFlowFilterBarHTML());
-			}
-		}
-	} else if (listContainer) {
-		listContainer.insertAdjacentHTML('beforebegin', buildForeignFlowFilterBarHTML());
-	}
-
-	updateForeignFlowDropdownUI();
+	box.innerHTML = `
+		<div class="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5">
+			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-arrow-trend-up text-emerald-400"></i>Total Net Buy</span>
+			<span class="mt-1 block text-base font-extrabold text-emerald-400 lg:text-lg">${formatForeignFlowCompact(stats.totalBuy)}</span>
+			<span class="text-[10px] text-slate-400">${stats.buyCount} emiten</span>
+		</div>
+		<div class="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3.5">
+			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-arrow-trend-down text-rose-400"></i>Total Net Sell</span>
+			<span class="mt-1 block text-base font-extrabold text-rose-400 lg:text-lg">${formatForeignFlowCompact(stats.totalSell)}</span>
+			<span class="text-[10px] text-slate-400">${stats.sellCount} emiten</span>
+		</div>
+		<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-scale-balanced text-blue-400"></i>Net Flow Bersih</span>
+			<span class="mt-1 block text-base font-extrabold ${netClass} lg:text-lg">${isNetPositive ? '+' : '-'}${formatForeignFlowCompact(stats.netTotal)}</span>
+			<div class="mt-2 flex h-1.5 overflow-hidden rounded-full bg-slate-800" title="Dominasi Buy ${stats.buyShare.toFixed(0)}% vs Sell ${(100 - stats.buyShare).toFixed(0)}%">
+				<div class="bg-emerald-400 transition-all duration-700" style="width:${stats.buyShare}%"></div>
+				<div class="bg-rose-400 transition-all duration-700" style="width:${100 - stats.buyShare}%"></div>
+			</div>
+			<span class="mt-1 block text-[10px] text-slate-400">${isNetPositive ? 'Akumulasi' : 'Distribusi'} mendominasi (${Math.max(stats.buyShare, 100 - stats.buyShare).toFixed(0)}%)</span>
+		</div>
+		<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-satellite-dish text-cyan-400"></i>Sampel Pindai</span>
+			<span class="mt-1 block text-base font-extrabold text-slate-200 lg:text-lg">${foreignFlowMeta.scanned} emiten</span>
+			<span class="text-[10px] text-slate-400">${foreignFlowMeta.fromCache ? 'Cache' : 'Diperbarui'} ${timeText}</span>
+		</div>
+		${buildForeignFlowTopCard(stats.topBuy, true)}
+		${buildForeignFlowTopCard(stats.topSell, false)}`;
+	box.classList.remove('hidden');
 }
 
-// Komentar: Membuka atau menutup menu Custom Dropdown pada fitur Asing Flow.
-function toggleForeignFlowDropdown(dropdownId, chevronId, evt) {
-	const ev = evt || window.event;
-	if (ev) ev.stopPropagation();
+// Komentar: Merender bar filter (arah flow, skala nominal, urutan, pencarian) beserta jumlah emiten pada tiap pilihan.
+function renderForeignFlowFilterBar() {
+	const bar = document.getElementById('foreignFlowFilterBar');
+	if (!bar) return;
 
-	const targetMenu = document.getElementById(dropdownId);
-	const targetChevron = document.getElementById(chevronId);
-	if (!targetMenu) return;
-
-	const isHidden = targetMenu.classList.contains('hidden');
-
-	['dropdownFfType', 'dropdownFfNominal'].forEach(id => {
-		const menu = document.getElementById(id);
-		if (menu) menu.classList.add('hidden');
-	});
-	['iconFfTypeDropdown', 'iconFfNominalDropdown'].forEach(id => {
-		const icon = document.getElementById(id);
-		if (icon) icon.classList.remove('rotate-180');
-	});
-
-	if (isHidden) {
-		targetMenu.classList.remove('hidden');
-		if (targetChevron) targetChevron.classList.add('rotate-180');
+	if (foreignFlowCacheItems.length === 0) {
+		bar.classList.add('hidden');
+		return;
 	}
 
-	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
-		navigator.vibrate(100);
-	}
+	const typeCounts = { ALL: foreignFlowCacheItems.length, BUY: 0, SELL: 0 };
+	foreignFlowCacheItems.forEach(item => { typeCounts[getForeignFlowDirection(item)]++; });
+
+	const typePool = foreignFlowCacheItems.filter(item => foreignFlowTypeFilter === 'ALL' || getForeignFlowDirection(item) === foreignFlowTypeFilter);
+	const nominalCounts = { ALL: typePool.length, TRILIUN: 0, MILIAR: 0, JUTA: 0, RIBU: 0 };
+	typePool.forEach(item => { nominalCounts[getNominalScaleCategory(item.netFlowEstimate)]++; });
+
+	const typeOptions = [
+		{ key: 'ALL', label: 'Semua', activeClass: 'bg-sky-500/20 text-sky-300', icon: 'fa-layer-group' },
+		{ key: 'BUY', label: 'Net Buy', activeClass: 'bg-emerald-500/20 text-emerald-300', icon: 'fa-arrow-trend-up' },
+		{ key: 'SELL', label: 'Net Sell', activeClass: 'bg-rose-500/20 text-rose-300', icon: 'fa-arrow-trend-down' }
+	];
+
+	const typeButtons = typeOptions.map((opt) => {
+		const stateClass = foreignFlowTypeFilter === opt.key ? opt.activeClass : 'text-slate-300 hover:text-slate-100';
+		return `
+			<button type="button" class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${stateClass}" onclick="setForeignFlowFilter('type', '${opt.key}')">
+				<i class="fa-solid ${opt.icon} text-[10px]"></i>${opt.label}
+				<span class="rounded-full bg-slate-950/50 px-1.5 text-[10px]">${typeCounts[opt.key]}</span>
+			</button>`;
+	}).join('');
+
+	const nominalButtons = Object.keys(FOREIGN_FLOW_NOMINAL_META).map((key) => {
+		const meta = FOREIGN_FLOW_NOMINAL_META[key];
+		const stateClass = foreignFlowNominalFilter === key ? meta.activeClass : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600 hover:text-slate-100';
+		return `
+			<button type="button" class="flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${stateClass}" onclick="setForeignFlowFilter('nominal', '${key}')">
+				${meta.label}
+				<span class="rounded-full bg-slate-950/50 px-1.5 text-[10px]">${nominalCounts[key]}</span>
+			</button>`;
+	}).join('');
+
+	const sortOptions = Object.keys(FOREIGN_FLOW_SORT_OPTIONS).map(key => `<option value="${key}" ${foreignFlowSortKey === key ? 'selected' : ''}>${FOREIGN_FLOW_SORT_OPTIONS[key]}</option>`).join('');
+	const safeQuery = String(foreignFlowSearchQuery).replace(/[^A-Za-z0-9-]/g, '');
+
+	bar.innerHTML = `
+		<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+			<div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+				<div class="flex gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">${typeButtons}</div>
+				<div class="relative">
+					<select class="w-full cursor-pointer appearance-none rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-3 pr-8 text-[11px] font-bold text-slate-200 outline-none transition focus:border-blue-500" onchange="setForeignFlowSort(this.value)">${sortOptions}</select>
+					<i class="fa-solid fa-arrow-down-wide-short pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
+				</div>
+				<div class="relative">
+					<i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
+					<input type="text" value="${safeQuery}" maxlength="8" placeholder="Cari kode emiten..." class="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-8 pr-3 text-[11px] font-bold uppercase text-slate-200 outline-none transition placeholder:normal-case placeholder:font-medium focus:border-blue-500" oninput="setForeignFlowSearch(this.value)">
+				</div>
+			</div>
+			<div class="scrollbar-thin flex gap-2 overflow-x-auto pb-0.5">${nominalButtons}</div>
+		</div>`;
+	bar.classList.remove('hidden');
 }
 
-// Komentar: Memilih opsi dari Custom Dropdown ARAH FLOW atau NOMINAL lalu menerapkan filter.
-function selectForeignFlowOption(group, value, evt) {
-	const ev = evt || window.event;
-	if (ev) ev.stopPropagation();
+// Komentar: Membuat satu kartu emiten Asing Flow (arah, nominal, intensitas, turnover, volume, dan posisi harga penutupan).
+function buildForeignFlowCard(stock, rank, maxAbsFlow) {
+	const isBuy = getForeignFlowDirection(stock) === 'BUY';
+	const flow = Number(stock.netFlowEstimate) || 0;
+	const change = Number(stock.changePercent) || 0;
+	const clv = Math.max(-1, Math.min(1, Number(stock.clv) || 0));
+	const markerPct = ((clv + 1) / 2) * 100;
+	const intensityPct = maxAbsFlow > 0 ? Math.max(4, (Math.abs(flow) / maxAbsFlow) * 100) : 0;
 
-	['dropdownFfType', 'dropdownFfNominal'].forEach(id => {
-		const menu = document.getElementById(id);
-		if (menu) menu.classList.add('hidden');
-	});
-	['iconFfTypeDropdown', 'iconFfNominalDropdown'].forEach(id => {
-		const icon = document.getElementById(id);
-		if (icon) icon.classList.remove('rotate-180');
-	});
+	const theme = isBuy
+		? { stripe: 'bg-emerald-400', border: 'hover:border-emerald-500/40', text: 'text-emerald-400', bar: 'bg-emerald-400', badge: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400', icon: 'fa-arrow-trend-up', sign: '+', label: 'NET BUY' }
+		: { stripe: 'bg-rose-400', border: 'hover:border-rose-500/40', text: 'text-rose-400', bar: 'bg-rose-400', badge: 'border-rose-500/30 bg-rose-500/15 text-rose-400', icon: 'fa-arrow-trend-down', sign: '-', label: 'NET SELL' };
 
-	setForeignFlowFilter(group, value);
+	let clvNote = 'Close di tengah range harian';
+	if (clv >= 0.3) clvNote = 'Close dekat High (tekanan beli)';
+	if (clv <= -0.3) clvNote = 'Close dekat Low (tekanan jual)';
+
+	return `
+		<div class="group relative flex flex-col gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/75 p-4 pl-5 shadow-sm transition-all duration-200 ${theme.border}">
+			<span class="absolute inset-y-0 left-0 w-1 ${theme.stripe}"></span>
+			<div class="flex items-start justify-between gap-3">
+				<div class="flex min-w-0 items-center gap-3">
+					<span class="w-6 shrink-0 text-center text-[11px] font-extrabold text-slate-500">#${rank}</span>
+					${buildStockLogoHtml(stock.ticker, 'h-10 w-10')}
+					<div class="min-w-0">
+						<span class="block text-sm font-extrabold text-slate-200 lg:text-base">$${stock.ticker}</span>
+						<span class="block truncate text-[11px] text-slate-300">
+							Rp ${Number(stock.price || 0).toLocaleString('id-ID')}
+							<span class="font-bold ${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${change >= 0 ? '+' : ''}${change.toFixed(2)}%)</span>
+						</span>
+					</div>
+				</div>
+				<span class="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${theme.badge}">
+					<i class="fa-solid ${theme.icon} text-[9px]"></i>${theme.label}
+				</span>
+			</div>
+			<div>
+				<div class="flex items-end justify-between gap-2">
+					<span class="text-lg font-extrabold leading-none ${theme.text}">${theme.sign}${formatForeignFlowNominal(flow)}</span>
+					<span class="text-[10px] text-slate-400">Estimasi net flow</span>
+				</div>
+				<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
+					<div class="h-full rounded-full ${theme.bar} transition-all duration-700" style="width:${intensityPct}%"></div>
+				</div>
+			</div>
+			<div class="grid grid-cols-3 gap-2 text-center">
+				<div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-1.5 py-2">
+					<span class="block text-[9px] uppercase tracking-wide text-slate-400">Turnover</span>
+					<span class="block text-[11px] font-bold text-slate-200">${formatForeignFlowCompact(stock.turnover)}</span>
+				</div>
+				<div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-1.5 py-2">
+					<span class="block text-[9px] uppercase tracking-wide text-slate-400">Volume</span>
+					<span class="block text-[11px] font-bold text-slate-200">${formatForeignFlowLot(stock.volume)}</span>
+				</div>
+				<div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-1.5 py-2">
+					<span class="block text-[9px] uppercase tracking-wide text-slate-400">Lonjakan</span>
+					<span class="block text-[11px] font-bold ${Number(stock.volRatio) >= 1.5 ? 'text-amber-400' : 'text-slate-200'}">x${Number(stock.volRatio || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}</span>
+				</div>
+			</div>
+			<div>
+				<div class="mb-1 flex items-center justify-between text-[9px] text-slate-400">
+					<span>Low</span>
+					<span>${clvNote}</span>
+					<span>High</span>
+				</div>
+				<div class="relative h-1.5 rounded-full bg-gradient-to-r from-rose-500/50 via-slate-700 to-emerald-500/50">
+					<span class="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-slate-900 bg-slate-100 shadow" style="left:${markerPct}%"></span>
+				</div>
+				<span class="mt-1 block text-right text-[9px] text-slate-400">Bobot partisipasi asing ${Number(stock.foreignWeight || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</span>
+			</div>
+			<button type="button" class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-500/20 py-2 text-[10px] font-bold text-blue-400 transition hover:bg-blue-600 hover:text-slate-100 lg:text-xs" onclick="selectTickerFromRadar('${stock.ticker}')">
+				<span>Buka Chart &amp; Detail AI</span>
+				<i class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1"></i>
+			</button>
+		</div>`;
 }
 
-// Komentar: Menutup Custom Dropdown Asing Flow ketika pengguna mengklik di luar area dropdown.
-document.addEventListener('click', function(e) {
-	if (!e.target.closest('#foreignFlowCustomFilterBar .custom-dropdown-wrapper')) {
-		['dropdownFfType', 'dropdownFfNominal'].forEach(id => {
-			const menu = document.getElementById(id);
-			if (menu && !menu.classList.contains('hidden')) {
-				menu.classList.add('hidden');
-			}
-		});
-		['iconFfTypeDropdown', 'iconFfNominalDropdown'].forEach(id => {
-			const icon = document.getElementById(id);
-			if (icon) icon.classList.remove('rotate-180');
-		});
+// Komentar: Menerapkan filter, pencarian, dan urutan aktif ke daftar emiten Asing Flow.
+function getVisibleForeignFlowItems() {
+	const query = foreignFlowSearchQuery.trim().toUpperCase();
+	const sorters = {
+		FLOW: (a, b) => Math.abs(b.netFlowEstimate) - Math.abs(a.netFlowEstimate),
+		CHANGE: (a, b) => (b.changePercent || 0) - (a.changePercent || 0),
+		DROP: (a, b) => (a.changePercent || 0) - (b.changePercent || 0),
+		VOLUME: (a, b) => (b.volume || 0) - (a.volume || 0),
+		RATIO: (a, b) => (b.volRatio || 0) - (a.volRatio || 0)
+	};
+
+	return foreignFlowCacheItems
+		.filter((stock) => {
+			const direction = getForeignFlowDirection(stock);
+			if (foreignFlowTypeFilter !== 'ALL' && direction !== foreignFlowTypeFilter) return false;
+			if (foreignFlowNominalFilter !== 'ALL' && getNominalScaleCategory(stock.netFlowEstimate) !== foreignFlowNominalFilter) return false;
+			if (query && !String(stock.ticker).includes(query)) return false;
+			return true;
+		})
+		.sort(sorters[foreignFlowSortKey] || sorters.FLOW);
+}
+
+// Komentar: Merender daftar kartu emiten Asing Flow sesuai filter, pencarian, dan urutan aktif.
+function renderForeignFlowCards() {
+	const container = document.getElementById('foreign-flow-list');
+	if (!container) return;
+
+	const visible = getVisibleForeignFlowItems();
+	if (visible.length === 0) {
+		container.innerHTML = `
+			<div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-800 bg-slate-900/50 py-10 text-center text-xs text-slate-300 md:col-span-2 xl:col-span-3">
+				<i class="fa-solid fa-filter-circle-xmark text-xl text-slate-400"></i>
+				<span>Tidak ada emiten yang sesuai dengan filter atau pencarian saat ini.</span>
+			</div>`;
+		return;
 	}
-});
+
+	const maxAbsFlow = Math.max(...foreignFlowCacheItems.map(item => Math.abs(item.netFlowEstimate) || 0));
+	container.innerHTML = visible.map((stock, index) => buildForeignFlowCard(stock, index + 1, maxAbsFlow)).join('');
+}
+
+// Komentar: Merender ulang seluruh tampilan Asing Flow (ringkasan, filter, dan daftar kartu).
+function renderFilteredForeignFlow() {
+	renderForeignFlowSummary();
+	renderForeignFlowFilterBar();
+	renderForeignFlowCards();
+}
 
 // Komentar: Mengatur filter arah transaksi (ALL/BUY/SELL) dan skala nominal (RIBU/JUTA/MILIAR/TRILIUN) pada tab Asing Flow.
 function setForeignFlowFilter(group, value) {
 	if (group === 'type') {
-		foreignFlowTypeFilter = FOREIGN_FLOW_TYPE_META[value] ? value : 'ALL';
+		foreignFlowTypeFilter = ['ALL', 'BUY', 'SELL'].includes(value) ? value : 'ALL';
 	} else if (group === 'nominal') {
 		foreignFlowNominalFilter = FOREIGN_FLOW_NOMINAL_META[value] ? value : 'ALL';
 	}
 
-	initForeignFlowCustomDropdowns();
-
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
-		navigator.vibrate(100);
-	}
-	if (foreignFlowCacheItems.length > 0) {
-		renderFilteredForeignFlow();
-	}
+	if (foreignFlowCacheItems.length > 0) renderFilteredForeignFlow();
 }
 
-// Komentar: Merender kartu hasil pemindaian Asing Flow ke antarmuka sesuai filter aktif.
-function renderFilteredForeignFlow() {
-	initForeignFlowCustomDropdowns();
+// Komentar: Mengganti urutan daftar Asing Flow.
+function setForeignFlowSort(value) {
+	foreignFlowSortKey = FOREIGN_FLOW_SORT_OPTIONS[value] ? value : 'FLOW';
+	renderForeignFlowCards();
+}
 
-	const container = document.getElementById('foreign-flow-list') || document.getElementById('asing-flow-container');
-	if (!container) return;
+// Komentar: Memfilter daftar Asing Flow berdasarkan kode emiten yang diketik (tanpa merender ulang kolom input).
+function setForeignFlowSearch(value) {
+	foreignFlowSearchQuery = String(value || '').replace(/[^A-Za-z0-9-]/g, '');
+	renderForeignFlowCards();
+}
 
-	const filtered = foreignFlowCacheItems.filter(stock => {
-		const isNetBuy = stock.netFlowEstimate >= 0;
-		if (foreignFlowTypeFilter === 'BUY' && !isNetBuy) return false;
-		if (foreignFlowTypeFilter === 'SELL' && isNetBuy) return false;
+// Komentar: Memperbarui bar progres pemindaian Asing Flow.
+function updateForeignFlowProgress(done, total) {
+	const box = document.getElementById('foreignFlowProgress');
+	const bar = document.getElementById('foreignFlowProgressBar');
+	const text = document.getElementById('foreignFlowProgressText');
+	const pct = document.getElementById('foreignFlowProgressPct');
+	if (!box) return;
 
-		if (foreignFlowNominalFilter !== 'ALL') {
-			const scale = getNominalScaleCategory(stock.netFlowEstimate);
-			if (scale !== foreignFlowNominalFilter) return false;
-		}
-		return true;
-	});
-
-	if (filtered.length === 0) {
-		const activeTypeLabel = (FOREIGN_FLOW_TYPE_META[foreignFlowTypeFilter] || FOREIGN_FLOW_TYPE_META.ALL).label;
-		const activeNominalLabel = (FOREIGN_FLOW_NOMINAL_META[foreignFlowNominalFilter] || FOREIGN_FLOW_NOMINAL_META.ALL).label;
-		container.innerHTML = `
-			<div class="text-center py-8 text-slate-300 text-xs lg:text-sm md:col-span-2 bg-slate-900/50 rounded-xl border border-slate-800">
-				Tidak ada emiten yang sesuai dengan filter <strong>${activeTypeLabel}</strong> &amp; nominal <strong>${activeNominalLabel}</strong>.
-			</div>
-		`;
+	if (total <= 0 || done >= total) {
+		box.classList.add('hidden');
 		return;
 	}
 
-	container.innerHTML = filtered.map(stock => {
-		const isNetBuy = stock.netFlowEstimate >= 0;
-		const formattedNominal = formatForeignFlowNominal(stock.netFlowEstimate);
-		const prefixSign = stock.netFlowEstimate > 0 ? '+' : (stock.netFlowEstimate < 0 ? '-' : '');
-		const badgeClass = isNetBuy
-			? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-			: 'bg-rose-500/15 text-rose-400 border-rose-500/30';
-
-		return `
-			<div class="p-4 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-sky-500/40 transition-all duration-200 shadow-sm flex flex-col justify-between gap-3">
-				<div class="flex items-center justify-between gap-3">
-					<div class="flex items-center gap-3 min-w-0">
-						<div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner p-1">
-							<img 
-								src="https://assets.stockbit.com/logos/companies/${stock.ticker}.png" 
-								alt="${stock.ticker}" 
-								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${stock.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${stock.ticker.substring(0, 3)}</span>';};"
-							>
-						</div>
-						<div class="min-w-0">
-							<div class="flex items-center gap-2 flex-wrap">
-								<span class="font-extrabold text-slate-200 text-sm lg:text-base">&dollar;${stock.ticker}</span>
-								<span class="font-extrabold text-xs lg:text-sm ${isNetBuy ? 'text-emerald-400' : 'text-rose-400'}">
-									(${prefixSign}${formattedNominal})
-								</span>
-							</div>
-							<div class="text-[11px] text-slate-300 mt-1 truncate">
-								Harga: <strong class="text-slate-200">Rp ${stock.price.toLocaleString('id-ID')}</strong> 
-								(<span class="${stock.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${stock.changePercent >= 0 ? '+' : ''}${stock.changePercent.toFixed(2)}%</span>) · Vol: <strong class="text-blue-400">${stock.volRatio.toFixed(1)}x</strong>
-							</div>
-						</div>
-					</div>
-					<div class="text-right shrink-0 flex flex-col items-end">
-						<span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}">
-							${isNetBuy ? 'NET BUY' : 'NET SELL'}
-						</span>
-						<div class="text-[10px] text-slate-500 mt-1">Est. Foreign Flow (${stock.foreignWeight}%)</div>
-					</div>
-				</div>
-
-				<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
-					<span>Buka Chart &amp; Detail AI</span>
-					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
-				</button>
-			</div>
-		`;
-	}).join('');
-
+	const percent = Math.round((done / total) * 100);
+	box.classList.remove('hidden');
+	if (bar) bar.style.width = `${percent}%`;
+	if (text) text.textContent = `Memindai ${done} dari ${total} emiten...`;
+	if (pct) pct.textContent = `${percent}%`;
 }
 
-// Komentar: Memindai estimasi arus dana asing (Foreign Net Flow) dengan cache 5 menit penuh selama 24 jam.
-async function loadForeignFlowData(forceRefresh = false) {
-	initForeignFlowCustomDropdowns();
+// Komentar: Mengatur tampilan tombol Pindai/Segarkan (normal, memindai, atau jeda pendinginan).
+function setForeignFlowButtonsState(mode, seconds = 0) {
+	const startBtn = document.getElementById('btnStartForeignFlow');
+	const refreshBtn = document.getElementById('btnRefreshForeignFlow');
+	const isBusy = mode !== 'idle';
 
-	const btn = document.getElementById('btnLoadForeignFlow')
-		|| document.getElementById('btnScanForeignFlow')
-		|| document.querySelector("#tabContent-foreign button[onclick*='loadForeignFlowData']");
-	const container = document.getElementById('foreign-flow-list')
-		|| document.getElementById('asing-flow-container');
+	if (startBtn && !startBtn.dataset.defaultHtml) startBtn.dataset.defaultHtml = startBtn.innerHTML;
 
-	if (foreignFlowScanInProgress || (btn && btn.disabled)) return [];
+	[startBtn, refreshBtn].filter(Boolean).forEach((btn) => {
+		btn.disabled = isBusy;
+		btn.classList.toggle('cursor-not-allowed', isBusy);
+		btn.classList.toggle('opacity-60', isBusy);
+	});
 
-	if (btn) {
-		if (!btn.dataset.defaultHtml) btn.dataset.defaultHtml = btn.innerHTML;
-		if (!btn.dataset.defaultClass) btn.dataset.defaultClass = btn.className;
+	if (!startBtn) return;
+	if (mode === 'scanning') {
+		startBtn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Flow...</span>';
+	} else if (mode === 'cooldown') {
+		startBtn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm"></i><span>Tunggu (${seconds}d)</span>`;
+	} else {
+		startBtn.innerHTML = startBtn.dataset.defaultHtml;
 	}
-	const defaultBtnHtml = (btn && btn.dataset.defaultHtml)
-		? btn.dataset.defaultHtml
-		: `<i class="fa-solid fa-satellite-dish text-sm"></i> Pindai Flow Asing`;
-	const defaultBtnClass = (btn && btn.dataset.defaultClass)
-		? btn.dataset.defaultClass
-		: "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0";
+}
+
+// Komentar: Menjalankan jeda pendinginan tombol setelah pemindaian selesai agar request tidak menumpuk.
+function startForeignFlowCooldown() {
+	if (foreignFlowCooldownTimer) clearInterval(foreignFlowCooldownTimer);
+
+	let remaining = FOREIGN_FLOW_COOLDOWN_SECONDS;
+	setForeignFlowButtonsState('cooldown', remaining);
+
+	foreignFlowCooldownTimer = setInterval(() => {
+		remaining -= 1;
+		if (remaining > 0) {
+			setForeignFlowButtonsState('cooldown', remaining);
+			return;
+		}
+		clearInterval(foreignFlowCooldownTimer);
+		foreignFlowCooldownTimer = null;
+		setForeignFlowButtonsState('idle');
+	}, 1000);
+}
+
+// Komentar: Memindai estimasi arus dana asing (Foreign Net Flow) dengan cache 5 menit dan kedalaman pindai pilihan pengguna.
+async function loadForeignFlowData(forceRefresh = false) {
+	const container = document.getElementById('foreign-flow-list');
+	const startBtn = document.getElementById('btnStartForeignFlow');
+
+	if (foreignFlowScanInProgress || (startBtn && startBtn.disabled)) return [];
+
+	const depthSelect = document.getElementById('foreignFlowDepthSelect');
+	const depth = Math.max(15, parseInt(depthSelect?.value, 10) || FOREIGN_FLOW_DEFAULT_DEPTH);
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
 		navigator.vibrate(100);
 	}
 
-	// 1. Cek cache agregat Asing Flow 5 menit (aktif 24 jam penuh)
+	// 1. Cek cache agregat Asing Flow 5 menit (hanya jika kedalaman pindai cache mencukupi)
 	if (!forceRefresh) {
-		try {
-			const cachedRaw = localStorage.getItem(FOREIGN_FLOW_CACHE_KEY);
-			if (cachedRaw) {
-				const cached = JSON.parse(cachedRaw);
-				if (
-					cached &&
-					isCacheValid5Min(cached.timestamp) &&
-					Array.isArray(cached.data) &&
-					cached.data.length > 0
-				) {
-					foreignFlowCacheItems = cached.data;
-					window.foreignFlowData = cached.data;
-					renderFilteredForeignFlow();
-					return cached.data;
-				}
-			}
-		} catch (err) {
-			console.warn('[Asing Flow] Gagal membaca cache:', err);
+		const cached = readForeignFlowCache(depth);
+		if (cached) {
+			applyForeignFlowCache(cached);
+			return cached.data;
 		}
 	}
 
@@ -5980,40 +6145,34 @@ async function loadForeignFlowData(forceRefresh = false) {
 			? uniqueRadarWatchlist.filter(t => !/-W\d*$/i.test(t))
 			: []);
 
-	const randomizedWatchlist = getRandomizedAZTickers(sourceWatchlist);
-	const targetTickers = randomizedWatchlist.slice(0, 120);
+	const targetTickers = getRandomizedAZTickers(sourceWatchlist).slice(0, depth);
 
 	if (targetTickers.length === 0) {
 		if (container) {
-			container.innerHTML = `<div class="text-center py-8 text-slate-300 text-xs lg:text-sm md:col-span-2">Daftar watchlist emiten belum tersedia.</div>`;
+			container.innerHTML = '<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 md:col-span-2 xl:col-span-3 lg:text-sm">Daftar watchlist emiten belum tersedia.</div>';
 		}
 		return [];
 	}
 
 	foreignFlowScanInProgress = true;
 	isForeignFlowLoading = true;
+	setForeignFlowButtonsState('scanning');
+	updateForeignFlowProgress(0, targetTickers.length);
 
-	if (btn) {
-		btn.disabled = true;
-		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
-		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Memindai Flow...`;
-	}
-
-	if (container) {
+	if (container && foreignFlowCacheItems.length === 0) {
 		container.innerHTML = `
-			<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
-				<i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i>
-				<span>Memindai estimasi arus dana asing acak...</span>
-			</div>
-		`;
+			<div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center text-xs text-slate-200 md:col-span-2 xl:col-span-3 lg:text-sm">
+				<i class="fa-solid fa-circle-notch animate-spin text-xl text-blue-400"></i>
+				<span>Memindai estimasi arus dana asing...</span>
+			</div>`;
 	}
+
+	const collected = [];
+	let scannedCount = 0;
 
 	try {
-		const collected = [];
-		const BATCH_SIZE = WORKER_BATCH_LIMIT;
-
-		for (let i = 0; i < targetTickers.length; i += BATCH_SIZE) {
-			const batch = targetTickers.slice(i, i + BATCH_SIZE);
+		for (let i = 0; i < targetTickers.length; i += WORKER_BATCH_LIMIT) {
+			const batch = targetTickers.slice(i, i + WORKER_BATCH_LIMIT);
 			const fetchedBatch = await fetchBatchRealtimeStockData(batch, forceRefresh, true);
 
 			fetchedBatch.forEach(raw => {
@@ -6022,84 +6181,58 @@ async function loadForeignFlowData(forceRefresh = false) {
 				if (flowItem) collected.push(flowItem);
 			});
 
-			if (collected.length > 0) {
-				foreignFlowCacheItems = buildBalancedForeignFlowList(collected, FOREIGN_FLOW_TARGET_PER_SIDE);
+			scannedCount = Math.min(i + batch.length, targetTickers.length);
+			updateForeignFlowProgress(scannedCount, targetTickers.length);
+
+			const balanced = buildBalancedForeignFlowList(collected, FOREIGN_FLOW_TARGET_PER_SIDE);
+			if (balanced.length > 0) {
+				foreignFlowCacheItems = balanced;
+				foreignFlowMeta = { timestamp: Date.now(), scanned: scannedCount, fromCache: false };
 				window.foreignFlowData = foreignFlowCacheItems;
 				renderFilteredForeignFlow();
 			}
-
-			const activeBuyCount = collected.filter(item => item.volume > 0 && item.netFlowEstimate >= 0).length;
-			const activeSellCount = collected.filter(item => item.volume > 0 && item.netFlowEstimate < 0).length;
-			if (activeBuyCount >= FOREIGN_FLOW_TARGET_PER_SIDE && activeSellCount >= FOREIGN_FLOW_TARGET_PER_SIDE) {
-				break;
-			}
 		}
-
-		if (foreignFlowCacheItems.length === 0) {
-			if (container) {
-				container.innerHTML = `
-					<div class="text-center py-8 text-rose-400 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800">
-						Data transaksi pasar belum tersedia saat ini. Silakan coba pindai ulang beberapa saat lagi.
-					</div>
-				`;
-			}
-			return [];
-		}
-
-		try {
-			localStorage.setItem(FOREIGN_FLOW_CACHE_KEY, JSON.stringify({
-				timestamp: Date.now(),
-				data: foreignFlowCacheItems
-			}));
-		} catch (e) {
-			console.warn('[Asing Flow] Gagal menyimpan cache:', e);
-		}
-
-		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
-		return foreignFlowCacheItems;
 	} catch (error) {
 		console.error('[Asing Flow] Gagal memuat data:', error);
-		if (container) {
-			container.innerHTML = `<div class="text-center py-8 text-rose-400 text-xs lg:text-sm md:col-span-2">Terjadi kesalahan saat memindai Asing Flow.</div>`;
+		if (foreignFlowCacheItems.length > 0) {
+			showToast('Pemindaian terhenti sebagian. Menampilkan hasil yang sudah terkumpul.', 'error');
+		} else if (container) {
+			container.innerHTML = '<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-rose-400 md:col-span-2 xl:col-span-3 lg:text-sm">Terjadi kesalahan saat memindai Asing Flow. Silakan coba lagi.</div>';
 		}
-		return [];
+		return foreignFlowCacheItems;
 	} finally {
 		foreignFlowScanInProgress = false;
 		isForeignFlowLoading = false;
-
-		if (btn) {
-			if (foreignFlowCooldownTimer) {
-				clearInterval(foreignFlowCooldownTimer);
-				foreignFlowCooldownTimer = null;
-			}
-
-			let remaining = 10;
-			btn.disabled = true;
-			btn.classList.add('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
-
-			foreignFlowCooldownTimer = setInterval(() => {
-				remaining -= 1;
-				if (remaining > 0) {
-					btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
-				} else {
-					clearInterval(foreignFlowCooldownTimer);
-					foreignFlowCooldownTimer = null;
-					btn.disabled = false;
-					btn.className = defaultBtnClass;
-					btn.innerHTML = defaultBtnHtml;
-				}
-			}, 1000);
-		}
+		updateForeignFlowProgress(0, 0);
+		startForeignFlowCooldown();
 	}
+
+	if (foreignFlowCacheItems.length === 0) {
+		if (container) {
+			container.innerHTML = '<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-rose-400 md:col-span-2 xl:col-span-3 lg:text-sm">Data transaksi pasar belum tersedia saat ini. Silakan coba pindai ulang beberapa saat lagi.</div>';
+		}
+		return [];
+	}
+
+	try {
+		localStorage.setItem(FOREIGN_FLOW_CACHE_KEY, JSON.stringify({
+			timestamp: foreignFlowMeta.timestamp,
+			scanned: scannedCount,
+			data: foreignFlowCacheItems
+		}));
+	} catch (e) {
+		console.warn('[Asing Flow] Gagal menyimpan cache:', e);
+	}
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+	return foreignFlowCacheItems;
 }
 
 window.loadForeignFlowData = loadForeignFlowData;
 window.setForeignFlowFilter = setForeignFlowFilter;
+window.setForeignFlowSort = setForeignFlowSort;
+window.setForeignFlowSearch = setForeignFlowSearch;
 window.renderFilteredForeignFlow = renderFilteredForeignFlow;
-window.toggleForeignFlowDropdown = toggleForeignFlowDropdown;
-window.selectForeignFlowOption = selectForeignFlowOption;
-window.initForeignFlowCustomDropdowns = initForeignFlowCustomDropdowns;
 
 // ==========================================
 // 17. VALUASI MATRIX & 52-WEEK RANGE SCREENER
@@ -11134,7 +11267,7 @@ function centerActiveTabButton(btn) {
 
 // Komentar: Mengganti tampilan tab antarmuka aplikasi sesuai pilihan pengguna.
 function switchTab(tabName) {
-	const tabs = ['ai', 'bigmoney', 'custom', 'bsjp', 'peer', 'news', 'fundamental', 'paper', 'rrr', 'journal', 'alert', 'corporate', 'insider', 'heatmap', 'setting', 'foreign', 'backtest', 'valuation', 'warrant'];
+	const tabs = ['ai', 'bigmoney', 'custom', 'bsjp', 'peer', 'news', 'fundamental', 'paper', 'rrr', 'journal', 'alert', 'insider', 'heatmap', 'setting', 'foreign', 'backtest', 'valuation', 'warrant'];
 
 	tabs.forEach(tab => {
 		const btn = document.getElementById(`tabBtn-${tab}`);
@@ -11588,7 +11721,7 @@ function initMainApp() {
 	setTxt('fundTickerLabel', currentTicker);
 	setTxt('rrrTickerLabel', currentTicker);
 	setTxt('alertTickerLabel', currentTicker);
-	setTxt('corpTickerLabel', currentTicker);
+	//setTxt('corpTickerLabel', currentTicker);
 	setTxt('peerTickerLabel', currentTicker);
 
 	checkVIPAuth();
@@ -11598,7 +11731,7 @@ function initMainApp() {
 	initTelegramConfig();
 	initDividendCalculator();
 	initSearchSuggestions();
-	initForeignFlowCustomDropdowns();
+	restoreForeignFlowFromCache();
 	initBacktestCustomDropdowns();
 	bindBacktestCooldownWrapper();
 	restoreValuationActionButton();
@@ -11612,7 +11745,7 @@ function initMainApp() {
 	renderPaperTradingUI();
 	renderTechnicalGauge(currentTicker);
 	fetchStockNews(currentTicker);
-	fetchCorporateAction(currentTicker);
+	//fetchCorporateAction(currentTicker);
 	fetchRealtimeFundamentals(currentTicker);
 	fetchYahooTrending();
 	cleanExpiredCache();
