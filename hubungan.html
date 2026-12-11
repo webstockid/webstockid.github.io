@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="id" class="scroll-smooth">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="id" class="scroll-smooth" data-theme="dark">
 	<head>
 		<meta charset="UTF-8" />
 		<title>Hubungan</title>
@@ -8,15 +8,16 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimal-scale=1.0, maximal-scale=1" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
+		<link rel="preconnect" href="https://media.giphy.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Nunito:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 		<script src="https://cdn.tailwindcss.com"></script>
 		<script>
 			tailwind.config = {
 				theme: {
 					extend: {
 						fontFamily: {
-							sans: ['Rubik', 'sans-serif'],
+							sans: ['var(--app-font-family)', 'Rubik', 'sans-serif'],
 							rubik: ['Rubik', 'sans-serif']
 						},
 						colors: {
@@ -35,49 +36,214 @@
 			};
 		</script>
 		<style type="text/css">
+			:root {
+				--app-font-family: 'Rubik', sans-serif;
+				--app-font-weight: 400;
+				--accent-color: #1e90ff;
+				--accent-rgb: 30, 144, 255;
+				--accent-hover: #38bdf8;
+				--accent-soft: rgba(30, 144, 255, 0.14);
+				--accent-border: rgba(30, 144, 255, 0.38);
+				--ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+				--ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+				--wallpaper-url: url("https://media.giphy.com/media/3o7buijTqhjxjbEqjK/giphy.gif");
+
+				/* Dark Theme Palette (Default) */
+				--bg-body: #0b0f17;
+				--bg-scrim: rgba(2, 6, 23, 0.80);
+				--bg-card: rgba(15, 23, 42, 0.90);
+				--bg-card-inner: rgba(2, 6, 23, 0.62);
+				--bg-header-acc: rgba(30, 41, 59, 0.86);
+				--bg-header-acc-hover: rgba(30, 41, 59, 1);
+				--bg-input: #0f172a;
+				--bg-input-focus: #111c33;
+				--bg-pill: rgba(255, 255, 255, 0.05);
+				--bg-pill-hover: rgba(255, 255, 255, 0.10);
+				--bg-modal: #0f172a;
+				--bg-modal-bar: #020617;
+				--bg-dropdown: #020617;
+				--border-subtle: rgba(255, 255, 255, 0.10);
+				--border-strong: rgba(255, 255, 255, 0.16);
+				--text-primary: #f8fafc;
+				--text-secondary: #cbd5e1;
+				--text-muted: #94a3b8;
+				--shadow-card: 0 12px 32px -12px rgba(2, 6, 23, 0.65);
+			}
+
+			html[data-theme="light"] {
+				--bg-body: #f1f5f9;
+				--bg-scrim: rgba(241, 245, 249, 0.84);
+				--bg-card: rgba(255, 255, 255, 0.92);
+				--bg-card-inner: rgba(248, 250, 252, 0.92);
+				--bg-header-acc: rgba(241, 245, 249, 0.95);
+				--bg-header-acc-hover: rgba(226, 232, 240, 0.95);
+				--bg-input: #ffffff;
+				--bg-input-focus: #f8fafc;
+				--bg-pill: rgba(15, 23, 42, 0.05);
+				--bg-pill-hover: rgba(15, 23, 42, 0.09);
+				--bg-modal: #ffffff;
+				--bg-modal-bar: #f8fafc;
+				--bg-dropdown: #ffffff;
+				--border-subtle: rgba(15, 23, 42, 0.10);
+				--border-strong: rgba(15, 23, 42, 0.18);
+				--text-primary: #0f172a;
+				--text-secondary: #334155;
+				--text-muted: #64748b;
+				--shadow-card: 0 12px 28px -12px rgba(15, 23, 42, 0.14);
+			}
+
 			* {
 				box-sizing: border-box;
 			}
 
 			html {
 				scroll-behavior: smooth;
-				-ms-scroll-behavior: smooth;
-				-webkit-scroll-behavior: smooth;
+				font-size: 16px;
+				transition: font-size 0.25s var(--ease-smooth);
 			}
 
 			body {
-				font-family: 'Rubik', sans-serif;
+				font-family: var(--app-font-family);
+				font-weight: var(--app-font-weight);
 				margin: 0;
 				padding: 0;
-				background: url("gif/wallp.gif") center center fixed;
-				background-color: #121212;
+				background-image: var(--wallpaper-url);
+				background-position: center center;
+				background-attachment: fixed;
+				background-color: var(--bg-body);
 				background-size: cover;
 				background-repeat: no-repeat;
-				color: #f5f5f5;
+				color: var(--text-primary);
 				overflow-x: hidden;
+				transition: background-color 0.35s var(--ease-smooth), color 0.3s var(--ease-smooth);
 			}
 
-			/* Preserved & Refined Blink Animation */
+			/* Theme-Aware Surface Utilities */
+			.theme-scrim {
+				background-color: var(--bg-scrim);
+				transition: background-color 0.35s var(--ease-smooth);
+			}
+
+			.theme-card {
+				background-color: var(--bg-card);
+				border: 1px solid var(--border-subtle);
+				box-shadow: var(--shadow-card);
+				transition: background-color 0.3s var(--ease-smooth), border-color 0.25s ease, box-shadow 0.3s ease;
+			}
+
+			.theme-card:hover {
+				border-color: var(--border-strong);
+			}
+
+			.theme-inner-card {
+				background-color: var(--bg-card-inner);
+				border: 1px solid var(--border-subtle);
+				transition: background-color 0.3s var(--ease-smooth), border-color 0.25s ease, transform 0.25s var(--ease-smooth);
+			}
+
+			.theme-inner-card:hover {
+				border-color: rgba(var(--accent-rgb), 0.35);
+			}
+
+			.theme-acc-bar {
+				background-color: var(--bg-header-acc);
+				transition: background-color 0.22s ease;
+			}
+
+			.theme-acc-bar:hover {
+				background-color: var(--bg-header-acc-hover);
+			}
+
+			.theme-modal-surface {
+				background-color: var(--bg-modal);
+				border: 1px solid var(--border-strong);
+			}
+
+			.theme-modal-bar {
+				background-color: var(--bg-modal-bar);
+				border-color: var(--border-subtle);
+			}
+
+			.theme-divider {
+				border-color: var(--border-subtle);
+			}
+
+			.theme-divide-y > :not([hidden]) ~ :not([hidden]) {
+				border-top-width: 1px;
+				border-color: var(--border-subtle);
+			}
+
+			.text-t-primary {
+				color: var(--text-primary);
+			}
+
+			.text-t-secondary {
+				color: var(--text-secondary);
+			}
+
+			.text-t-muted {
+				color: var(--text-muted);
+			}
+
+			.bg-t-pill {
+				background-color: var(--bg-pill);
+				border: 1px solid var(--border-subtle);
+			}
+
+			.bg-t-pill:hover {
+				background-color: var(--bg-pill-hover);
+			}
+
+			/* Dynamic Accent Utilities */
+			.text-accent {
+				color: var(--accent-color);
+			}
+
+			.bg-accent {
+				background-color: var(--accent-color);
+			}
+
+			.bg-accent-soft {
+				background-color: var(--accent-soft);
+				border-color: var(--accent-border);
+			}
+
+			.border-accent-dyn {
+				border-color: var(--accent-border);
+			}
+
+			/* Subtle Interactive Button Micro-Animations */
+			.btn-smooth {
+				transition: transform 0.2s var(--ease-smooth), background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+			}
+
+			.btn-smooth:hover {
+				transform: translateY(-1px);
+				box-shadow: 0 4px 12px -4px rgba(var(--accent-rgb), 0.28);
+			}
+
+			.btn-smooth:active {
+				transform: translateY(0) scale(0.97);
+			}
+
+			/* Refined Blink Animation */
 			.blink {
-				animation: blinker 4s linear infinite;
+				animation: blinker 4.5s ease-in-out infinite;
 			}
 
 			@keyframes blinker {
 				0%, 100% {
-					color: #f8fafc;
+					color: var(--text-primary);
 				}
-				25% {
-					color: #38bdf8;
+				33% {
+					color: var(--accent-color);
 				}
-				50% {
+				66% {
 					color: #fa8072;
-				}
-				75% {
-					color: #3cb371;
 				}
 			}
 
-			/* Preserved Auto-Slider CSS from style.css */
+			/* Preserved Auto-Slider CSS */
 			.auto-slider {
 				display: block;
 				position: relative;
@@ -133,45 +299,87 @@
 				width: 100%;
 				max-width: 720px;
 				height: 6px;
-				background: #e41b17;
+				background: var(--accent-color);
 				position: absolute;
 				bottom: 0;
 				animation: indicating 5s ease infinite;
 			}
 
-			/* Accordion Smooth Panel */
+			/* Accordion Smooth Panel & Subtle Content Fade */
 			.accordion-panel {
 				display: grid;
 				grid-template-rows: 0fr;
-				transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+				opacity: 0.4;
+				transition: grid-template-rows 0.36s var(--ease-smooth), opacity 0.28s ease;
 			}
 
 			.accordion-panel.is-open {
 				grid-template-rows: 1fr;
+				opacity: 1;
 			}
 
 			.accordion-inner {
 				overflow: hidden;
 			}
 
-			/* Gallery Thumbnail Transitions */
-			.img-slide {
-				opacity: 0.55;
-				filter: blur(0.8px);
-				transition: opacity 0.35s ease, filter 0.35s ease, border-color 0.35s ease;
+			/* Gallery Slide Smooth Entrance & Thumbnails */
+			@keyframes slideReveal {
+				from {
+					opacity: 0.25;
+					transform: scale(1.015);
+				}
+				to {
+					opacity: 1;
+					transform: scale(1);
+				}
 			}
 
-			.aktif,
+			.slide.is-active-slide {
+				animation: slideReveal 0.38s var(--ease-smooth) forwards;
+			}
+
+			.img-slide {
+				opacity: 0.55;
+				filter: blur(0.6px);
+				transition: opacity 0.3s ease, filter 0.3s ease, border-color 0.3s ease, transform 0.25s var(--ease-smooth);
+			}
+
 			.img-slide:hover {
+				opacity: 0.92;
+				filter: none;
+				transform: translateY(-2px);
+			}
+
+			.aktif {
 				opacity: 1;
 				filter: none;
+				border-color: var(--accent-color) !important;
+				box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.35);
 			}
 
 			/* Bio Data Hover & Tap Overlay */
+			.bio-card {
+				transition: transform 0.28s var(--ease-smooth), border-color 0.25s ease, box-shadow 0.28s ease;
+			}
+
+			.bio-card:hover {
+				transform: translateY(-2px);
+				border-color: var(--accent-border);
+				box-shadow: 0 10px 24px -10px rgba(var(--accent-rgb), 0.25);
+			}
+
+			.bio-card .bio-avatar {
+				transition: transform 0.35s var(--ease-smooth);
+			}
+
+			.bio-card:hover .bio-avatar {
+				transform: scale(1.04);
+			}
+
 			.bio-card .bio-overlay {
 				opacity: 0;
-				transform: translateY(6px);
-				transition: opacity 0.3s ease, transform 0.3s ease;
+				transform: translateY(8px);
+				transition: opacity 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
 				pointer-events: none;
 			}
 
@@ -182,17 +390,22 @@
 				pointer-events: auto;
 			}
 
-			/* Custom Toggle Switch */
+			/* Custom Toggle Switch with Gentle Spring */
 			.custom-switch {
 				position: relative;
 				width: 48px;
 				height: 26px;
 				border-radius: 9999px;
-				background-color: #1e293b;
-				border: 1px solid rgba(148, 163, 184, 0.25);
+				background-color: rgba(100, 116, 139, 0.28);
+				border: 1px solid var(--border-strong);
 				cursor: pointer;
-				transition: background-color 0.25s ease, border-color 0.25s ease;
+				transition: background-color 0.28s var(--ease-smooth), border-color 0.28s ease, box-shadow 0.25s ease;
 				flex-shrink: 0;
+			}
+
+			.custom-switch:hover:not([aria-disabled="true"]) {
+				border-color: var(--accent-color);
+				box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
 			}
 
 			.custom-switch::after {
@@ -204,12 +417,13 @@
 				height: 18px;
 				border-radius: 9999px;
 				background-color: #cbd5e1;
-				transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+				box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+				transition: transform 0.3s var(--ease-spring), background-color 0.25s ease;
 			}
 
 			.custom-switch[aria-checked="true"] {
-				background-color: #1e90ff;
-				border-color: #38bdf8;
+				background-color: var(--accent-color);
+				border-color: var(--accent-color);
 			}
 
 			.custom-switch[aria-checked="true"]::after {
@@ -222,12 +436,68 @@
 				opacity: 0.85;
 			}
 
-			/* Custom Dropdown Styles (Zero Native Select) */
-			.c-dropdown-menu {
+			/* Modal Smooth Entrance & Exit */
+			.modal-backdrop {
 				opacity: 0;
-				transform: translateY(-4px) scale(0.98);
 				pointer-events: none;
-				transition: opacity 0.18s ease, transform 0.18s ease;
+				transition: opacity 0.25s var(--ease-smooth);
+			}
+
+			.modal-backdrop.is-open {
+				opacity: 1;
+				pointer-events: auto;
+			}
+
+			.modal-dialog {
+				opacity: 0;
+				transform: translateY(12px) scale(0.97);
+				transition: opacity 0.28s var(--ease-smooth), transform 0.28s var(--ease-smooth);
+			}
+
+			.modal-backdrop.is-open .modal-dialog {
+				opacity: 1;
+				transform: translateY(0) scale(1);
+			}
+
+			/* Toast Popup Smooth Entrance & Exit */
+			.toast-popup {
+				opacity: 0;
+				transform: translateY(14px) scale(0.96);
+				pointer-events: none;
+				transition: opacity 0.26s var(--ease-smooth), transform 0.26s var(--ease-smooth);
+			}
+
+			.toast-popup.is-visible {
+				opacity: 1;
+				transform: translateY(0) scale(1);
+				pointer-events: auto;
+			}
+
+			/* Custom Dropdown Styles (Zero Native Select) */
+			.c-dropdown-trigger {
+				background-color: var(--bg-input);
+				border: 1px solid var(--border-strong);
+				color: var(--text-primary);
+				transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+			}
+
+			.c-dropdown-trigger:hover {
+				border-color: rgba(var(--accent-rgb), 0.55);
+			}
+
+			.c-dropdown.is-open .c-dropdown-trigger {
+				border-color: var(--accent-color);
+				box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.16);
+			}
+
+			.c-dropdown-menu {
+				background-color: var(--bg-dropdown);
+				border: 1px solid var(--border-strong);
+				box-shadow: 0 14px 30px -8px rgba(2, 6, 23, 0.35);
+				opacity: 0;
+				transform: translateY(-6px) scale(0.98);
+				pointer-events: none;
+				transition: opacity 0.2s var(--ease-smooth), transform 0.2s var(--ease-smooth);
 			}
 
 			.c-dropdown.is-open .c-dropdown-menu {
@@ -240,18 +510,44 @@
 				transform: rotate(180deg);
 			}
 
+			.c-dropdown-item {
+				transition: background-color 0.16s ease, padding-left 0.16s var(--ease-smooth), color 0.16s ease;
+			}
+
+			.c-dropdown-item:hover {
+				background-color: var(--accent-soft);
+				padding-left: 0.95rem;
+			}
+
 			/* Custom Radio Styles (Zero Native Radio) */
 			.c-radio-option {
-				transition: border-color 0.2s ease, background-color 0.2s ease;
+				background-color: var(--bg-input);
+				border: 1px solid var(--border-strong);
+				transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.2s var(--ease-smooth), box-shadow 0.22s ease;
+			}
+
+			.c-radio-option:hover {
+				border-color: rgba(var(--accent-rgb), 0.5);
+				transform: translateY(-1px);
+			}
+
+			.c-radio-option:active {
+				transform: scale(0.98);
 			}
 
 			.c-radio-option[aria-checked="true"] {
-				border-color: #1e90ff;
-				background-color: rgba(30, 144, 255, 0.12);
+				border-color: var(--accent-color);
+				background-color: var(--accent-soft);
+				box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.14);
 			}
 
 			.c-radio-option[aria-checked="true"] .c-radio-dot {
-				border-color: #38bdf8;
+				border-color: var(--accent-color);
+			}
+
+			.c-radio-dot-inner {
+				background-color: var(--accent-color);
+				transition: transform 0.24s var(--ease-spring), opacity 0.2s ease;
 			}
 
 			.c-radio-option[aria-checked="true"] .c-radio-dot-inner {
@@ -261,42 +557,62 @@
 
 			/* Custom Input Styles */
 			.c-input {
-				background-color: #0f172a;
-				border: 1px solid rgba(148, 163, 184, 0.22);
-				color: #f8fafc;
-				border-radius: 0.625rem;
+				background-color: var(--bg-input);
+				border: 1px solid var(--border-strong);
+				color: var(--text-primary);
+				border-radius: 0.75rem;
 				padding: 0.55rem 0.85rem;
 				font-size: 0.875rem;
-				font-family: 'Rubik', sans-serif;
+				font-family: var(--app-font-family);
+				font-weight: var(--app-font-weight);
 				width: 100%;
 				outline: none;
-				transition: border-color 0.2s ease, background-color 0.2s ease;
+				transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s var(--ease-smooth);
 			}
 
 			.c-input:hover {
-				border-color: rgba(148, 163, 184, 0.4);
+				border-color: rgba(var(--accent-rgb), 0.45);
 			}
 
 			.c-input:focus {
-				border-color: #1e90ff;
-				background-color: #111c33;
+				border-color: var(--accent-color);
+				background-color: var(--bg-input-focus);
+				box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
+				transform: translateY(-0.5px);
 			}
 
-			/* Floating Corner GIFs */
+			.c-input:disabled {
+				opacity: 0.5;
+				cursor: not-allowed;
+			}
+
+			/* Floating Corner GIFs with Subtle Breathing Float */
+			@keyframes gentleFloat {
+				0%, 100% {
+					transform: translateY(0px);
+				}
+				50% {
+					transform: translateY(-4px);
+				}
+			}
+
 			.img-abs {
 				display: block;
 				position: fixed;
-				width: 44px;
-				height: 44px;
+				width: 42px;
+				height: 42px;
 				z-index: 30;
 				pointer-events: none;
 				opacity: 0.88;
+				border-radius: 9999px;
+				animation: gentleFloat 5s ease-in-out infinite;
+				transition: opacity 0.3s ease;
 			}
 
 			@media (min-width: 640px) {
 				.img-abs {
-					width: 50px;
-					height: 50px;
+					width: 48px;
+					height: 48px;
 				}
 			}
 
@@ -312,19 +628,20 @@
 				border: none;
 				appearance: none;
 				-webkit-appearance: none;
-				background-color: rgba(15, 23, 42, 0.65);
+				background-color: rgba(15, 23, 42, 0.35);
 			}
 
 			progress.scroll-progress::-webkit-progress-bar {
-				background-color: rgba(15, 23, 42, 0.65);
+				background-color: rgba(15, 23, 42, 0.35);
 			}
 
 			progress.scroll-progress::-webkit-progress-value {
-				background-color: #1e90ff;
+				background-color: var(--accent-color);
+				transition: background-color 0.25s ease;
 			}
 
 			progress.scroll-progress::-moz-progress-bar {
-				background-color: #1e90ff;
+				background-color: var(--accent-color);
 			}
 
 			/* Clean Custom Scrollbar */
@@ -334,16 +651,16 @@
 			}
 
 			::-webkit-scrollbar-track {
-				background: #0b0f17;
+				background: transparent;
 			}
 
 			::-webkit-scrollbar-thumb {
-				background: #334155;
+				background: rgba(100, 116, 139, 0.45);
 				border-radius: 9999px;
 			}
 
 			::-webkit-scrollbar-thumb:hover {
-				background: #475569;
+				background: var(--accent-color);
 			}
 
 			@media print {
@@ -360,156 +677,149 @@
 
 				.accordion-panel {
 					grid-template-rows: 1fr !important;
+					opacity: 1 !important;
 				}
 			}
 		</style>
 	</head>
-	<body class="min-h-screen antialiased selection:bg-dodger selection:text-white">
-		<!-- Preserved Audio Elements -->
-		<audio id="klik1" src="media/sound/klik1.m4a" preload="auto"></audio>
-		<audio id="klik2" src="media/sound/klik2.m4a" preload="auto"></audio>
-		<audio id="f1" src="media/sound/s1.mp3" preload="auto"></audio>
-		<audio id="f2" src="media/sound/s2.mp3" preload="auto"></audio>
-		<audio id="f3" src="media/sound/s3.mp3" preload="auto"></audio>
-		<audio id="f4" src="media/sound/s4.mp3" preload="auto"></audio>
+	<body class="min-h-screen antialiased">
+		<!-- Preserved Audio Elements (Fallback if local files exist; Web Audio Synthesizer handles standalone playback) -->
+		<audio id="klik1" src="media/sound/klik1.m4a" preload="none"></audio>
+		<audio id="klik2" src="media/sound/klik2.m4a" preload="none"></audio>
+		<audio id="f1" src="media/sound/s1.mp3" preload="none"></audio>
+		<audio id="f2" src="media/sound/s2.mp3" preload="none"></audio>
+		<audio id="f3" src="media/sound/s3.mp3" preload="none"></audio>
+		<audio id="f4" src="media/sound/s4.mp3" preload="none"></audio>
 
-		<!-- Ambient Scrim over Animated Wallpaper -->
-		<div class="fixed inset-0 bg-slate-950/80 backdrop-blur-[2px] pointer-events-none z-0"></div>
+		<!-- Ambient Scrim over Cached Internet Wallpaper -->
+		<div class="theme-scrim fixed inset-0 backdrop-blur-[2px] pointer-events-none z-0"></div>
 
-		<!-- Preserved 6 Floating Corner/Edge GIFs -->
+		<!-- 6 Floating Corner/Edge Internet GIFs -->
 		<div id="floatingGifsContainer">
-			<img class="img-abs" src="gif/abs1.gif" alt="Decor 1" style="top: 0%; left: 0%" />
-			<img class="img-abs" src="gif/abs2.gif" alt="Decor 2" style="top: 0%; right: 1%" />
-			<img class="img-abs" src="gif/abs5.gif" alt="Decor 5" style="bottom: 50%; left: 0%" />
-			<img class="img-abs" src="gif/abs6.gif" alt="Decor 6" style="bottom: 50%; right: 1%" />
-			<img class="img-abs" src="gif/abs3.gif" alt="Decor 3" style="bottom: 1%; left: 0%" />
-			<img class="img-abs" src="gif/abs4.gif" alt="Decor 4" style="bottom: 1%; right: 1%" />
+			<img class="img-abs cached-gif" data-gif-key="abs1" src="https://media.giphy.com/media/LpDmM2wSt6Hm5fKJVa/giphy.gif" alt="Decor 1" style="top: 0.5%; left: 0.5%; animation-delay: 0s;" />
+			<img class="img-abs cached-gif" data-gif-key="abs2" src="https://media.giphy.com/media/M90mJvfWfd5mbUuULX/giphy.gif" alt="Decor 2" style="top: 0.5%; right: 1%; animation-delay: 0.8s;" />
+			<img class="img-abs cached-gif" data-gif-key="abs5" src="https://media.giphy.com/media/26FLdmIp6wJr91JAI/giphy.gif" alt="Decor 5" style="bottom: 50%; left: 0.5%; animation-delay: 1.6s;" />
+			<img class="img-abs cached-gif" data-gif-key="abs6" src="https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif" alt="Decor 6" style="bottom: 50%; right: 1%; animation-delay: 2.4s;" />
+			<img class="img-abs cached-gif" data-gif-key="abs3" src="https://media.giphy.com/media/3o7abB06u9bNzA8lu8/giphy.gif" alt="Decor 3" style="bottom: 1%; left: 0.5%; animation-delay: 3.2s;" />
+			<img class="img-abs cached-gif" data-gif-key="abs4" src="https://media.giphy.com/media/l4pTdcifPZLpDjL1e/giphy.gif" alt="Decor 4" style="bottom: 1%; right: 1%; animation-delay: 4s;" />
 		</div>
 
 		<!-- Main Content Wrapper -->
 		<main class="relative z-10 max-w-2xl mx-auto px-3 sm:px-5 pt-4 pb-16 space-y-6">
-			<!-- Preserved Commented Auto-Slider Reference -->
-			<!--
-			<section class="auto-slider">
-				<div id="slider">
-					<figure>
-						<img src="images/slide1.jpg" class="slidess">
-						<img src="images/slide2.jpg" class="slidess">
-						<img src="images/slide3.jpg" class="slidess">
-						<img src="images/slide4.jpg" class="slidess">
-						<img src="images/slide5.jpg" class="slidess">
-					</figure>
-					<div class="indicator"></div>
-				</div>
-			</section>
-			-->
-
 			<!-- Top Minimal Control Bar -->
-			<header class="no-print flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10">
-				<div class="flex items-center gap-2.5">
-					<span class="inline-flex h-2 w-2 rounded-full bg-seagreen"></span>
-					<span id="headerCoupleBadge" class="text-xs sm:text-sm font-medium text-slate-200 tracking-wide">Hardian's &amp; Annah's</span>
-					<span id="storageStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-slate-800/90 text-slate-400 border border-white/5" title="Data tersimpan di Cache &amp; Cookie">
-						<i class="fa fa-database text-dodger text-[10px]"></i>
-						<span>Cache &amp; Cookie</span>
+			<header class="no-print theme-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl">
+				<div class="flex items-center gap-2 min-w-0">
+					<span class="inline-flex h-2.5 w-2.5 rounded-full bg-seagreen shrink-0"></span>
+					<span id="headerCoupleBadge" class="text-xs sm:text-sm font-medium text-t-primary tracking-wide truncate">Hardian's &amp; Annah's</span>
+					<span id="storageStatusBadge" class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] bg-t-pill text-t-muted" title="Data &amp; GIF tersimpan di Cache &amp; Cookie">
+						<i class="fa-solid fa-circle-notch fa-spin text-accent text-[10px]"></i>
+						<span>Memuat Cache</span>
 					</span>
 				</div>
-				<div class="flex items-center gap-1.5">
-					<button type="button" id="btnToggleSound" onclick="toggleSoundMute()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700/80 text-slate-200 border border-white/10 transition-colors" title="Suara Efek">
-						<i id="soundIcon" class="fa fa-volume-up text-dodger"></i>
+				<div class="flex items-center gap-1.5 flex-wrap">
+					<button type="button" id="btnToggleSound" onclick="toggleSoundMute()" class="btn-smooth inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-t-pill text-t-secondary" title="Suara Efek">
+						<i id="soundIcon" class="fa-solid fa-volume-high text-accent"></i>
 						<span id="soundLabel" class="hidden sm:inline">Suara</span>
 					</button>
-					<button type="button" onclick="openEditModal('tentang')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-dodger/15 hover:bg-dodger/25 text-sky-300 border border-dodger/35 transition-colors">
-						<i class="fa fa-sliders text-dodger"></i>
+					<button type="button" id="btnToggleVibrate" onclick="toggleVibrationMute()" class="btn-smooth inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-t-pill text-t-secondary" title="Efek Getar">
+						<i id="vibrateIcon" class="fa-solid fa-mobile-screen-button text-accent"></i>
+						<span id="vibrateLabel" class="hidden sm:inline">Getar</span>
+					</button>
+					<button type="button" onclick="openEditModal('tampilan')" class="btn-smooth inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-t-pill text-t-secondary" title="Pengaturan Tampilan">
+						<i class="fa-solid fa-palette text-accent"></i>
+						<span class="hidden sm:inline">Tampilan</span>
+					</button>
+					<button type="button" onclick="openEditModal('tentang')" class="btn-smooth inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent-soft text-accent border border-accent-dyn">
+						<i class="fa-solid fa-sliders"></i>
 						<span>Edit Data</span>
 					</button>
-					<button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700/80 text-slate-200 border border-white/10 transition-colors" title="Cetak Halaman">
-						<i class="fa fa-print text-slate-300"></i>
+					<button type="button" onclick="klik1(); triggerHaptic(12); window.print()" class="btn-smooth inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-t-pill text-t-secondary" title="Cetak Halaman">
+						<i class="fa-solid fa-print"></i>
 					</button>
 				</div>
 			</header>
 
 			<!-- SECTION 1: INTRO'S -->
-			<section class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden">
+			<section class="theme-card rounded-2xl overflow-hidden">
 				<div class="relative">
-					<img src="gif/wall1.gif" alt="Intro Banner" class="w-full h-auto object-cover block" />
-					<div class="px-4 py-2.5 bg-slate-950/90 border-t border-b border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+					<img data-gif-key="wall1" src="https://media.giphy.com/media/26BRv0ThflsHCqDrG/giphy.gif" alt="Intro Banner" class="cached-gif w-full max-h-56 object-cover block" />
+					<div class="theme-modal-bar px-4 py-2.5 border-t border-b theme-divider flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
 						<h4 class="blink text-base sm:text-lg font-semibold tracking-wide text-center sm:text-left">Intro's</h4>
-						<div class="flex items-center justify-center sm:justify-end gap-2 text-xs text-slate-400">
-							<i class="fa fa-music text-salmon text-[11px]"></i>
-							<span id="quotation" class="italic text-slate-300">"Kita Ada Karna Cinta"</span>
-							<span id="source" class="px-1.5 py-0.5 rounded bg-white/5 text-[10px] uppercase tracking-wider text-slate-400">Pop</span>
+						<div class="flex items-center justify-center sm:justify-end gap-2 text-xs text-t-muted">
+							<i class="fa-solid fa-music text-salmon text-[11px]"></i>
+							<span id="quotation" class="italic text-t-secondary">"Kita Ada Karna Cinta"</span>
+							<span id="source" class="px-1.5 py-0.5 rounded bg-t-pill text-[10px] uppercase tracking-wider text-t-muted">Pop</span>
 						</div>
 					</div>
 				</div>
 
 				<div class="p-3 sm:p-4 space-y-3">
 					<!-- ACCORDION 1: TENTANG HUBUNGAN -->
-					<div class="rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden">
-						<div class="flex items-center justify-between bg-slate-800/85 hover:bg-slate-800 transition-colors">
-							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-slate-100 focus:outline-none" data-acc-target="panelTentang" onclick="toggleAccordion(this); klik1()">
-								<i class="fa fa-caret-down text-dodger transition-transform duration-200 acc-caret"></i>
+					<div class="theme-inner-card rounded-xl overflow-hidden">
+						<div class="theme-acc-bar flex items-center justify-between">
+							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-t-primary focus:outline-none" data-acc-target="panelTentang" onclick="toggleAccordion(this); klik1(); triggerHaptic(12)">
+								<i class="fa-solid fa-chevron-down text-accent text-xs transition-transform duration-200 acc-caret"></i>
 								<span>Tentang Hubungan</span>
-								<img src="gif/gif1.gif" alt="GIF 1" class="w-8 h-auto inline-block align-middle" />
+								<img data-gif-key="gif1" src="https://media.giphy.com/media/LpDmM2wSt6Hm5fKJVa/giphy.gif" alt="GIF 1" class="cached-gif w-7 h-7 object-contain inline-block align-middle rounded" />
 							</button>
-							<button type="button" onclick="openEditModal('tentang')" class="no-print mr-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-dodger/20 text-slate-300 hover:text-sky-300 border border-white/10 transition-colors" title="Edit Tentang Hubungan">
-								<i class="fa fa-pencil text-[11px] text-dodger"></i>
+							<button type="button" onclick="openEditModal('tentang')" class="btn-smooth no-print mr-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-t-pill text-t-secondary" title="Edit Tentang Hubungan">
+								<i class="fa-solid fa-pen-to-square text-[11px] text-accent"></i>
 								<span>Edit</span>
 							</button>
 						</div>
 						<div id="panelTentang" class="accordion-panel is-open">
 							<div class="accordion-inner">
-								<div class="p-3.5 sm:p-4 border-t border-white/10 space-y-2.5">
+								<div class="p-3.5 sm:p-4 border-t theme-divider space-y-2.5">
 									<div class="flex flex-wrap items-center justify-between gap-2">
-										<p class="text-sm sm:text-base font-medium text-slate-100 flex items-center gap-2">
-											<i class="fa fa-venus-mars text-salmon"></i>
+										<p class="text-sm sm:text-base font-medium text-t-primary flex items-center gap-2">
+											<i class="fa-solid fa-venus-mars text-salmon"></i>
 											<span id="displayRelTitle">Hardian's &amp; Annah's Relationship!</span>
-											<span id="displayRelSymbol" class="text-salmon">♥</span>
+											<span id="displayRelSymbol" class="text-salmon"><i class="fa-solid fa-heart"></i></span>
 										</p>
-										<span id="displayRelCategory" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-dodger/15 text-sky-300 border border-dodger/30">Pacaran</span>
+										<span id="displayRelCategory" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-accent-soft text-accent border border-accent-dyn">Pacaran</span>
 									</div>
-									<p id="displayRelNote" class="text-xs sm:text-sm text-slate-400 leading-relaxed hidden"></p>
+									<p id="displayRelNote" class="text-xs sm:text-sm text-t-muted leading-relaxed hidden"></p>
 								</div>
 							</div>
 						</div>
 					</div>
 
 					<!-- ACCORDION 2: STATUS HUBUNGAN -->
-					<div class="rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden">
-						<div class="flex items-center justify-between bg-slate-800/85 hover:bg-slate-800 transition-colors">
-							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-slate-100 focus:outline-none" data-acc-target="panelStatus" onclick="toggleAccordion(this); klik1()">
-								<i class="fa fa-caret-down text-dodger transition-transform duration-200 acc-caret"></i>
+					<div class="theme-inner-card rounded-xl overflow-hidden">
+						<div class="theme-acc-bar flex items-center justify-between">
+							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-t-primary focus:outline-none" data-acc-target="panelStatus" onclick="toggleAccordion(this); klik1(); triggerHaptic(12)">
+								<i class="fa-solid fa-chevron-down text-accent text-xs transition-transform duration-200 acc-caret"></i>
 								<span>Status Hubungan</span>
-								<img src="gif/gif2.gif" alt="GIF 2" class="w-8 h-auto inline-block align-middle" />
+								<img data-gif-key="gif2" src="https://media.giphy.com/media/M90mJvfWfd5mbUuULX/giphy.gif" alt="GIF 2" class="cached-gif w-7 h-7 object-contain inline-block align-middle rounded" />
 							</button>
-							<button type="button" onclick="openEditModal('status')" class="no-print mr-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-dodger/20 text-slate-300 hover:text-sky-300 border border-white/10 transition-colors" title="Edit Status Hubungan">
-								<i class="fa fa-pencil text-[11px] text-dodger"></i>
+							<button type="button" onclick="openEditModal('status')" class="btn-smooth no-print mr-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-t-pill text-t-secondary" title="Edit Status Hubungan">
+								<i class="fa-solid fa-pen-to-square text-[11px] text-accent"></i>
 								<span>Edit</span>
 							</button>
 						</div>
 						<div id="panelStatus" class="accordion-panel is-open">
 							<div class="accordion-inner">
-								<div class="p-3.5 sm:p-4 border-t border-white/10 divide-y divide-white/10 text-xs sm:text-sm">
+								<div class="p-3.5 sm:p-4 border-t theme-divider theme-divide-y text-xs sm:text-sm">
 									<!-- Sejak -->
 									<div class="py-2.5 first:pt-0 flex flex-wrap items-center justify-between gap-2">
-										<span class="text-slate-300 flex items-center gap-2">
-											<i class="fa fa-heart text-salmon w-4 text-center"></i>
+										<span class="text-t-secondary flex items-center gap-2">
+											<i class="fa-solid fa-heart text-salmon w-4 text-center"></i>
 											<span>Sejak:</span>
 										</span>
-										<span id="sejak" class="font-medium text-slate-100 px-2.5 py-0.5 rounded-md bg-white/5 border border-white/10">11-Oktober-2022</span>
+										<span id="sejak" class="font-medium text-t-primary px-2.5 py-0.5 rounded-md bg-t-pill">11-Oktober-2022</span>
 									</div>
 
 									<!-- Lamanya Hubungan -->
 									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-										<span class="text-slate-300 flex items-center gap-2">
-											<i class="fa fa-circle-o-notch fa-spin text-dodger w-4 text-center"></i>
+										<span class="text-t-secondary flex items-center gap-2">
+											<i class="fa-solid fa-circle-notch fa-spin text-accent w-4 text-center"></i>
 											<span>Lamanya Hubungan:</span>
 										</span>
 										<div id="umur" class="flex flex-wrap items-center gap-1.5 sm:justify-end tabular-nums">
-											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">
+											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
 												+<span class="hari">-</span><span class="jam">-</span><span class="mnt">-</span><span class="dtk">-</span>
 											</span>
-											<u class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">
+											<u class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-accent-soft text-accent border border-accent-dyn">
 												<span class="tahun">-</span>&nbsp;(<span class="bulan">-</span>)
 											</u>
 										</div>
@@ -517,29 +827,29 @@
 
 									<!-- Mensiv -->
 									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-										<span class="text-slate-300 flex items-center gap-2">
-											<i class="fa fa-spinner fa-pulse text-dodger w-4 text-center"></i>
-											<span id="mensivLabelDisplay">Mensiv ke-35:</span>
+										<span class="text-t-secondary flex items-center gap-2">
+											<i class="fa-solid fa-spinner fa-spin-pulse text-accent w-4 text-center"></i>
+											<span id="mensivLabelDisplay">Mensiv ke-:</span>
 										</span>
 										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end tabular-nums">
-											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">
+											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
 												<span id="menujuH"></span><span id="menuju">-</span>
 											</span>
-											<u id="mensivDateDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">11-April-2025</u>
+											<u id="mensivDateDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-accent-soft text-accent border border-accent-dyn">-</u>
 										</div>
 									</div>
 
 									<!-- Rencana Menikah -->
 									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-										<span class="text-slate-300 flex items-center gap-2">
-											<i class="fa fa-spinner fa-pulse text-salmon w-4 text-center"></i>
+										<span class="text-t-secondary flex items-center gap-2">
+											<i class="fa-solid fa-spinner fa-spin-pulse text-salmon w-4 text-center"></i>
 											<span id="weddingLabelDisplay">Rencana Menikah:</span>
 										</span>
 										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end tabular-nums">
-											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">
+											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
 												<span id="targetPrefix">-</span><span id="target">-</span>
 											</span>
-											<u class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">
+											<u class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-accent-soft text-accent border border-accent-dyn">
 												<span id="weddingDateDisplay">01-Januari-2026</span><span id="targetHSeparator"> : </span><span id="targetH"></span>
 											</u>
 										</div>
@@ -547,13 +857,13 @@
 
 									<!-- Kota Dikunjungi -->
 									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-										<span class="text-slate-300 flex items-center gap-2">
-											<i class="fa fa-map-pin text-salmon w-4 text-center"></i>
+										<span class="text-t-secondary flex items-center gap-2">
+											<i class="fa-solid fa-location-dot text-salmon w-4 text-center"></i>
 											<span>Kota Dikunjungi:</span>
 										</span>
 										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
-											<span id="kotaCountDisplay" class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">6 Kota</span>
-											<u id="kotaListDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">
+											<span id="kotaCountDisplay" class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">6 Kota</span>
+											<u id="kotaListDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-accent-soft text-accent border border-accent-dyn">
 												Jakarta, Bogor, Depok, Tangerang, Bekasi, Sukabumi
 											</u>
 										</div>
@@ -561,28 +871,28 @@
 
 									<!-- Tabungan -->
 									<div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
-										<span class="text-slate-300 flex items-center gap-2">
-											<i class="fa fa-credit-card text-emerald-400 w-4 text-center"></i>
+										<span class="text-t-secondary flex items-center gap-2">
+											<i class="fa-solid fa-wallet text-emerald-500 w-4 text-center"></i>
 											<span>Tabungan:</span>
 										</span>
-										<u id="tabunganDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs sm:text-sm font-semibold tabular-nums bg-cornflower/20 text-sky-300 border border-cornflower/35">55.875,920</u>
+										<u id="tabunganDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs sm:text-sm font-semibold tabular-nums bg-accent-soft text-accent border border-accent-dyn">55.875,920</u>
 									</div>
 
 									<!-- Waktu & Tanggal -->
 									<div class="pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-										<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] border border-white/5">
-											<span class="text-slate-400 flex items-center gap-2 text-xs">
-												<i class="fa fa-clock-o text-dodger"></i>
+										<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-t-pill">
+											<span class="text-t-muted flex items-center gap-2 text-xs">
+												<i class="fa-regular fa-clock text-accent"></i>
 												<span>Waktu:</span>
 											</span>
-											<span id="jam" class="font-medium text-slate-100 tabular-nums text-xs sm:text-sm">-</span>
+											<span id="jam" class="font-medium text-t-primary tabular-nums text-xs sm:text-sm">-</span>
 										</div>
-										<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] border border-white/5">
-											<span class="text-slate-400 flex items-center gap-2 text-xs">
-												<i class="fa fa-calendar text-dodger"></i>
+										<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-t-pill">
+											<span class="text-t-muted flex items-center gap-2 text-xs">
+												<i class="fa-regular fa-calendar-days text-accent"></i>
 												<span>Tanggal:</span>
 											</span>
-											<span id="tanggal" class="font-medium text-slate-100 text-xs sm:text-sm">-</span>
+											<span id="tanggal" class="font-medium text-t-primary text-xs sm:text-sm">-</span>
 										</div>
 									</div>
 								</div>
@@ -591,25 +901,25 @@
 					</div>
 
 					<!-- ACCORDION 3: FITUR -->
-					<div class="rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden">
-						<div class="flex items-center justify-between bg-slate-800/85 hover:bg-slate-800 transition-colors">
-							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-slate-100 focus:outline-none" data-acc-target="panelFitur" onclick="toggleAccordion(this); klik1()">
-								<i class="fa fa-caret-down text-dodger transition-transform duration-200 acc-caret"></i>
+					<div class="theme-inner-card rounded-xl overflow-hidden">
+						<div class="theme-acc-bar flex items-center justify-between">
+							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-t-primary focus:outline-none" data-acc-target="panelFitur" onclick="toggleAccordion(this); klik1(); triggerHaptic(12)">
+								<i class="fa-solid fa-chevron-down text-accent text-xs transition-transform duration-200 acc-caret"></i>
 								<span>Fitur</span>
-								<img src="gif/gif3.gif" alt="GIF 3" class="w-8 h-auto inline-block align-middle" />
+								<img data-gif-key="gif3" src="https://media.giphy.com/media/26FLdmIp6wJr91JAI/giphy.gif" alt="GIF 3" class="cached-gif w-7 h-7 object-contain inline-block align-middle rounded" />
 							</button>
-							<button type="button" onclick="openEditModal('fitur')" class="no-print mr-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-dodger/20 text-slate-300 hover:text-sky-300 border border-white/10 transition-colors" title="Edit Fitur">
-								<i class="fa fa-pencil text-[11px] text-dodger"></i>
+							<button type="button" onclick="openEditModal('fitur')" class="btn-smooth no-print mr-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-t-pill text-t-secondary" title="Edit Fitur">
+								<i class="fa-solid fa-pen-to-square text-[11px] text-accent"></i>
 								<span>Edit</span>
 							</button>
 						</div>
 						<div id="panelFitur" class="accordion-panel is-open">
 							<div class="accordion-inner">
-								<div class="p-3.5 sm:p-4 border-t border-white/10 space-y-3">
+								<div class="p-3.5 sm:p-4 border-t theme-divider space-y-3">
 									<div id="fiturGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-									<div class="pt-2 border-t border-white/10 flex items-center justify-center gap-2">
+									<div class="pt-2 border-t theme-divider flex items-center justify-center gap-2">
 										<p class="text-fitur text-xs sm:text-sm font-bold text-salmon flex items-center gap-1.5">
-											<i class="fa fa-shield"></i>
+											<i class="fa-solid fa-shield-halved"></i>
 											<span id="fiturEngineDisplay">Powered by Avast Anti Virus</span>
 										</p>
 									</div>
@@ -621,115 +931,125 @@
 			</section>
 
 			<!-- SECTION 2: RELATIONSHIP GALLERY'S -->
-			<section class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden">
+			<section class="theme-card rounded-2xl overflow-hidden">
 				<div class="relative">
-					<img src="gif/wall2.gif" alt="Gallery Banner" class="w-full h-auto object-cover block" />
-					<div class="px-4 py-2.5 bg-slate-950/90 border-t border-b border-white/10">
+					<img data-gif-key="wall2" src="https://media.giphy.com/media/l4pTdcifPZLpDjL1e/giphy.gif" alt="Gallery Banner" class="cached-gif w-full max-h-56 object-cover block" />
+					<div class="theme-modal-bar px-4 py-2.5 border-t border-b theme-divider">
 						<h4 class="blink text-base sm:text-lg font-semibold tracking-wide text-center">Relationship Gallery's</h4>
 					</div>
 				</div>
 
 				<div class="p-3 sm:p-4 space-y-3">
-					<div class="relative rounded-xl overflow-hidden bg-slate-950 border border-white/10">
+					<div class="relative rounded-xl overflow-hidden bg-slate-950 border theme-divider">
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">1 / 9</span>
-							<img src="media/photo/cp01.jpg" alt="Gallery 1" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp01.jpg" onerror="handlePhotoFallback(this, 1)" alt="Gallery 1" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">2 / 9</span>
-							<img src="media/photo/cp02.jpg" alt="Gallery 2" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp02.jpg" onerror="handlePhotoFallback(this, 2)" alt="Gallery 2" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">3 / 9</span>
-							<img src="media/photo/cp03.jpg" alt="Gallery 3" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp03.jpg" onerror="handlePhotoFallback(this, 3)" alt="Gallery 3" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">4 / 9</span>
-							<img src="media/photo/cp04.jpg" alt="Gallery 4" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp04.jpg" onerror="handlePhotoFallback(this, 4)" alt="Gallery 4" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">5 / 9</span>
-							<img src="media/photo/cp05.jpg" alt="Gallery 5" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp05.jpg" onerror="handlePhotoFallback(this, 5)" alt="Gallery 5" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">6 / 9</span>
-							<img src="media/photo/cp06.jpg" alt="Gallery 6" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp06.jpg" onerror="handlePhotoFallback(this, 6)" alt="Gallery 6" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">7 / 9</span>
-							<img src="media/photo/cp07.jpg" alt="Gallery 7" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp07.jpg" onerror="handlePhotoFallback(this, 7)" alt="Gallery 7" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">8 / 9</span>
-							<img src="media/photo/cp08.jpg" alt="Gallery 8" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp08.jpg" onerror="handlePhotoFallback(this, 8)" alt="Gallery 8" class="w-full max-h-[420px] object-cover block" />
 						</div>
 						<div class="slide relative">
 							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">9 / 9</span>
-							<img src="media/photo/cp09.jpg" alt="Gallery 9" class="w-full max-h-[420px] object-cover block" />
+							<img src="media/photo/cp09.jpg" onerror="handlePhotoFallback(this, 9)" alt="Gallery 9" class="w-full max-h-[420px] object-cover block" />
 						</div>
 
-						<!-- Navigation Arrows -->
-						<button type="button" class="mundur no-print absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-950/75 hover:bg-dodger text-white border border-white/15 flex items-center justify-center transition-colors" onclick="plusSlides(-1); klik2()" aria-label="Previous Slide">&#10094;</button>
-						<button type="button" class="maju no-print absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-950/75 hover:bg-dodger text-white border border-white/15 flex items-center justify-center transition-colors" onclick="plusSlides(1); klik2()" aria-label="Next Slide">&#10095;</button>
+						<!-- Navigation Arrows with Font Awesome 6 -->
+						<button type="button" class="btn-smooth mundur no-print absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-950/75 hover:bg-accent text-white border border-white/15 flex items-center justify-center" onclick="plusSlides(-1); klik2(); triggerHaptic(10)" aria-label="Previous Slide">
+							<i class="fa-solid fa-chevron-left text-xs"></i>
+						</button>
+						<button type="button" class="btn-smooth maju no-print absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-950/75 hover:bg-accent text-white border border-white/15 flex items-center justify-center" onclick="plusSlides(1); klik2(); triggerHaptic(10)" aria-label="Next Slide">
+							<i class="fa-solid fa-chevron-right text-xs"></i>
+						</button>
 
 						<!-- Caption Strip -->
-						<div class="caption-container px-4 py-2.5 bg-dodger/90 border-t border-white/15 text-center">
-							<p id="caption" class="text-sm font-medium text-white">Ayanggg 🥺</p>
+						<div class="caption-container px-4 py-2.5 bg-accent border-t border-white/15 text-center transition-colors duration-300">
+							<p id="caption" class="text-sm font-medium text-white flex items-center justify-center gap-1.5">
+								<span>Ayanggg</span>
+								<i class="fa-solid fa-heart"></i>
+							</p>
 						</div>
 					</div>
 
 					<!-- Thumbnail Grid -->
-					<div class="row grid grid-cols-3 sm:grid-cols-9 gap-1.5" onclick="klik2()">
+					<div class="row grid grid-cols-3 sm:grid-cols-9 gap-1.5" onclick="klik2(); triggerHaptic(10)">
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp01.jpg" onclick="currentSlide(1)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp01.jpg" onerror="handlePhotoFallback(this, 1)" onclick="currentSlide(1)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp02.jpg" onclick="currentSlide(2)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp02.jpg" onerror="handlePhotoFallback(this, 2)" onclick="currentSlide(2)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp03.jpg" onclick="currentSlide(3)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp03.jpg" onerror="handlePhotoFallback(this, 3)" onclick="currentSlide(3)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp04.jpg" onclick="currentSlide(4)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp04.jpg" onerror="handlePhotoFallback(this, 4)" onclick="currentSlide(4)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp05.jpg" onclick="currentSlide(5)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp05.jpg" onerror="handlePhotoFallback(this, 5)" onclick="currentSlide(5)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp06.jpg" onclick="currentSlide(6)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp06.jpg" onerror="handlePhotoFallback(this, 6)" onclick="currentSlide(6)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp07.jpg" onclick="currentSlide(7)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp07.jpg" onerror="handlePhotoFallback(this, 7)" onclick="currentSlide(7)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp08.jpg" onclick="currentSlide(8)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp08.jpg" onerror="handlePhotoFallback(this, 8)" onclick="currentSlide(8)" alt="Ayanggg" />
 						</div>
 						<div class="column">
-							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp09.jpg" onclick="currentSlide(9)" alt="Ayanggg 🥺" />
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border theme-divider cursor-pointer" src="media/photo/cp09.jpg" onerror="handlePhotoFallback(this, 9)" onclick="currentSlide(9)" alt="Ayanggg" />
 						</div>
 					</div>
 				</div>
 			</section>
 
 			<!-- SECTION 3: BIO DATA -->
-			<section class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden">
+			<section class="theme-card rounded-2xl overflow-hidden">
 				<div class="relative">
-					<img src="gif/wall3.gif" loop="100" alt="Bio Data Banner" class="w-full h-auto object-cover block" />
-					<div class="px-4 py-2.5 bg-slate-950/90 border-t border-b border-white/10">
+					<img data-gif-key="wall3" src="https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif" alt="Bio Data Banner" class="cached-gif w-full max-h-56 object-cover block" />
+					<div class="theme-modal-bar px-4 py-2.5 border-t border-b theme-divider">
 						<h4 class="blink text-base sm:text-lg font-semibold tracking-wide text-center">Bio Data</h4>
 					</div>
 				</div>
 
 				<div class="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
 					<!-- Bio Card 1 -->
-					<div class="bio-card group relative rounded-xl bg-slate-950/75 border border-white/10 p-4 flex flex-col items-center text-center cursor-pointer overflow-hidden" onclick="toggleBioCard(this); klik()">
+					<div class="bio-card theme-inner-card group relative rounded-xl p-4 flex flex-col items-center text-center cursor-pointer overflow-hidden" onclick="toggleBioCard(this); klik(); triggerHaptic(14)">
 						<div class="relative mb-2">
-							<img src="media/photo/bio1.jpg" alt="Avatar" class="image w-24 h-24 rounded-full object-cover border-2 border-dodger/60" />
-							<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center text-[11px] text-dodger">
-								<i class="fa fa-mars"></i>
+							<img src="media/photo/bio1.jpg" onerror="handleAvatarFallback(this, 'H', '#1e90ff')" alt="Avatar" class="bio-avatar image w-24 h-24 rounded-full object-cover border-2 border-accent-dyn" />
+							<span class="theme-modal-bar absolute -bottom-1 -right-1 w-6 h-6 rounded-full border theme-divider flex items-center justify-center text-[11px] text-accent">
+								<i class="fa-solid fa-mars"></i>
 							</span>
 						</div>
-						<span class="text-xs text-slate-400">Sentuh / Arahkan untuk detail</span>
+						<span class="text-xs text-t-muted flex items-center gap-1">
+							<i class="fa-solid fa-hand-pointer text-[10px]"></i>
+							<span>Sentuh / Arahkan untuk detail</span>
+						</span>
 
 						<div class="bio-overlay absolute inset-0 bg-slate-950/92 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center space-y-1">
 							<p class="text-sm sm:text-base font-semibold text-sky-300">Hardiansyah</p>
@@ -740,14 +1060,17 @@
 					</div>
 
 					<!-- Bio Card 2 -->
-					<div class="bio-card group relative rounded-xl bg-slate-950/75 border border-white/10 p-4 flex flex-col items-center text-center cursor-pointer overflow-hidden" onclick="toggleBioCard(this); klik()">
+					<div class="bio-card theme-inner-card group relative rounded-xl p-4 flex flex-col items-center text-center cursor-pointer overflow-hidden" onclick="toggleBioCard(this); klik(); triggerHaptic(14)">
 						<div class="relative mb-2">
-							<img src="media/photo/cp02.jpg" alt="Avatar" class="image w-24 h-24 rounded-full object-cover border-2 border-salmon/60" />
-							<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center text-[11px] text-salmon">
-								<i class="fa fa-venus"></i>
+							<img src="media/photo/cp02.jpg" onerror="handleAvatarFallback(this, 'D', '#fa8072')" alt="Avatar" class="bio-avatar image w-24 h-24 rounded-full object-cover border-2 border-salmon/60" />
+							<span class="theme-modal-bar absolute -bottom-1 -right-1 w-6 h-6 rounded-full border theme-divider flex items-center justify-center text-[11px] text-salmon">
+								<i class="fa-solid fa-venus"></i>
 							</span>
 						</div>
-						<span class="text-xs text-slate-400">Sentuh / Arahkan untuk detail</span>
+						<span class="text-xs text-t-muted flex items-center gap-1">
+							<i class="fa-solid fa-hand-pointer text-[10px]"></i>
+							<span>Sentuh / Arahkan untuk detail</span>
+						</span>
 
 						<div class="bio-overlay absolute inset-0 bg-slate-950/92 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center space-y-1">
 							<p class="text-sm sm:text-base font-semibold text-rose-300">Dede Nurhasanah</p>
@@ -760,175 +1083,395 @@
 			</section>
 
 			<!-- SECTION 4: FOOTER -->
-			<footer class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 text-xs sm:text-sm text-slate-300 space-y-4">
+			<footer class="theme-card rounded-2xl p-4 sm:p-5 text-xs sm:text-sm text-t-secondary space-y-4">
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<div class="space-y-1.5">
-						<p class="font-semibold text-slate-100">Kontak Developer:</p>
-						<div class="space-y-1 text-slate-300">
+						<p class="font-semibold text-t-primary flex items-center gap-1.5">
+							<i class="fa-solid fa-address-card text-accent text-xs"></i>
+							<span>Kontak Developer:</span>
+						</p>
+						<div class="space-y-1 text-t-secondary">
 							<div>
-								<sub>+62 (895) 2930-5947 (<a href="https://wa.me/+6289529305947" class="text-sky-400 hover:underline">Whatsapp</a>, Tele &amp; <a href="tel:089529305947" class="text-sky-400 hover:underline">Tlp</a>)</sub>
+								<sub>+62 (895) 2930-5947 (<a href="https://wa.me/+6289529305947" class="text-accent hover:underline">Whatsapp</a>, Tele &amp; <a href="tel:089529305947" class="text-accent hover:underline">Tlp</a>)</sub>
 							</div>
 							<div>
-								<sub>https://facebook.com/acces.py (<a href="https://mbasic.facebook.com/acces.py" class="text-sky-400 hover:underline">Facebook</a>)</sub>
+								<sub>https://facebook.com/acces.py (<a href="https://mbasic.facebook.com/acces.py" class="text-accent hover:underline">Facebook</a>)</sub>
 							</div>
 							<div>
-								<sub>accespy.mail@gmail.com (<a href="mailto:accespy.mail@gmail.com?subject=Hallo Hardiansyah" onclick="parent.location='mailto:accespy.mail@gmail.com?subject=Hallo Hardiansyah'" class="text-sky-400 hover:underline">Email</a>)</sub>
+								<sub>accespy.mail@gmail.com (<a href="mailto:accespy.mail@gmail.com?subject=Hallo Hardiansyah" onclick="parent.location='mailto:accespy.mail@gmail.com?subject=Hallo Hardiansyah'" class="text-accent hover:underline">Email</a>)</sub>
 							</div>
 						</div>
 					</div>
 
 					<div class="space-y-1.5">
-						<p class="font-semibold text-slate-100">Terimakasih:</p>
-						<div class="space-y-1 text-slate-300">
+						<p class="font-semibold text-t-primary flex items-center gap-1.5">
+							<i class="fa-solid fa-heart text-salmon text-xs"></i>
+							<span>Terimakasih:</span>
+						</p>
+						<div class="space-y-1 text-t-secondary">
 							<div>
-								<sub>Referensi oleh: <a href="https://www.w3schools.com/howto/default.asp" class="text-sky-400 hover:underline">W3SCHOOLS.COM (How To)</a></sub>
+								<sub>Referensi oleh: <a href="https://www.w3schools.com/howto/default.asp" class="text-accent hover:underline">W3SCHOOLS.COM (How To)</a></sub>
 							</div>
 							<div>
-								<sub>Jquery Plugin oleh: <a href="https://www.jqueryscript.net/animation/twinkling-stars-effect-starlight.html" class="text-sky-400 hover:underline">Twinkling Stars Effect Starlight</a></sub>
+								<sub>Jquery Plugin oleh: <a href="https://www.jqueryscript.net/animation/twinkling-stars-effect-starlight.html" class="text-accent hover:underline">Twinkling Stars Effect Starlight</a></sub>
 							</div>
 							<div>
-								<sub>Font oleh: <a href="https://fonts.google.com/specimen/Rubik" class="text-sky-400 hover:underline">Rubik (Google Font)</a></sub>
+								<sub>Font oleh: <a href="https://fonts.google.com/specimen/Rubik" class="text-accent hover:underline">Google Fonts</a> &amp; <a href="https://fontawesome.com" class="text-accent hover:underline">Font Awesome 6</a></sub>
 							</div>
 						</div>
 					</div>
 				</div>
 
-				<div class="pt-3 border-t border-white/10 flex flex-col items-center gap-2 text-center">
-					<p class="font-semibold text-salmon tracking-wide">©2022 - 1.50</p>
-					<hr class="w-1/2 border-white/15" />
-					<button type="button" onclick="window.print()" class="no-print inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors">
-						<i class="fa fa-print text-dodger"></i>
+				<div class="pt-3 border-t theme-divider flex flex-col items-center gap-2 text-center">
+					<p class="font-semibold text-salmon tracking-wide flex items-center gap-1.5">
+						<i class="fa-regular fa-copyright"></i>
+						<span>2022 - 1.50</span>
+					</p>
+					<hr class="w-1/2 theme-divider" />
+					<button type="button" onclick="klik1(); triggerHaptic(12); window.print()" class="btn-smooth no-print inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs bg-t-pill text-t-secondary">
+						<i class="fa-solid fa-print text-accent"></i>
 						<span>To Print this page!</span>
 					</button>
 				</div>
 			</footer>
 		</main>
 
-		<!-- CUSTOM EDIT MODAL / DRAWER (100% Custom Dropdown, Radio, Input) -->
-		<div id="editModalBackdrop" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-xs">
-			<div class="w-full max-w-xl rounded-2xl bg-slate-900 border border-white/15 overflow-hidden flex flex-col max-h-[90vh]">
+		<!-- CUSTOM SETTINGS & EDIT MODAL (100% Custom Dropdown, Radio, Input + Smooth Transition) -->
+		<div id="editModalBackdrop" class="modal-backdrop no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-xs" onclick="if(event.target === this) closeEditModal()">
+			<div class="modal-dialog theme-modal-surface w-full max-w-xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl">
 				<!-- Modal Header -->
-				<div class="px-4 py-3.5 bg-slate-950 border-b border-white/10 flex items-center justify-between">
+				<div class="theme-modal-bar px-4 py-3.5 border-b flex items-center justify-between">
 					<div class="flex items-center gap-2">
-						<i class="fa fa-sliders text-dodger"></i>
-						<h3 class="text-sm sm:text-base font-semibold text-slate-100">Pengaturan &amp; Edit Data Hubungan</h3>
+						<i class="fa-solid fa-sliders text-accent"></i>
+						<h3 class="text-sm sm:text-base font-semibold text-t-primary">Menu Pengaturan &amp; Edit Data</h3>
 					</div>
-					<button type="button" onclick="closeEditModal()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center transition-colors" aria-label="Tutup">
-						<i class="fa fa-times"></i>
+					<button type="button" onclick="closeEditModal()" class="btn-smooth w-8 h-8 rounded-lg bg-t-pill text-t-secondary flex items-center justify-center" aria-label="Tutup">
+						<i class="fa-solid fa-xmark"></i>
 					</button>
 				</div>
 
 				<!-- Custom Tab Navigation -->
-				<div class="px-4 pt-3 bg-slate-950/60 border-b border-white/10 flex gap-1.5 overflow-x-auto">
-					<button type="button" id="tabBtnTentang" onclick="switchEditTab('tentang')" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
-						<i class="fa fa-heart-o mr-1.5"></i>Tentang Hubungan
+				<div class="theme-modal-bar px-4 pt-3 border-b flex gap-1.5 overflow-x-auto">
+					<button type="button" id="tabBtnTampilan" onclick="switchEditTab('tampilan'); klik2(); triggerHaptic(10)" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+						<i class="fa-solid fa-palette mr-1.5"></i>Tampilan
 					</button>
-					<button type="button" id="tabBtnStatus" onclick="switchEditTab('status')" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
-						<i class="fa fa-calendar-check-o mr-1.5"></i>Status Hubungan
+					<button type="button" id="tabBtnTentang" onclick="switchEditTab('tentang'); klik2(); triggerHaptic(10)" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+						<i class="fa-regular fa-heart mr-1.5"></i>Tentang
 					</button>
-					<button type="button" id="tabBtnFitur" onclick="switchEditTab('fitur')" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
-						<i class="fa fa-shield mr-1.5"></i>Fitur
+					<button type="button" id="tabBtnStatus" onclick="switchEditTab('status'); klik2(); triggerHaptic(10)" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+						<i class="fa-regular fa-calendar-check mr-1.5"></i>Status
+					</button>
+					<button type="button" id="tabBtnFitur" onclick="switchEditTab('fitur'); klik2(); triggerHaptic(10)" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+						<i class="fa-solid fa-shield-halved mr-1.5"></i>Fitur
 					</button>
 				</div>
 
 				<!-- Modal Body -->
 				<div class="p-4 overflow-y-auto space-y-5 flex-1">
-					<!-- TAB 1: TENTANG HUBUNGAN -->
-					<div id="editPaneTentang" class="space-y-4">
+					<!-- TAB 0: MENU PENGATURAN TAMPILAN -->
+					<div id="editPaneTampilan" class="space-y-4">
+						<!-- 1. Tema Gelap / Terang -->
 						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Judul Hubungan</label>
-							<input type="text" id="inputRelTitle" class="c-input" placeholder="Hardian's &amp; Annah's Relationship!" />
-						</div>
-
-						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Singkat Header</label>
-							<input type="text" id="inputHeaderCouple" class="c-input" placeholder="Hardian's &amp; Annah's" />
-						</div>
-
-						<!-- Custom Dropdown: Kategori Hubungan -->
-						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Kategori Hubungan (Custom Dropdown)</label>
-							<div class="c-dropdown relative" id="ddRelCategory" data-value="Pacaran">
-								<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 hover:border-white/30 text-sm text-slate-100 transition-colors" onclick="toggleCustomDropdown('ddRelCategory')">
-									<span class="c-dropdown-label flex items-center gap-2">
-										<i class="fa fa-heart text-salmon"></i>
-										<span>Pacaran</span>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5 flex items-center gap-1.5">
+								<i class="fa-solid fa-circle-half-stroke text-accent"></i>
+								<span>Tema Tampilan (Gelap / Terang)</span>
+							</label>
+							<div id="rgThemeMode" role="radiogroup" class="grid grid-cols-2 gap-2.5">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="dark" onclick="previewThemeMode('dark')" class="c-radio-option flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer">
+									<span class="flex items-center gap-2.5 text-xs sm:text-sm text-t-primary font-medium">
+										<i class="fa-solid fa-moon text-indigo-400"></i>
+										<span>Mode Gelap</span>
 									</span>
-									<i class="fa fa-chevron-down c-dropdown-chevron text-xs text-slate-400 transition-transform duration-200"></i>
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
+									</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="light" onclick="previewThemeMode('light')" class="c-radio-option flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer">
+									<span class="flex items-center gap-2.5 text-xs sm:text-sm text-t-primary font-medium">
+										<i class="fa-solid fa-sun text-amber-500"></i>
+										<span>Mode Terang</span>
+									</span>
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
+									</span>
+								</div>
+							</div>
+						</div>
+
+						<!-- 2. Jenis Font -->
+						<div>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5 flex items-center gap-1.5">
+								<i class="fa-solid fa-font text-accent"></i>
+								<span>Jenis Font</span>
+							</label>
+							<div class="c-dropdown relative" id="ddFontFamily" data-value="Rubik">
+								<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm" onclick="toggleCustomDropdown('ddFontFamily')">
+									<span class="c-dropdown-label flex items-center gap-2">
+										<i class="fa-solid fa-font text-accent text-xs"></i>
+										<span>Rubik (Default)</span>
+									</span>
+									<i class="fa-solid fa-chevron-down c-dropdown-chevron text-xs text-t-muted transition-transform duration-200"></i>
 								</button>
-								<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-slate-950 border border-white/15 py-1 overflow-hidden">
-									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Pacaran" onclick="selectCustomDropdownOption('ddRelCategory', 'Pacaran', 'Pacaran')">
-										<span class="flex items-center gap-2"><i class="fa fa-heart text-salmon w-4"></i>Pacaran</span>
-										<i class="fa fa-check text-dodger text-xs check-mark"></i>
+								<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl py-1 overflow-hidden max-h-48 overflow-y-auto">
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" style="font-family: 'Rubik', sans-serif;" data-value="Rubik" onclick="previewFontFamily('Rubik', 'Rubik (Default)')">
+										<span>Rubik (Default)</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark"></i>
 									</div>
-									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Tunangan" onclick="selectCustomDropdownOption('ddRelCategory', 'Tunangan', 'Tunangan')">
-										<span class="flex items-center gap-2"><i class="fa fa-diamond text-sky-400 w-4"></i>Tunangan</span>
-										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" style="font-family: 'Plus Jakarta Sans', sans-serif;" data-value="Plus Jakarta Sans" onclick="previewFontFamily('Plus Jakarta Sans', 'Plus Jakarta Sans')">
+										<span>Plus Jakarta Sans</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
 									</div>
-									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Menikah" onclick="selectCustomDropdownOption('ddRelCategory', 'Menikah', 'Menikah')">
-										<span class="flex items-center gap-2"><i class="fa fa-star text-emerald-400 w-4"></i>Menikah</span>
-										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" style="font-family: 'Poppins', sans-serif;" data-value="Poppins" onclick="previewFontFamily('Poppins', 'Poppins')">
+										<span>Poppins</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
 									</div>
-									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="LDR (Long Distance)" onclick="selectCustomDropdownOption('ddRelCategory', 'LDR (Long Distance)', 'LDR (Long Distance)')">
-										<span class="flex items-center gap-2"><i class="fa fa-paper-plane text-amber-400 w-4"></i>LDR (Long Distance)</span>
-										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" style="font-family: 'Inter', sans-serif;" data-value="Inter" onclick="previewFontFamily('Inter', 'Inter')">
+										<span>Inter</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" style="font-family: 'Nunito', sans-serif;" data-value="Nunito" onclick="previewFontFamily('Nunito', 'Nunito')">
+										<span>Nunito</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" style="font-family: 'Lora', serif;" data-value="Lora" onclick="previewFontFamily('Lora', 'Lora (Serif Elegan)')">
+										<span>Lora (Serif Elegan)</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
 									</div>
 								</div>
 							</div>
 						</div>
 
-						<!-- Custom Radio: Simbol Ikon Hubungan -->
+						<!-- 3. Ukuran Font -->
 						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Simbol Hubungan (Custom Radio)</label>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5 flex items-center gap-1.5">
+								<i class="fa-solid fa-text-height text-accent"></i>
+								<span>Ukuran Font</span>
+							</label>
+							<div id="rgFontSize" role="radiogroup" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+								<div role="radio" tabindex="0" aria-checked="false" data-value="14" onclick="previewFontSize('14')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary">Kecil (14px)</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="true" data-value="16" onclick="previewFontSize('16')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary">Normal (16px)</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="17.5" onclick="previewFontSize('17.5')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary">Besar (17.5px)</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="19" onclick="previewFontSize('19')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary">Ekstra (19px)</span>
+								</div>
+							</div>
+						</div>
+
+						<!-- 4. Ketebalan Font -->
+						<div>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5 flex items-center gap-1.5">
+								<i class="fa-solid fa-bold text-accent"></i>
+								<span>Ketebalan Font</span>
+							</label>
+							<div id="rgFontWeight" role="radiogroup" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+								<div role="radio" tabindex="0" aria-checked="false" data-value="300" onclick="previewFontWeight('300')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary font-light">Ringan (300)</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="true" data-value="400" onclick="previewFontWeight('400')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary font-normal">Normal (400)</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="500" onclick="previewFontWeight('500')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary font-medium">Medium (500)</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="600" onclick="previewFontWeight('600')" class="c-radio-option flex items-center gap-2 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
+									</span>
+									<span class="text-xs text-t-primary font-semibold">Tebal (600)</span>
+								</div>
+							</div>
+						</div>
+
+						<!-- 5. Warna Aksen -->
+						<div>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5 flex items-center gap-1.5">
+								<i class="fa-solid fa-droplet text-accent"></i>
+								<span>Warna Aksen</span>
+							</label>
+							<div id="rgAccentColor" role="radiogroup" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="#1e90ff" onclick="previewAccentColor('#1e90ff')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #1e90ff;"></span>
+									<span class="text-xs text-t-primary truncate">Dodger Blue</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="#f43f5e" onclick="previewAccentColor('#f43f5e')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #f43f5e;"></span>
+									<span class="text-xs text-t-primary truncate">Rose Merah</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="#10b981" onclick="previewAccentColor('#10b981')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #10b981;"></span>
+									<span class="text-xs text-t-primary truncate">Emerald</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="#8b5cf6" onclick="previewAccentColor('#8b5cf6')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #8b5cf6;"></span>
+									<span class="text-xs text-t-primary truncate">Violet Ungu</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="#f59e0b" onclick="previewAccentColor('#f59e0b')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #f59e0b;"></span>
+									<span class="text-xs text-t-primary truncate">Amber Emas</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="#06b6d4" onclick="previewAccentColor('#06b6d4')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #06b6d4;"></span>
+									<span class="text-xs text-t-primary truncate">Cyan Langit</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="#ec4899" onclick="previewAccentColor('#ec4899')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #ec4899;"></span>
+									<span class="text-xs text-t-primary truncate">Pink Romantis</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="#6366f1" onclick="previewAccentColor('#6366f1')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
+									<span class="w-4 h-4 rounded-full shrink-0 border border-white/25" style="background-color: #6366f1;"></span>
+									<span class="text-xs text-t-primary truncate">Indigo</span>
+								</div>
+							</div>
+						</div>
+
+						<!-- 6. Preferensi Suara & Getar -->
+						<div class="theme-inner-card p-3 rounded-xl space-y-2.5">
+							<label class="block text-xs font-medium text-t-secondary flex items-center gap-1.5">
+								<i class="fa-solid fa-wave-square text-accent"></i>
+								<span>Efek Suara &amp; Getar (Haptic)</span>
+							</label>
+							<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+								<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-t-pill">
+									<span class="text-xs text-t-primary flex items-center gap-2">
+										<i class="fa-solid fa-volume-high text-accent"></i>
+										<span>Efek Suara Klik</span>
+									</span>
+									<button type="button" id="modalSwitchSound" role="switch" aria-checked="true" onclick="toggleModalSoundSwitch()" class="custom-switch" aria-label="Efek Suara Klik"></button>
+								</div>
+								<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-t-pill">
+									<span class="text-xs text-t-primary flex items-center gap-2">
+										<i class="fa-solid fa-mobile-screen-button text-accent"></i>
+										<span>Efek Getar Sentuh</span>
+									</span>
+									<button type="button" id="modalSwitchVibrate" role="switch" aria-checked="true" onclick="toggleModalVibrateSwitch()" class="custom-switch" aria-label="Efek Getar Sentuh"></button>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- TAB 1: TENTANG HUBUNGAN -->
+					<div id="editPaneTentang" class="hidden space-y-4">
+						<div>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Judul Hubungan</label>
+							<input type="text" id="inputRelTitle" class="c-input" placeholder="Hardian's &amp; Annah's Relationship!" />
+						</div>
+
+						<div>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Nama Singkat Header</label>
+							<input type="text" id="inputHeaderCouple" class="c-input" placeholder="Hardian's &amp; Annah's" />
+						</div>
+
+						<!-- Custom Dropdown: Kategori Hubungan -->
+						<div>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Kategori Hubungan</label>
+							<div class="c-dropdown relative" id="ddRelCategory" data-value="Pacaran">
+								<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm" onclick="toggleCustomDropdown('ddRelCategory')">
+									<span class="c-dropdown-label flex items-center gap-2">
+										<i class="fa-solid fa-heart text-salmon"></i>
+										<span>Pacaran</span>
+									</span>
+									<i class="fa-solid fa-chevron-down c-dropdown-chevron text-xs text-t-muted transition-transform duration-200"></i>
+								</button>
+								<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl py-1 overflow-hidden">
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="Pacaran" onclick="selectCustomDropdownOption('ddRelCategory', 'Pacaran', '<i class='fa-solid fa-heart text-salmon w-4'></i><span>Pacaran</span>')">
+										<span class="flex items-center gap-2"><i class="fa-solid fa-heart text-salmon w-4"></i>Pacaran</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="Tunangan" onclick="selectCustomDropdownOption('ddRelCategory', 'Tunangan', '<i class='fa-regular fa-gem text-sky-400 w-4'></i><span>Tunangan</span>')">
+										<span class="flex items-center gap-2"><i class="fa-regular fa-gem text-sky-400 w-4"></i>Tunangan</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="Menikah" onclick="selectCustomDropdownOption('ddRelCategory', 'Menikah', '<i class='fa-solid fa-ring text-emerald-400 w-4'></i><span>Menikah</span>')">
+										<span class="flex items-center gap-2"><i class="fa-solid fa-ring text-emerald-400 w-4"></i>Menikah</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="LDR (Long Distance)" onclick="selectCustomDropdownOption('ddRelCategory', 'LDR (Long Distance)', '<i class='fa-solid fa-paper-plane text-amber-400 w-4'></i><span>LDR (Long Distance)</span>')">
+										<span class="flex items-center gap-2"><i class="fa-solid fa-paper-plane text-amber-400 w-4"></i>LDR (Long Distance)</span>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<!-- Custom Radio: Simbol Ikon Font Awesome 6 -->
+						<div>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Simbol Hubungan (Font Awesome 6)</label>
 							<div id="rgRelSymbol" role="radiogroup" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-								<div role="radio" tabindex="0" aria-checked="true" data-value="♥" onclick="selectCustomRadio('rgRelSymbol', '♥')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="heart" onclick="selectCustomRadio('rgRelSymbol', 'heart')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-sm text-slate-200">♥ Klasik</span>
+									<span class="text-xs sm:text-sm text-t-primary flex items-center gap-1.5"><i class="fa-solid fa-heart text-salmon"></i>Hati</span>
 								</div>
-								<div role="radio" tabindex="0" aria-checked="false" data-value="❤️" onclick="selectCustomRadio('rgRelSymbol', '❤️')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="false" data-value="pulse" onclick="selectCustomRadio('rgRelSymbol', 'pulse')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-sm text-slate-200">❤️ Merah</span>
+									<span class="text-xs sm:text-sm text-t-primary flex items-center gap-1.5"><i class="fa-solid fa-heart-pulse text-rose-500"></i>Detak</span>
 								</div>
-								<div role="radio" tabindex="0" aria-checked="false" data-value="∞" onclick="selectCustomRadio('rgRelSymbol', '∞')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="false" data-value="infinity" onclick="selectCustomRadio('rgRelSymbol', 'infinity')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-sm text-slate-200">∞ Abadi</span>
+									<span class="text-xs sm:text-sm text-t-primary flex items-center gap-1.5"><i class="fa-solid fa-infinity text-accent"></i>Abadi</span>
 								</div>
-								<div role="radio" tabindex="0" aria-checked="false" data-value="💍" onclick="selectCustomRadio('rgRelSymbol', '💍')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="false" data-value="ring" onclick="selectCustomRadio('rgRelSymbol', 'ring')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-sm text-slate-200">💍 Cincin</span>
+									<span class="text-xs sm:text-sm text-t-primary flex items-center gap-1.5"><i class="fa-solid fa-ring text-amber-400"></i>Cincin</span>
 								</div>
 							</div>
 						</div>
 
 						<!-- Custom Radio: GIF Sudut Layar -->
 						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Tampilan GIF Sudut Layar (Custom Radio)</label>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Tampilan GIF Sudut Layar</label>
 							<div id="rgCornerGifs" role="radiogroup" class="grid grid-cols-2 gap-2">
-								<div role="radio" tabindex="0" aria-checked="true" data-value="show" onclick="selectCustomRadio('rgCornerGifs', 'show')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="show" onclick="selectCustomRadio('rgCornerGifs', 'show')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-xs sm:text-sm text-slate-200">Tampilkan GIF Sudut</span>
+									<span class="text-xs sm:text-sm text-t-primary">Tampilkan GIF Sudut</span>
 								</div>
-								<div role="radio" tabindex="0" aria-checked="false" data-value="hide" onclick="selectCustomRadio('rgCornerGifs', 'hide')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="false" data-value="hide" onclick="selectCustomRadio('rgCornerGifs', 'hide')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-xs sm:text-sm text-slate-200">Sembunyikan (Minimalis)</span>
+									<span class="text-xs sm:text-sm text-t-primary">Sembunyikan (Minimalis)</span>
 								</div>
 							</div>
 						</div>
 
 						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Catatan Tambahan Tentang Hubungan (Opsional)</label>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Catatan Tambahan Tentang Hubungan (Opsional)</label>
 							<textarea id="inputRelNote" rows="2" class="c-input resize-none" placeholder="Tulis pesan atau deskripsi singkat hubungan..."></textarea>
 						</div>
 					</div>
@@ -937,61 +1480,65 @@
 					<div id="editPaneStatus" class="hidden space-y-4">
 						<!-- Sejak (Custom Date Dropdowns) -->
 						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Tanggal Jadian / Sejak (Custom Date Dropdown)</label>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Tanggal Jadian / Sejak</label>
 							<div id="customDateSejak" class="grid grid-cols-3 gap-2"></div>
 						</div>
 
 						<!-- Mensiv -->
-						<div class="p-3 rounded-xl bg-slate-950/70 border border-white/10 space-y-3">
+						<div class="theme-inner-card p-3 rounded-xl space-y-3">
 							<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 								<div>
-									<label class="block text-xs font-medium text-slate-300 mb-1.5">Judul Mensiv</label>
-									<input type="text" id="inputMensivLabel" class="c-input" placeholder="Mensiv ke-35" />
-								</div>
-								<div>
-									<label class="block text-xs font-medium text-slate-300 mb-1.5">Mode Hitung Mensiv (Custom Radio)</label>
+									<label class="block text-xs font-medium text-t-secondary mb-1.5">Mode Hitung Mensiv</label>
 									<div id="rgMensivMode" role="radiogroup" class="grid grid-cols-2 gap-1.5">
-										<div role="radio" tabindex="0" aria-checked="true" data-value="manual" onclick="selectCustomRadio('rgMensivMode', 'manual')" class="c-radio-option flex items-center gap-2 px-2.5 py-2 rounded-xl border border-white/15 bg-slate-900 cursor-pointer">
+										<div role="radio" tabindex="0" aria-checked="true" data-value="auto" onclick="selectMensivMode('auto')" class="c-radio-option flex items-center gap-2 px-2.5 py-2 rounded-xl cursor-pointer">
 											<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
-												<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+												<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
 											</span>
-											<span class="text-xs text-slate-200">Manual</span>
+											<span class="text-xs text-t-primary">Auto (Tgl Sejak)</span>
 										</div>
-										<div role="radio" tabindex="0" aria-checked="false" data-value="auto" onclick="selectCustomRadio('rgMensivMode', 'auto')" class="c-radio-option flex items-center gap-2 px-2.5 py-2 rounded-xl border border-white/15 bg-slate-900 cursor-pointer">
+										<div role="radio" tabindex="0" aria-checked="false" data-value="manual" onclick="selectMensivMode('manual')" class="c-radio-option flex items-center gap-2 px-2.5 py-2 rounded-xl cursor-pointer">
 											<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
-												<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+												<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>
 											</span>
-											<span class="text-xs text-slate-200">Auto Tgl 11</span>
+											<span class="text-xs text-t-primary">Manual</span>
 										</div>
 									</div>
 								</div>
+								<div>
+									<label class="block text-xs font-medium text-t-secondary mb-1.5">Prefix / Judul Mensiv</label>
+									<input type="text" id="inputMensivLabel" class="c-input" placeholder="Mensiv ke-" oninput="if(getCustomRadioValue('rgMensivMode')==='auto') refreshAutoMensivPreviewInModal()" />
+								</div>
 							</div>
-							<div>
-								<label class="block text-xs font-medium text-slate-400 mb-1.5">Tanggal Target Mensiv</label>
+							<div id="mensivAutoPreviewBox" class="px-3 py-2 rounded-lg bg-accent-soft border border-accent-dyn text-xs text-accent flex items-center justify-between gap-2">
+								<span><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Otomatis berjalan setiap tanggal <strong id="mensivAutoDayText">11</strong> setiap bulannya dari tanggal Sejak.</span>
+								<span id="mensivAutoPreviewBadge" class="font-semibold whitespace-nowrap">-</span>
+							</div>
+							<div id="mensivManualDateWrapper" class="hidden">
+								<label class="block text-xs font-medium text-t-muted mb-1.5">Tanggal Target Mensiv (Manual)</label>
 								<div id="customDateMensiv" class="grid grid-cols-3 gap-2"></div>
 							</div>
 						</div>
 
 						<!-- Rencana Menikah -->
-						<div class="p-3 rounded-xl bg-slate-950/70 border border-white/10 space-y-3">
+						<div class="theme-inner-card p-3 rounded-xl space-y-3">
 							<div>
-								<label class="block text-xs font-medium text-slate-300 mb-1.5">Label Target Pernikahan</label>
+								<label class="block text-xs font-medium text-t-secondary mb-1.5">Label Target Pernikahan</label>
 								<input type="text" id="inputWeddingLabel" class="c-input" placeholder="Rencana Menikah" />
 							</div>
 							<div>
-								<label class="block text-xs font-medium text-slate-400 mb-1.5">Tanggal Rencana Menikah</label>
+								<label class="block text-xs font-medium text-t-muted mb-1.5">Tanggal Rencana Menikah</label>
 								<div id="customDateWedding" class="grid grid-cols-3 gap-2"></div>
 							</div>
 						</div>
 
 						<!-- Kota Dikunjungi -->
-						<div class="p-3 rounded-xl bg-slate-950/70 border border-white/10 space-y-2.5">
-							<label class="block text-xs font-medium text-slate-300">Kota Dikunjungi</label>
+						<div class="theme-inner-card p-3 rounded-xl space-y-2.5">
+							<label class="block text-xs font-medium text-t-secondary">Kota Dikunjungi</label>
 							<div id="editKotaChips" class="flex flex-wrap gap-1.5"></div>
 							<div class="flex flex-col sm:flex-row gap-2">
 								<input type="text" id="inputNewCity" class="c-input flex-1" placeholder="Ketik nama kota baru..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCityFromInput();}" />
-								<button type="button" onclick="addCityFromInput()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-dodger hover:bg-sky-500 text-white transition-colors whitespace-nowrap">
-									<i class="fa fa-plus mr-1"></i>Tambah Kota
+								<button type="button" onclick="addCityFromInput()" class="btn-smooth px-3.5 py-2 rounded-xl text-xs font-medium bg-accent text-white whitespace-nowrap">
+									<i class="fa-solid fa-plus mr-1"></i>Tambah Kota
 								</button>
 							</div>
 						</div>
@@ -999,24 +1546,24 @@
 						<!-- Tabungan -->
 						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 							<div>
-								<label class="block text-xs font-medium text-slate-300 mb-1.5">Jumlah Tabungan</label>
+								<label class="block text-xs font-medium text-t-secondary mb-1.5">Jumlah Tabungan</label>
 								<input type="text" id="inputTabungan" class="c-input tabular-nums" placeholder="55.875,920" />
 							</div>
 							<div>
-								<label class="block text-xs font-medium text-slate-300 mb-1.5">Format Tampilan Tabungan (Custom Dropdown)</label>
+								<label class="block text-xs font-medium text-t-secondary mb-1.5">Format Tampilan Tabungan</label>
 								<div class="c-dropdown relative" id="ddTabunganFormat" data-value="raw">
-									<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950 border border-white/15 hover:border-white/30 text-sm text-slate-100 transition-colors" onclick="toggleCustomDropdown('ddTabunganFormat')">
+									<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-sm" onclick="toggleCustomDropdown('ddTabunganFormat')">
 										<span class="c-dropdown-label">Asli (Tanpa Prefix)</span>
-										<i class="fa fa-chevron-down c-dropdown-chevron text-xs text-slate-400 transition-transform duration-200"></i>
+										<i class="fa-solid fa-chevron-down c-dropdown-chevron text-xs text-t-muted transition-transform duration-200"></i>
 									</button>
-									<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-slate-950 border border-white/15 py-1 overflow-hidden">
-										<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="raw" onclick="selectCustomDropdownOption('ddTabunganFormat', 'raw', 'Asli (Tanpa Prefix)')">
+									<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl py-1 overflow-hidden">
+										<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="raw" onclick="selectCustomDropdownOption('ddTabunganFormat', 'raw', 'Asli (Tanpa Prefix)')">
 											<span>Asli (Tanpa Prefix)</span>
-											<i class="fa fa-check text-dodger text-xs check-mark"></i>
+											<i class="fa-solid fa-check text-accent text-xs check-mark"></i>
 										</div>
-										<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="idr" onclick="selectCustomDropdownOption('ddTabunganFormat', 'idr', 'Rp (Rupiah)')">
+										<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="idr" onclick="selectCustomDropdownOption('ddTabunganFormat', 'idr', 'Rp (Rupiah)')">
 											<span>Rp (Rupiah)</span>
-											<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+											<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
 										</div>
 									</div>
 								</div>
@@ -1028,43 +1575,43 @@
 					<div id="editPaneFitur" class="hidden space-y-4">
 						<!-- Custom Radio: Perilaku Sakelar -->
 						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Mode Perilaku Sakelar Fitur (Custom Radio)</label>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Mode Perilaku Sakelar Fitur</label>
 							<div id="rgFiturLockMode" role="radiogroup" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-								<div role="radio" tabindex="0" aria-checked="true" data-value="lock" onclick="selectCustomRadio('rgFiturLockMode', 'lock')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="lock" onclick="selectCustomRadio('rgFiturLockMode', 'lock')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-xs sm:text-sm text-slate-200">Sekali Aktif Terkunci (Asli)</span>
+									<span class="text-xs sm:text-sm text-t-primary">Sekali Aktif Terkunci (Asli)</span>
 								</div>
-								<div role="radio" tabindex="0" aria-checked="false" data-value="toggle" onclick="selectCustomRadio('rgFiturLockMode', 'toggle')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+								<div role="radio" tabindex="0" aria-checked="false" data-value="toggle" onclick="selectCustomRadio('rgFiturLockMode', 'toggle')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer">
 									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
-										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full scale-0 opacity-0"></span>
 									</span>
-									<span class="text-xs sm:text-sm text-slate-200">Bebas On / Off</span>
+									<span class="text-xs sm:text-sm text-t-primary">Bebas On / Off</span>
 								</div>
 							</div>
 						</div>
 
 						<!-- Custom Dropdown: Security Engine Label -->
 						<div>
-							<label class="block text-xs font-medium text-slate-300 mb-1.5">Badge Engine Keamanan (Custom Dropdown)</label>
+							<label class="block text-xs font-medium text-t-secondary mb-1.5">Badge Engine Keamanan</label>
 							<div class="c-dropdown relative" id="ddFiturEngine" data-value="Powered by Avast Anti Virus">
-								<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 hover:border-white/30 text-sm text-slate-100 transition-colors" onclick="toggleCustomDropdown('ddFiturEngine')">
+								<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm" onclick="toggleCustomDropdown('ddFiturEngine')">
 									<span class="c-dropdown-label">Powered by Avast Anti Virus</span>
-									<i class="fa fa-chevron-down c-dropdown-chevron text-xs text-slate-400 transition-transform duration-200"></i>
+									<i class="fa-solid fa-chevron-down c-dropdown-chevron text-xs text-t-muted transition-transform duration-200"></i>
 								</button>
-								<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-slate-950 border border-white/15 py-1 overflow-hidden">
-									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Powered by Avast Anti Virus" onclick="selectCustomDropdownOption('ddFiturEngine', 'Powered by Avast Anti Virus', 'Powered by Avast Anti Virus')">
+								<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl py-1 overflow-hidden">
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="Powered by Avast Anti Virus" onclick="selectCustomDropdownOption('ddFiturEngine', 'Powered by Avast Anti Virus', 'Powered by Avast Anti Virus')">
 										<span>Powered by Avast Anti Virus</span>
-										<i class="fa fa-check text-dodger text-xs check-mark"></i>
+										<i class="fa-solid fa-check text-accent text-xs check-mark"></i>
 									</div>
-									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Protected by Relationship Shield Pro" onclick="selectCustomDropdownOption('ddFiturEngine', 'Protected by Relationship Shield Pro', 'Protected by Relationship Shield Pro')">
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="Protected by Relationship Shield Pro" onclick="selectCustomDropdownOption('ddFiturEngine', 'Protected by Relationship Shield Pro', 'Protected by Relationship Shield Pro')">
 										<span>Protected by Relationship Shield Pro</span>
-										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
 									</div>
-									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Secured by Love Firewall 2.0" onclick="selectCustomDropdownOption('ddFiturEngine', 'Secured by Love Firewall 2.0', 'Secured by Love Firewall 2.0')">
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-t-primary cursor-pointer" data-value="Secured by Love Firewall 2.0" onclick="selectCustomDropdownOption('ddFiturEngine', 'Secured by Love Firewall 2.0', 'Secured by Love Firewall 2.0')">
 										<span>Secured by Love Firewall 2.0</span>
-										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+										<i class="fa-solid fa-check text-accent text-xs check-mark hidden"></i>
 									</div>
 								</div>
 							</div>
@@ -1073,13 +1620,13 @@
 						<!-- Daftar Item Fitur Editable -->
 						<div class="space-y-2.5">
 							<div class="flex items-center justify-between">
-								<label class="text-xs font-medium text-slate-300">Daftar Fitur Proteksi</label>
+								<label class="text-xs font-medium text-t-secondary">Daftar Fitur Proteksi</label>
 								<div class="flex items-center gap-2">
-									<button type="button" onclick="resetAllFiturSwitches()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors">
-										<i class="fa fa-refresh mr-1"></i>Reset Sakelar
+									<button type="button" onclick="resetAllFiturSwitches()" class="btn-smooth px-2.5 py-1 rounded-lg text-[11px] font-medium bg-t-pill text-t-secondary">
+										<i class="fa-solid fa-rotate mr-1"></i>Reset Sakelar
 									</button>
-									<button type="button" onclick="addNewFiturItem()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-dodger/20 hover:bg-dodger/30 text-sky-300 border border-dodger/35 transition-colors">
-										<i class="fa fa-plus mr-1"></i>Tambah Fitur
+									<button type="button" onclick="addNewFiturItem()" class="btn-smooth px-2.5 py-1 rounded-lg text-[11px] font-medium bg-accent-soft text-accent border border-accent-dyn">
+										<i class="fa-solid fa-plus mr-1"></i>Tambah Fitur
 									</button>
 								</div>
 							</div>
@@ -1089,25 +1636,25 @@
 				</div>
 
 				<!-- Modal Footer -->
-				<div class="px-4 py-3 bg-slate-950 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-					<button type="button" onclick="resetToDefaultData()" class="px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition-colors">
-						<i class="fa fa-undo mr-1"></i>Reset Default &amp; Hapus Cache
+				<div class="theme-modal-bar px-4 py-3 border-t flex flex-wrap items-center justify-between gap-2">
+					<button type="button" onclick="resetToDefaultData()" class="btn-smooth px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 border border-rose-500/30">
+						<i class="fa-solid fa-rotate-left mr-1"></i>Reset Default
 					</button>
 					<div class="flex items-center gap-2">
-						<button type="button" onclick="closeEditModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors">
+						<button type="button" onclick="closeEditModal()" class="btn-smooth px-3.5 py-2 rounded-xl text-xs font-medium bg-t-pill text-t-secondary">
 							Batal
 						</button>
-						<button type="button" onclick="saveEditChanges()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-dodger hover:bg-sky-500 text-white transition-colors">
-							<i class="fa fa-check mr-1"></i>Simpan ke Cache &amp; Cookie
+						<button type="button" onclick="saveEditChanges()" class="btn-smooth px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-white">
+							<i class="fa-solid fa-check mr-1"></i>Simpan ke Cache &amp; Cookie
 						</button>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<!-- Toast Notification -->
-		<div id="toastBanner" class="no-print fixed bottom-5 right-4 z-50 hidden items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-dodger/40 text-xs sm:text-sm text-slate-100">
-			<i class="fa fa-check-circle text-seagreen"></i>
+		<!-- Toast Notification Popup -->
+		<div id="toastBanner" class="toast-popup no-print theme-modal-surface fixed bottom-5 right-4 z-50 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-accent-dyn text-xs sm:text-sm text-t-primary shadow-xl">
+			<i class="fa-solid fa-circle-check text-seagreen"></i>
 			<span id="toastMessage">Perubahan disimpan ke Cache &amp; Cookie</span>
 		</div>
 
@@ -1119,7 +1666,159 @@
 
 		<script type="text/javascript">
 			// =========================================================================
-			// 1. DEFAULT APPLICATION STATE (100% Preserved from Original Files)
+			// 1. INTERNET GIF RESOURCES & BROWSER CACHE STORAGE ENGINE
+			// =========================================================================
+			const INTERNET_GIF_MAP = {
+				wallp: "https://media.giphy.com/media/3o7buijTqhjxjbEqjK/giphy.gif",
+				wall1: "https://media.giphy.com/media/26BRv0ThflsHCqDrG/giphy.gif",
+				wall2: "https://media.giphy.com/media/l4pTdcifPZLpDjL1e/giphy.gif",
+				wall3: "https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif",
+				gif1: "https://media.giphy.com/media/LpDmM2wSt6Hm5fKJVa/giphy.gif",
+				gif2: "https://media.giphy.com/media/M90mJvfWfd5mbUuULX/giphy.gif",
+				gif3: "https://media.giphy.com/media/26FLdmIp6wJr91JAI/giphy.gif",
+				abs1: "https://media.giphy.com/media/LpDmM2wSt6Hm5fKJVa/giphy.gif",
+				abs2: "https://media.giphy.com/media/M90mJvfWfd5mbUuULX/giphy.gif",
+				abs3: "https://media.giphy.com/media/3o7abB06u9bNzA8lu8/giphy.gif",
+				abs4: "https://media.giphy.com/media/l4pTdcifPZLpDjL1e/giphy.gif",
+				abs5: "https://media.giphy.com/media/26FLdmIp6wJr91JAI/giphy.gif",
+				abs6: "https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif",
+				fitur1: "https://media.giphy.com/media/26BRv0ThflsHCqDrG/giphy.gif",
+				fitur2: "https://media.giphy.com/media/l0HlNaQ6gWfllcjDO/giphy.gif",
+				fitur3: "https://media.giphy.com/media/LpDmM2wSt6Hm5fKJVa/giphy.gif",
+				fitur4: "https://media.giphy.com/media/M90mJvfWfd5mbUuULX/giphy.gif"
+			};
+
+			const LEGACY_LOCAL_GIF_MAP = {
+				"gif/wallp.gif": INTERNET_GIF_MAP.wallp,
+				"gif/wall1.gif": INTERNET_GIF_MAP.wall1,
+				"gif/wall2.gif": INTERNET_GIF_MAP.wall2,
+				"gif/wall3.gif": INTERNET_GIF_MAP.wall3,
+				"gif/gif1.gif": INTERNET_GIF_MAP.gif1,
+				"gif/gif2.gif": INTERNET_GIF_MAP.gif2,
+				"gif/gif3.gif": INTERNET_GIF_MAP.gif3,
+				"gif/fitur1.gif": INTERNET_GIF_MAP.fitur1,
+				"gif/fitur2.gif": INTERNET_GIF_MAP.fitur2,
+				"gif/fitur3.gif": INTERNET_GIF_MAP.fitur3,
+				"gif/fitur4.gif": INTERNET_GIF_MAP.fitur4
+			};
+
+			const GIF_CACHE_BUCKET = "hubungan-internet-gif-cache-v1";
+			const resolvedGifBlobUrls = {};
+			let gifCacheReady = false;
+
+			function resolveGifUrl(rawUrl) {
+				if (!rawUrl) return INTERNET_GIF_MAP.fitur1;
+				if (LEGACY_LOCAL_GIF_MAP[rawUrl]) {
+					rawUrl = LEGACY_LOCAL_GIF_MAP[rawUrl];
+				}
+				return resolvedGifBlobUrls[rawUrl] || rawUrl;
+			}
+
+			function buildAnimatedSvgFallback(labelText) {
+				const safeLabel = (labelText || "LOVE").slice(0, 14);
+				const svg =
+					'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">' +
+						'<defs>' +
+							'<radialGradient id="g" cx="50%" cy="50%" r="50%">' +
+								'<stop offset="0%" stop-color="#1e90ff" stop-opacity="0.35"/>' +
+								'<stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>' +
+							'</radialGradient>' +
+						'</defs>' +
+						'<rect width="120" height="120" rx="18" fill="url(#g)"/>' +
+						'<path d="M60 88 C60 88 28 66 28 45 C28 34 37 26 47 26 C53 26 58 29 60 34 C62 29 67 26 73 26 C83 26 92 34 92 45 C92 66 60 88 60 88 Z" fill="#fa8072">' +
+							'<animateTransform attributeName="transform" type="scale" additive="sum" values="1 1;1.08 1.08;1 1" dur="1.4s" repeatCount="indefinite"/>' +
+						'</path>' +
+						'<text x="60" y="108" font-family="sans-serif" font-size="10" fill="#cbd5e1" text-anchor="middle">' + safeLabel + '</text>' +
+					'</svg>';
+				return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+			}
+
+			async function fetchAndCacheSingleGif(url) {
+				if (!url || !url.startsWith("http")) return url;
+				if (resolvedGifBlobUrls[url]) return resolvedGifBlobUrls[url];
+
+				try {
+					if ("caches" in window) {
+						const cache = await caches.open(GIF_CACHE_BUCKET);
+						let cachedResponse = await cache.match(url);
+						if (!cachedResponse) {
+							const networkResponse = await fetch(url, { mode: "cors", cache: "force-cache" });
+							if (networkResponse && networkResponse.ok) {
+								await cache.put(url, networkResponse.clone());
+								cachedResponse = networkResponse;
+							}
+						}
+						if (cachedResponse) {
+							const blob = await cachedResponse.blob();
+							const blobUrl = URL.createObjectURL(blob);
+							resolvedGifBlobUrls[url] = blobUrl;
+							return blobUrl;
+						}
+					}
+				} catch (err) {
+					// Fallback smoothly to direct URL if CacheStorage or CORS restricts opaque responses
+				}
+				return url;
+			}
+
+			async function preloadAndCacheAllInternetGifs() {
+				const uniqueUrls = Array.from(new Set(Object.values(INTERNET_GIF_MAP)));
+				await Promise.all(uniqueUrls.map(function(u) {
+					return fetchAndCacheSingleGif(u);
+				}));
+
+				// Apply cached wallpaper URL
+				const cachedWallp = resolveGifUrl(INTERNET_GIF_MAP.wallp);
+				document.documentElement.style.setProperty("--wallpaper-url", 'url("' + cachedWallp + '")');
+
+				// Update all tagged GIF elements with cached blob URLs & resilient fallback
+				document.querySelectorAll("img.cached-gif").forEach(function(imgEl) {
+					const key = imgEl.getAttribute("data-gif-key");
+					const sourceUrl = INTERNET_GIF_MAP[key] || imgEl.getAttribute("src");
+					imgEl.onerror = function() {
+						this.onerror = null;
+						this.src = buildAnimatedSvgFallback(key || "GIF");
+					};
+					imgEl.src = resolveGifUrl(sourceUrl);
+				});
+
+				gifCacheReady = true;
+				updateStorageBadge();
+			}
+
+			function handlePhotoFallback(imgEl, num) {
+				imgEl.onerror = null;
+				const svg =
+					'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">' +
+						'<defs>' +
+							'<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">' +
+								'<stop offset="0%" stop-color="#0f172a"/>' +
+								'<stop offset="50%" stop-color="#1e293b"/>' +
+								'<stop offset="100%" stop-color="#0f172a"/>' +
+							'</linearGradient>' +
+						'</defs>' +
+						'<rect width="800" height="450" fill="url(#bg)"/>' +
+						'<circle cx="400" cy="195" r="54" fill="rgba(30,144,255,0.16)" stroke="#38bdf8" stroke-width="2"/>' +
+						'<path d="M400 220 C400 220 374 202 374 185 C374 176 381 170 389 170 C394 170 398 173 400 177 C402 173 406 170 411 170 C419 170 426 176 426 185 C426 202 400 220 400 220 Z" fill="#fa8072"/>' +
+						'<text x="400" y="285" font-family="sans-serif" font-size="20" font-weight="600" fill="#f8fafc" text-anchor="middle">Kenangan #' + num + '</text>' +
+						'<text x="400" y="312" font-family="sans-serif" font-size="13" fill="#94a3b8" text-anchor="middle">Hardian &amp; Annah Gallery</text>' +
+					'</svg>';
+				imgEl.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+			}
+
+			function handleAvatarFallback(imgEl, initial, colorHex) {
+				imgEl.onerror = null;
+				const svg =
+					'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">' +
+						'<rect width="160" height="160" rx="80" fill="#0f172a"/>' +
+						'<circle cx="80" cy="80" r="74" fill="none" stroke="' + colorHex + '" stroke-width="4" opacity="0.65"/>' +
+						'<text x="80" y="96" font-family="sans-serif" font-size="54" font-weight="700" fill="' + colorHex + '" text-anchor="middle">' + initial + '</text>' +
+					'</svg>';
+				imgEl.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+			}
+
+			// =========================================================================
+			// 2. DEFAULT APPLICATION STATE & CONFIGURATION CONSTANTS
 			// =========================================================================
 			const MONTHS_ID = [
 				"Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -1130,33 +1829,49 @@
 				"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jum'at", "Sabtu"
 			];
 
+			const RELATIONSHIP_SYMBOLS = {
+				heart: '<i class="fa-solid fa-heart text-salmon"></i>',
+				pulse: '<i class="fa-solid fa-heart-pulse text-rose-500"></i>',
+				infinity: '<i class="fa-solid fa-infinity text-accent"></i>',
+				ring: '<i class="fa-solid fa-ring text-amber-400"></i>'
+			};
+
 			const AVAILABLE_FITUR_GIFS = [
-				{ value: "gif/fitur1.gif", label: "GIF Fitur 1 (Anti Perusak)" },
-				{ value: "gif/fitur2.gif", label: "GIF Fitur 2 (No Hijacked)" },
-				{ value: "gif/fitur3.gif", label: "GIF Fitur 3 (Proteksi)" },
-				{ value: "gif/fitur4.gif", label: "GIF Fitur 4 (Anti Virus)" },
-				{ value: "gif/gif1.gif", label: "GIF Hubungan 1" },
-				{ value: "gif/gif2.gif", label: "GIF Hubungan 2" },
-				{ value: "gif/gif3.gif", label: "GIF Hubungan 3" }
+				{ value: INTERNET_GIF_MAP.fitur1, label: "GIF Fitur 1 (Anti Perusak)" },
+				{ value: INTERNET_GIF_MAP.fitur2, label: "GIF Fitur 2 (No Hijacked)" },
+				{ value: INTERNET_GIF_MAP.fitur3, label: "GIF Fitur 3 (Proteksi)" },
+				{ value: INTERNET_GIF_MAP.fitur4, label: "GIF Fitur 4 (Anti Virus)" },
+				{ value: INTERNET_GIF_MAP.gif1, label: "GIF Hubungan 1" },
+				{ value: INTERNET_GIF_MAP.gif2, label: "GIF Hubungan 2" },
+				{ value: INTERNET_GIF_MAP.gif3, label: "GIF Hubungan 3" }
 			];
 
 			const DEFAULT_STATE = {
 				soundMuted: false,
+				vibrateMuted: false,
+				appearance: {
+					theme: "dark",
+					fontFamily: "Rubik",
+					fontSize: "16",
+					fontWeight: "400",
+					accentColor: "#1e90ff"
+				},
 				tentang: {
 					title: "Hardian's & Annah's Relationship!",
 					headerCouple: "Hardian's & Annah's",
 					category: "Pacaran",
-					symbol: "♥",
+					symbol: "heart",
 					cornerGifs: "show",
 					note: ""
 				},
 				status: {
-					sejak: { day: 11, month: 9, year: 2022 }, // 11-Oktober-2022 (0-indexed month 9)
+					sejak: { day: 11, month: 9, year: 2022 },
+					mensivPrefix: "Mensiv ke-",
 					mensivLabel: "Mensiv ke-35",
-					mensivMode: "manual",
-					mensivDate: { day: 11, month: 3, year: 2025 }, // 11-April-2025
+					mensivMode: "auto",
+					mensivDate: { day: 11, month: 3, year: 2025 },
 					weddingLabel: "Rencana Menikah",
-					weddingDate: { day: 1, month: 0, year: 2026 }, // 01-Januari-2026
+					weddingDate: { day: 1, month: 0, year: 2026 },
 					cities: ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi", "Sukabumi"],
 					tabungan: "55.875,920",
 					tabunganFormat: "raw"
@@ -1165,23 +1880,23 @@
 					lockMode: "lock",
 					engineLabel: "Powered by Avast Anti Virus",
 					items: [
-						{ id: "fitur_1", name: "Anti Perusak Hubungan", gif: "gif/fitur1.gif", soundId: "f1", level: "Maksimal", active: false, locked: false },
-						{ id: "fitur_2", name: "No Hijacked", gif: "gif/fitur2.gif", soundId: "f2", level: "Maksimal", active: false, locked: false },
-						{ id: "fitur_3", name: "Proteksi Hubungan", gif: "gif/fitur3.gif", soundId: "f3", level: "Tinggi", active: false, locked: false },
-						{ id: "fitur_4", name: "Perlindungan Dari Virus", gif: "gif/fitur4.gif", soundId: "f4", level: "Maksimal", active: false, locked: false }
+						{ id: "fitur_1", name: "Anti Perusak Hubungan", gif: INTERNET_GIF_MAP.fitur1, soundId: "f1", level: "Maksimal", active: false, locked: false },
+						{ id: "fitur_2", name: "No Hijacked", gif: INTERNET_GIF_MAP.fitur2, soundId: "f2", level: "Maksimal", active: false, locked: false },
+						{ id: "fitur_3", name: "Proteksi Hubungan", gif: INTERNET_GIF_MAP.fitur3, soundId: "f3", level: "Tinggi", active: false, locked: false },
+						{ id: "fitur_4", name: "Perlindungan Dari Virus", gif: INTERNET_GIF_MAP.fitur4, soundId: "f4", level: "Maksimal", active: false, locked: false }
 					]
 				}
 			};
 
-			const STORAGE_KEY = "hubungan_app_state_v1";
-			const COOKIE_NAME = "hubungan_state_cookie";
-			const CACHE_NAME = "hubungan-state-cache-v1";
+			const STORAGE_KEY = "hubungan_app_state_v3";
+			const COOKIE_NAME = "hubungan_state_cookie_v3";
+			const CACHE_NAME = "hubungan-state-cache-v3";
 
 			let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
 			let draftState = null;
 
 			// =========================================================================
-			// 2. DUAL CACHE & COOKIE PERSISTENCE ENGINE
+			// 3. DUAL CACHE & COOKIE PERSISTENCE ENGINE
 			// =========================================================================
 			function setCookie(name, value, days) {
 				try {
@@ -1215,28 +1930,21 @@
 			async function saveStateToCacheAndCookie(stateObj, showNotification) {
 				const serialized = JSON.stringify(stateObj);
 
-				// 1. Save to LocalStorage Cache
 				try {
 					localStorage.setItem(STORAGE_KEY, serialized);
-				} catch (e) {
-					console.warn("LocalStorage save error:", e);
-				}
+				} catch (e) {}
 
-				// 2. Save to Cookie
 				setCookie(COOKIE_NAME, serialized, 365);
 
-				// 3. Save to Browser Cache API if available
 				try {
 					if ("caches" in window) {
 						const cache = await caches.open(CACHE_NAME);
 						const response = new Response(serialized, {
 							headers: { "Content-Type": "application/json" }
 						});
-						await cache.put("/hubungan-state.json", response);
+						await cache.put("/hubungan-state-v3.json", response);
 					}
-				} catch (e) {
-					// Cache API may be restricted on file:// protocol; localStorage + Cookie still succeed
-				}
+				} catch (e) {}
 
 				updateStorageBadge();
 				if (showNotification) {
@@ -1247,45 +1955,58 @@
 			async function loadStateFromCacheOrCookie() {
 				let loaded = null;
 
-				// Priority 1: LocalStorage Cache
 				try {
-					const lsData = localStorage.getItem(STORAGE_KEY);
+					const lsData = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("hubungan_app_state_v2");
 					if (lsData) {
 						loaded = JSON.parse(lsData);
 					}
-				} catch (e) {
-					console.warn("LocalStorage read error:", e);
-				}
+				} catch (e) {}
 
-				// Priority 2: Cookie Fallback
 				if (!loaded) {
-					const cookieData = getCookie(COOKIE_NAME);
+					const cookieData = getCookie(COOKIE_NAME) || getCookie("hubungan_state_cookie_v2");
 					if (cookieData) {
 						try {
 							loaded = JSON.parse(cookieData);
-						} catch (e) {
-							console.warn("Cookie parse error:", e);
-						}
+						} catch (e) {}
 					}
 				}
 
-				// Priority 3: Browser Cache Storage Fallback
 				if (!loaded && "caches" in window) {
 					try {
 						const cache = await caches.open(CACHE_NAME);
-						const match = await cache.match("/hubungan-state.json");
+						const match = await cache.match("/hubungan-state-v3.json");
 						if (match) {
 							loaded = await match.json();
 						}
-					} catch (e) {
-						// Ignore on file://
-					}
+					} catch (e) {}
 				}
 
 				if (loaded) {
 					appState = mergeDeep(JSON.parse(JSON.stringify(DEFAULT_STATE)), loaded);
+					migrateLegacyStateValues(appState);
 				}
 				updateStorageBadge();
+			}
+
+			function migrateLegacyStateValues(state) {
+				// Migrate legacy emoji symbols to FA6 keys
+				const legacySymbolMap = {
+					"\u2665": "heart",
+					"\u2764\uFE0F": "pulse",
+					"\u221E": "infinity",
+					"\uD83D\uDC8D": "ring"
+				};
+				if (state.tentang && legacySymbolMap[state.tentang.symbol]) {
+					state.tentang.symbol = legacySymbolMap[state.tentang.symbol];
+				}
+				// Migrate legacy local GIF paths to internet GIF URLs
+				if (state.fitur && Array.isArray(state.fitur.items)) {
+					state.fitur.items.forEach(function(item) {
+						if (LEGACY_LOCAL_GIF_MAP[item.gif]) {
+							item.gif = LEGACY_LOCAL_GIF_MAP[item.gif];
+						}
+					});
+				}
 			}
 
 			function mergeDeep(target, source) {
@@ -1306,12 +2027,16 @@
 			function updateStorageBadge() {
 				const badge = document.getElementById("storageStatusBadge");
 				if (!badge) return;
+				if (!gifCacheReady) {
+					badge.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-accent text-[10px]"></i><span>Caching GIF...</span>';
+					return;
+				}
 				const hasLS = !!localStorage.getItem(STORAGE_KEY);
 				const hasCookie = !!getCookie(COOKIE_NAME);
 				if (hasLS || hasCookie) {
-					badge.innerHTML = '<i class="fa fa-check-circle text-seagreen text-[10px]"></i><span>Cache &amp; Cookie Tersimpan</span>';
+					badge.innerHTML = '<i class="fa-solid fa-circle-check text-seagreen text-[10px]"></i><span>Cache &amp; GIF Siap</span>';
 				} else {
-					badge.innerHTML = '<i class="fa fa-database text-dodger text-[10px]"></i><span>Cache &amp; Cookie Siap</span>';
+					badge.innerHTML = '<i class="fa-solid fa-bolt text-accent text-[10px]"></i><span>GIF Cached</span>';
 				}
 			}
 
@@ -1320,61 +2045,275 @@
 				const text = document.getElementById("toastMessage");
 				if (!toast || !text) return;
 				text.textContent = msg;
-				toast.classList.remove("hidden");
-				toast.classList.add("flex");
+				toast.classList.add("is-visible");
 				clearTimeout(showToast.timer);
 				showToast.timer = setTimeout(function() {
-					toast.classList.add("hidden");
-					toast.classList.remove("flex");
+					toast.classList.remove("is-visible");
 				}, 2800);
 			}
 
 			// =========================================================================
-			// 3. PRESERVED AUDIO FUNCTIONS
+			// 4. WEB AUDIO API SOUND EFFECTS & HAPTIC VIBRATION ENGINE
 			// =========================================================================
-			function playAudioById(id) {
+			let sharedAudioCtx = null;
+
+			function getAudioContext() {
+				if (!sharedAudioCtx) {
+					const AudioCtx = window.AudioContext || window.webkitAudioContext;
+					if (AudioCtx) {
+						sharedAudioCtx = new AudioCtx();
+					}
+				}
+				if (sharedAudioCtx && sharedAudioCtx.state === "suspended") {
+					sharedAudioCtx.resume().catch(function() {});
+				}
+				return sharedAudioCtx;
+			}
+
+			function playSynthTone(notes, waveType, masterGain) {
 				if (appState.soundMuted) return;
-				const audio = document.getElementById(id);
-				if (audio) {
-					try {
-						audio.currentTime = 0;
-						const p = audio.play();
-						if (p && typeof p.catch === "function") {
-							p.catch(function() {});
-						}
-					} catch (e) {}
+				const ctx = getAudioContext();
+				if (!ctx) return;
+
+				const now = ctx.currentTime;
+				notes.forEach(function(note) {
+					const osc = ctx.createOscillator();
+					const gain = ctx.createGain();
+					osc.type = waveType || "sine";
+					osc.frequency.setValueAtTime(note.freq, now + (note.delay || 0));
+					if (note.endFreq) {
+						osc.frequency.exponentialRampToValueAtTime(note.endFreq, now + (note.delay || 0) + (note.dur || 0.08));
+					}
+
+					const peak = (note.vol || 1) * (masterGain || 0.08);
+					gain.gain.setValueAtTime(0.0001, now + (note.delay || 0));
+					gain.gain.exponentialRampToValueAtTime(peak, now + (note.delay || 0) + 0.012);
+					gain.gain.exponentialRampToValueAtTime(0.0001, now + (note.delay || 0) + (note.dur || 0.09));
+
+					osc.connect(gain);
+					gain.connect(ctx.destination);
+					osc.start(now + (note.delay || 0));
+					osc.stop(now + (note.delay || 0) + (note.dur || 0.09) + 0.01);
+				});
+			}
+
+			function playSoundEffect(type) {
+				if (appState.soundMuted) return;
+
+				// Try native <audio> element first if local file is available, plus subtle Web Audio synthesis
+				if (type === "klik1") {
+					playSynthTone([{ freq: 540, endFreq: 760, dur: 0.065, vol: 0.9 }], "sine", 0.07);
+				} else if (type === "klik2") {
+					playSynthTone([{ freq: 680, endFreq: 920, dur: 0.05, vol: 0.85 }], "triangle", 0.06);
+				} else if (type === "f1") {
+					playSynthTone([
+						{ freq: 523.25, dur: 0.09, delay: 0, vol: 0.9 },
+						{ freq: 659.25, dur: 0.12, delay: 0.06, vol: 1.0 }
+					], "sine", 0.08);
+				} else if (type === "f2") {
+					playSynthTone([
+						{ freq: 587.33, dur: 0.09, delay: 0, vol: 0.9 },
+						{ freq: 739.99, dur: 0.12, delay: 0.06, vol: 1.0 }
+					], "sine", 0.08);
+				} else if (type === "f3") {
+					playSynthTone([
+						{ freq: 659.25, dur: 0.09, delay: 0, vol: 0.9 },
+						{ freq: 830.61, dur: 0.12, delay: 0.06, vol: 1.0 }
+					], "sine", 0.08);
+				} else if (type === "f4") {
+					playSynthTone([
+						{ freq: 698.46, dur: 0.09, delay: 0, vol: 0.9 },
+						{ freq: 880.00, dur: 0.14, delay: 0.06, vol: 1.0 }
+					], "sine", 0.08);
+				} else if (type === "save") {
+					playSynthTone([
+						{ freq: 523.25, dur: 0.09, delay: 0, vol: 0.9 },
+						{ freq: 659.25, dur: 0.09, delay: 0.07, vol: 0.95 },
+						{ freq: 783.99, dur: 0.15, delay: 0.14, vol: 1.0 }
+					], "sine", 0.08);
+				} else if (type === "modalOpen") {
+					playSynthTone([{ freq: 440, endFreq: 660, dur: 0.08, vol: 0.8 }], "sine", 0.06);
+				} else if (type === "modalClose") {
+					playSynthTone([{ freq: 580, endFreq: 410, dur: 0.075, vol: 0.75 }], "sine", 0.055);
 				}
 			}
 
-			function klik1() { playAudioById("klik1"); }
-			function klik2() { playAudioById("klik2"); }
-			function klik() { playAudioById("klik1"); }
-			function f1() { playAudioById("f1"); }
-			function f2() { playAudioById("f2"); }
-			function f3() { playAudioById("f3"); }
-			function f4() { playAudioById("f4"); }
+			function triggerHaptic(pattern) {
+				if (appState.vibrateMuted) return;
+				try {
+					if (navigator && typeof navigator.vibrate === "function") {
+						navigator.vibrate(pattern || 12);
+					}
+				} catch (e) {}
+			}
+
+			function klik1() { playSoundEffect("klik1"); }
+			function klik2() { playSoundEffect("klik2"); }
+			function klik() { playSoundEffect("klik1"); }
+			function f1() { playSoundEffect("f1"); }
+			function f2() { playSoundEffect("f2"); }
+			function f3() { playSoundEffect("f3"); }
+			function f4() { playSoundEffect("f4"); }
 
 			function toggleSoundMute() {
 				appState.soundMuted = !appState.soundMuted;
-				renderSoundButton();
+				if (!appState.soundMuted) {
+					playSoundEffect("klik1");
+				}
+				triggerHaptic(14);
+				renderSoundAndVibrateButtons();
 				saveStateToCacheAndCookie(appState, false);
 			}
 
-			function renderSoundButton() {
-				const icon = document.getElementById("soundIcon");
-				const label = document.getElementById("soundLabel");
-				if (!icon || !label) return;
-				if (appState.soundMuted) {
-					icon.className = "fa fa-volume-off text-slate-400";
-					label.textContent = "Senyap";
-				} else {
-					icon.className = "fa fa-volume-up text-dodger";
-					label.textContent = "Suara";
+			function toggleVibrationMute() {
+				appState.vibrateMuted = !appState.vibrateMuted;
+				playSoundEffect("klik2");
+				if (!appState.vibrateMuted) {
+					triggerHaptic([16, 30, 16]);
+				}
+				renderSoundAndVibrateButtons();
+				saveStateToCacheAndCookie(appState, false);
+			}
+
+			function renderSoundAndVibrateButtons() {
+				const sIcon = document.getElementById("soundIcon");
+				const sLabel = document.getElementById("soundLabel");
+				if (sIcon && sLabel) {
+					if (appState.soundMuted) {
+						sIcon.className = "fa-solid fa-volume-xmark text-t-muted";
+						sLabel.textContent = "Senyap";
+					} else {
+						sIcon.className = "fa-solid fa-volume-high text-accent";
+						sLabel.textContent = "Suara";
+					}
+				}
+
+				const vIcon = document.getElementById("vibrateIcon");
+				const vLabel = document.getElementById("vibrateLabel");
+				if (vIcon && vLabel) {
+					if (appState.vibrateMuted) {
+						vIcon.className = "fa-solid fa-ban text-t-muted";
+						vLabel.textContent = "Off";
+					} else {
+						vIcon.className = "fa-solid fa-mobile-screen-button text-accent";
+						vLabel.textContent = "Getar";
+					}
 				}
 			}
 
 			// =========================================================================
-			// 4. ACCORDION & GALLERY & BIO INTERACTIONS
+			// 5. APPEARANCE SETTINGS ENGINE (Theme, Font, Size, Weight, Accent)
+			// =========================================================================
+			function hexToRgbTuple(hex) {
+				const clean = (hex || "#1e90ff").replace("#", "");
+				const bigint = parseInt(clean.length === 3 ? clean.split("").map(function(c) { return c + c; }).join("") : clean, 16);
+				const r = (bigint >> 16) & 255;
+				const g = (bigint >> 8) & 255;
+				const b = bigint & 255;
+				return r + ", " + g + ", " + b;
+			}
+
+			function applyAppearanceSettings(appearanceObj) {
+				const cfg = appearanceObj || appState.appearance || DEFAULT_STATE.appearance;
+				const root = document.documentElement;
+
+				// 1. Dark / Light Theme
+				const theme = cfg.theme === "light" ? "light" : "dark";
+				root.setAttribute("data-theme", theme);
+
+				// 2. Font Family
+				const fontName = cfg.fontFamily || "Rubik";
+				const fallbackStack = fontName === "Lora" ? ", Georgia, serif" : ", sans-serif";
+				root.style.setProperty("--app-font-family", "'" + fontName + "'" + fallbackStack);
+
+				// 3. Font Size
+				const fontSize = parseFloat(cfg.fontSize) || 16;
+				root.style.fontSize = fontSize + "px";
+
+				// 4. Font Weight
+				const fontWeight = cfg.fontWeight || "400";
+				root.style.setProperty("--app-font-weight", fontWeight);
+
+				// 5. Accent Color
+				const accentHex = cfg.accentColor || "#1e90ff";
+				const rgbTuple = hexToRgbTuple(accentHex);
+				root.style.setProperty("--accent-color", accentHex);
+				root.style.setProperty("--accent-rgb", rgbTuple);
+				root.style.setProperty("--accent-soft", "rgba(" + rgbTuple + ", 0.14)");
+				root.style.setProperty("--accent-border", "rgba(" + rgbTuple + ", 0.38)");
+			}
+
+			function previewThemeMode(mode) {
+				klik2();
+				triggerHaptic(12);
+				draftState.appearance.theme = mode;
+				selectCustomRadio("rgThemeMode", mode);
+				applyAppearanceSettings(draftState.appearance);
+			}
+
+			function previewFontFamily(fontName, labelText) {
+				klik2();
+				triggerHaptic(10);
+				draftState.appearance.fontFamily = fontName;
+				selectCustomDropdownOption(
+					"ddFontFamily",
+					fontName,
+					'<i class="fa-solid fa-font text-accent text-xs"></i><span>' + escapeHtml(labelText) + '</span>'
+				);
+				applyAppearanceSettings(draftState.appearance);
+			}
+
+			function previewFontSize(sizeVal) {
+				klik2();
+				triggerHaptic(10);
+				draftState.appearance.fontSize = sizeVal;
+				selectCustomRadio("rgFontSize", sizeVal);
+				applyAppearanceSettings(draftState.appearance);
+			}
+
+			function previewFontWeight(weightVal) {
+				klik2();
+				triggerHaptic(10);
+				draftState.appearance.fontWeight = weightVal;
+				selectCustomRadio("rgFontWeight", weightVal);
+				applyAppearanceSettings(draftState.appearance);
+			}
+
+			function previewAccentColor(hexColor) {
+				klik2();
+				triggerHaptic(12);
+				draftState.appearance.accentColor = hexColor;
+				selectCustomRadio("rgAccentColor", hexColor);
+				applyAppearanceSettings(draftState.appearance);
+			}
+
+			function toggleModalSoundSwitch() {
+				const sw = document.getElementById("modalSwitchSound");
+				const nextMuted = sw.getAttribute("aria-checked") === "true";
+				draftState.soundMuted = nextMuted;
+				sw.setAttribute("aria-checked", nextMuted ? "false" : "true");
+				if (!nextMuted) {
+					const prev = appState.soundMuted;
+					appState.soundMuted = false;
+					playSoundEffect("klik1");
+					appState.soundMuted = prev;
+				}
+				triggerHaptic(18);
+			}
+
+			function toggleModalVibrateSwitch() {
+				const sw = document.getElementById("modalSwitchVibrate");
+				const nextMuted = sw.getAttribute("aria-checked") === "true";
+				draftState.vibrateMuted = nextMuted;
+				sw.setAttribute("aria-checked", nextMuted ? "false" : "true");
+				playSoundEffect("klik2");
+				if (!nextMuted && navigator && typeof navigator.vibrate === "function") {
+					navigator.vibrate([16, 28, 16]);
+				}
+			}
+
+			// =========================================================================
+			// 6. ACCORDION, GALLERY & BIO INTERACTIONS
 			// =========================================================================
 			function toggleAccordion(btn) {
 				const targetId = btn.getAttribute("data-acc-target");
@@ -1405,15 +2344,20 @@
 				if (n < 1) { slideIndex = slides.length; }
 				for (let i = 0; i < slides.length; i++) {
 					slides[i].style.display = "none";
+					slides[i].classList.remove("is-active-slide");
 				}
 				for (let i = 0; i < dots.length; i++) {
 					dots[i].className = dots[i].className.replace(" aktif", "");
 				}
-				slides[slideIndex - 1].style.display = "block";
+				const activeSlide = slides[slideIndex - 1];
+				activeSlide.style.display = "block";
+				void activeSlide.offsetWidth;
+				activeSlide.classList.add("is-active-slide");
+
 				if (dots[slideIndex - 1]) {
 					dots[slideIndex - 1].className += " aktif";
 					if (captionText) {
-						captionText.innerHTML = dots[slideIndex - 1].alt;
+						captionText.innerHTML = '<span>' + escapeHtml(dots[slideIndex - 1].alt) + '</span><i class="fa-solid fa-heart"></i>';
 					}
 				}
 			}
@@ -1422,22 +2366,8 @@
 				card.classList.toggle("is-revealed");
 			}
 
-			// Preserved mySlides safe carousel
-			let myIndex = 0;
-			function carousel() {
-				const x = document.getElementsByClassName("mySlides");
-				if (!x || x.length === 0) return;
-				for (let i = 0; i < x.length; i++) {
-					x[i].style.display = "none";
-				}
-				myIndex++;
-				if (myIndex > x.length) { myIndex = 1; }
-				x[myIndex - 1].style.display = "block";
-				setTimeout(carousel, 4000);
-			}
-
 			// =========================================================================
-			// 5. LIVE CLOCK, DATE, COUNT-UP & COUNTDOWNS
+			// 7. LIVE CLOCK, DATE, COUNT-UP & COUNTDOWNS (Auto Monthly Mensiv)
 			// =========================================================================
 			function checkTime(e) {
 				return e < 10 ? "0" + e : e;
@@ -1451,6 +2381,12 @@
 
 			function toJsDate(dateObj) {
 				return new Date(dateObj.year, dateObj.month, dateObj.day, 0, 0, 0);
+			}
+
+			function createValidMonthlyDate(year, month, desiredDay) {
+				const maxDaysInMonth = new Date(year, month + 1, 0).getDate();
+				const safeDay = Math.min(desiredDay, maxDaysInMonth);
+				return new Date(year, month, safeDay, 0, 0, 0);
 			}
 
 			function showTime() {
@@ -1488,8 +2424,15 @@
 				const now = Date.now();
 				const diff = Math.max(0, now - start);
 
-				const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 31 * 12));
-				const months = Math.floor(diff / (1000 * 60 * 60 * 24 * 30));
+				const nowDate = new Date(now);
+				const sejakObj = appState.status.sejak;
+				let totalMonths = (nowDate.getFullYear() - sejakObj.year) * 12 + (nowDate.getMonth() - sejakObj.month);
+				if (nowDate.getDate() < sejakObj.day) {
+					totalMonths = Math.max(0, totalMonths - 1);
+				}
+				const years = Math.floor(totalMonths / 12);
+				const months = totalMonths;
+
 				const hariUmur = Math.floor(diff / 864e5);
 				const jamUmur = Math.floor((diff % 864e5) / 36e5);
 				const menitUmur = Math.floor(((diff % 864e5) % 36e5) / 6e4);
@@ -1505,50 +2448,86 @@
 				container.getElementsByClassName("dtk")[0].innerHTML = detikUmur + " Detik";
 			}
 
-			function getNextMonthlyAnniversary(sejakDay) {
+			function computeAutoMensivInfo(sejakObj) {
 				const now = new Date();
-				let candidate = new Date(now.getFullYear(), now.getMonth(), sejakDay, 0, 0, 0);
-				if (candidate.getTime() <= now.getTime()) {
-					candidate = new Date(now.getFullYear(), now.getMonth() + 1, sejakDay, 0, 0, 0);
+				const targetDay = sejakObj.day || 11;
+				let candidate = createValidMonthlyDate(now.getFullYear(), now.getMonth(), targetDay);
+				const isTodayAnnivDay = (
+					now.getFullYear() === candidate.getFullYear() &&
+					now.getMonth() === candidate.getMonth() &&
+					now.getDate() === candidate.getDate()
+				);
+
+				if (!isTodayAnnivDay && candidate.getTime() < now.getTime()) {
+					candidate = createValidMonthlyDate(now.getFullYear(), now.getMonth() + 1, targetDay);
 				}
-				return candidate;
+
+				const mensivNumber = Math.max(
+					1,
+					(candidate.getFullYear() - sejakObj.year) * 12 + (candidate.getMonth() - sejakObj.month)
+				);
+
+				return {
+					targetDate: candidate,
+					mensivNumber: mensivNumber,
+					isTodayAnnivDay: isTodayAnnivDay,
+					formattedDate: formatDateIndo({
+						day: candidate.getDate(),
+						month: candidate.getMonth(),
+						year: candidate.getFullYear()
+					})
+				};
 			}
 
 			function updateMensivCountdown() {
-				let targetMs;
-				let displayDateText;
-
-				if (appState.status.mensivMode === "auto") {
-					const nextDate = getNextMonthlyAnniversary(appState.status.sejak.day || 11);
-					targetMs = nextDate.getTime();
-					displayDateText = formatDateIndo({
-						day: nextDate.getDate(),
-						month: nextDate.getMonth(),
-						year: nextDate.getFullYear()
-					});
-				} else {
-					targetMs = toJsDate(appState.status.mensivDate).getTime();
-					displayDateText = formatDateIndo(appState.status.mensivDate);
-				}
-
+				const labelEl = document.getElementById("mensivLabelDisplay");
 				const dateEl = document.getElementById("mensivDateDisplay");
-				if (dateEl) dateEl.textContent = displayDateText;
-
-				const distance = targetMs - Date.now();
 				const menujuEl = document.getElementById("menuju");
 				const menujuHEl = document.getElementById("menujuH");
 				if (!menujuEl || !menujuHEl) return;
 
-				if (distance < 0) {
-					menujuEl.innerHTML = "Happy Hardian's & Annah's Day! 🥰💖";
-					menujuHEl.innerHTML = "";
+				if (appState.status.mensivMode === "auto") {
+					const autoInfo = computeAutoMensivInfo(appState.status.sejak);
+					const prefix = (appState.status.mensivPrefix || "Mensiv ke-").trim();
+					if (labelEl) {
+						labelEl.textContent = prefix + autoInfo.mensivNumber + ":";
+					}
+					if (dateEl) {
+						dateEl.textContent = autoInfo.formattedDate;
+					}
+
+					if (autoInfo.isTodayAnnivDay) {
+						menujuHEl.innerHTML = "";
+						menujuEl.innerHTML = 'Happy Hardian's &amp; Annah's Day! <i class="fa-solid fa-heart text-rose-500 ml-1"></i>';
+					} else {
+						const distance = autoInfo.targetDate.getTime() - Date.now();
+						const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+						const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+						const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+						const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+						menujuHEl.innerHTML = "-" + days + " H, ";
+						menujuEl.innerHTML = hours + " J, " + minutes + " M, " + seconds + " Detik";
+					}
 				} else {
-					const days = Math.floor(distance / (1000 * 60 * 60 * 24));
-					const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-					const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-					const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-					menujuHEl.innerHTML = "-" + days + " H, ";
-					menujuEl.innerHTML = hours + " J, " + minutes + " M, " + seconds + " Detik";
+					if (labelEl) {
+						labelEl.textContent = (appState.status.mensivLabel || "Mensiv ke-35") + ":";
+					}
+					const targetMs = toJsDate(appState.status.mensivDate).getTime();
+					if (dateEl) {
+						dateEl.textContent = formatDateIndo(appState.status.mensivDate);
+					}
+					const distance = targetMs - Date.now();
+					if (distance < 0) {
+						menujuEl.innerHTML = 'Happy Hardian's &amp; Annah's Day! <i class="fa-solid fa-heart text-rose-500 ml-1"></i>';
+						menujuHEl.innerHTML = "";
+					} else {
+						const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+						const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+						const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+						const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+						menujuHEl.innerHTML = "-" + days + " H, ";
+						menujuEl.innerHTML = hours + " J, " + minutes + " M, " + seconds + " Detik";
+					}
 				}
 			}
 
@@ -1564,11 +2543,11 @@
 				if (distance < 0) {
 					if (prefixEl) prefixEl.textContent = "";
 					if (sepEl) sepEl.textContent = "";
-					targetEl.innerHTML = "Happy Weding's Day! 🥰❤️";
+					targetEl.innerHTML = 'Happy Weding's Day! <i class="fa-solid fa-ring text-amber-400 ml-1"></i><i class="fa-solid fa-heart text-rose-500 ml-1"></i>';
 					targetHEl.innerHTML = "";
 				} else {
-					const years = Math.floor(distance / (1000 * 60 * 60 * 24 * 31 * 12));
-					const months = Math.floor(distance / (1000 * 60 * 60 * 24 * 31));
+					const years = Math.floor(distance / (1000 * 60 * 60 * 24 * 365));
+					const months = Math.floor(distance / (1000 * 60 * 60 * 24 * 30));
 					const days = Math.floor(distance / (1000 * 60 * 60 * 24));
 					const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
 					const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
@@ -1601,21 +2580,20 @@
 			}
 
 			// =========================================================================
-			// 6. RENDER UI FROM STATE
+			// 8. RENDER UI FROM STATE
 			// =========================================================================
 			function renderAllUI() {
-				renderSoundButton();
+				applyAppearanceSettings(appState.appearance);
+				renderSoundAndVibrateButtons();
 
-				// Corner GIFs visibility
 				const cornerBox = document.getElementById("floatingGifsContainer");
 				if (cornerBox) {
 					cornerBox.style.display = appState.tentang.cornerGifs === "hide" ? "none" : "block";
 				}
 
-				// Tentang Hubungan
 				document.getElementById("headerCoupleBadge").textContent = appState.tentang.headerCouple;
 				document.getElementById("displayRelTitle").textContent = appState.tentang.title;
-				document.getElementById("displayRelSymbol").textContent = appState.tentang.symbol;
+				document.getElementById("displayRelSymbol").innerHTML = RELATIONSHIP_SYMBOLS[appState.tentang.symbol] || RELATIONSHIP_SYMBOLS.heart;
 				document.getElementById("displayRelCategory").textContent = appState.tentang.category;
 
 				const noteEl = document.getElementById("displayRelNote");
@@ -1627,9 +2605,7 @@
 					noteEl.classList.add("hidden");
 				}
 
-				// Status Hubungan
 				document.getElementById("sejak").textContent = formatDateIndo(appState.status.sejak);
-				document.getElementById("mensivLabelDisplay").textContent = appState.status.mensivLabel + ":";
 				document.getElementById("weddingLabelDisplay").textContent = appState.status.weddingLabel + ":";
 				document.getElementById("weddingDateDisplay").textContent = formatDateIndo(appState.status.weddingDate);
 
@@ -1641,11 +2617,9 @@
 				document.getElementById("tabunganDisplay").textContent =
 					appState.status.tabunganFormat === "idr" ? "Rp " + tabRaw : tabRaw;
 
-				// Fitur Grid
 				renderFiturGrid();
 				document.getElementById("fiturEngineDisplay").textContent = appState.fitur.engineLabel;
 
-				// Immediate timers refresh
 				updateCountUp();
 				updateMensivCountdown();
 				updateWeddingCountdown();
@@ -1658,21 +2632,22 @@
 
 				appState.fitur.items.forEach(function(item, idx) {
 					const isLocked = appState.fitur.lockMode === "lock" && item.locked;
+					const gifSrc = resolveGifUrl(item.gif);
 					const card = document.createElement("div");
-					card.className = "flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/90 border border-white/10";
+					card.className = "theme-card flex items-center justify-between gap-3 p-3 rounded-xl";
 
 					card.innerHTML =
 						'<div class="flex items-center gap-3 min-w-0">' +
-							'<div class="w-10 h-10 rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">' +
-								'<img src="' + escapeHtml(item.gif) + '" alt="' + escapeHtml(item.name) + '" class="w-8 h-8 object-contain" />' +
+							'<div class="w-10 h-10 rounded-lg bg-t-pill flex items-center justify-center shrink-0 overflow-hidden">' +
+								'<img src="' + escapeHtml(gifSrc) + '" onerror="this.onerror=null;this.src=buildAnimatedSvgFallback('FITUR')" alt="' + escapeHtml(item.name) + '" class="w-8 h-8 object-contain rounded" />' +
 							'</div>' +
 							'<div class="min-w-0">' +
-								'<p class="text-xs sm:text-sm font-medium text-slate-100 truncate">' + escapeHtml(item.name) + '</p>' +
+								'<p class="text-xs sm:text-sm font-medium text-t-primary truncate">' + escapeHtml(item.name) + '</p>' +
 								'<div class="flex items-center gap-1.5 mt-0.5">' +
-									'<span class="inline-block px-1.5 py-0.2 rounded text-[10px] bg-white/5 text-slate-400 border border-white/5">' + escapeHtml(item.level || "Maksimal") + '</span>' +
+									'<span class="inline-block px-1.5 py-0.2 rounded text-[10px] bg-t-pill text-t-muted">' + escapeHtml(item.level || "Maksimal") + '</span>' +
 									(item.active
-										? '<span class="inline-block text-[10px] text-emerald-400 font-medium">Aktif</span>'
-										: '<span class="inline-block text-[10px] text-slate-500">Nonaktif</span>') +
+										? '<span class="inline-flex items-center gap-1 text-[10px] text-emerald-500 font-medium"><i class="fa-solid fa-circle-check text-[9px]"></i>Aktif</span>'
+										: '<span class="inline-block text-[10px] text-t-muted">Nonaktif</span>') +
 								'</div>' +
 							'</div>' +
 						'</div>' +
@@ -1688,13 +2663,14 @@
 				if (!item) return;
 
 				if (appState.fitur.lockMode === "lock" && item.locked) {
+					triggerHaptic([10, 20, 10]);
 					return;
 				}
 
-				// Play original sound mapping (f1, f2, f3, f4)
 				const soundMap = ["f1", "f2", "f3", "f4"];
 				const soundToPlay = item.soundId || soundMap[index % 4];
-				playAudioById(soundToPlay);
+				playSoundEffect(soundToPlay);
+				triggerHaptic([22, 35, 22]);
 
 				if (appState.fitur.lockMode === "lock") {
 					item.active = true;
@@ -1709,9 +2685,11 @@
 			}
 
 			// =========================================================================
-			// 7. CUSTOM UI CONTROLS (Custom Dropdown, Custom Radio, Custom Date)
+			// 9. CUSTOM UI CONTROLS (Custom Dropdown, Custom Radio, Custom Date)
 			// =========================================================================
 			function toggleCustomDropdown(dropdownId) {
+				klik2();
+				triggerHaptic(10);
 				const target = document.getElementById(dropdownId);
 				if (!target) return;
 				const wasOpen = target.classList.contains("is-open");
@@ -1733,7 +2711,9 @@
 				}
 			});
 
-			function selectCustomDropdownOption(dropdownId, value, labelHtml) {
+			function selectCustomDropdownOption(dropdownId, value, labelHtml, onChangeCallback) {
+				klik2();
+				triggerHaptic(10);
 				const dd = document.getElementById(dropdownId);
 				if (!dd) return;
 				dd.setAttribute("data-value", value);
@@ -1744,17 +2724,22 @@
 				dd.querySelectorAll(".c-dropdown-item").forEach(function(opt) {
 					const check = opt.querySelector(".check-mark");
 					if (opt.getAttribute("data-value") === String(value)) {
-						opt.classList.add("bg-dodger/15", "text-sky-300");
+						opt.classList.add("bg-accent-soft", "text-accent");
 						if (check) check.classList.remove("hidden");
 					} else {
-						opt.classList.remove("bg-dodger/15", "text-sky-300");
+						opt.classList.remove("bg-accent-soft", "text-accent");
 						if (check) check.classList.add("hidden");
 					}
 				});
 				dd.classList.remove("is-open");
+				if (typeof onChangeCallback === "function") {
+					onChangeCallback();
+				}
 			}
 
 			function selectCustomRadio(groupId, value) {
+				klik2();
+				triggerHaptic(10);
 				const group = document.getElementById(groupId);
 				if (!group) return;
 				group.querySelectorAll('[role="radio"]').forEach(function(radio) {
@@ -1770,22 +2755,23 @@
 				return active ? active.getAttribute("data-value") : null;
 			}
 
-			function buildCustomDateSelector(containerId, dateObj) {
+			function buildCustomDateSelector(containerId, dateObj, onDateChangeFnName) {
 				const container = document.getElementById(containerId);
 				if (!container) return;
 
 				const dayId = containerId + "_day";
 				const monthId = containerId + "_month";
 				const yearId = containerId + "_year";
+				const cbPart = onDateChangeFnName ? (", " + onDateChangeFnName) : "";
 
 				let dayOptionsHtml = "";
 				for (let d = 1; d <= 31; d++) {
 					const isSel = d === dateObj.day;
 					dayOptionsHtml +=
-						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
-							'data-value="' + d + '" onclick="selectCustomDropdownOption('' + dayId + '', '' + d + '', 'Tgl ' + checkTime(d) + '')">' +
+						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-t-primary cursor-pointer ' + (isSel ? 'bg-accent-soft text-accent' : '') + '" ' +
+							'data-value="' + d + '" onclick="selectCustomDropdownOption('' + dayId + '', '' + d + '', 'Tgl ' + checkTime(d) + ''' + cbPart + ')">' +
 							'<span>' + checkTime(d) + '</span>' +
-							'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+							'<i class="fa-solid fa-check text-accent text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
 						'</div>';
 				}
 
@@ -1793,10 +2779,10 @@
 				MONTHS_ID.forEach(function(mName, mIdx) {
 					const isSel = mIdx === dateObj.month;
 					monthOptionsHtml +=
-						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
-							'data-value="' + mIdx + '" onclick="selectCustomDropdownOption('' + monthId + '', '' + mIdx + '', '' + mName + '')">' +
+						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-t-primary cursor-pointer ' + (isSel ? 'bg-accent-soft text-accent' : '') + '" ' +
+							'data-value="' + mIdx + '" onclick="selectCustomDropdownOption('' + monthId + '', '' + mIdx + '', '' + mName + ''' + cbPart + ')">' +
 							'<span>' + mName + '</span>' +
-							'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+							'<i class="fa-solid fa-check text-accent text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
 						'</div>';
 				});
 
@@ -1804,41 +2790,38 @@
 				for (let y = 2015; y <= 2035; y++) {
 					const isSel = y === dateObj.year;
 					yearOptionsHtml +=
-						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
-							'data-value="' + y + '" onclick="selectCustomDropdownOption('' + yearId + '', '' + y + '', '' + y + '')">' +
+						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-t-primary cursor-pointer ' + (isSel ? 'bg-accent-soft text-accent' : '') + '" ' +
+							'data-value="' + y + '" onclick="selectCustomDropdownOption('' + yearId + '', '' + y + '', '' + y + ''' + cbPart + ')">' +
 							'<span>' + y + '</span>' +
-							'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+							'<i class="fa-solid fa-check text-accent text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
 						'</div>';
 				}
 
 				container.innerHTML =
-					// Day Custom Dropdown
 					'<div class="c-dropdown relative" id="' + dayId + '" data-value="' + dateObj.day + '">' +
-						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border border-white/15 hover:border-white/30 text-xs sm:text-sm text-slate-100" onclick="toggleCustomDropdown('' + dayId + '')">' +
+						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm" onclick="toggleCustomDropdown('' + dayId + '')">' +
 							'<span class="c-dropdown-label">Tgl ' + checkTime(dateObj.day) + '</span>' +
-							'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+							'<i class="fa-solid fa-chevron-down c-dropdown-chevron text-[10px] text-t-muted transition-transform"></i>' +
 						'</button>' +
-						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl py-1">' +
 							dayOptionsHtml +
 						'</div>' +
 					'</div>' +
-					// Month Custom Dropdown
 					'<div class="c-dropdown relative" id="' + monthId + '" data-value="' + dateObj.month + '">' +
-						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border border-white/15 hover:border-white/30 text-xs sm:text-sm text-slate-100" onclick="toggleCustomDropdown('' + monthId + '')">' +
+						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm" onclick="toggleCustomDropdown('' + monthId + '')">' +
 							'<span class="c-dropdown-label">' + MONTHS_ID[dateObj.month] + '</span>' +
-							'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+							'<i class="fa-solid fa-chevron-down c-dropdown-chevron text-[10px] text-t-muted transition-transform"></i>' +
 						'</button>' +
-						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl py-1">' +
 							monthOptionsHtml +
 						'</div>' +
 					'</div>' +
-					// Year Custom Dropdown
 					'<div class="c-dropdown relative" id="' + yearId + '" data-value="' + dateObj.year + '">' +
-						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border border-white/15 hover:border-white/30 text-xs sm:text-sm text-slate-100" onclick="toggleCustomDropdown('' + yearId + '')">' +
+						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm" onclick="toggleCustomDropdown('' + yearId + '')">' +
 							'<span class="c-dropdown-label">' + dateObj.year + '</span>' +
-							'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+							'<i class="fa-solid fa-chevron-down c-dropdown-chevron text-[10px] text-t-muted transition-transform"></i>' +
 						'</button>' +
-						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl py-1">' +
 							yearOptionsHtml +
 						'</div>' +
 					'</div>';
@@ -1855,41 +2838,81 @@
 				};
 			}
 
+			function selectMensivMode(mode) {
+				selectCustomRadio("rgMensivMode", mode);
+				const autoBox = document.getElementById("mensivAutoPreviewBox");
+				const manualBox = document.getElementById("mensivManualDateWrapper");
+				const labelInput = document.getElementById("inputMensivLabel");
+
+				if (mode === "auto") {
+					if (autoBox) autoBox.classList.remove("hidden");
+					if (manualBox) manualBox.classList.add("hidden");
+					if (labelInput) {
+						labelInput.value = draftState.status.mensivPrefix || "Mensiv ke-";
+						labelInput.placeholder = "Mensiv ke-";
+					}
+					refreshAutoMensivPreviewInModal();
+				} else {
+					if (autoBox) autoBox.classList.add("hidden");
+					if (manualBox) manualBox.classList.remove("hidden");
+					if (labelInput) {
+						labelInput.value = draftState.status.mensivLabel || "Mensiv ke-35";
+						labelInput.placeholder = "Mensiv ke-35";
+					}
+				}
+			}
+
+			function refreshAutoMensivPreviewInModal() {
+				const sejakPreview = readCustomDateSelector("customDateSejak");
+				const info = computeAutoMensivInfo(sejakPreview);
+				const dayText = document.getElementById("mensivAutoDayText");
+				const badgeText = document.getElementById("mensivAutoPreviewBadge");
+				const prefixInput = document.getElementById("inputMensivLabel");
+				const prefix = (prefixInput && prefixInput.value.trim() !== "") ? prefixInput.value.trim() : "Mensiv ke-";
+				if (dayText) dayText.textContent = checkTime(sejakPreview.day);
+				if (badgeText) badgeText.textContent = prefix + info.mensivNumber + " (" + info.formattedDate + ")";
+			}
+
 			// =========================================================================
-			// 8. EDIT MODAL LOGIC (Tentang Hubungan, Status Hubungan, Fitur)
+			// 10. EDIT & SETTINGS MODAL LOGIC
 			// =========================================================================
 			function openEditModal(tabName) {
+				playSoundEffect("modalOpen");
+				triggerHaptic(14);
 				draftState = JSON.parse(JSON.stringify(appState));
 				populateEditForms();
-				switchEditTab(tabName || "tentang");
+				switchEditTab(tabName || "tampilan");
 
 				const modal = document.getElementById("editModalBackdrop");
 				if (modal) {
-					modal.classList.remove("hidden");
-					modal.classList.add("flex");
+					modal.classList.add("is-open");
 				}
 			}
 
 			function closeEditModal() {
+				playSoundEffect("modalClose");
+				triggerHaptic(10);
+				// Revert unapplied live appearance preview back to saved appState
+				applyAppearanceSettings(appState.appearance);
+
 				const modal = document.getElementById("editModalBackdrop");
 				if (modal) {
-					modal.classList.add("hidden");
-					modal.classList.remove("flex");
+					modal.classList.remove("is-open");
 				}
 				closeAllCustomDropdowns();
 			}
 
 			function switchEditTab(tabName) {
-				const tabs = ["tentang", "status", "fitur"];
+				const tabs = ["tampilan", "tentang", "status", "fitur"];
 				tabs.forEach(function(t) {
 					const btn = document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1));
 					const pane = document.getElementById("editPane" + t.charAt(0).toUpperCase() + t.slice(1));
 					if (btn && pane) {
 						if (t === tabName) {
-							btn.className = "edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 border-dodger text-sky-300 bg-dodger/10 transition-colors whitespace-nowrap";
+							btn.className = "edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 border-accent-dyn text-accent bg-accent-soft transition-colors whitespace-nowrap";
 							pane.classList.remove("hidden");
 						} else {
-							btn.className = "edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors whitespace-nowrap";
+							btn.className = "edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 border-transparent text-t-muted hover:text-t-primary transition-colors whitespace-nowrap";
 							pane.classList.add("hidden");
 						}
 					}
@@ -1897,6 +2920,31 @@
 			}
 
 			function populateEditForms() {
+				// 0. Tampilan & Preferensi
+				const appCfg = draftState.appearance || DEFAULT_STATE.appearance;
+				selectCustomRadio("rgThemeMode", appCfg.theme || "dark");
+				const fontLabelMap = {
+					"Rubik": "Rubik (Default)",
+					"Plus Jakarta Sans": "Plus Jakarta Sans",
+					"Poppins": "Poppins",
+					"Inter": "Inter",
+					"Nunito": "Nunito",
+					"Lora": "Lora (Serif Elegan)"
+				};
+				selectCustomDropdownOption(
+					"ddFontFamily",
+					appCfg.fontFamily || "Rubik",
+					'<i class="fa-solid fa-font text-accent text-xs"></i><span>' + (fontLabelMap[appCfg.fontFamily] || appCfg.fontFamily) + '</span>'
+				);
+				selectCustomRadio("rgFontSize", String(appCfg.fontSize || "16"));
+				selectCustomRadio("rgFontWeight", String(appCfg.fontWeight || "400"));
+				selectCustomRadio("rgAccentColor", appCfg.accentColor || "#1e90ff");
+
+				const swSound = document.getElementById("modalSwitchSound");
+				if (swSound) swSound.setAttribute("aria-checked", draftState.soundMuted ? "false" : "true");
+				const swVibrate = document.getElementById("modalSwitchVibrate");
+				if (swVibrate) swVibrate.setAttribute("aria-checked", draftState.vibrateMuted ? "false" : "true");
+
 				// 1. Tentang Hubungan
 				document.getElementById("inputRelTitle").value = draftState.tentang.title;
 				document.getElementById("inputHeaderCouple").value = draftState.tentang.headerCouple;
@@ -1906,10 +2954,9 @@
 				selectCustomRadio("rgCornerGifs", draftState.tentang.cornerGifs);
 
 				// 2. Status Hubungan
-				buildCustomDateSelector("customDateSejak", draftState.status.sejak);
-				document.getElementById("inputMensivLabel").value = draftState.status.mensivLabel;
-				selectCustomRadio("rgMensivMode", draftState.status.mensivMode);
+				buildCustomDateSelector("customDateSejak", draftState.status.sejak, "refreshAutoMensivPreviewInModal");
 				buildCustomDateSelector("customDateMensiv", draftState.status.mensivDate);
+				selectMensivMode(draftState.status.mensivMode || "auto");
 				document.getElementById("inputWeddingLabel").value = draftState.status.weddingLabel;
 				buildCustomDateSelector("customDateWedding", draftState.status.weddingDate);
 				renderEditCityChips();
@@ -1932,17 +2979,19 @@
 				container.innerHTML = "";
 				draftState.status.cities.forEach(function(city, index) {
 					const chip = document.createElement("span");
-					chip.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35";
+					chip.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-accent-soft text-accent border border-accent-dyn";
 					chip.innerHTML =
 						'<span>' + escapeHtml(city) + '</span>' +
-						'<button type="button" onclick="removeCityAt(' + index + ')" class="text-slate-300 hover:text-rose-400 focus:outline-none" aria-label="Hapus ' + escapeHtml(city) + '">' +
-							'<i class="fa fa-times text-[10px]"></i>' +
+						'<button type="button" onclick="removeCityAt(' + index + ')" class="hover:text-rose-500 focus:outline-none" aria-label="Hapus ' + escapeHtml(city) + '">' +
+							'<i class="fa-solid fa-xmark text-[10px]"></i>' +
 						'</button>';
 					container.appendChild(chip);
 				});
 			}
 
 			function removeCityAt(index) {
+				klik2();
+				triggerHaptic(10);
 				draftState.status.cities.splice(index, 1);
 				renderEditCityChips();
 			}
@@ -1953,6 +3002,8 @@
 				const val = input.value.trim();
 				if (!val) return;
 				if (!draftState.status.cities.includes(val)) {
+					klik1();
+					triggerHaptic(12);
 					draftState.status.cities.push(val);
 					renderEditCityChips();
 				}
@@ -1971,15 +3022,17 @@
 					let gifOptions = "";
 					AVAILABLE_FITUR_GIFS.forEach(function(g) {
 						const isSel = g.value === item.gif;
+						const resolvedThumb = resolveGifUrl(g.value);
 						gifOptions +=
-							'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
+							'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs text-t-primary cursor-pointer ' + (isSel ? 'bg-accent-soft text-accent' : '') + '" ' +
 								'data-value="' + g.value + '" onclick="updateDraftFiturGif(' + idx + ', '' + g.value + '', '' + g.label + '')">' +
-								'<span class="flex items-center gap-2"><img src="' + g.value + '" class="w-5 h-5 object-contain" /><span>' + g.label + '</span></span>' +
-								'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+								'<span class="flex items-center gap-2"><img src="' + resolvedThumb + '" class="w-5 h-5 object-contain rounded" /><span>' + g.label + '</span></span>' +
+								'<i class="fa-solid fa-check text-accent text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
 							'</div>';
 					});
 
 					const activeGifObj = AVAILABLE_FITUR_GIFS.find(function(g) { return g.value === item.gif; }) || AVAILABLE_FITUR_GIFS[0];
+					const activeThumb = resolveGifUrl(activeGifObj.value);
 					const levels = ["Normal", "Tinggi", "Maksimal"];
 					let levelRadios = "";
 					levels.forEach(function(lvl) {
@@ -1987,35 +3040,33 @@
 						levelRadios +=
 							'<div role="radio" tabindex="0" aria-checked="' + (checked ? "true" : "false") + '" data-value="' + lvl + '" ' +
 								'onclick="updateDraftFiturLevel(' + idx + ', '' + lvl + '')" ' +
-								'class="c-radio-option flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/15 bg-slate-900 cursor-pointer">' +
+								'class="c-radio-option flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer">' +
 								'<span class="c-radio-dot w-3 h-3 rounded-full border border-slate-500 flex items-center justify-center">' +
-									'<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>' +
+									'<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full scale-0 opacity-0"></span>' +
 								'</span>' +
-								'<span class="text-[11px] text-slate-200">' + lvl + '</span>' +
+								'<span class="text-[11px] text-t-primary">' + lvl + '</span>' +
 							'</div>';
 					});
 
 					const row = document.createElement("div");
-					row.className = "p-3 rounded-xl bg-slate-950/80 border border-white/10 space-y-2.5";
+					row.className = "theme-inner-card p-3 rounded-xl space-y-2.5";
 					row.innerHTML =
 						'<div class="flex items-center gap-2">' +
 							'<input type="text" value="' + escapeHtml(item.name) + '" oninput="draftState.fitur.items[' + idx + '].name = this.value" class="c-input flex-1 text-xs sm:text-sm" placeholder="Nama Fitur..." />' +
 							(draftState.fitur.items.length > 1
-								? '<button type="button" onclick="removeDraftFiturItem(' + idx + ')" class="w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 flex items-center justify-center shrink-0" title="Hapus Fitur"><i class="fa fa-trash-o text-xs"></i></button>'
+								? '<button type="button" onclick="removeDraftFiturItem(' + idx + ')" class="btn-smooth w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0" title="Hapus Fitur"><i class="fa-regular fa-trash-can text-xs"></i></button>'
 								: '') +
 						'</div>' +
 						'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-							// Custom GIF Dropdown
 							'<div class="c-dropdown relative" id="' + ddGifId + '" data-value="' + item.gif + '">' +
-								'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-slate-100" onclick="toggleCustomDropdown('' + ddGifId + '')">' +
-									'<span class="c-dropdown-label flex items-center gap-2"><img src="' + activeGifObj.value + '" class="w-4 h-4 object-contain" /><span class="truncate">' + activeGifObj.label + '</span></span>' +
-									'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+								'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs" onclick="toggleCustomDropdown('' + ddGifId + '')">' +
+									'<span class="c-dropdown-label flex items-center gap-2"><img src="' + activeThumb + '" class="w-4 h-4 object-contain rounded" /><span class="truncate">' + activeGifObj.label + '</span></span>' +
+									'<i class="fa-solid fa-chevron-down c-dropdown-chevron text-[10px] text-t-muted transition-transform"></i>' +
 								'</button>' +
-								'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-40 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+								'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-40 overflow-y-auto rounded-xl py-1">' +
 									gifOptions +
 								'</div>' +
 							'</div>' +
-							// Custom Level Radio
 							'<div id="' + rgLevelId + '" role="radiogroup" class="grid grid-cols-3 gap-1.5">' +
 								levelRadios +
 							'</div>' +
@@ -2025,12 +3076,13 @@
 				});
 			}
 
-			function updateDraftFiturGif(idx, gifPath, gifLabel) {
-				draftState.fitur.items[idx].gif = gifPath;
+			function updateDraftFiturGif(idx, gifUrl, gifLabel) {
+				draftState.fitur.items[idx].gif = gifUrl;
+				const resolvedThumb = resolveGifUrl(gifUrl);
 				selectCustomDropdownOption(
 					"ddFiturGif_" + idx,
-					gifPath,
-					'<img src="' + gifPath + '" class="w-4 h-4 object-contain" /><span class="truncate">' + gifLabel + '</span>'
+					gifUrl,
+					'<img src="' + resolvedThumb + '" class="w-4 h-4 object-contain rounded" /><span class="truncate">' + gifLabel + '</span>'
 				);
 			}
 
@@ -2040,12 +3092,14 @@
 			}
 
 			function addNewFiturItem() {
+				klik1();
+				triggerHaptic(12);
 				const nextIdx = draftState.fitur.items.length + 1;
 				const soundCycle = ["f1", "f2", "f3", "f4"];
 				draftState.fitur.items.push({
 					id: "fitur_custom_" + Date.now(),
 					name: "Proteksi Ekstra #" + nextIdx,
-					gif: "gif/fitur1.gif",
+					gif: INTERNET_GIF_MAP.fitur1,
 					soundId: soundCycle[(nextIdx - 1) % 4],
 					level: "Maksimal",
 					active: false,
@@ -2055,11 +3109,15 @@
 			}
 
 			function removeDraftFiturItem(idx) {
+				klik2();
+				triggerHaptic(12);
 				draftState.fitur.items.splice(idx, 1);
 				renderEditFiturList();
 			}
 
 			function resetAllFiturSwitches() {
+				klik2();
+				triggerHaptic(14);
 				draftState.fitur.items.forEach(function(item) {
 					item.active = false;
 					item.locked = false;
@@ -2068,25 +3126,37 @@
 			}
 
 			function saveEditChanges() {
-				// Read Tentang Hubungan
+				// 0. Tampilan
+				draftState.appearance.theme = getCustomRadioValue("rgThemeMode") || "dark";
+				draftState.appearance.fontFamily = document.getElementById("ddFontFamily").getAttribute("data-value") || "Rubik";
+				draftState.appearance.fontSize = getCustomRadioValue("rgFontSize") || "16";
+				draftState.appearance.fontWeight = getCustomRadioValue("rgFontWeight") || "400";
+				draftState.appearance.accentColor = getCustomRadioValue("rgAccentColor") || "#1e90ff";
+
+				// 1. Tentang Hubungan
 				draftState.tentang.title = document.getElementById("inputRelTitle").value.trim() || DEFAULT_STATE.tentang.title;
 				draftState.tentang.headerCouple = document.getElementById("inputHeaderCouple").value.trim() || DEFAULT_STATE.tentang.headerCouple;
 				draftState.tentang.note = document.getElementById("inputRelNote").value.trim();
 				draftState.tentang.category = document.getElementById("ddRelCategory").getAttribute("data-value") || "Pacaran";
-				draftState.tentang.symbol = getCustomRadioValue("rgRelSymbol") || "♥";
+				draftState.tentang.symbol = getCustomRadioValue("rgRelSymbol") || "heart";
 				draftState.tentang.cornerGifs = getCustomRadioValue("rgCornerGifs") || "show";
 
-				// Read Status Hubungan
+				// 2. Status Hubungan
 				draftState.status.sejak = readCustomDateSelector("customDateSejak");
-				draftState.status.mensivLabel = document.getElementById("inputMensivLabel").value.trim() || "Mensiv ke-35";
-				draftState.status.mensivMode = getCustomRadioValue("rgMensivMode") || "manual";
+				draftState.status.mensivMode = getCustomRadioValue("rgMensivMode") || "auto";
+				const mensivInputVal = document.getElementById("inputMensivLabel").value.trim();
+				if (draftState.status.mensivMode === "auto") {
+					draftState.status.mensivPrefix = mensivInputVal || "Mensiv ke-";
+				} else {
+					draftState.status.mensivLabel = mensivInputVal || "Mensiv ke-35";
+				}
 				draftState.status.mensivDate = readCustomDateSelector("customDateMensiv");
 				draftState.status.weddingLabel = document.getElementById("inputWeddingLabel").value.trim() || "Rencana Menikah";
 				draftState.status.weddingDate = readCustomDateSelector("customDateWedding");
 				draftState.status.tabungan = document.getElementById("inputTabungan").value.trim() || "0";
 				draftState.status.tabunganFormat = document.getElementById("ddTabunganFormat").getAttribute("data-value") || "raw";
 
-				// Read Fitur
+				// 3. Fitur
 				draftState.fitur.lockMode = getCustomRadioValue("rgFiturLockMode") || "lock";
 				draftState.fitur.engineLabel = document.getElementById("ddFiturEngine").getAttribute("data-value") || "Powered by Avast Anti Virus";
 				if (draftState.fitur.lockMode === "toggle") {
@@ -2094,12 +3164,21 @@
 				}
 
 				appState = JSON.parse(JSON.stringify(draftState));
+				playSoundEffect("save");
+				triggerHaptic([20, 40, 25]);
 				renderAllUI();
 				saveStateToCacheAndCookie(appState, true);
-				closeEditModal();
+
+				const modal = document.getElementById("editModalBackdrop");
+				if (modal) {
+					modal.classList.remove("is-open");
+				}
+				closeAllCustomDropdowns();
 			}
 
 			async function resetToDefaultData() {
+				klik2();
+				triggerHaptic([25, 45, 25]);
 				try {
 					localStorage.removeItem(STORAGE_KEY);
 				} catch (e) {}
@@ -2113,8 +3192,13 @@
 				appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
 				renderAllUI();
 				updateStorageBadge();
-				closeEditModal();
-				showToast("Data dikembalikan ke default & Cache/Cookie dibersihkan");
+
+				const modal = document.getElementById("editModalBackdrop");
+				if (modal) {
+					modal.classList.remove("is-open");
+				}
+				closeAllCustomDropdowns();
+				showToast("Data & tampilan dikembalikan ke default");
 			}
 
 			function escapeHtml(str) {
@@ -2127,7 +3211,7 @@
 			}
 
 			// =========================================================================
-			// 9. SCROLL PROGRESS BAR & INITIALIZATION
+			// 11. SCROLL PROGRESS BAR & INITIALIZATION
 			// =========================================================================
 			function updateScrollProgress() {
 				const bar = document.getElementById("scrollProgressBar");
@@ -2144,10 +3228,12 @@
 				await loadStateFromCacheOrCookie();
 				renderAllUI();
 				showSlides(slideIndex);
-				carousel();
 				showTime();
 				updateTanggal();
 				updateScrollProgress();
+
+				// Cache & preload internet GIFs asynchronously for fast rendering
+				preloadAndCacheAllInternetGifs();
 
 				setInterval(showTime, 500);
 				setInterval(updateCountUp, 1000);
