@@ -1,0 +1,2160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="id" class="scroll-smooth">
+	<head>
+		<meta charset="UTF-8" />
+		<title>Hubungan</title>
+		<meta name="author" content="Hardiansyah" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimal-scale=1.0, maximal-scale=1" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
+		<script src="https://cdn.tailwindcss.com"></script>
+		<script>
+			tailwind.config = {
+				theme: {
+					extend: {
+						fontFamily: {
+							sans: ['Rubik', 'sans-serif'],
+							rubik: ['Rubik', 'sans-serif']
+						},
+						colors: {
+							dodger: '#1e90ff',
+							royal: '#4169e1',
+							indian: '#cd5c5c',
+							salmon: '#fa8072',
+							seagreen: '#3cb371',
+							cornflower: '#6495ed',
+							obsidian: '#0b0f17',
+							surface: '#111827',
+							surfaceAlt: '#161f30'
+						}
+					}
+				}
+			};
+		</script>
+		<style type="text/css">
+			* {
+				box-sizing: border-box;
+			}
+
+			html {
+				scroll-behavior: smooth;
+				-ms-scroll-behavior: smooth;
+				-webkit-scroll-behavior: smooth;
+			}
+
+			body {
+				font-family: 'Rubik', sans-serif;
+				margin: 0;
+				padding: 0;
+				background: url("gif/wallp.gif") center center fixed;
+				background-color: #121212;
+				background-size: cover;
+				background-repeat: no-repeat;
+				color: #f5f5f5;
+				overflow-x: hidden;
+			}
+
+			/* Preserved & Refined Blink Animation */
+			.blink {
+				animation: blinker 4s linear infinite;
+			}
+
+			@keyframes blinker {
+				0%, 100% {
+					color: #f8fafc;
+				}
+				25% {
+					color: #38bdf8;
+				}
+				50% {
+					color: #fa8072;
+				}
+				75% {
+					color: #3cb371;
+				}
+			}
+
+			/* Preserved Auto-Slider CSS from style.css */
+			.auto-slider {
+				display: block;
+				position: relative;
+				overflow: hidden;
+				box-sizing: content-box;
+				margin: 20px auto 0 auto;
+				width: 100%;
+				background-color: transparent;
+			}
+
+			.slidess {
+				display: block;
+				width: 40%;
+				height: 40%;
+				object-fit: contain;
+				border-radius: 1%;
+			}
+
+			@keyframes sliding {
+				0% { left: 0%; }
+				20% { left: -100%; }
+				40% { left: -200%; }
+				60% { left: -300%; }
+				80% { left: -400%; }
+				100% { left: 0%; }
+			}
+
+			@keyframes indicating {
+				from { left: -100%; }
+				to { left: 0; }
+			}
+
+			div#slider {
+				overflow: hidden;
+			}
+
+			div#slider figure img {
+				width: 20%;
+				float: left;
+			}
+
+			div#slider figure {
+				position: relative;
+				width: 500%;
+				margin: 0;
+				left: 0;
+				text-align: left;
+				font-size: 0;
+				animation: 25s sliding ease infinite;
+			}
+
+			.indicator {
+				width: 100%;
+				max-width: 720px;
+				height: 6px;
+				background: #e41b17;
+				position: absolute;
+				bottom: 0;
+				animation: indicating 5s ease infinite;
+			}
+
+			/* Accordion Smooth Panel */
+			.accordion-panel {
+				display: grid;
+				grid-template-rows: 0fr;
+				transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+			}
+
+			.accordion-panel.is-open {
+				grid-template-rows: 1fr;
+			}
+
+			.accordion-inner {
+				overflow: hidden;
+			}
+
+			/* Gallery Thumbnail Transitions */
+			.img-slide {
+				opacity: 0.55;
+				filter: blur(0.8px);
+				transition: opacity 0.35s ease, filter 0.35s ease, border-color 0.35s ease;
+			}
+
+			.aktif,
+			.img-slide:hover {
+				opacity: 1;
+				filter: none;
+			}
+
+			/* Bio Data Hover & Tap Overlay */
+			.bio-card .bio-overlay {
+				opacity: 0;
+				transform: translateY(6px);
+				transition: opacity 0.3s ease, transform 0.3s ease;
+				pointer-events: none;
+			}
+
+			.bio-card:hover .bio-overlay,
+			.bio-card.is-revealed .bio-overlay {
+				opacity: 1;
+				transform: translateY(0);
+				pointer-events: auto;
+			}
+
+			/* Custom Toggle Switch */
+			.custom-switch {
+				position: relative;
+				width: 48px;
+				height: 26px;
+				border-radius: 9999px;
+				background-color: #1e293b;
+				border: 1px solid rgba(148, 163, 184, 0.25);
+				cursor: pointer;
+				transition: background-color 0.25s ease, border-color 0.25s ease;
+				flex-shrink: 0;
+			}
+
+			.custom-switch::after {
+				content: "";
+				position: absolute;
+				top: 3px;
+				left: 3px;
+				width: 18px;
+				height: 18px;
+				border-radius: 9999px;
+				background-color: #cbd5e1;
+				transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+			}
+
+			.custom-switch[aria-checked="true"] {
+				background-color: #1e90ff;
+				border-color: #38bdf8;
+			}
+
+			.custom-switch[aria-checked="true"]::after {
+				transform: translateX(22px);
+				background-color: #ffffff;
+			}
+
+			.custom-switch[aria-disabled="true"] {
+				cursor: not-allowed;
+				opacity: 0.85;
+			}
+
+			/* Custom Dropdown Styles (Zero Native Select) */
+			.c-dropdown-menu {
+				opacity: 0;
+				transform: translateY(-4px) scale(0.98);
+				pointer-events: none;
+				transition: opacity 0.18s ease, transform 0.18s ease;
+			}
+
+			.c-dropdown.is-open .c-dropdown-menu {
+				opacity: 1;
+				transform: translateY(0) scale(1);
+				pointer-events: auto;
+			}
+
+			.c-dropdown.is-open .c-dropdown-chevron {
+				transform: rotate(180deg);
+			}
+
+			/* Custom Radio Styles (Zero Native Radio) */
+			.c-radio-option {
+				transition: border-color 0.2s ease, background-color 0.2s ease;
+			}
+
+			.c-radio-option[aria-checked="true"] {
+				border-color: #1e90ff;
+				background-color: rgba(30, 144, 255, 0.12);
+			}
+
+			.c-radio-option[aria-checked="true"] .c-radio-dot {
+				border-color: #38bdf8;
+			}
+
+			.c-radio-option[aria-checked="true"] .c-radio-dot-inner {
+				transform: scale(1);
+				opacity: 1;
+			}
+
+			/* Custom Input Styles */
+			.c-input {
+				background-color: #0f172a;
+				border: 1px solid rgba(148, 163, 184, 0.22);
+				color: #f8fafc;
+				border-radius: 0.625rem;
+				padding: 0.55rem 0.85rem;
+				font-size: 0.875rem;
+				font-family: 'Rubik', sans-serif;
+				width: 100%;
+				outline: none;
+				transition: border-color 0.2s ease, background-color 0.2s ease;
+			}
+
+			.c-input:hover {
+				border-color: rgba(148, 163, 184, 0.4);
+			}
+
+			.c-input:focus {
+				border-color: #1e90ff;
+				background-color: #111c33;
+			}
+
+			/* Floating Corner GIFs */
+			.img-abs {
+				display: block;
+				position: fixed;
+				width: 44px;
+				height: 44px;
+				z-index: 30;
+				pointer-events: none;
+				opacity: 0.88;
+			}
+
+			@media (min-width: 640px) {
+				.img-abs {
+					width: 50px;
+					height: 50px;
+				}
+			}
+
+			/* Fixed Bottom Progress Bar */
+			progress.scroll-progress {
+				left: 0;
+				right: 0;
+				bottom: 0;
+				position: fixed;
+				z-index: 50;
+				width: 100%;
+				height: 4px;
+				border: none;
+				appearance: none;
+				-webkit-appearance: none;
+				background-color: rgba(15, 23, 42, 0.65);
+			}
+
+			progress.scroll-progress::-webkit-progress-bar {
+				background-color: rgba(15, 23, 42, 0.65);
+			}
+
+			progress.scroll-progress::-webkit-progress-value {
+				background-color: #1e90ff;
+			}
+
+			progress.scroll-progress::-moz-progress-bar {
+				background-color: #1e90ff;
+			}
+
+			/* Clean Custom Scrollbar */
+			::-webkit-scrollbar {
+				width: 6px;
+				height: 6px;
+			}
+
+			::-webkit-scrollbar-track {
+				background: #0b0f17;
+			}
+
+			::-webkit-scrollbar-thumb {
+				background: #334155;
+				border-radius: 9999px;
+			}
+
+			::-webkit-scrollbar-thumb:hover {
+				background: #475569;
+			}
+
+			@media print {
+				.no-print,
+				.img-abs,
+				progress.scroll-progress {
+					display: none !important;
+				}
+
+				body {
+					background: #ffffff !important;
+					color: #0f172a !important;
+				}
+
+				.accordion-panel {
+					grid-template-rows: 1fr !important;
+				}
+			}
+		</style>
+	</head>
+	<body class="min-h-screen antialiased selection:bg-dodger selection:text-white">
+		<!-- Preserved Audio Elements -->
+		<audio id="klik1" src="media/sound/klik1.m4a" preload="auto"></audio>
+		<audio id="klik2" src="media/sound/klik2.m4a" preload="auto"></audio>
+		<audio id="f1" src="media/sound/s1.mp3" preload="auto"></audio>
+		<audio id="f2" src="media/sound/s2.mp3" preload="auto"></audio>
+		<audio id="f3" src="media/sound/s3.mp3" preload="auto"></audio>
+		<audio id="f4" src="media/sound/s4.mp3" preload="auto"></audio>
+
+		<!-- Ambient Scrim over Animated Wallpaper -->
+		<div class="fixed inset-0 bg-slate-950/80 backdrop-blur-[2px] pointer-events-none z-0"></div>
+
+		<!-- Preserved 6 Floating Corner/Edge GIFs -->
+		<div id="floatingGifsContainer">
+			<img class="img-abs" src="gif/abs1.gif" alt="Decor 1" style="top: 0%; left: 0%" />
+			<img class="img-abs" src="gif/abs2.gif" alt="Decor 2" style="top: 0%; right: 1%" />
+			<img class="img-abs" src="gif/abs5.gif" alt="Decor 5" style="bottom: 50%; left: 0%" />
+			<img class="img-abs" src="gif/abs6.gif" alt="Decor 6" style="bottom: 50%; right: 1%" />
+			<img class="img-abs" src="gif/abs3.gif" alt="Decor 3" style="bottom: 1%; left: 0%" />
+			<img class="img-abs" src="gif/abs4.gif" alt="Decor 4" style="bottom: 1%; right: 1%" />
+		</div>
+
+		<!-- Main Content Wrapper -->
+		<main class="relative z-10 max-w-2xl mx-auto px-3 sm:px-5 pt-4 pb-16 space-y-6">
+			<!-- Preserved Commented Auto-Slider Reference -->
+			<!--
+			<section class="auto-slider">
+				<div id="slider">
+					<figure>
+						<img src="images/slide1.jpg" class="slidess">
+						<img src="images/slide2.jpg" class="slidess">
+						<img src="images/slide3.jpg" class="slidess">
+						<img src="images/slide4.jpg" class="slidess">
+						<img src="images/slide5.jpg" class="slidess">
+					</figure>
+					<div class="indicator"></div>
+				</div>
+			</section>
+			-->
+
+			<!-- Top Minimal Control Bar -->
+			<header class="no-print flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10">
+				<div class="flex items-center gap-2.5">
+					<span class="inline-flex h-2 w-2 rounded-full bg-seagreen"></span>
+					<span id="headerCoupleBadge" class="text-xs sm:text-sm font-medium text-slate-200 tracking-wide">Hardian's &amp; Annah's</span>
+					<span id="storageStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-slate-800/90 text-slate-400 border border-white/5" title="Data tersimpan di Cache &amp; Cookie">
+						<i class="fa fa-database text-dodger text-[10px]"></i>
+						<span>Cache &amp; Cookie</span>
+					</span>
+				</div>
+				<div class="flex items-center gap-1.5">
+					<button type="button" id="btnToggleSound" onclick="toggleSoundMute()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700/80 text-slate-200 border border-white/10 transition-colors" title="Suara Efek">
+						<i id="soundIcon" class="fa fa-volume-up text-dodger"></i>
+						<span id="soundLabel" class="hidden sm:inline">Suara</span>
+					</button>
+					<button type="button" onclick="openEditModal('tentang')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-dodger/15 hover:bg-dodger/25 text-sky-300 border border-dodger/35 transition-colors">
+						<i class="fa fa-sliders text-dodger"></i>
+						<span>Edit Data</span>
+					</button>
+					<button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700/80 text-slate-200 border border-white/10 transition-colors" title="Cetak Halaman">
+						<i class="fa fa-print text-slate-300"></i>
+					</button>
+				</div>
+			</header>
+
+			<!-- SECTION 1: INTRO'S -->
+			<section class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden">
+				<div class="relative">
+					<img src="gif/wall1.gif" alt="Intro Banner" class="w-full h-auto object-cover block" />
+					<div class="px-4 py-2.5 bg-slate-950/90 border-t border-b border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+						<h4 class="blink text-base sm:text-lg font-semibold tracking-wide text-center sm:text-left">Intro's</h4>
+						<div class="flex items-center justify-center sm:justify-end gap-2 text-xs text-slate-400">
+							<i class="fa fa-music text-salmon text-[11px]"></i>
+							<span id="quotation" class="italic text-slate-300">"Kita Ada Karna Cinta"</span>
+							<span id="source" class="px-1.5 py-0.5 rounded bg-white/5 text-[10px] uppercase tracking-wider text-slate-400">Pop</span>
+						</div>
+					</div>
+				</div>
+
+				<div class="p-3 sm:p-4 space-y-3">
+					<!-- ACCORDION 1: TENTANG HUBUNGAN -->
+					<div class="rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden">
+						<div class="flex items-center justify-between bg-slate-800/85 hover:bg-slate-800 transition-colors">
+							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-slate-100 focus:outline-none" data-acc-target="panelTentang" onclick="toggleAccordion(this); klik1()">
+								<i class="fa fa-caret-down text-dodger transition-transform duration-200 acc-caret"></i>
+								<span>Tentang Hubungan</span>
+								<img src="gif/gif1.gif" alt="GIF 1" class="w-8 h-auto inline-block align-middle" />
+							</button>
+							<button type="button" onclick="openEditModal('tentang')" class="no-print mr-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-dodger/20 text-slate-300 hover:text-sky-300 border border-white/10 transition-colors" title="Edit Tentang Hubungan">
+								<i class="fa fa-pencil text-[11px] text-dodger"></i>
+								<span>Edit</span>
+							</button>
+						</div>
+						<div id="panelTentang" class="accordion-panel is-open">
+							<div class="accordion-inner">
+								<div class="p-3.5 sm:p-4 border-t border-white/10 space-y-2.5">
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<p class="text-sm sm:text-base font-medium text-slate-100 flex items-center gap-2">
+											<i class="fa fa-venus-mars text-salmon"></i>
+											<span id="displayRelTitle">Hardian's &amp; Annah's Relationship!</span>
+											<span id="displayRelSymbol" class="text-salmon">♥</span>
+										</p>
+										<span id="displayRelCategory" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-dodger/15 text-sky-300 border border-dodger/30">Pacaran</span>
+									</div>
+									<p id="displayRelNote" class="text-xs sm:text-sm text-slate-400 leading-relaxed hidden"></p>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- ACCORDION 2: STATUS HUBUNGAN -->
+					<div class="rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden">
+						<div class="flex items-center justify-between bg-slate-800/85 hover:bg-slate-800 transition-colors">
+							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-slate-100 focus:outline-none" data-acc-target="panelStatus" onclick="toggleAccordion(this); klik1()">
+								<i class="fa fa-caret-down text-dodger transition-transform duration-200 acc-caret"></i>
+								<span>Status Hubungan</span>
+								<img src="gif/gif2.gif" alt="GIF 2" class="w-8 h-auto inline-block align-middle" />
+							</button>
+							<button type="button" onclick="openEditModal('status')" class="no-print mr-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-dodger/20 text-slate-300 hover:text-sky-300 border border-white/10 transition-colors" title="Edit Status Hubungan">
+								<i class="fa fa-pencil text-[11px] text-dodger"></i>
+								<span>Edit</span>
+							</button>
+						</div>
+						<div id="panelStatus" class="accordion-panel is-open">
+							<div class="accordion-inner">
+								<div class="p-3.5 sm:p-4 border-t border-white/10 divide-y divide-white/10 text-xs sm:text-sm">
+									<!-- Sejak -->
+									<div class="py-2.5 first:pt-0 flex flex-wrap items-center justify-between gap-2">
+										<span class="text-slate-300 flex items-center gap-2">
+											<i class="fa fa-heart text-salmon w-4 text-center"></i>
+											<span>Sejak:</span>
+										</span>
+										<span id="sejak" class="font-medium text-slate-100 px-2.5 py-0.5 rounded-md bg-white/5 border border-white/10">11-Oktober-2022</span>
+									</div>
+
+									<!-- Lamanya Hubungan -->
+									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+										<span class="text-slate-300 flex items-center gap-2">
+											<i class="fa fa-circle-o-notch fa-spin text-dodger w-4 text-center"></i>
+											<span>Lamanya Hubungan:</span>
+										</span>
+										<div id="umur" class="flex flex-wrap items-center gap-1.5 sm:justify-end tabular-nums">
+											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">
+												+<span class="hari">-</span><span class="jam">-</span><span class="mnt">-</span><span class="dtk">-</span>
+											</span>
+											<u class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">
+												<span class="tahun">-</span>&nbsp;(<span class="bulan">-</span>)
+											</u>
+										</div>
+									</div>
+
+									<!-- Mensiv -->
+									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+										<span class="text-slate-300 flex items-center gap-2">
+											<i class="fa fa-spinner fa-pulse text-dodger w-4 text-center"></i>
+											<span id="mensivLabelDisplay">Mensiv ke-35:</span>
+										</span>
+										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end tabular-nums">
+											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">
+												<span id="menujuH"></span><span id="menuju">-</span>
+											</span>
+											<u id="mensivDateDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">11-April-2025</u>
+										</div>
+									</div>
+
+									<!-- Rencana Menikah -->
+									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+										<span class="text-slate-300 flex items-center gap-2">
+											<i class="fa fa-spinner fa-pulse text-salmon w-4 text-center"></i>
+											<span id="weddingLabelDisplay">Rencana Menikah:</span>
+										</span>
+										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end tabular-nums">
+											<span class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">
+												<span id="targetPrefix">-</span><span id="target">-</span>
+											</span>
+											<u class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">
+												<span id="weddingDateDisplay">01-Januari-2026</span><span id="targetHSeparator"> : </span><span id="targetH"></span>
+											</u>
+										</div>
+									</div>
+
+									<!-- Kota Dikunjungi -->
+									<div class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+										<span class="text-slate-300 flex items-center gap-2">
+											<i class="fa fa-map-pin text-salmon w-4 text-center"></i>
+											<span>Kota Dikunjungi:</span>
+										</span>
+										<div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
+											<span id="kotaCountDisplay" class="bg inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-seagreen/20 text-emerald-300 border border-seagreen/35">6 Kota</span>
+											<u id="kotaListDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35">
+												Jakarta, Bogor, Depok, Tangerang, Bekasi, Sukabumi
+											</u>
+										</div>
+									</div>
+
+									<!-- Tabungan -->
+									<div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+										<span class="text-slate-300 flex items-center gap-2">
+											<i class="fa fa-credit-card text-emerald-400 w-4 text-center"></i>
+											<span>Tabungan:</span>
+										</span>
+										<u id="tabunganDisplay" class="bg no-underline inline-flex items-center px-2.5 py-0.5 rounded-md text-xs sm:text-sm font-semibold tabular-nums bg-cornflower/20 text-sky-300 border border-cornflower/35">55.875,920</u>
+									</div>
+
+									<!-- Waktu & Tanggal -->
+									<div class="pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+										<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] border border-white/5">
+											<span class="text-slate-400 flex items-center gap-2 text-xs">
+												<i class="fa fa-clock-o text-dodger"></i>
+												<span>Waktu:</span>
+											</span>
+											<span id="jam" class="font-medium text-slate-100 tabular-nums text-xs sm:text-sm">-</span>
+										</div>
+										<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] border border-white/5">
+											<span class="text-slate-400 flex items-center gap-2 text-xs">
+												<i class="fa fa-calendar text-dodger"></i>
+												<span>Tanggal:</span>
+											</span>
+											<span id="tanggal" class="font-medium text-slate-100 text-xs sm:text-sm">-</span>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- ACCORDION 3: FITUR -->
+					<div class="rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden">
+						<div class="flex items-center justify-between bg-slate-800/85 hover:bg-slate-800 transition-colors">
+							<button type="button" class="accordion flex-1 flex items-center gap-2.5 px-3.5 py-2.5 text-left font-semibold text-sm sm:text-base text-slate-100 focus:outline-none" data-acc-target="panelFitur" onclick="toggleAccordion(this); klik1()">
+								<i class="fa fa-caret-down text-dodger transition-transform duration-200 acc-caret"></i>
+								<span>Fitur</span>
+								<img src="gif/gif3.gif" alt="GIF 3" class="w-8 h-auto inline-block align-middle" />
+							</button>
+							<button type="button" onclick="openEditModal('fitur')" class="no-print mr-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-dodger/20 text-slate-300 hover:text-sky-300 border border-white/10 transition-colors" title="Edit Fitur">
+								<i class="fa fa-pencil text-[11px] text-dodger"></i>
+								<span>Edit</span>
+							</button>
+						</div>
+						<div id="panelFitur" class="accordion-panel is-open">
+							<div class="accordion-inner">
+								<div class="p-3.5 sm:p-4 border-t border-white/10 space-y-3">
+									<div id="fiturGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+									<div class="pt-2 border-t border-white/10 flex items-center justify-center gap-2">
+										<p class="text-fitur text-xs sm:text-sm font-bold text-salmon flex items-center gap-1.5">
+											<i class="fa fa-shield"></i>
+											<span id="fiturEngineDisplay">Powered by Avast Anti Virus</span>
+										</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- SECTION 2: RELATIONSHIP GALLERY'S -->
+			<section class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden">
+				<div class="relative">
+					<img src="gif/wall2.gif" alt="Gallery Banner" class="w-full h-auto object-cover block" />
+					<div class="px-4 py-2.5 bg-slate-950/90 border-t border-b border-white/10">
+						<h4 class="blink text-base sm:text-lg font-semibold tracking-wide text-center">Relationship Gallery's</h4>
+					</div>
+				</div>
+
+				<div class="p-3 sm:p-4 space-y-3">
+					<div class="relative rounded-xl overflow-hidden bg-slate-950 border border-white/10">
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">1 / 9</span>
+							<img src="media/photo/cp01.jpg" alt="Gallery 1" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">2 / 9</span>
+							<img src="media/photo/cp02.jpg" alt="Gallery 2" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">3 / 9</span>
+							<img src="media/photo/cp03.jpg" alt="Gallery 3" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">4 / 9</span>
+							<img src="media/photo/cp04.jpg" alt="Gallery 4" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">5 / 9</span>
+							<img src="media/photo/cp05.jpg" alt="Gallery 5" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">6 / 9</span>
+							<img src="media/photo/cp06.jpg" alt="Gallery 6" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">7 / 9</span>
+							<img src="media/photo/cp07.jpg" alt="Gallery 7" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">8 / 9</span>
+							<img src="media/photo/cp08.jpg" alt="Gallery 8" class="w-full max-h-[420px] object-cover block" />
+						</div>
+						<div class="slide relative">
+							<span class="numbertext absolute top-2.5 left-3 z-10 px-2.5 py-1 rounded-md bg-slate-950/75 border border-white/10 text-xs font-semibold text-slate-100 tabular-nums">9 / 9</span>
+							<img src="media/photo/cp09.jpg" alt="Gallery 9" class="w-full max-h-[420px] object-cover block" />
+						</div>
+
+						<!-- Navigation Arrows -->
+						<button type="button" class="mundur no-print absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-950/75 hover:bg-dodger text-white border border-white/15 flex items-center justify-center transition-colors" onclick="plusSlides(-1); klik2()" aria-label="Previous Slide">&#10094;</button>
+						<button type="button" class="maju no-print absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-950/75 hover:bg-dodger text-white border border-white/15 flex items-center justify-center transition-colors" onclick="plusSlides(1); klik2()" aria-label="Next Slide">&#10095;</button>
+
+						<!-- Caption Strip -->
+						<div class="caption-container px-4 py-2.5 bg-dodger/90 border-t border-white/15 text-center">
+							<p id="caption" class="text-sm font-medium text-white">Ayanggg 🥺</p>
+						</div>
+					</div>
+
+					<!-- Thumbnail Grid -->
+					<div class="row grid grid-cols-3 sm:grid-cols-9 gap-1.5" onclick="klik2()">
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp01.jpg" onclick="currentSlide(1)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp02.jpg" onclick="currentSlide(2)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp03.jpg" onclick="currentSlide(3)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp04.jpg" onclick="currentSlide(4)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp05.jpg" onclick="currentSlide(5)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp06.jpg" onclick="currentSlide(6)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp07.jpg" onclick="currentSlide(7)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp08.jpg" onclick="currentSlide(8)" alt="Ayanggg 🥺" />
+						</div>
+						<div class="column">
+							<img class="img-slide cursor w-full h-16 sm:h-14 object-cover rounded-lg border border-white/15 cursor-pointer" src="media/photo/cp09.jpg" onclick="currentSlide(9)" alt="Ayanggg 🥺" />
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- SECTION 3: BIO DATA -->
+			<section class="rounded-2xl bg-slate-900/90 border border-white/10 overflow-hidden">
+				<div class="relative">
+					<img src="gif/wall3.gif" loop="100" alt="Bio Data Banner" class="w-full h-auto object-cover block" />
+					<div class="px-4 py-2.5 bg-slate-950/90 border-t border-b border-white/10">
+						<h4 class="blink text-base sm:text-lg font-semibold tracking-wide text-center">Bio Data</h4>
+					</div>
+				</div>
+
+				<div class="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+					<!-- Bio Card 1 -->
+					<div class="bio-card group relative rounded-xl bg-slate-950/75 border border-white/10 p-4 flex flex-col items-center text-center cursor-pointer overflow-hidden" onclick="toggleBioCard(this); klik()">
+						<div class="relative mb-2">
+							<img src="media/photo/bio1.jpg" alt="Avatar" class="image w-24 h-24 rounded-full object-cover border-2 border-dodger/60" />
+							<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center text-[11px] text-dodger">
+								<i class="fa fa-mars"></i>
+							</span>
+						</div>
+						<span class="text-xs text-slate-400">Sentuh / Arahkan untuk detail</span>
+
+						<div class="bio-overlay absolute inset-0 bg-slate-950/92 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center space-y-1">
+							<p class="text-sm sm:text-base font-semibold text-sky-300">Hardiansyah</p>
+							<p class="text-xs sm:text-sm text-slate-200">13-Sep-1998 (24)</p>
+							<p class="text-xs sm:text-sm text-slate-300">Bekasi, Indonesia</p>
+							<p class="text-xs sm:text-sm text-emerald-300 font-medium">175cm - 48kg</p>
+						</div>
+					</div>
+
+					<!-- Bio Card 2 -->
+					<div class="bio-card group relative rounded-xl bg-slate-950/75 border border-white/10 p-4 flex flex-col items-center text-center cursor-pointer overflow-hidden" onclick="toggleBioCard(this); klik()">
+						<div class="relative mb-2">
+							<img src="media/photo/cp02.jpg" alt="Avatar" class="image w-24 h-24 rounded-full object-cover border-2 border-salmon/60" />
+							<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center text-[11px] text-salmon">
+								<i class="fa fa-venus"></i>
+							</span>
+						</div>
+						<span class="text-xs text-slate-400">Sentuh / Arahkan untuk detail</span>
+
+						<div class="bio-overlay absolute inset-0 bg-slate-950/92 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center space-y-1">
+							<p class="text-sm sm:text-base font-semibold text-rose-300">Dede Nurhasanah</p>
+							<p class="text-xs sm:text-sm text-slate-200">04-Mar-2001 (21)</p>
+							<p class="text-xs sm:text-sm text-slate-300">Sukabumi, Indonesia</p>
+							<p class="text-xs sm:text-sm text-emerald-300 font-medium">172cm - 55kg</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- SECTION 4: FOOTER -->
+			<footer class="rounded-2xl bg-slate-900/90 border border-white/10 p-4 sm:p-5 text-xs sm:text-sm text-slate-300 space-y-4">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<div class="space-y-1.5">
+						<p class="font-semibold text-slate-100">Kontak Developer:</p>
+						<div class="space-y-1 text-slate-300">
+							<div>
+								<sub>+62 (895) 2930-5947 (<a href="https://wa.me/+6289529305947" class="text-sky-400 hover:underline">Whatsapp</a>, Tele &amp; <a href="tel:089529305947" class="text-sky-400 hover:underline">Tlp</a>)</sub>
+							</div>
+							<div>
+								<sub>https://facebook.com/acces.py (<a href="https://mbasic.facebook.com/acces.py" class="text-sky-400 hover:underline">Facebook</a>)</sub>
+							</div>
+							<div>
+								<sub>accespy.mail@gmail.com (<a href="mailto:accespy.mail@gmail.com?subject=Hallo Hardiansyah" onclick="parent.location='mailto:accespy.mail@gmail.com?subject=Hallo Hardiansyah'" class="text-sky-400 hover:underline">Email</a>)</sub>
+							</div>
+						</div>
+					</div>
+
+					<div class="space-y-1.5">
+						<p class="font-semibold text-slate-100">Terimakasih:</p>
+						<div class="space-y-1 text-slate-300">
+							<div>
+								<sub>Referensi oleh: <a href="https://www.w3schools.com/howto/default.asp" class="text-sky-400 hover:underline">W3SCHOOLS.COM (How To)</a></sub>
+							</div>
+							<div>
+								<sub>Jquery Plugin oleh: <a href="https://www.jqueryscript.net/animation/twinkling-stars-effect-starlight.html" class="text-sky-400 hover:underline">Twinkling Stars Effect Starlight</a></sub>
+							</div>
+							<div>
+								<sub>Font oleh: <a href="https://fonts.google.com/specimen/Rubik" class="text-sky-400 hover:underline">Rubik (Google Font)</a></sub>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="pt-3 border-t border-white/10 flex flex-col items-center gap-2 text-center">
+					<p class="font-semibold text-salmon tracking-wide">©2022 - 1.50</p>
+					<hr class="w-1/2 border-white/15" />
+					<button type="button" onclick="window.print()" class="no-print inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors">
+						<i class="fa fa-print text-dodger"></i>
+						<span>To Print this page!</span>
+					</button>
+				</div>
+			</footer>
+		</main>
+
+		<!-- CUSTOM EDIT MODAL / DRAWER (100% Custom Dropdown, Radio, Input) -->
+		<div id="editModalBackdrop" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-xs">
+			<div class="w-full max-w-xl rounded-2xl bg-slate-900 border border-white/15 overflow-hidden flex flex-col max-h-[90vh]">
+				<!-- Modal Header -->
+				<div class="px-4 py-3.5 bg-slate-950 border-b border-white/10 flex items-center justify-between">
+					<div class="flex items-center gap-2">
+						<i class="fa fa-sliders text-dodger"></i>
+						<h3 class="text-sm sm:text-base font-semibold text-slate-100">Pengaturan &amp; Edit Data Hubungan</h3>
+					</div>
+					<button type="button" onclick="closeEditModal()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center transition-colors" aria-label="Tutup">
+						<i class="fa fa-times"></i>
+					</button>
+				</div>
+
+				<!-- Custom Tab Navigation -->
+				<div class="px-4 pt-3 bg-slate-950/60 border-b border-white/10 flex gap-1.5 overflow-x-auto">
+					<button type="button" id="tabBtnTentang" onclick="switchEditTab('tentang')" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+						<i class="fa fa-heart-o mr-1.5"></i>Tentang Hubungan
+					</button>
+					<button type="button" id="tabBtnStatus" onclick="switchEditTab('status')" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+						<i class="fa fa-calendar-check-o mr-1.5"></i>Status Hubungan
+					</button>
+					<button type="button" id="tabBtnFitur" onclick="switchEditTab('fitur')" class="edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap">
+						<i class="fa fa-shield mr-1.5"></i>Fitur
+					</button>
+				</div>
+
+				<!-- Modal Body -->
+				<div class="p-4 overflow-y-auto space-y-5 flex-1">
+					<!-- TAB 1: TENTANG HUBUNGAN -->
+					<div id="editPaneTentang" class="space-y-4">
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Judul Hubungan</label>
+							<input type="text" id="inputRelTitle" class="c-input" placeholder="Hardian's &amp; Annah's Relationship!" />
+						</div>
+
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Nama Singkat Header</label>
+							<input type="text" id="inputHeaderCouple" class="c-input" placeholder="Hardian's &amp; Annah's" />
+						</div>
+
+						<!-- Custom Dropdown: Kategori Hubungan -->
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Kategori Hubungan (Custom Dropdown)</label>
+							<div class="c-dropdown relative" id="ddRelCategory" data-value="Pacaran">
+								<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 hover:border-white/30 text-sm text-slate-100 transition-colors" onclick="toggleCustomDropdown('ddRelCategory')">
+									<span class="c-dropdown-label flex items-center gap-2">
+										<i class="fa fa-heart text-salmon"></i>
+										<span>Pacaran</span>
+									</span>
+									<i class="fa fa-chevron-down c-dropdown-chevron text-xs text-slate-400 transition-transform duration-200"></i>
+								</button>
+								<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-slate-950 border border-white/15 py-1 overflow-hidden">
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Pacaran" onclick="selectCustomDropdownOption('ddRelCategory', 'Pacaran', 'Pacaran')">
+										<span class="flex items-center gap-2"><i class="fa fa-heart text-salmon w-4"></i>Pacaran</span>
+										<i class="fa fa-check text-dodger text-xs check-mark"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Tunangan" onclick="selectCustomDropdownOption('ddRelCategory', 'Tunangan', 'Tunangan')">
+										<span class="flex items-center gap-2"><i class="fa fa-diamond text-sky-400 w-4"></i>Tunangan</span>
+										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Menikah" onclick="selectCustomDropdownOption('ddRelCategory', 'Menikah', 'Menikah')">
+										<span class="flex items-center gap-2"><i class="fa fa-star text-emerald-400 w-4"></i>Menikah</span>
+										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="LDR (Long Distance)" onclick="selectCustomDropdownOption('ddRelCategory', 'LDR (Long Distance)', 'LDR (Long Distance)')">
+										<span class="flex items-center gap-2"><i class="fa fa-paper-plane text-amber-400 w-4"></i>LDR (Long Distance)</span>
+										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<!-- Custom Radio: Simbol Ikon Hubungan -->
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Simbol Hubungan (Custom Radio)</label>
+							<div id="rgRelSymbol" role="radiogroup" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="♥" onclick="selectCustomRadio('rgRelSymbol', '♥')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-sm text-slate-200">♥ Klasik</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="❤️" onclick="selectCustomRadio('rgRelSymbol', '❤️')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-sm text-slate-200">❤️ Merah</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="∞" onclick="selectCustomRadio('rgRelSymbol', '∞')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-sm text-slate-200">∞ Abadi</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="💍" onclick="selectCustomRadio('rgRelSymbol', '💍')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-sm text-slate-200">💍 Cincin</span>
+								</div>
+							</div>
+						</div>
+
+						<!-- Custom Radio: GIF Sudut Layar -->
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Tampilan GIF Sudut Layar (Custom Radio)</label>
+							<div id="rgCornerGifs" role="radiogroup" class="grid grid-cols-2 gap-2">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="show" onclick="selectCustomRadio('rgCornerGifs', 'show')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-xs sm:text-sm text-slate-200">Tampilkan GIF Sudut</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="hide" onclick="selectCustomRadio('rgCornerGifs', 'hide')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-xs sm:text-sm text-slate-200">Sembunyikan (Minimalis)</span>
+								</div>
+							</div>
+						</div>
+
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Catatan Tambahan Tentang Hubungan (Opsional)</label>
+							<textarea id="inputRelNote" rows="2" class="c-input resize-none" placeholder="Tulis pesan atau deskripsi singkat hubungan..."></textarea>
+						</div>
+					</div>
+
+					<!-- TAB 2: STATUS HUBUNGAN -->
+					<div id="editPaneStatus" class="hidden space-y-4">
+						<!-- Sejak (Custom Date Dropdowns) -->
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Tanggal Jadian / Sejak (Custom Date Dropdown)</label>
+							<div id="customDateSejak" class="grid grid-cols-3 gap-2"></div>
+						</div>
+
+						<!-- Mensiv -->
+						<div class="p-3 rounded-xl bg-slate-950/70 border border-white/10 space-y-3">
+							<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+								<div>
+									<label class="block text-xs font-medium text-slate-300 mb-1.5">Judul Mensiv</label>
+									<input type="text" id="inputMensivLabel" class="c-input" placeholder="Mensiv ke-35" />
+								</div>
+								<div>
+									<label class="block text-xs font-medium text-slate-300 mb-1.5">Mode Hitung Mensiv (Custom Radio)</label>
+									<div id="rgMensivMode" role="radiogroup" class="grid grid-cols-2 gap-1.5">
+										<div role="radio" tabindex="0" aria-checked="true" data-value="manual" onclick="selectCustomRadio('rgMensivMode', 'manual')" class="c-radio-option flex items-center gap-2 px-2.5 py-2 rounded-xl border border-white/15 bg-slate-900 cursor-pointer">
+											<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+												<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+											</span>
+											<span class="text-xs text-slate-200">Manual</span>
+										</div>
+										<div role="radio" tabindex="0" aria-checked="false" data-value="auto" onclick="selectCustomRadio('rgMensivMode', 'auto')" class="c-radio-option flex items-center gap-2 px-2.5 py-2 rounded-xl border border-white/15 bg-slate-900 cursor-pointer">
+											<span class="c-radio-dot w-3.5 h-3.5 rounded-full border border-slate-500 flex items-center justify-center">
+												<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+											</span>
+											<span class="text-xs text-slate-200">Auto Tgl 11</span>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div>
+								<label class="block text-xs font-medium text-slate-400 mb-1.5">Tanggal Target Mensiv</label>
+								<div id="customDateMensiv" class="grid grid-cols-3 gap-2"></div>
+							</div>
+						</div>
+
+						<!-- Rencana Menikah -->
+						<div class="p-3 rounded-xl bg-slate-950/70 border border-white/10 space-y-3">
+							<div>
+								<label class="block text-xs font-medium text-slate-300 mb-1.5">Label Target Pernikahan</label>
+								<input type="text" id="inputWeddingLabel" class="c-input" placeholder="Rencana Menikah" />
+							</div>
+							<div>
+								<label class="block text-xs font-medium text-slate-400 mb-1.5">Tanggal Rencana Menikah</label>
+								<div id="customDateWedding" class="grid grid-cols-3 gap-2"></div>
+							</div>
+						</div>
+
+						<!-- Kota Dikunjungi -->
+						<div class="p-3 rounded-xl bg-slate-950/70 border border-white/10 space-y-2.5">
+							<label class="block text-xs font-medium text-slate-300">Kota Dikunjungi</label>
+							<div id="editKotaChips" class="flex flex-wrap gap-1.5"></div>
+							<div class="flex flex-col sm:flex-row gap-2">
+								<input type="text" id="inputNewCity" class="c-input flex-1" placeholder="Ketik nama kota baru..." onkeydown="if(event.key==='Enter'){event.preventDefault();addCityFromInput();}" />
+								<button type="button" onclick="addCityFromInput()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-dodger hover:bg-sky-500 text-white transition-colors whitespace-nowrap">
+									<i class="fa fa-plus mr-1"></i>Tambah Kota
+								</button>
+							</div>
+						</div>
+
+						<!-- Tabungan -->
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+							<div>
+								<label class="block text-xs font-medium text-slate-300 mb-1.5">Jumlah Tabungan</label>
+								<input type="text" id="inputTabungan" class="c-input tabular-nums" placeholder="55.875,920" />
+							</div>
+							<div>
+								<label class="block text-xs font-medium text-slate-300 mb-1.5">Format Tampilan Tabungan (Custom Dropdown)</label>
+								<div class="c-dropdown relative" id="ddTabunganFormat" data-value="raw">
+									<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-950 border border-white/15 hover:border-white/30 text-sm text-slate-100 transition-colors" onclick="toggleCustomDropdown('ddTabunganFormat')">
+										<span class="c-dropdown-label">Asli (Tanpa Prefix)</span>
+										<i class="fa fa-chevron-down c-dropdown-chevron text-xs text-slate-400 transition-transform duration-200"></i>
+									</button>
+									<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-slate-950 border border-white/15 py-1 overflow-hidden">
+										<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="raw" onclick="selectCustomDropdownOption('ddTabunganFormat', 'raw', 'Asli (Tanpa Prefix)')">
+											<span>Asli (Tanpa Prefix)</span>
+											<i class="fa fa-check text-dodger text-xs check-mark"></i>
+										</div>
+										<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="idr" onclick="selectCustomDropdownOption('ddTabunganFormat', 'idr', 'Rp (Rupiah)')">
+											<span>Rp (Rupiah)</span>
+											<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- TAB 3: FITUR -->
+					<div id="editPaneFitur" class="hidden space-y-4">
+						<!-- Custom Radio: Perilaku Sakelar -->
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Mode Perilaku Sakelar Fitur (Custom Radio)</label>
+							<div id="rgFiturLockMode" role="radiogroup" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+								<div role="radio" tabindex="0" aria-checked="true" data-value="lock" onclick="selectCustomRadio('rgFiturLockMode', 'lock')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-xs sm:text-sm text-slate-200">Sekali Aktif Terkunci (Asli)</span>
+								</div>
+								<div role="radio" tabindex="0" aria-checked="false" data-value="toggle" onclick="selectCustomRadio('rgFiturLockMode', 'toggle')" class="c-radio-option flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/15 bg-slate-950/80 cursor-pointer">
+									<span class="c-radio-dot w-4 h-4 rounded-full border border-slate-500 flex items-center justify-center">
+										<span class="c-radio-dot-inner w-2 h-2 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>
+									</span>
+									<span class="text-xs sm:text-sm text-slate-200">Bebas On / Off</span>
+								</div>
+							</div>
+						</div>
+
+						<!-- Custom Dropdown: Security Engine Label -->
+						<div>
+							<label class="block text-xs font-medium text-slate-300 mb-1.5">Badge Engine Keamanan (Custom Dropdown)</label>
+							<div class="c-dropdown relative" id="ddFiturEngine" data-value="Powered by Avast Anti Virus">
+								<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 hover:border-white/30 text-sm text-slate-100 transition-colors" onclick="toggleCustomDropdown('ddFiturEngine')">
+									<span class="c-dropdown-label">Powered by Avast Anti Virus</span>
+									<i class="fa fa-chevron-down c-dropdown-chevron text-xs text-slate-400 transition-transform duration-200"></i>
+								</button>
+								<div class="c-dropdown-menu absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-slate-950 border border-white/15 py-1 overflow-hidden">
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Powered by Avast Anti Virus" onclick="selectCustomDropdownOption('ddFiturEngine', 'Powered by Avast Anti Virus', 'Powered by Avast Anti Virus')">
+										<span>Powered by Avast Anti Virus</span>
+										<i class="fa fa-check text-dodger text-xs check-mark"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Protected by Relationship Shield Pro" onclick="selectCustomDropdownOption('ddFiturEngine', 'Protected by Relationship Shield Pro', 'Protected by Relationship Shield Pro')">
+										<span>Protected by Relationship Shield Pro</span>
+										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									</div>
+									<div class="c-dropdown-item flex items-center justify-between px-3.5 py-2 text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer" data-value="Secured by Love Firewall 2.0" onclick="selectCustomDropdownOption('ddFiturEngine', 'Secured by Love Firewall 2.0', 'Secured by Love Firewall 2.0')">
+										<span>Secured by Love Firewall 2.0</span>
+										<i class="fa fa-check text-dodger text-xs check-mark hidden"></i>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<!-- Daftar Item Fitur Editable -->
+						<div class="space-y-2.5">
+							<div class="flex items-center justify-between">
+								<label class="text-xs font-medium text-slate-300">Daftar Fitur Proteksi</label>
+								<div class="flex items-center gap-2">
+									<button type="button" onclick="resetAllFiturSwitches()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors">
+										<i class="fa fa-refresh mr-1"></i>Reset Sakelar
+									</button>
+									<button type="button" onclick="addNewFiturItem()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-dodger/20 hover:bg-dodger/30 text-sky-300 border border-dodger/35 transition-colors">
+										<i class="fa fa-plus mr-1"></i>Tambah Fitur
+									</button>
+								</div>
+							</div>
+							<div id="editFiturList" class="space-y-2.5"></div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Modal Footer -->
+				<div class="px-4 py-3 bg-slate-950 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+					<button type="button" onclick="resetToDefaultData()" class="px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition-colors">
+						<i class="fa fa-undo mr-1"></i>Reset Default &amp; Hapus Cache
+					</button>
+					<div class="flex items-center gap-2">
+						<button type="button" onclick="closeEditModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors">
+							Batal
+						</button>
+						<button type="button" onclick="saveEditChanges()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-dodger hover:bg-sky-500 text-white transition-colors">
+							<i class="fa fa-check mr-1"></i>Simpan ke Cache &amp; Cookie
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Toast Notification -->
+		<div id="toastBanner" class="no-print fixed bottom-5 right-4 z-50 hidden items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-dodger/40 text-xs sm:text-sm text-slate-100">
+			<i class="fa fa-check-circle text-seagreen"></i>
+			<span id="toastMessage">Perubahan disimpan ke Cache &amp; Cookie</span>
+		</div>
+
+		<!-- Bottom Scroll Progress Bar -->
+		<progress id="scrollProgressBar" class="scroll-progress flat" value="0" max="100"></progress>
+
+		<!-- Preserved External Sumo Script -->
+		<script async="async">(function(s,u,m,o,j,v){j=u.createElement(m);v=u.getElementsByTagName(m)[0];j.async=1;j.src=o;j.dataset.sumoSiteId='45183e5d4c38dbf7e46a4a334068293c1d6d858254a5750b6af0dcad2ec2d5d4';v.parentNode.insertBefore(j,v)})(window,document,'script','//load.sumo.com/');</script>
+
+		<script type="text/javascript">
+			// =========================================================================
+			// 1. DEFAULT APPLICATION STATE (100% Preserved from Original Files)
+			// =========================================================================
+			const MONTHS_ID = [
+				"Januari", "Februari", "Maret", "April", "Mei", "Juni",
+				"Juli", "Agustus", "September", "Oktober", "November", "Desember"
+			];
+
+			const DAYS_ID = [
+				"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jum'at", "Sabtu"
+			];
+
+			const AVAILABLE_FITUR_GIFS = [
+				{ value: "gif/fitur1.gif", label: "GIF Fitur 1 (Anti Perusak)" },
+				{ value: "gif/fitur2.gif", label: "GIF Fitur 2 (No Hijacked)" },
+				{ value: "gif/fitur3.gif", label: "GIF Fitur 3 (Proteksi)" },
+				{ value: "gif/fitur4.gif", label: "GIF Fitur 4 (Anti Virus)" },
+				{ value: "gif/gif1.gif", label: "GIF Hubungan 1" },
+				{ value: "gif/gif2.gif", label: "GIF Hubungan 2" },
+				{ value: "gif/gif3.gif", label: "GIF Hubungan 3" }
+			];
+
+			const DEFAULT_STATE = {
+				soundMuted: false,
+				tentang: {
+					title: "Hardian's & Annah's Relationship!",
+					headerCouple: "Hardian's & Annah's",
+					category: "Pacaran",
+					symbol: "♥",
+					cornerGifs: "show",
+					note: ""
+				},
+				status: {
+					sejak: { day: 11, month: 9, year: 2022 }, // 11-Oktober-2022 (0-indexed month 9)
+					mensivLabel: "Mensiv ke-35",
+					mensivMode: "manual",
+					mensivDate: { day: 11, month: 3, year: 2025 }, // 11-April-2025
+					weddingLabel: "Rencana Menikah",
+					weddingDate: { day: 1, month: 0, year: 2026 }, // 01-Januari-2026
+					cities: ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi", "Sukabumi"],
+					tabungan: "55.875,920",
+					tabunganFormat: "raw"
+				},
+				fitur: {
+					lockMode: "lock",
+					engineLabel: "Powered by Avast Anti Virus",
+					items: [
+						{ id: "fitur_1", name: "Anti Perusak Hubungan", gif: "gif/fitur1.gif", soundId: "f1", level: "Maksimal", active: false, locked: false },
+						{ id: "fitur_2", name: "No Hijacked", gif: "gif/fitur2.gif", soundId: "f2", level: "Maksimal", active: false, locked: false },
+						{ id: "fitur_3", name: "Proteksi Hubungan", gif: "gif/fitur3.gif", soundId: "f3", level: "Tinggi", active: false, locked: false },
+						{ id: "fitur_4", name: "Perlindungan Dari Virus", gif: "gif/fitur4.gif", soundId: "f4", level: "Maksimal", active: false, locked: false }
+					]
+				}
+			};
+
+			const STORAGE_KEY = "hubungan_app_state_v1";
+			const COOKIE_NAME = "hubungan_state_cookie";
+			const CACHE_NAME = "hubungan-state-cache-v1";
+
+			let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+			let draftState = null;
+
+			// =========================================================================
+			// 2. DUAL CACHE & COOKIE PERSISTENCE ENGINE
+			// =========================================================================
+			function setCookie(name, value, days) {
+				try {
+					const maxAge = days * 24 * 60 * 60;
+					document.cookie = name + "=" + encodeURIComponent(value) + "; max-age=" + maxAge + "; path=/; SameSite=Lax";
+				} catch (err) {
+					console.warn("Cookie write warning:", err);
+				}
+			}
+
+			function getCookie(name) {
+				try {
+					const target = name + "=";
+					const parts = document.cookie.split(";");
+					for (let i = 0; i < parts.length; i++) {
+						let c = parts[i].trim();
+						if (c.indexOf(target) === 0) {
+							return decodeURIComponent(c.substring(target.length, c.length));
+						}
+					}
+				} catch (err) {
+					console.warn("Cookie read warning:", err);
+				}
+				return null;
+			}
+
+			function deleteCookie(name) {
+				document.cookie = name + "=; max-age=0; path=/; SameSite=Lax";
+			}
+
+			async function saveStateToCacheAndCookie(stateObj, showNotification) {
+				const serialized = JSON.stringify(stateObj);
+
+				// 1. Save to LocalStorage Cache
+				try {
+					localStorage.setItem(STORAGE_KEY, serialized);
+				} catch (e) {
+					console.warn("LocalStorage save error:", e);
+				}
+
+				// 2. Save to Cookie
+				setCookie(COOKIE_NAME, serialized, 365);
+
+				// 3. Save to Browser Cache API if available
+				try {
+					if ("caches" in window) {
+						const cache = await caches.open(CACHE_NAME);
+						const response = new Response(serialized, {
+							headers: { "Content-Type": "application/json" }
+						});
+						await cache.put("/hubungan-state.json", response);
+					}
+				} catch (e) {
+					// Cache API may be restricted on file:// protocol; localStorage + Cookie still succeed
+				}
+
+				updateStorageBadge();
+				if (showNotification) {
+					showToast("Perubahan berhasil disimpan ke Cache & Cookie");
+				}
+			}
+
+			async function loadStateFromCacheOrCookie() {
+				let loaded = null;
+
+				// Priority 1: LocalStorage Cache
+				try {
+					const lsData = localStorage.getItem(STORAGE_KEY);
+					if (lsData) {
+						loaded = JSON.parse(lsData);
+					}
+				} catch (e) {
+					console.warn("LocalStorage read error:", e);
+				}
+
+				// Priority 2: Cookie Fallback
+				if (!loaded) {
+					const cookieData = getCookie(COOKIE_NAME);
+					if (cookieData) {
+						try {
+							loaded = JSON.parse(cookieData);
+						} catch (e) {
+							console.warn("Cookie parse error:", e);
+						}
+					}
+				}
+
+				// Priority 3: Browser Cache Storage Fallback
+				if (!loaded && "caches" in window) {
+					try {
+						const cache = await caches.open(CACHE_NAME);
+						const match = await cache.match("/hubungan-state.json");
+						if (match) {
+							loaded = await match.json();
+						}
+					} catch (e) {
+						// Ignore on file://
+					}
+				}
+
+				if (loaded) {
+					appState = mergeDeep(JSON.parse(JSON.stringify(DEFAULT_STATE)), loaded);
+				}
+				updateStorageBadge();
+			}
+
+			function mergeDeep(target, source) {
+				if (!source || typeof source !== "object") return target;
+				Object.keys(source).forEach(function(key) {
+					if (Array.isArray(source[key])) {
+						target[key] = source[key];
+					} else if (source[key] && typeof source[key] === "object") {
+						if (!target[key]) target[key] = {};
+						mergeDeep(target[key], source[key]);
+					} else if (source[key] !== undefined) {
+						target[key] = source[key];
+					}
+				});
+				return target;
+			}
+
+			function updateStorageBadge() {
+				const badge = document.getElementById("storageStatusBadge");
+				if (!badge) return;
+				const hasLS = !!localStorage.getItem(STORAGE_KEY);
+				const hasCookie = !!getCookie(COOKIE_NAME);
+				if (hasLS || hasCookie) {
+					badge.innerHTML = '<i class="fa fa-check-circle text-seagreen text-[10px]"></i><span>Cache &amp; Cookie Tersimpan</span>';
+				} else {
+					badge.innerHTML = '<i class="fa fa-database text-dodger text-[10px]"></i><span>Cache &amp; Cookie Siap</span>';
+				}
+			}
+
+			function showToast(msg) {
+				const toast = document.getElementById("toastBanner");
+				const text = document.getElementById("toastMessage");
+				if (!toast || !text) return;
+				text.textContent = msg;
+				toast.classList.remove("hidden");
+				toast.classList.add("flex");
+				clearTimeout(showToast.timer);
+				showToast.timer = setTimeout(function() {
+					toast.classList.add("hidden");
+					toast.classList.remove("flex");
+				}, 2800);
+			}
+
+			// =========================================================================
+			// 3. PRESERVED AUDIO FUNCTIONS
+			// =========================================================================
+			function playAudioById(id) {
+				if (appState.soundMuted) return;
+				const audio = document.getElementById(id);
+				if (audio) {
+					try {
+						audio.currentTime = 0;
+						const p = audio.play();
+						if (p && typeof p.catch === "function") {
+							p.catch(function() {});
+						}
+					} catch (e) {}
+				}
+			}
+
+			function klik1() { playAudioById("klik1"); }
+			function klik2() { playAudioById("klik2"); }
+			function klik() { playAudioById("klik1"); }
+			function f1() { playAudioById("f1"); }
+			function f2() { playAudioById("f2"); }
+			function f3() { playAudioById("f3"); }
+			function f4() { playAudioById("f4"); }
+
+			function toggleSoundMute() {
+				appState.soundMuted = !appState.soundMuted;
+				renderSoundButton();
+				saveStateToCacheAndCookie(appState, false);
+			}
+
+			function renderSoundButton() {
+				const icon = document.getElementById("soundIcon");
+				const label = document.getElementById("soundLabel");
+				if (!icon || !label) return;
+				if (appState.soundMuted) {
+					icon.className = "fa fa-volume-off text-slate-400";
+					label.textContent = "Senyap";
+				} else {
+					icon.className = "fa fa-volume-up text-dodger";
+					label.textContent = "Suara";
+				}
+			}
+
+			// =========================================================================
+			// 4. ACCORDION & GALLERY & BIO INTERACTIONS
+			// =========================================================================
+			function toggleAccordion(btn) {
+				const targetId = btn.getAttribute("data-acc-target");
+				const panel = document.getElementById(targetId);
+				const caret = btn.querySelector(".acc-caret");
+				if (!panel) return;
+				const isOpen = panel.classList.toggle("is-open");
+				if (caret) {
+					caret.style.transform = isOpen ? "rotate(0deg)" : "rotate(-90deg)";
+				}
+			}
+
+			let slideIndex = 1;
+			function plusSlides(n) {
+				showSlides(slideIndex += n);
+			}
+
+			function currentSlide(n) {
+				showSlides(slideIndex = n);
+			}
+
+			function showSlides(n) {
+				const slides = document.getElementsByClassName("slide");
+				const dots = document.getElementsByClassName("img-slide");
+				const captionText = document.getElementById("caption");
+				if (!slides.length) return;
+				if (n > slides.length) { slideIndex = 1; }
+				if (n < 1) { slideIndex = slides.length; }
+				for (let i = 0; i < slides.length; i++) {
+					slides[i].style.display = "none";
+				}
+				for (let i = 0; i < dots.length; i++) {
+					dots[i].className = dots[i].className.replace(" aktif", "");
+				}
+				slides[slideIndex - 1].style.display = "block";
+				if (dots[slideIndex - 1]) {
+					dots[slideIndex - 1].className += " aktif";
+					if (captionText) {
+						captionText.innerHTML = dots[slideIndex - 1].alt;
+					}
+				}
+			}
+
+			function toggleBioCard(card) {
+				card.classList.toggle("is-revealed");
+			}
+
+			// Preserved mySlides safe carousel
+			let myIndex = 0;
+			function carousel() {
+				const x = document.getElementsByClassName("mySlides");
+				if (!x || x.length === 0) return;
+				for (let i = 0; i < x.length; i++) {
+					x[i].style.display = "none";
+				}
+				myIndex++;
+				if (myIndex > x.length) { myIndex = 1; }
+				x[myIndex - 1].style.display = "block";
+				setTimeout(carousel, 4000);
+			}
+
+			// =========================================================================
+			// 5. LIVE CLOCK, DATE, COUNT-UP & COUNTDOWNS
+			// =========================================================================
+			function checkTime(e) {
+				return e < 10 ? "0" + e : e;
+			}
+
+			function formatDateIndo(dateObj) {
+				const dd = checkTime(dateObj.day);
+				const mm = MONTHS_ID[dateObj.month] || "Januari";
+				return dd + "-" + mm + "-" + dateObj.year;
+			}
+
+			function toJsDate(dateObj) {
+				return new Date(dateObj.year, dateObj.month, dateObj.day, 0, 0, 0);
+			}
+
+			function showTime() {
+				let e = "";
+				const t = new Date();
+				let a = t.getHours();
+				let n = t.getMinutes();
+				let i = t.getSeconds();
+				if (a >= 0) e = "Pagi";
+				if (a > 9) e = "Siang";
+				if (a > 14) e = "Sore";
+				if (a > 18) e = "Malam";
+				if (a === 24) a = 12;
+				const jamEl = document.getElementById("jam");
+				if (jamEl) {
+					jamEl.innerHTML = checkTime(a) + ":" + checkTime(n) + ":" + checkTime(i) + " " + e;
+				}
+			}
+
+			function updateTanggal() {
+				const date = new Date();
+				const day = date.getDate();
+				const month = date.getMonth();
+				const thisDay = DAYS_ID[date.getDay()];
+				const yy = date.getYear();
+				const year = (yy < 1000) ? yy + 1900 : yy;
+				const tglEl = document.getElementById("tanggal");
+				if (tglEl) {
+					tglEl.innerHTML = thisDay + ", " + day + " " + MONTHS_ID[month] + " " + year;
+				}
+			}
+
+			function updateCountUp() {
+				const start = toJsDate(appState.status.sejak).getTime();
+				const now = Date.now();
+				const diff = Math.max(0, now - start);
+
+				const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 31 * 12));
+				const months = Math.floor(diff / (1000 * 60 * 60 * 24 * 30));
+				const hariUmur = Math.floor(diff / 864e5);
+				const jamUmur = Math.floor((diff % 864e5) / 36e5);
+				const menitUmur = Math.floor(((diff % 864e5) % 36e5) / 6e4);
+				const detikUmur = Math.floor((((diff % 864e5) % 36e5) % 6e4) / 1e3);
+
+				const container = document.getElementById("umur");
+				if (!container) return;
+				container.getElementsByClassName("tahun")[0].innerHTML = years + " Tahun";
+				container.getElementsByClassName("bulan")[0].innerHTML = months + " Bulan";
+				container.getElementsByClassName("hari")[0].innerHTML = hariUmur + " H, ";
+				container.getElementsByClassName("jam")[0].innerHTML = jamUmur + " J, ";
+				container.getElementsByClassName("mnt")[0].innerHTML = menitUmur + " M, ";
+				container.getElementsByClassName("dtk")[0].innerHTML = detikUmur + " Detik";
+			}
+
+			function getNextMonthlyAnniversary(sejakDay) {
+				const now = new Date();
+				let candidate = new Date(now.getFullYear(), now.getMonth(), sejakDay, 0, 0, 0);
+				if (candidate.getTime() <= now.getTime()) {
+					candidate = new Date(now.getFullYear(), now.getMonth() + 1, sejakDay, 0, 0, 0);
+				}
+				return candidate;
+			}
+
+			function updateMensivCountdown() {
+				let targetMs;
+				let displayDateText;
+
+				if (appState.status.mensivMode === "auto") {
+					const nextDate = getNextMonthlyAnniversary(appState.status.sejak.day || 11);
+					targetMs = nextDate.getTime();
+					displayDateText = formatDateIndo({
+						day: nextDate.getDate(),
+						month: nextDate.getMonth(),
+						year: nextDate.getFullYear()
+					});
+				} else {
+					targetMs = toJsDate(appState.status.mensivDate).getTime();
+					displayDateText = formatDateIndo(appState.status.mensivDate);
+				}
+
+				const dateEl = document.getElementById("mensivDateDisplay");
+				if (dateEl) dateEl.textContent = displayDateText;
+
+				const distance = targetMs - Date.now();
+				const menujuEl = document.getElementById("menuju");
+				const menujuHEl = document.getElementById("menujuH");
+				if (!menujuEl || !menujuHEl) return;
+
+				if (distance < 0) {
+					menujuEl.innerHTML = "Happy Hardian's & Annah's Day! 🥰💖";
+					menujuHEl.innerHTML = "";
+				} else {
+					const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+					const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+					const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+					const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+					menujuHEl.innerHTML = "-" + days + " H, ";
+					menujuEl.innerHTML = hours + " J, " + minutes + " M, " + seconds + " Detik";
+				}
+			}
+
+			function updateWeddingCountdown() {
+				const targetMs = toJsDate(appState.status.weddingDate).getTime();
+				const distance = targetMs - Date.now();
+				const targetEl = document.getElementById("target");
+				const targetHEl = document.getElementById("targetH");
+				const prefixEl = document.getElementById("targetPrefix");
+				const sepEl = document.getElementById("targetHSeparator");
+				if (!targetEl || !targetHEl) return;
+
+				if (distance < 0) {
+					if (prefixEl) prefixEl.textContent = "";
+					if (sepEl) sepEl.textContent = "";
+					targetEl.innerHTML = "Happy Weding's Day! 🥰❤️";
+					targetHEl.innerHTML = "";
+				} else {
+					const years = Math.floor(distance / (1000 * 60 * 60 * 24 * 31 * 12));
+					const months = Math.floor(distance / (1000 * 60 * 60 * 24 * 31));
+					const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+					const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+					const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+					const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+					if (prefixEl) prefixEl.textContent = "-";
+					if (sepEl) sepEl.textContent = " : ";
+					targetEl.innerHTML = days + " H, " + hours + " J, " + minutes + " M, " + seconds + " Detik";
+					targetHEl.innerHTML = years + " Thn (" + months + " Bulan lagi)";
+				}
+			}
+
+			// Preserved Rotating Quotes
+			const quotes = [
+				{ quote: "Kita Ada Karna Cinta", source: "Pop" },
+				{ quote: "Bak Bidadari Turun Dari Langit", source: "Pop" },
+				{ quote: "Jangan Ada Perpisahan", source: "Pop" },
+				{ quote: "Aku Mencintaimu", source: "Pop" },
+				{ quote: "Tetaplah Bersamaku", source: "Pop" },
+				{ quote: "Pujaan Hati", source: "Pop" },
+				{ quote: "Kau Lebih Dari Indah", source: "Pop" }
+			];
+
+			function randomQuote() {
+				const qEl = document.getElementById("quotation");
+				const sEl = document.getElementById("source");
+				if (!qEl || !sEl) return;
+				const random = quotes[Math.floor(Math.random() * quotes.length)];
+				qEl.innerText = '"' + random.quote + '"';
+				sEl.innerText = random.source;
+			}
+
+			// =========================================================================
+			// 6. RENDER UI FROM STATE
+			// =========================================================================
+			function renderAllUI() {
+				renderSoundButton();
+
+				// Corner GIFs visibility
+				const cornerBox = document.getElementById("floatingGifsContainer");
+				if (cornerBox) {
+					cornerBox.style.display = appState.tentang.cornerGifs === "hide" ? "none" : "block";
+				}
+
+				// Tentang Hubungan
+				document.getElementById("headerCoupleBadge").textContent = appState.tentang.headerCouple;
+				document.getElementById("displayRelTitle").textContent = appState.tentang.title;
+				document.getElementById("displayRelSymbol").textContent = appState.tentang.symbol;
+				document.getElementById("displayRelCategory").textContent = appState.tentang.category;
+
+				const noteEl = document.getElementById("displayRelNote");
+				if (appState.tentang.note && appState.tentang.note.trim() !== "") {
+					noteEl.textContent = appState.tentang.note;
+					noteEl.classList.remove("hidden");
+				} else {
+					noteEl.textContent = "";
+					noteEl.classList.add("hidden");
+				}
+
+				// Status Hubungan
+				document.getElementById("sejak").textContent = formatDateIndo(appState.status.sejak);
+				document.getElementById("mensivLabelDisplay").textContent = appState.status.mensivLabel + ":";
+				document.getElementById("weddingLabelDisplay").textContent = appState.status.weddingLabel + ":";
+				document.getElementById("weddingDateDisplay").textContent = formatDateIndo(appState.status.weddingDate);
+
+				const cities = appState.status.cities || [];
+				document.getElementById("kotaCountDisplay").textContent = cities.length + " Kota";
+				document.getElementById("kotaListDisplay").textContent = cities.length > 0 ? cities.join(", ") : "-";
+
+				const tabRaw = appState.status.tabungan || "0";
+				document.getElementById("tabunganDisplay").textContent =
+					appState.status.tabunganFormat === "idr" ? "Rp " + tabRaw : tabRaw;
+
+				// Fitur Grid
+				renderFiturGrid();
+				document.getElementById("fiturEngineDisplay").textContent = appState.fitur.engineLabel;
+
+				// Immediate timers refresh
+				updateCountUp();
+				updateMensivCountdown();
+				updateWeddingCountdown();
+			}
+
+			function renderFiturGrid() {
+				const grid = document.getElementById("fiturGrid");
+				if (!grid) return;
+				grid.innerHTML = "";
+
+				appState.fitur.items.forEach(function(item, idx) {
+					const isLocked = appState.fitur.lockMode === "lock" && item.locked;
+					const card = document.createElement("div");
+					card.className = "flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/90 border border-white/10";
+
+					card.innerHTML =
+						'<div class="flex items-center gap-3 min-w-0">' +
+							'<div class="w-10 h-10 rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">' +
+								'<img src="' + escapeHtml(item.gif) + '" alt="' + escapeHtml(item.name) + '" class="w-8 h-8 object-contain" />' +
+							'</div>' +
+							'<div class="min-w-0">' +
+								'<p class="text-xs sm:text-sm font-medium text-slate-100 truncate">' + escapeHtml(item.name) + '</p>' +
+								'<div class="flex items-center gap-1.5 mt-0.5">' +
+									'<span class="inline-block px-1.5 py-0.2 rounded text-[10px] bg-white/5 text-slate-400 border border-white/5">' + escapeHtml(item.level || "Maksimal") + '</span>' +
+									(item.active
+										? '<span class="inline-block text-[10px] text-emerald-400 font-medium">Aktif</span>'
+										: '<span class="inline-block text-[10px] text-slate-500">Nonaktif</span>') +
+								'</div>' +
+							'</div>' +
+						'</div>' +
+						'<button type="button" role="switch" aria-checked="' + (item.active ? "true" : "false") + '" aria-disabled="' + (isLocked ? "true" : "false") + '" ' +
+							'onclick="handleFiturSwitch(' + idx + ')" class="custom-switch" aria-label="' + escapeHtml(item.name) + '"></button>';
+
+					grid.appendChild(card);
+				});
+			}
+
+			function handleFiturSwitch(index) {
+				const item = appState.fitur.items[index];
+				if (!item) return;
+
+				if (appState.fitur.lockMode === "lock" && item.locked) {
+					return;
+				}
+
+				// Play original sound mapping (f1, f2, f3, f4)
+				const soundMap = ["f1", "f2", "f3", "f4"];
+				const soundToPlay = item.soundId || soundMap[index % 4];
+				playAudioById(soundToPlay);
+
+				if (appState.fitur.lockMode === "lock") {
+					item.active = true;
+					item.locked = true;
+				} else {
+					item.active = !item.active;
+					item.locked = false;
+				}
+
+				renderFiturGrid();
+				saveStateToCacheAndCookie(appState, false);
+			}
+
+			// =========================================================================
+			// 7. CUSTOM UI CONTROLS (Custom Dropdown, Custom Radio, Custom Date)
+			// =========================================================================
+			function toggleCustomDropdown(dropdownId) {
+				const target = document.getElementById(dropdownId);
+				if (!target) return;
+				const wasOpen = target.classList.contains("is-open");
+				closeAllCustomDropdowns();
+				if (!wasOpen) {
+					target.classList.add("is-open");
+				}
+			}
+
+			function closeAllCustomDropdowns() {
+				document.querySelectorAll(".c-dropdown.is-open").forEach(function(el) {
+					el.classList.remove("is-open");
+				});
+			}
+
+			document.addEventListener("click", function(e) {
+				if (!e.target.closest(".c-dropdown")) {
+					closeAllCustomDropdowns();
+				}
+			});
+
+			function selectCustomDropdownOption(dropdownId, value, labelHtml) {
+				const dd = document.getElementById(dropdownId);
+				if (!dd) return;
+				dd.setAttribute("data-value", value);
+				const labelEl = dd.querySelector(".c-dropdown-label");
+				if (labelEl) {
+					labelEl.innerHTML = labelHtml;
+				}
+				dd.querySelectorAll(".c-dropdown-item").forEach(function(opt) {
+					const check = opt.querySelector(".check-mark");
+					if (opt.getAttribute("data-value") === String(value)) {
+						opt.classList.add("bg-dodger/15", "text-sky-300");
+						if (check) check.classList.remove("hidden");
+					} else {
+						opt.classList.remove("bg-dodger/15", "text-sky-300");
+						if (check) check.classList.add("hidden");
+					}
+				});
+				dd.classList.remove("is-open");
+			}
+
+			function selectCustomRadio(groupId, value) {
+				const group = document.getElementById(groupId);
+				if (!group) return;
+				group.querySelectorAll('[role="radio"]').forEach(function(radio) {
+					const isMatch = radio.getAttribute("data-value") === String(value);
+					radio.setAttribute("aria-checked", isMatch ? "true" : "false");
+				});
+			}
+
+			function getCustomRadioValue(groupId) {
+				const group = document.getElementById(groupId);
+				if (!group) return null;
+				const active = group.querySelector('[role="radio"][aria-checked="true"]');
+				return active ? active.getAttribute("data-value") : null;
+			}
+
+			function buildCustomDateSelector(containerId, dateObj) {
+				const container = document.getElementById(containerId);
+				if (!container) return;
+
+				const dayId = containerId + "_day";
+				const monthId = containerId + "_month";
+				const yearId = containerId + "_year";
+
+				let dayOptionsHtml = "";
+				for (let d = 1; d <= 31; d++) {
+					const isSel = d === dateObj.day;
+					dayOptionsHtml +=
+						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
+							'data-value="' + d + '" onclick="selectCustomDropdownOption('' + dayId + '', '' + d + '', 'Tgl ' + checkTime(d) + '')">' +
+							'<span>' + checkTime(d) + '</span>' +
+							'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+						'</div>';
+				}
+
+				let monthOptionsHtml = "";
+				MONTHS_ID.forEach(function(mName, mIdx) {
+					const isSel = mIdx === dateObj.month;
+					monthOptionsHtml +=
+						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
+							'data-value="' + mIdx + '" onclick="selectCustomDropdownOption('' + monthId + '', '' + mIdx + '', '' + mName + '')">' +
+							'<span>' + mName + '</span>' +
+							'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+						'</div>';
+				});
+
+				let yearOptionsHtml = "";
+				for (let y = 2015; y <= 2035; y++) {
+					const isSel = y === dateObj.year;
+					yearOptionsHtml +=
+						'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs sm:text-sm text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
+							'data-value="' + y + '" onclick="selectCustomDropdownOption('' + yearId + '', '' + y + '', '' + y + '')">' +
+							'<span>' + y + '</span>' +
+							'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+						'</div>';
+				}
+
+				container.innerHTML =
+					// Day Custom Dropdown
+					'<div class="c-dropdown relative" id="' + dayId + '" data-value="' + dateObj.day + '">' +
+						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border border-white/15 hover:border-white/30 text-xs sm:text-sm text-slate-100" onclick="toggleCustomDropdown('' + dayId + '')">' +
+							'<span class="c-dropdown-label">Tgl ' + checkTime(dateObj.day) + '</span>' +
+							'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+						'</button>' +
+						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+							dayOptionsHtml +
+						'</div>' +
+					'</div>' +
+					// Month Custom Dropdown
+					'<div class="c-dropdown relative" id="' + monthId + '" data-value="' + dateObj.month + '">' +
+						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border border-white/15 hover:border-white/30 text-xs sm:text-sm text-slate-100" onclick="toggleCustomDropdown('' + monthId + '')">' +
+							'<span class="c-dropdown-label">' + MONTHS_ID[dateObj.month] + '</span>' +
+							'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+						'</button>' +
+						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+							monthOptionsHtml +
+						'</div>' +
+					'</div>' +
+					// Year Custom Dropdown
+					'<div class="c-dropdown relative" id="' + yearId + '" data-value="' + dateObj.year + '">' +
+						'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border border-white/15 hover:border-white/30 text-xs sm:text-sm text-slate-100" onclick="toggleCustomDropdown('' + yearId + '')">' +
+							'<span class="c-dropdown-label">' + dateObj.year + '</span>' +
+							'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+						'</button>' +
+						'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-44 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+							yearOptionsHtml +
+						'</div>' +
+					'</div>';
+			}
+
+			function readCustomDateSelector(containerId) {
+				const dayEl = document.getElementById(containerId + "_day");
+				const monthEl = document.getElementById(containerId + "_month");
+				const yearEl = document.getElementById(containerId + "_year");
+				return {
+					day: parseInt(dayEl ? dayEl.getAttribute("data-value") : "1", 10),
+					month: parseInt(monthEl ? monthEl.getAttribute("data-value") : "0", 10),
+					year: parseInt(yearEl ? yearEl.getAttribute("data-value") : "2025", 10)
+				};
+			}
+
+			// =========================================================================
+			// 8. EDIT MODAL LOGIC (Tentang Hubungan, Status Hubungan, Fitur)
+			// =========================================================================
+			function openEditModal(tabName) {
+				draftState = JSON.parse(JSON.stringify(appState));
+				populateEditForms();
+				switchEditTab(tabName || "tentang");
+
+				const modal = document.getElementById("editModalBackdrop");
+				if (modal) {
+					modal.classList.remove("hidden");
+					modal.classList.add("flex");
+				}
+			}
+
+			function closeEditModal() {
+				const modal = document.getElementById("editModalBackdrop");
+				if (modal) {
+					modal.classList.add("hidden");
+					modal.classList.remove("flex");
+				}
+				closeAllCustomDropdowns();
+			}
+
+			function switchEditTab(tabName) {
+				const tabs = ["tentang", "status", "fitur"];
+				tabs.forEach(function(t) {
+					const btn = document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1));
+					const pane = document.getElementById("editPane" + t.charAt(0).toUpperCase() + t.slice(1));
+					if (btn && pane) {
+						if (t === tabName) {
+							btn.className = "edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 border-dodger text-sky-300 bg-dodger/10 transition-colors whitespace-nowrap";
+							pane.classList.remove("hidden");
+						} else {
+							btn.className = "edit-tab-btn px-3 py-2 rounded-t-lg text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-colors whitespace-nowrap";
+							pane.classList.add("hidden");
+						}
+					}
+				});
+			}
+
+			function populateEditForms() {
+				// 1. Tentang Hubungan
+				document.getElementById("inputRelTitle").value = draftState.tentang.title;
+				document.getElementById("inputHeaderCouple").value = draftState.tentang.headerCouple;
+				document.getElementById("inputRelNote").value = draftState.tentang.note || "";
+				selectCustomDropdownOption("ddRelCategory", draftState.tentang.category, draftState.tentang.category);
+				selectCustomRadio("rgRelSymbol", draftState.tentang.symbol);
+				selectCustomRadio("rgCornerGifs", draftState.tentang.cornerGifs);
+
+				// 2. Status Hubungan
+				buildCustomDateSelector("customDateSejak", draftState.status.sejak);
+				document.getElementById("inputMensivLabel").value = draftState.status.mensivLabel;
+				selectCustomRadio("rgMensivMode", draftState.status.mensivMode);
+				buildCustomDateSelector("customDateMensiv", draftState.status.mensivDate);
+				document.getElementById("inputWeddingLabel").value = draftState.status.weddingLabel;
+				buildCustomDateSelector("customDateWedding", draftState.status.weddingDate);
+				renderEditCityChips();
+				document.getElementById("inputTabungan").value = draftState.status.tabungan;
+				selectCustomDropdownOption(
+					"ddTabunganFormat",
+					draftState.status.tabunganFormat,
+					draftState.status.tabunganFormat === "idr" ? "Rp (Rupiah)" : "Asli (Tanpa Prefix)"
+				);
+
+				// 3. Fitur
+				selectCustomRadio("rgFiturLockMode", draftState.fitur.lockMode);
+				selectCustomDropdownOption("ddFiturEngine", draftState.fitur.engineLabel, draftState.fitur.engineLabel);
+				renderEditFiturList();
+			}
+
+			function renderEditCityChips() {
+				const container = document.getElementById("editKotaChips");
+				if (!container) return;
+				container.innerHTML = "";
+				draftState.status.cities.forEach(function(city, index) {
+					const chip = document.createElement("span");
+					chip.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-cornflower/20 text-sky-300 border border-cornflower/35";
+					chip.innerHTML =
+						'<span>' + escapeHtml(city) + '</span>' +
+						'<button type="button" onclick="removeCityAt(' + index + ')" class="text-slate-300 hover:text-rose-400 focus:outline-none" aria-label="Hapus ' + escapeHtml(city) + '">' +
+							'<i class="fa fa-times text-[10px]"></i>' +
+						'</button>';
+					container.appendChild(chip);
+				});
+			}
+
+			function removeCityAt(index) {
+				draftState.status.cities.splice(index, 1);
+				renderEditCityChips();
+			}
+
+			function addCityFromInput() {
+				const input = document.getElementById("inputNewCity");
+				if (!input) return;
+				const val = input.value.trim();
+				if (!val) return;
+				if (!draftState.status.cities.includes(val)) {
+					draftState.status.cities.push(val);
+					renderEditCityChips();
+				}
+				input.value = "";
+			}
+
+			function renderEditFiturList() {
+				const list = document.getElementById("editFiturList");
+				if (!list) return;
+				list.innerHTML = "";
+
+				draftState.fitur.items.forEach(function(item, idx) {
+					const ddGifId = "ddFiturGif_" + idx;
+					const rgLevelId = "rgFiturLevel_" + idx;
+
+					let gifOptions = "";
+					AVAILABLE_FITUR_GIFS.forEach(function(g) {
+						const isSel = g.value === item.gif;
+						gifOptions +=
+							'<div class="c-dropdown-item flex items-center justify-between px-3 py-1.5 text-xs text-slate-200 hover:bg-dodger/20 cursor-pointer ' + (isSel ? 'bg-dodger/15 text-sky-300' : '') + '" ' +
+								'data-value="' + g.value + '" onclick="updateDraftFiturGif(' + idx + ', '' + g.value + '', '' + g.label + '')">' +
+								'<span class="flex items-center gap-2"><img src="' + g.value + '" class="w-5 h-5 object-contain" /><span>' + g.label + '</span></span>' +
+								'<i class="fa fa-check text-dodger text-xs check-mark ' + (isSel ? '' : 'hidden') + '"></i>' +
+							'</div>';
+					});
+
+					const activeGifObj = AVAILABLE_FITUR_GIFS.find(function(g) { return g.value === item.gif; }) || AVAILABLE_FITUR_GIFS[0];
+					const levels = ["Normal", "Tinggi", "Maksimal"];
+					let levelRadios = "";
+					levels.forEach(function(lvl) {
+						const checked = (item.level || "Maksimal") === lvl;
+						levelRadios +=
+							'<div role="radio" tabindex="0" aria-checked="' + (checked ? "true" : "false") + '" data-value="' + lvl + '" ' +
+								'onclick="updateDraftFiturLevel(' + idx + ', '' + lvl + '')" ' +
+								'class="c-radio-option flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/15 bg-slate-900 cursor-pointer">' +
+								'<span class="c-radio-dot w-3 h-3 rounded-full border border-slate-500 flex items-center justify-center">' +
+									'<span class="c-radio-dot-inner w-1.5 h-1.5 rounded-full bg-dodger scale-0 opacity-0 transition-all"></span>' +
+								'</span>' +
+								'<span class="text-[11px] text-slate-200">' + lvl + '</span>' +
+							'</div>';
+					});
+
+					const row = document.createElement("div");
+					row.className = "p-3 rounded-xl bg-slate-950/80 border border-white/10 space-y-2.5";
+					row.innerHTML =
+						'<div class="flex items-center gap-2">' +
+							'<input type="text" value="' + escapeHtml(item.name) + '" oninput="draftState.fitur.items[' + idx + '].name = this.value" class="c-input flex-1 text-xs sm:text-sm" placeholder="Nama Fitur..." />' +
+							(draftState.fitur.items.length > 1
+								? '<button type="button" onclick="removeDraftFiturItem(' + idx + ')" class="w-9 h-9 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 flex items-center justify-center shrink-0" title="Hapus Fitur"><i class="fa fa-trash-o text-xs"></i></button>'
+								: '') +
+						'</div>' +
+						'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+							// Custom GIF Dropdown
+							'<div class="c-dropdown relative" id="' + ddGifId + '" data-value="' + item.gif + '">' +
+								'<button type="button" class="c-dropdown-trigger w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-slate-100" onclick="toggleCustomDropdown('' + ddGifId + '')">' +
+									'<span class="c-dropdown-label flex items-center gap-2"><img src="' + activeGifObj.value + '" class="w-4 h-4 object-contain" /><span class="truncate">' + activeGifObj.label + '</span></span>' +
+									'<i class="fa fa-chevron-down c-dropdown-chevron text-[10px] text-slate-400 transition-transform"></i>' +
+								'</button>' +
+								'<div class="c-dropdown-menu absolute left-0 right-0 mt-1 z-50 max-h-40 overflow-y-auto rounded-xl bg-slate-950 border border-white/15 py-1">' +
+									gifOptions +
+								'</div>' +
+							'</div>' +
+							// Custom Level Radio
+							'<div id="' + rgLevelId + '" role="radiogroup" class="grid grid-cols-3 gap-1.5">' +
+								levelRadios +
+							'</div>' +
+						'</div>';
+
+					list.appendChild(row);
+				});
+			}
+
+			function updateDraftFiturGif(idx, gifPath, gifLabel) {
+				draftState.fitur.items[idx].gif = gifPath;
+				selectCustomDropdownOption(
+					"ddFiturGif_" + idx,
+					gifPath,
+					'<img src="' + gifPath + '" class="w-4 h-4 object-contain" /><span class="truncate">' + gifLabel + '</span>'
+				);
+			}
+
+			function updateDraftFiturLevel(idx, level) {
+				draftState.fitur.items[idx].level = level;
+				selectCustomRadio("rgFiturLevel_" + idx, level);
+			}
+
+			function addNewFiturItem() {
+				const nextIdx = draftState.fitur.items.length + 1;
+				const soundCycle = ["f1", "f2", "f3", "f4"];
+				draftState.fitur.items.push({
+					id: "fitur_custom_" + Date.now(),
+					name: "Proteksi Ekstra #" + nextIdx,
+					gif: "gif/fitur1.gif",
+					soundId: soundCycle[(nextIdx - 1) % 4],
+					level: "Maksimal",
+					active: false,
+					locked: false
+				});
+				renderEditFiturList();
+			}
+
+			function removeDraftFiturItem(idx) {
+				draftState.fitur.items.splice(idx, 1);
+				renderEditFiturList();
+			}
+
+			function resetAllFiturSwitches() {
+				draftState.fitur.items.forEach(function(item) {
+					item.active = false;
+					item.locked = false;
+				});
+				showToast("Status sakelar fitur di-reset (klik Simpan untuk menerapkan)");
+			}
+
+			function saveEditChanges() {
+				// Read Tentang Hubungan
+				draftState.tentang.title = document.getElementById("inputRelTitle").value.trim() || DEFAULT_STATE.tentang.title;
+				draftState.tentang.headerCouple = document.getElementById("inputHeaderCouple").value.trim() || DEFAULT_STATE.tentang.headerCouple;
+				draftState.tentang.note = document.getElementById("inputRelNote").value.trim();
+				draftState.tentang.category = document.getElementById("ddRelCategory").getAttribute("data-value") || "Pacaran";
+				draftState.tentang.symbol = getCustomRadioValue("rgRelSymbol") || "♥";
+				draftState.tentang.cornerGifs = getCustomRadioValue("rgCornerGifs") || "show";
+
+				// Read Status Hubungan
+				draftState.status.sejak = readCustomDateSelector("customDateSejak");
+				draftState.status.mensivLabel = document.getElementById("inputMensivLabel").value.trim() || "Mensiv ke-35";
+				draftState.status.mensivMode = getCustomRadioValue("rgMensivMode") || "manual";
+				draftState.status.mensivDate = readCustomDateSelector("customDateMensiv");
+				draftState.status.weddingLabel = document.getElementById("inputWeddingLabel").value.trim() || "Rencana Menikah";
+				draftState.status.weddingDate = readCustomDateSelector("customDateWedding");
+				draftState.status.tabungan = document.getElementById("inputTabungan").value.trim() || "0";
+				draftState.status.tabunganFormat = document.getElementById("ddTabunganFormat").getAttribute("data-value") || "raw";
+
+				// Read Fitur
+				draftState.fitur.lockMode = getCustomRadioValue("rgFiturLockMode") || "lock";
+				draftState.fitur.engineLabel = document.getElementById("ddFiturEngine").getAttribute("data-value") || "Powered by Avast Anti Virus";
+				if (draftState.fitur.lockMode === "toggle") {
+					draftState.fitur.items.forEach(function(it) { it.locked = false; });
+				}
+
+				appState = JSON.parse(JSON.stringify(draftState));
+				renderAllUI();
+				saveStateToCacheAndCookie(appState, true);
+				closeEditModal();
+			}
+
+			async function resetToDefaultData() {
+				try {
+					localStorage.removeItem(STORAGE_KEY);
+				} catch (e) {}
+				deleteCookie(COOKIE_NAME);
+				try {
+					if ("caches" in window) {
+						await caches.delete(CACHE_NAME);
+					}
+				} catch (e) {}
+
+				appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+				renderAllUI();
+				updateStorageBadge();
+				closeEditModal();
+				showToast("Data dikembalikan ke default & Cache/Cookie dibersihkan");
+			}
+
+			function escapeHtml(str) {
+				return String(str)
+					.replace(/&/g, "&amp;")
+					.replace(/</g, "&lt;")
+					.replace(/>/g, "&gt;")
+					.replace(/"/g, "&quot;")
+					.replace(/'/g, "&#39;");
+			}
+
+			// =========================================================================
+			// 9. SCROLL PROGRESS BAR & INITIALIZATION
+			// =========================================================================
+			function updateScrollProgress() {
+				const bar = document.getElementById("scrollProgressBar");
+				if (!bar) return;
+				const scrollTop = window.scrollY || document.documentElement.scrollTop;
+				const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+				const percent = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+				bar.value = percent;
+			}
+
+			window.addEventListener("scroll", updateScrollProgress, { passive: true });
+
+			window.addEventListener("DOMContentLoaded", async function() {
+				await loadStateFromCacheOrCookie();
+				renderAllUI();
+				showSlides(slideIndex);
+				carousel();
+				showTime();
+				updateTanggal();
+				updateScrollProgress();
+
+				setInterval(showTime, 500);
+				setInterval(updateCountUp, 1000);
+				setInterval(updateMensivCountdown, 1000);
+				setInterval(updateWeddingCountdown, 1000);
+				setInterval(randomQuote, 4000);
+			});
+		</script>
+	</body>
+</html>
