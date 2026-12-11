@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<title>Hubungan — Hardiansyah & Annah</title>
+
+	<!-- ===================================================================== -->
+	<!-- 1. EXTERNAL FONTS, ICONS & TAILWIND CSS                               -->
+	<!-- ===================================================================== -->
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+	<script src="https://cdn.tailwindcss.com"></script>
+
+	<!-- ===================================================================== -->
+	<!-- 2. TAILWIND CONFIGURATION & CUSTOM MINIMAL DARK STYLES                -->
+	<!-- ===================================================================== -->
+	<script>
+		tailwind.config = {
+			darkMode: 'class',
+			theme: {
+				extend: {
+					fontFamily: {
+						sans: ['"Plus Jakarta Sans"', 'sans-serif']
+					}
+				}
+			}
+		};
+	</script>
+	<style>
+		/* ----------------------------------------------------------------- */
+		/* 2.1 Base & Custom Scrollbar                                       */
+		/* ----------------------------------------------------------------- */
+		* {
+			-webkit-tap-highlight-color: transparent;
+		}
+		body {
+			background-color: #060b14;
+			color: #e2e8f0;
+			font-family: 'Plus Jakarta Sans', sans-serif;
+		}
+		.no-scrollbar::-webkit-scrollbar {
+			display: none;
+		}
+		.no-scrollbar {
+			-ms-overflow-style: none;
+			scrollbar-width: none;
+		}
+		::-webkit-scrollbar {
+			width: 5px;
+			height: 5px;
+		}
+		::-webkit-scrollbar-track {
+			background: #0b1220;
+		}
+		::-webkit-scrollbar-thumb {
+			background: #1e293b;
+			border-radius: 9999px;
+		}
+
+		/* ----------------------------------------------------------------- */
+		/* 2.2 Custom Styled Radio & Dropdown Controls                       */
+		/* ----------------------------------------------------------------- */
+		.custom-radio-card input[type="radio"]:checked + .radio-ui {
+			border-color: #38bdf8;
+			background-color: rgba(56, 189, 248, 0.08);
+		}
+		.custom-radio-card input[type="radio"]:checked + .radio-ui .radio-dot {
+			border-color: #38bdf8;
+			background-color: #38bdf8;
+			box-shadow: inset 0 0 0 3px #0f172a;
+		}
+		.custom-select {
+			appearance: none;
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+			background-repeat: no-repeat;
+			background-position: right 0.75rem center;
+			background-size: 1rem;
+		}
+
+		/* ----------------------------------------------------------------- */
+		/* 2.3 Bio Card Tap/Hover Reveal & Gallery Transitions               */
+		/* ----------------------------------------------------------------- */
+		.bio-card .bio-extra {
+			max-height: 0;
+			opacity: 0;
+			overflow: hidden;
+			transition: max-height 0.35s ease, opacity 0.3s ease, margin-top 0.3s ease;
+		}
+		.bio-card:hover .bio-extra,
+		.bio-card.is-expanded .bio-extra {
+			max-height: 220px;
+			opacity: 1;
+			margin-top: 0.875rem;
+		}
+		.gallery-thumb img {
+			transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+		.gallery-thumb:hover img {
+			transform: scale(1.04);
+		}
+	</style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/20 selection:text-sky-300">
+
+	<!-- ===================================================================== -->
+	<!-- 3. TOP NAVIGATION BAR                                                 -->
+	<!-- ===================================================================== -->
+	<header class="sticky top-0 z-30 bg-[#060b14]/90 backdrop-blur-md border-b border-slate-800/80">
+		<div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+			<div class="flex items-center gap-2.5">
+				<div class="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400">
+					<i class="fa-solid fa-infinity text-sm"></i>
+				</div>
+				<div>
+					<h1 id="nav-title" class="text-sm font-semibold text-slate-100 tracking-tight">Hardiansyah & Annah</h1>
+					<p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+						<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+						<span id="nav-status-label">Komitmen & Rencana Pernikahan</span>
+					</p>
+				</div>
+			</div>
+
+			<div class="flex items-center gap-2">
+				<button type="button" id="btn-sound-toggle" onclick="toggleSoundFeedback()" title="Suara Efek UI"
+					class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 flex items-center justify-center transition">
+					<i id="icon-sound-state" class="fa-solid fa-volume-high text-xs"></i>
+				</button>
+				<button type="button" onclick="openSettingsModal('about')"
+					class="px-3 h-9 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/40 text-xs font-medium text-slate-200 flex items-center gap-2 transition">
+					<i class="fa-solid fa-sliders text-sky-400 text-xs"></i>
+					<span>Pengaturan</span>
+				</button>
+			</div>
+		</div>
+	</header>
+
+	<!-- ===================================================================== -->
+	<!-- 4. MAIN DASHBOARD CONTAINER                                           -->
+	<!-- ===================================================================== -->
+	<main class="max-w-4xl mx-auto px-4 py-6 space-y-6 pb-16">
+
+		<!-- ----------------------------------------------------------------- -->
+		<!-- 4.1 Hero Relationship Overview & Real-Time Duration Counter       -->
+		<!-- ----------------------------------------------------------------- -->
+		<section class="rounded-2xl bg-[#0b1220] border border-slate-800/90 p-5 sm:p-6">
+			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+				<div>
+					<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium mb-2">
+						<i class="fa-solid fa-shield-heart text-[10px]"></i>
+						<span id="hero-status-badge">Menuju Pernikahan</span>
+					</div>
+					<h2 id="hero-headline" class="text-lg sm:text-xl font-bold text-slate-100">Perjalanan Hubungan Kami</h2>
+					<p id="hero-subtext" class="text-xs text-slate-400 mt-1">Dimulai sejak <span id="display-start-date" class="text-slate-200 font-medium">11 Oktober 2022</span></p>
+				</div>
+				<div class="text-left sm:text-right">
+					<span class="text-[11px] uppercase tracking-wider text-slate-500 block">Target Rencana Pernikahan</span>
+					<span id="display-wedding-target" class="text-xs font-semibold text-sky-400">InsyaAllah Segera Terwujud</span>
+				</div>
+			</div>
+
+			<!-- Live Counter Grid -->
+			<div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mt-4">
+				<div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-3 text-center">
+					<span id="cnt-years" class="block text-lg sm:text-xl font-bold text-sky-400 tabular-nums">0</span>
+					<span class="text-[11px] text-slate-400">Tahun</span>
+				</div>
+				<div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-3 text-center">
+					<span id="cnt-months" class="block text-lg sm:text-xl font-bold text-sky-400 tabular-nums">0</span>
+					<span class="text-[11px] text-slate-400">Bulan</span>
+				</div>
+				<div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-3 text-center">
+					<span id="cnt-days" class="block text-lg sm:text-xl font-bold text-slate-100 tabular-nums">0</span>
+					<span class="text-[11px] text-slate-400">Hari</span>
+				</div>
+				<div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-3 text-center">
+					<span id="cnt-hours" class="block text-lg sm:text-xl font-bold text-slate-100 tabular-nums">00</span>
+					<span class="text-[11px] text-slate-400">Jam</span>
+				</div>
+				<div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-3 text-center">
+					<span id="cnt-minutes" class="block text-lg sm:text-xl font-bold text-emerald-400 tabular-nums">00</span>
+					<span class="text-[11px] text-slate-400">Menit</span>
+				</div>
+				<div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-3 text-center">
+					<span id="cnt-seconds" class="block text-lg sm:text-xl font-bold text-emerald-400 tabular-nums">00</span>
+					<span class="text-[11px] text-slate-400">Detik</span>
+				</div>
+			</div>
+
+			<div class="mt-4 pt-3.5 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
+				<p id="hero-note" class="italic text-slate-300">"Saling menjaga, bertumbuh bersama, dan melangkah menuju ikatan yang halal."</p>
+				<span id="total-days-pill" class="shrink-0 ml-3 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 text-[11px] text-slate-300 font-medium">0 Hari</span>
+			</div>
+		</section>
+
+		<!-- ----------------------------------------------------------------- -->
+		<!-- 4.2 Bio Data Pasangan (Interactive Hover / Tap Cards)             -->
+		<!-- ----------------------------------------------------------------- -->
+		<section class="space-y-3">
+			<div class="flex items-center justify-between">
+				<div class="flex items-center gap-2">
+					<i class="fa-solid fa-user-group text-sky-400 text-xs"></i>
+					<h3 class="text-sm font-semibold text-slate-200">Bio Data Pasangan</h3>
+				</div>
+				<button type="button" onclick="openSettingsModal('bio')"
+					class="text-[11px] text-sky-400 hover:text-sky-300 flex items-center gap-1 transition">
+					<i class="fa-solid fa-pen-to-square"></i>
+					<span>Edit Bio</span>
+				</button>
+			</div>
+
+			<div id="bio-cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+				<!-- Dirender dinamis oleh renderMainBioCards() -->
+			</div>
+		</section>
+
+		<!-- ----------------------------------------------------------------- -->
+		<!-- 4.3 Fitur Proteksi Hubungan                                       -->
+		<!-- ----------------------------------------------------------------- -->
+		<section class="rounded-2xl bg-[#0b1220] border border-slate-800/90 p-5 space-y-3.5">
+			<div class="flex items-center justify-between">
+				<div class="flex items-center gap-2">
+					<i class="fa-solid fa-shield-halved text-emerald-400 text-xs"></i>
+					<h3 class="text-sm font-semibold text-slate-200">Fitur Proteksi & Komitmen</h3>
+				</div>
+				<button type="button" onclick="openSettingsModal('protection')"
+					class="text-[11px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition">
+					<i class="fa-solid fa-gear"></i>
+					<span>Atur Fitur</span>
+				</button>
+			</div>
+
+			<div id="protection-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+				<!-- Dirender dinamis oleh renderProtectionSection() -->
+			</div>
+		</section>
+
+		<!-- ----------------------------------------------------------------- -->
+		<!-- 4.4 Galeri Foto Momen (Thumbnail Grid + Modal Preview)            -->
+		<!-- ----------------------------------------------------------------- -->
+		<section class="space-y-3">
+			<div class="flex items-center justify-between">
+				<div class="flex items-center gap-2">
+					<i class="fa-solid fa-images text-sky-400 text-xs"></i>
+					<h3 class="text-sm font-semibold text-slate-200">Galeri Foto Momen</h3>
+					<span id="main-gallery-count" class="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-[10px] text-slate-400">0</span>
+				</div>
+				<button type="button" onclick="openSettingsModal('gallery')"
+					class="text-[11px] text-sky-400 hover:text-sky-300 flex items-center gap-1 transition">
+					<i class="fa-solid fa-plus"></i>
+					<span>Kelola Galeri</span>
+				</button>
+			</div>
+
+			<div id="main-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+				<!-- Dirender dinamis oleh renderMainGallery() -->
+			</div>
+		</section>
+
+	</main>
+
+	<!-- ===================================================================== -->
+	<!-- 5. MODAL PENGATURAN UTAMA (5 TAB LENGKAP)                             -->
+	<!-- ===================================================================== -->
+	<div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4">
+		<div class="w-full max-w-xl rounded-2xl bg-[#0b1220] border border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+
+			<!-- Modal Header -->
+			<div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between shrink-0">
+				<div class="flex items-center gap-2">
+					<i class="fa-solid fa-sliders text-sky-400 text-sm"></i>
+					<h3 class="text-sm font-semibold text-slate-100">Pengaturan Hubungan</h3>
+				</div>
+				<button type="button" onclick="closeSettingsModal()"
+					class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 flex items-center justify-center transition">
+					<i class="fa-solid fa-xmark text-sm"></i>
+				</button>
+			</div>
+
+			<!-- Tab Navigation Bar -->
+			<div class="px-4 pt-3 border-b border-slate-800 bg-slate-950/40 shrink-0">
+				<div class="flex items-center gap-1.5 overflow-x-auto pb-2.5 no-scrollbar">
+					<button type="button" data-settings-tab="about" onclick="switchSettingsTab('about')"
+						class="settings-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-1.5 shrink-0">
+						<i class="fa-solid fa-heart text-[11px]"></i>
+						<span>Tentang Hubungan</span>
+					</button>
+					<button type="button" data-settings-tab="status" onclick="switchSettingsTab('status')"
+						class="settings-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-1.5 shrink-0">
+						<i class="fa-solid fa-ring text-[11px]"></i>
+						<span>Status Hubungan</span>
+					</button>
+					<button type="button" data-settings-tab="protection" onclick="switchSettingsTab('protection')"
+						class="settings-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-1.5 shrink-0">
+						<i class="fa-solid fa-shield-halved text-[11px]"></i>
+						<span>Fitur</span>
+					</button>
+					<button type="button" data-settings-tab="bio" onclick="switchSettingsTab('bio')"
+						class="settings-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-1.5 shrink-0">
+						<i class="fa-solid fa-user-pen text-[11px]"></i>
+						<span>Bio Data</span>
+					</button>
+					<button type="button" data-settings-tab="gallery" onclick="switchSettingsTab('gallery')"
+						class="settings-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition flex items-center gap-1.5 shrink-0">
+						<i class="fa-solid fa-images text-[11px]"></i>
+						<span>Galeri Foto</span>
+					</button>
+				</div>
+			</div>
+
+			<!-- Modal Body (Scrollable Tab Panels) -->
+			<div class="p-5 overflow-y-auto space-y-4 flex-1">
+
+				<!-- ------------------------------------------------------------- -->
+				<!-- TAB 1: TENTANG HUBUNGAN                                       -->
+				<!-- ------------------------------------------------------------- -->
+				<div id="settings-panel-about" class="settings-tab-panel space-y-3.5">
+					<div>
+						<label class="block text-[11px] font-medium text-slate-400 mb-1">Nama / Judul Pasangan</label>
+						<input type="text" id="input-about-title" placeholder="Hardiansyah & Annah"
+							class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+					</div>
+
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+						<div>
+							<label class="block text-[11px] font-medium text-slate-400 mb-1">Tanggal Mulai Hubungan</label>
+							<input type="date" id="input-about-startdate"
+								class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+						</div>
+						<div>
+							<label class="block text-[11px] font-medium text-slate-400 mb-1">Target Rencana Pernikahan</label>
+							<input type="text" id="input-about-wedding" placeholder="Contoh: InsyaAllah Tahun Ini"
+								class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+						</div>
+					</div>
+
+					<div>
+						<label class="block text-[11px] font-medium text-slate-400 mb-1">Catatan / Doa Hubungan</label>
+						<textarea id="input-about-note" rows="3" placeholder="Tulis pesan atau komitmen..."
+							class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500 resize-none"></textarea>
+					</div>
+
+					<button type="button" onclick="saveAboutSettings()"
+						class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition flex items-center justify-center gap-1.5">
+						<i class="fa-solid fa-check"></i>
+						<span>Simpan Tentang Hubungan</span>
+					</button>
+				</div>
+
+				<!-- ------------------------------------------------------------- -->
+				<!-- TAB 2: STATUS HUBUNGAN (CUSTOM RADIO & DROPDOWN)              -->
+				<!-- ------------------------------------------------------------- -->
+				<div id="settings-panel-status" class="settings-tab-panel hidden space-y-4">
+					<div>
+						<label class="block text-[11px] font-medium text-slate-400 mb-2">Pilih Status Saat Ini</label>
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+							<label class="custom-radio-card cursor-pointer">
+								<input type="radio" name="rel_status_radio" value="Komitmen Serius" class="hidden">
+								<div class="radio-ui p-3 rounded-xl border border-slate-800 bg-slate-950/70 flex items-center justify-between transition">
+									<div>
+										<span class="block text-xs font-medium text-slate-200">Komitmen Serius</span>
+										<span class="text-[10px] text-slate-500">Saling menjaga kepercayaan</span>
+									</div>
+									<span class="radio-dot w-4 h-4 rounded-full border border-slate-600 block transition"></span>
+								</div>
+							</label>
+
+							<label class="custom-radio-card cursor-pointer">
+								<input type="radio" name="rel_status_radio" value="Menuju Pernikahan" class="hidden">
+								<div class="radio-ui p-3 rounded-xl border border-slate-800 bg-slate-950/70 flex items-center justify-between transition">
+									<div>
+										<span class="block text-xs font-medium text-slate-200">Menuju Pernikahan</span>
+										<span class="text-[10px] text-slate-500">Persiapan langkah halal</span>
+									</div>
+									<span class="radio-dot w-4 h-4 rounded-full border border-slate-600 block transition"></span>
+								</div>
+							</label>
+
+							<label class="custom-radio-card cursor-pointer">
+								<input type="radio" name="rel_status_radio" value="Bertunangan" class="hidden">
+								<div class="radio-ui p-3 rounded-xl border border-slate-800 bg-slate-950/70 flex items-center justify-between transition">
+									<div>
+										<span class="block text-xs font-medium text-slate-200">Bertunangan</span>
+										<span class="text-[10px] text-slate-500">Ikatan resmi keluarga</span>
+									</div>
+									<span class="radio-dot w-4 h-4 rounded-full border border-slate-600 block transition"></span>
+								</div>
+							</label>
+
+							<label class="custom-radio-card cursor-pointer">
+								<input type="radio" name="rel_status_radio" value="Menikah" class="hidden">
+								<div class="radio-ui p-3 rounded-xl border border-slate-800 bg-slate-950/70 flex items-center justify-between transition">
+									<div>
+										<span class="block text-xs font-medium text-slate-200">Menikah</span>
+										<span class="text-[10px] text-slate-500">Sah & sakinah bersama</span>
+									</div>
+									<span class="radio-dot w-4 h-4 rounded-full border border-slate-600 block transition"></span>
+								</div>
+							</label>
+						</div>
+					</div>
+
+					<div>
+						<label class="block text-[11px] font-medium text-slate-400 mb-1">Fokus Prioritas Hubungan</label>
+						<select id="select-status-focus"
+							class="custom-select w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+							<option value="Komitmen & Rencana Pernikahan">Komitmen & Rencana Pernikahan</option>
+							<option value="Komunikasi & Kepercayaan Penuh">Komunikasi & Kepercayaan Penuh</option>
+							<option value="Membangun Masa Depan Bersama">Membangun Masa Depan Bersama</option>
+							<option value="Saling Mendukung Karier & Ibadah">Saling Mendukung Karier & Ibadah</option>
+						</select>
+					</div>
+
+					<button type="button" onclick="saveStatusSettings()"
+						class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition flex items-center justify-center gap-1.5">
+						<i class="fa-solid fa-check"></i>
+						<span>Simpan Status Hubungan</span>
+					</button>
+				</div>
+
+				<!-- ------------------------------------------------------------- -->
+				<!-- TAB 3: FITUR PROTEKSI                                         -->
+				<!-- ------------------------------------------------------------- -->
+				<div id="settings-panel-protection" class="settings-tab-panel hidden space-y-3">
+					<div id="protection-toggles-list" class="space-y-2.5">
+						<!-- Dirender oleh renderProtectionSettingsList() -->
+					</div>
+
+					<button type="button" onclick="saveProtectionSettings()"
+						class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition flex items-center justify-center gap-1.5 mt-2">
+						<i class="fa-solid fa-shield-check"></i>
+						<span>Simpan Fitur Proteksi</span>
+					</button>
+				</div>
+
+				<!-- ------------------------------------------------------------- -->
+				<!-- TAB 4: EDIT BIO DATA (PROFIL 1 & PROFIL 2)                    -->
+				<!-- ------------------------------------------------------------- -->
+				<div id="settings-panel-bio" class="settings-tab-panel hidden space-y-4">
+					<!-- Selector Profil 1 / Profil 2 -->
+					<div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 border border-slate-800 rounded-xl">
+						<button type="button" id="btn-select-bio-1" onclick="selectBioProfileEdit(1)"
+							class="py-1.5 text-xs font-medium rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 transition">
+							Profil 1 (Hardiansyah)
+						</button>
+						<button type="button" id="btn-select-bio-2" onclick="selectBioProfileEdit(2)"
+							class="py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-slate-200 transition">
+							Profil 2 (Annah)
+						</button>
+					</div>
+
+					<!-- Form Edit Bio Data -->
+					<div class="space-y-3 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+						<div class="flex items-center gap-3">
+							<img id="edit-bio-avatar-preview" src="https://placehold.co/120x120/0f172a/38bdf8?text=Foto"
+								alt="Preview Avatar" class="w-14 h-14 rounded-full object-cover border border-slate-700 shrink-0">
+							<div class="flex-1 space-y-1.5">
+								<label class="block text-[11px] font-medium text-slate-400">Foto Profil (Upload / URL)</label>
+								<div class="flex items-center gap-2">
+									<label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs cursor-pointer border border-slate-700 transition shrink-0">
+										<i class="fa-solid fa-upload mr-1 text-sky-400"></i>Pilih File
+										<input type="file" id="edit-bio-file" accept="image/*" class="hidden" onchange="handleBioPhotoUpload(event)">
+									</label>
+									<input type="text" id="edit-bio-avatar-url" placeholder="Atau tempel URL foto..."
+										oninput="previewBioAvatarUrl(this.value)"
+										class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+								</div>
+							</div>
+						</div>
+
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+							<div>
+								<label class="block text-[11px] font-medium text-slate-400 mb-1">Nama Panggilan</label>
+								<input type="text" id="edit-bio-name" placeholder="Nama lengkap / panggilan"
+									class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+							</div>
+							<div>
+								<label class="block text-[11px] font-medium text-slate-400 mb-1">Tanggal Lahir</label>
+								<input type="date" id="edit-bio-dob"
+									class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+							</div>
+						</div>
+
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+							<div>
+								<label class="block text-[11px] font-medium text-slate-400 mb-1">Status / Peran</label>
+								<input type="text" id="edit-bio-role" placeholder="Contoh: Calon Imam / Partner"
+									class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+							</div>
+							<div>
+								<label class="block text-[11px] font-medium text-slate-400 mb-1">Domisili / Kota</label>
+								<input type="text" id="edit-bio-city" placeholder="Contoh: Tangerang / Jakarta"
+									class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+							</div>
+						</div>
+
+						<div>
+							<label class="block text-[11px] font-medium text-slate-400 mb-1">Bio Singkat</label>
+							<textarea id="edit-bio-desc" rows="2" placeholder="Tulis deskripsi atau catatan singkat profil ini..."
+								class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500 resize-none"></textarea>
+						</div>
+
+						<button type="button" onclick="saveBioProfileData()"
+							class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition flex items-center justify-center gap-1.5">
+							<i class="fa-solid fa-floppy-disk"></i>
+							<span>Simpan Bio Profil</span>
+						</button>
+					</div>
+				</div>
+
+				<!-- ------------------------------------------------------------- -->
+				<!-- TAB 5: EDIT GALERI FOTO (TAMBAH & HAPUS MOMEN)                -->
+				<!-- ------------------------------------------------------------- -->
+				<div id="settings-panel-gallery" class="settings-tab-panel hidden space-y-4">
+					<!-- Form Tambah Foto Baru -->
+					<div class="space-y-3 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+						<div class="flex items-center justify-between">
+							<span class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
+								<i class="fa-solid fa-circle-plus text-emerald-400"></i>
+								<span>Tambah Foto Momen Baru</span>
+							</span>
+							<span id="gallery-upload-status" class="text-[11px] text-emerald-400 hidden">Foto siap ditambahkan</span>
+						</div>
+
+						<div class="flex items-center gap-2">
+							<label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs cursor-pointer border border-slate-700 transition shrink-0">
+								<i class="fa-solid fa-image mr-1 text-emerald-400"></i>Upload Foto
+								<input type="file" id="new-gallery-file" accept="image/*" class="hidden" onchange="handleGalleryFileSelect(event)">
+							</label>
+							<input type="text" id="new-gallery-url" placeholder="Atau tempel URL gambar..."
+								class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+						</div>
+
+						<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+							<div class="sm:col-span-2">
+								<input type="text" id="new-gallery-caption" placeholder="Tulis caption momen..."
+									class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+							</div>
+							<div>
+								<input type="date" id="new-gallery-date"
+									class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+							</div>
+						</div>
+
+						<button type="button" onclick="addGalleryPhotoItem()"
+							class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition flex items-center justify-center gap-1.5">
+							<i class="fa-solid fa-plus"></i>
+							<span>Tambahkan ke Galeri</span>
+						</button>
+					</div>
+
+					<!-- Daftar Foto Tersimpan -->
+					<div class="space-y-2">
+						<div class="flex items-center justify-between text-[11px] text-slate-400 px-0.5">
+							<span>Foto Tersimpan di Galeri</span>
+							<span id="gallery-edit-count" class="text-slate-300 font-medium">0 Foto</span>
+						</div>
+						<div id="settings-gallery-list" class="max-h-56 overflow-y-auto space-y-2 pr-1">
+							<!-- Item galeri dirender dinamis oleh renderSettingsGalleryList() -->
+						</div>
+					</div>
+				</div>
+
+			</div>
+
+			<!-- Modal Footer (Backup & Status Sync Cache + Cookie) -->
+			<div class="px-5 py-3 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+				<span class="flex items-center gap-1.5">
+					<i class="fa-solid fa-database text-emerald-400"></i>
+					<span>Tersinkron ke Cache & Cookie</span>
+				</span>
+				<span id="settings-toast" class="text-sky-400 font-medium opacity-0 transition-opacity duration-300">Tersimpan!</span>
+			</div>
+		</div>
+	</div>
+
+	<!-- ===================================================================== -->
+	<!-- 6. MODAL PRATINJAU FOTO GALERI FULLSCREEN                             -->
+	<!-- ===================================================================== -->
+	<div id="gallery-preview-modal" onclick="closeGalleryPreview(event)"
+		class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+		<div class="max-w-2xl w-full rounded-2xl bg-[#0b1220] border border-slate-800 overflow-hidden" onclick="event.stopPropagation()">
+			<div class="relative bg-slate-950 flex items-center justify-center max-h-[70vh]">
+				<img id="preview-modal-img" src="" alt="Preview Momen" class="max-h-[70vh] w-auto object-contain">
+				<button type="button" onclick="closeGalleryPreview()"
+					class="absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-900/90 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center transition">
+					<i class="fa-solid fa-xmark text-sm"></i>
+				</button>
+			</div>
+			<div class="p-4 flex items-center justify-between gap-3">
+				<div>
+					<p id="preview-modal-caption" class="text-sm font-semibold text-slate-100">Caption Momen</p>
+					<p id="preview-modal-date" class="text-xs text-slate-400 mt-0.5">Tanggal Momen</p>
+				</div>
+				<span class="px-2.5 py-1 rounded-md bg-sky-500/10 border border-sky-500/20 text-sky-400 text-[11px]">
+					Kenangan Kami
+				</span>
+			</div>
+		</div>
+	</div>
+
+	<!-- ===================================================================== -->
+	<!-- 7. MODULAR JAVASCRIPT APPLICATION LOGIC                               -->
+	<!-- ===================================================================== -->
+	<script>
+		// =================================================================
+		// 7.1 KONSTANTA STORAGE (CACHE LOCALSTORAGE & COOKIE)
+		// =================================================================
+		const STORAGE_KEY = 'hubungan_v5_state_cache';
+		const COOKIE_NAME = 'hubungan_v5_meta';
+
+		const DEFAULT_STATE = {
+			soundEnabled: true,
+			about: {
+				title: 'Hardiansyah & Annah',
+				startDate: '2022-10-11',
+				weddingTarget: 'InsyaAllah Segera Terwujud',
+				note: '"Saling menjaga, bertumbuh bersama, dan melangkah menuju ikatan yang halal."'
+			},
+			status: {
+				badge: 'Menuju Pernikahan',
+				focus: 'Komitmen & Rencana Pernikahan'
+			},
+			protection: [
+				{ id: 'prot_exclusive', label: 'Komitmen Eksklusif', desc: 'Menjaga hati dan batasan pergaulan demi masa depan bersama', active: true },
+				{ id: 'prot_transparency', label: 'Keterbukaan & Komunikasi', desc: 'Saling jujur, terbuka, dan menyelesaikan masalah dengan tenang', active: true },
+				{ id: 'prot_halal', label: 'Niat & Rencana Pernikahan', desc: 'Mempersiapkan langkah serius menuju ikatan pernikahan yang sah', active: true },
+				{ id: 'prot_reminder', label: 'Pengingat Hari Spesial', desc: 'Mencatat setiap perjalanan sejak 11 Oktober 2022', active: true }
+			],
+			bio: {
+				1: {
+					name: 'Hardiansyah',
+					dob: '1998-05-15',
+					role: 'Partner & Calon Imam',
+					city: 'Tangerang, Banten',
+					desc: 'Berusaha konsisten membangun masa depan yang baik dan membahagiakan Annah.',
+					avatar: 'https://placehold.co/160x160/0f172a/38bdf8?text=H'
+				},
+				2: {
+					name: 'Annah',
+					dob: '2000-08-20',
+					role: 'Partner & Pendamping Hidup',
+					city: 'Jakarta Utara',
+					desc: 'Sosok yang sabar, penuh perhatian, dan menjadi alasan utama untuk terus melangkah maju.',
+					avatar: 'https://placehold.co/160x160/0f172a/34d399?text=A'
+				}
+			},
+			gallery: [
+				{
+					id: 1700000001,
+					src: 'https://placehold.co/800x600/0f172a/38bdf8?text=11+Oktober+2022',
+					caption: 'Awal Perjalanan Kita',
+					date: '2022-10-11'
+				},
+				{
+					id: 1700000002,
+					src: 'https://placehold.co/800x600/0f172a/34d399?text=Momen+Kebersamaan',
+					caption: 'Melangkah Menuju Rencana Baik',
+					date: '2024-10-11'
+				}
+			]
+		};
+
+		let appState = loadAppState();
+		let activeBioEditIndex = 1;
+		let pendingGalleryBase64 = '';
+		let audioCtx = null;
+
+		// =================================================================
+		// 7.2 SISTEM PENYIMPANAN GANDA (LOCALSTORAGE CACHE + COOKIE)
+		// =================================================================
+		function setCookie(name, value, days = 365) {
+			const expires = new Date(Date.now() + days * 864e5).toUTCString();
+			document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+		}
+
+		function getCookie(name) {
+			const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+			return match ? decodeURIComponent(match[2]) : null;
+		}
+
+		function loadAppState() {
+			try {
+				const cached = localStorage.getItem(STORAGE_KEY);
+				if (cached) {
+					const parsed = JSON.parse(cached);
+					return {
+						...DEFAULT_STATE,
+						...parsed,
+						about: { ...DEFAULT_STATE.about, ...(parsed.about || {}) },
+						status: { ...DEFAULT_STATE.status, ...(parsed.status || {}) },
+						bio: {
+							1: { ...DEFAULT_STATE.bio[1], ...(parsed.bio?.[1] || {}) },
+							2: { ...DEFAULT_STATE.bio[2], ...(parsed.bio?.[2] || {}) }
+						}
+					};
+				}
+
+				const cookieMeta = getCookie(COOKIE_NAME);
+				if (cookieMeta) {
+					const meta = JSON.parse(cookieMeta);
+					return {
+						...DEFAULT_STATE,
+						about: { ...DEFAULT_STATE.about, ...(meta.about || {}) },
+						status: { ...DEFAULT_STATE.status, ...(meta.status || {}) }
+					};
+				}
+			} catch (err) {
+				console.warn('Gagal membaca cache/cookie, memakai default:', err);
+			}
+			return JSON.parse(JSON.stringify(DEFAULT_STATE));
+		}
+
+		function saveAppState(showToastMsg = true) {
+			try {
+				localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+				// Sinkronisasi metadata ringan ke Cookie (< 4KB aman)
+				const lightweightMeta = {
+					about: appState.about,
+					status: appState.status,
+					bioNames: [appState.bio[1].name, appState.bio[2].name],
+					galleryCount: appState.gallery.length
+				};
+				setCookie(COOKIE_NAME, JSON.stringify(lightweightMeta), 365);
+
+				if (showToastMsg) triggerSavedToast();
+			} catch (err) {
+				alert('Kapasitas penyimpanan browser penuh. Gunakan foto berukuran lebih kecil atau hapus beberapa foto lama di galeri.');
+			}
+		}
+
+		// =================================================================
+		// 7.3 HAPTIC FEEDBACK (100ms-300ms) & RETRO WEB AUDIO CLICK
+		// =================================================================
+		function triggerFeedback(type = 'tap') {
+			if (navigator.vibrate) {
+				navigator.vibrate(type === 'save' ? 180 : 100);
+			}
+			if (!appState.soundEnabled) return;
+
+			try {
+				if (!audioCtx) {
+					audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+				}
+				if (audioCtx.state === 'suspended') audioCtx.resume();
+
+				const osc = audioCtx.createOscillator();
+				const gain = audioCtx.createGain();
+				osc.type = 'triangle';
+				osc.frequency.setValueAtTime(type === 'save' ? 620 : 440, audioCtx.currentTime);
+				osc.frequency.exponentialRampToValueAtTime(type === 'save' ? 880 : 320, audioCtx.currentTime + 0.06);
+
+				gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+				gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.065);
+
+				osc.connect(gain);
+				gain.connect(audioCtx.destination);
+				osc.start();
+				osc.stop(audioCtx.currentTime + 0.07);
+			} catch (e) {
+				// Abaikan jika browser memblokir autoplay audio sebelum interaksi
+			}
+		}
+
+		function toggleSoundFeedback() {
+			appState.soundEnabled = !appState.soundEnabled;
+			saveAppState(false);
+			updateSoundIcon();
+			if (appState.soundEnabled) triggerFeedback('tap');
+		}
+
+		function updateSoundIcon() {
+			const icon = document.getElementById('icon-sound-state');
+			if (!icon) return;
+			icon.className = appState.soundEnabled
+				? 'fa-solid fa-volume-high text-xs text-sky-400'
+				: 'fa-solid fa-volume-xmark text-xs text-slate-500';
+		}
+
+		function triggerSavedToast() {
+			const toast = document.getElementById('settings-toast');
+			if (!toast) return;
+			toast.classList.remove('opacity-0');
+			clearTimeout(window._toastTimer);
+			window._toastTimer = setTimeout(() => {
+				toast.classList.add('opacity-0');
+			}, 1800);
+		}
+
+		// =================================================================
+		// 7.4 KOMPRESI GAMBAR OTOMATIS (UNTUK BIO & GALERI LOKAL)
+		// =================================================================
+		function compressImageFile(file, maxWidth = 720, quality = 0.75) {
+			return new Promise((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onload = (e) => {
+					const img = new Image();
+					img.onload = () => {
+						const canvas = document.createElement('canvas');
+						const scale = Math.min(1, maxWidth / img.width);
+						canvas.width = Math.round(img.width * scale);
+						canvas.height = Math.round(img.height * scale);
+						const ctx = canvas.getContext('2d');
+						ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+						resolve(canvas.toDataURL('image/jpeg', quality));
+					};
+					img.onerror = reject;
+					img.src = e.target.result;
+				};
+				reader.onerror = reject;
+				reader.readAsDataURL(file);
+			});
+		}
+
+		// =================================================================
+		// 7.5 RENDERING TAMPILAN UTAMA (HERO, BIO, PROTEKSI, GALERI)
+		// =================================================================
+		function formatIndonesianDate(dateStr) {
+			if (!dateStr) return '-';
+			const months = [
+				'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+				'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+			];
+			const parts = dateStr.split('-');
+			if (parts.length !== 3) return dateStr;
+			const year = parts[0];
+			const month = months[parseInt(parts[1], 10) - 1] || parts[1];
+			const day = parseInt(parts[2], 10);
+			return `${day} ${month} ${year}`;
+		}
+
+		function calculateAge(dobStr) {
+			if (!dobStr) return null;
+			const dob = new Date(dobStr);
+			if (isNaN(dob.getTime())) return null;
+			const diff = Date.now() - dob.getTime();
+			const ageDate = new Date(diff);
+			return Math.abs(ageDate.getUTCFullYear() - 1970);
+		}
+
+		function renderHeroSection() {
+			document.getElementById('nav-title').textContent = appState.about.title;
+			document.getElementById('nav-status-label').textContent = appState.status.focus;
+			document.getElementById('hero-status-badge').textContent = appState.status.badge;
+			document.getElementById('display-start-date').textContent = formatIndonesianDate(appState.about.startDate);
+			document.getElementById('display-wedding-target').textContent = appState.about.weddingTarget;
+			document.getElementById('hero-note').textContent = appState.about.note;
+		}
+
+		function updateLiveCounter() {
+			const start = new Date(`${appState.about.startDate}T00:00:00`);
+			const now = new Date();
+			if (isNaN(start.getTime())) return;
+
+			const diffMs = Math.max(0, now - start);
+			const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+			let years = now.getFullYear() - start.getFullYear();
+			let months = now.getMonth() - start.getMonth();
+			let days = now.getDate() - start.getDate();
+
+			if (days < 0) {
+				months--;
+				const prevMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+				days += prevMonthDays;
+			}
+			if (months < 0) {
+				years--;
+				months += 12;
+			}
+
+			const hours = String(now.getHours()).padStart(2, '0');
+			const minutes = String(now.getMinutes()).padStart(2, '0');
+			const seconds = String(now.getSeconds()).padStart(2, '0');
+
+			document.getElementById('cnt-years').textContent = Math.max(0, years);
+			document.getElementById('cnt-months').textContent = Math.max(0, months);
+			document.getElementById('cnt-days').textContent = Math.max(0, days);
+			document.getElementById('cnt-hours').textContent = hours;
+			document.getElementById('cnt-minutes').textContent = minutes;
+			document.getElementById('cnt-seconds').textContent = seconds;
+			document.getElementById('total-days-pill').textContent = `${totalDays.toLocaleString('id-ID')} Hari Bersama`;
+		}
+
+		function renderMainBioCards() {
+			const container = document.getElementById('bio-cards-container');
+			if (!container) return;
+
+			const profiles = [appState.bio[1], appState.bio[2]];
+			container.innerHTML = profiles.map((p, idx) => {
+				const accentClass = idx === 0 ? 'text-sky-400 border-sky-500/30 bg-sky-500/10' : 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10';
+				const age = calculateAge(p.dob);
+				const fallback = `https://placehold.co/160x160/0f172a/${idx === 0 ? '38bdf8' : '34d399'}?text=${encodeURIComponent((p.name || 'P')[0])}`;
+
+				return `
+					<div onclick="this.classList.toggle('is-expanded'); triggerFeedback('tap')"
+						class="bio-card cursor-pointer rounded-2xl bg-[#0b1220] border border-slate-800/90 hover:border-slate-700 p-4 transition">
+						<div class="flex items-center gap-3.5">
+							<img src="${p.avatar || fallback}" onerror="this.src='${fallback}'" alt="${p.name}"
+								class="w-14 h-14 rounded-full object-cover border border-slate-700 shrink-0">
+							<div class="min-w-0 flex-1">
+								<div class="flex items-center justify-between gap-2">
+									<h4 class="text-sm font-semibold text-slate-100 truncate">${p.name || 'Belum diisi'}</h4>
+									<span class="px-2 py-0.5 rounded text-[10px] font-medium border ${accentClass} shrink-0">
+										${age !== null ? `${age} Thn` : 'Profil'}
+									</span>
+								</div>
+								<p class="text-xs text-slate-400 truncate mt-0.5">${p.role || 'Partner'}</p>
+								<p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+									<i class="fa-solid fa-location-dot text-[10px]"></i>
+									<span>${p.city || '-'}</span>
+									<span class="ml-auto text-[10px] text-slate-500">Tap detail</span>
+								</p>
+							</div>
+						</div>
+
+						<div class="bio-extra border-t border-slate-800/80 pt-3 text-xs space-y-1.5">
+							<div class="flex items-center justify-between text-[11px]">
+								<span class="text-slate-500">Tanggal Lahir</span>
+								<span class="text-slate-300 font-medium">${formatIndonesianDate(p.dob)}</span>
+							</div>
+							<p class="text-slate-300 leading-relaxed text-[11px] pt-1">${p.desc || 'Belum ada bio singkat.'}</p>
+						</div>
+					</div>
+				`;
+			}).join('');
+		}
+
+		function renderProtectionSection() {
+			const grid = document.getElementById('protection-badges-grid');
+			if (!grid) return;
+
+			grid.innerHTML = appState.protection.map((item) => `
+				<div class="p-3 rounded-xl border ${item.active ? 'bg-slate-950/80 border-emerald-500/25' : 'bg-slate-950/40 border-slate-800/70 opacity-60'} flex items-start gap-2.5">
+					<div class="w-7 h-7 rounded-lg ${item.active ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-900 text-slate-500'} flex items-center justify-center shrink-0 mt-0.5">
+						<i class="fa-solid ${item.active ? 'fa-shield-check' : 'fa-shield'} text-xs"></i>
+					</div>
+					<div class="min-w-0">
+						<p class="text-xs font-medium text-slate-200">${item.label}</p>
+						<p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${item.desc}</p>
+					</div>
+				</div>
+			`).join('');
+		}
+
+		function renderMainGallery() {
+			const grid = document.getElementById('main-gallery-grid');
+			const badge = document.getElementById('main-gallery-count');
+			if (!grid) return;
+
+			badge.textContent = appState.gallery.length;
+
+			if (appState.gallery.length === 0) {
+				grid.innerHTML = `
+					<div class="col-span-full rounded-2xl bg-[#0b1220] border border-dashed border-slate-800 p-8 text-center">
+						<i class="fa-regular fa-images text-slate-600 text-xl mb-2"></i>
+						<p class="text-xs text-slate-400">Belum ada foto momen di galeri.</p>
+						<button type="button" onclick="openSettingsModal('gallery')"
+							class="mt-3 px-3 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/25 text-sky-400 text-xs hover:bg-sky-500/20 transition">
+							Tambah Foto Pertama
+						</button>
+					</div>
+				`;
+				return;
+			}
+
+			grid.innerHTML = appState.gallery.map((item) => `
+				<div onclick="openGalleryPreview(${item.id})"
+					class="gallery-thumb group cursor-pointer rounded-xl bg-[#0b1220] border border-slate-800/90 overflow-hidden relative aspect-[4/3]">
+					<img src="${item.src}" alt="${item.caption}" class="w-full h-full object-cover">
+					<div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent flex flex-col justify-end p-3">
+						<p class="text-xs font-medium text-slate-100 truncate">${item.caption}</p>
+						<p class="text-[10px] text-slate-400">${formatIndonesianDate(item.date)}</p>
+					</div>
+				</div>
+			`).join('');
+		}
+
+		// =================================================================
+		// 7.6 LOGIKA MODAL PENGATURAN & NAVIGASI 5 TAB
+		// =================================================================
+		function openSettingsModal(initialTab = 'about') {
+			triggerFeedback('tap');
+			const modal = document.getElementById('settings-modal');
+			modal.classList.remove('hidden');
+			modal.classList.add('flex');
+
+			// Populate Tab 1 (Tentang Hubungan)
+			document.getElementById('input-about-title').value = appState.about.title;
+			document.getElementById('input-about-startdate').value = appState.about.startDate;
+			document.getElementById('input-about-wedding').value = appState.about.weddingTarget;
+			document.getElementById('input-about-note').value = appState.about.note;
+
+			// Populate Tab 2 (Status Hubungan)
+			const radios = document.querySelectorAll('input[name="rel_status_radio"]');
+			radios.forEach((r) => {
+				r.checked = (r.value === appState.status.badge);
+			});
+			document.getElementById('select-status-focus').value = appState.status.focus;
+
+			// Populate Tab 3 (Fitur Proteksi)
+			renderProtectionSettingsList();
+
+			// Switch ke tab yang diminta
+			switchSettingsTab(initialTab);
+		}
+
+		function closeSettingsModal() {
+			triggerFeedback('tap');
+			const modal = document.getElementById('settings-modal');
+			modal.classList.add('hidden');
+			modal.classList.remove('flex');
+		}
+
+		function switchSettingsTab(tabName) {
+			triggerFeedback('tap');
+			document.querySelectorAll('.settings-tab-panel').forEach((panel) => panel.classList.add('hidden'));
+			document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
+				btn.classList.remove('bg-slate-800', 'text-sky-400');
+				btn.classList.add('text-slate-400');
+			});
+
+			const activePanel = document.getElementById(`settings-panel-${tabName}`);
+			const activeBtn = document.querySelector(`[data-settings-tab="${tabName}"]`);
+			if (activePanel) activePanel.classList.remove('hidden');
+			if (activeBtn) {
+				activeBtn.classList.add('bg-slate-800', 'text-sky-400');
+				activeBtn.classList.remove('text-slate-400');
+			}
+
+			if (tabName === 'bio') selectBioProfileEdit(activeBioEditIndex, false);
+			if (tabName === 'gallery') renderSettingsGalleryList();
+		}
+
+		// --- Simpan Tab 1: Tentang Hubungan ---
+		function saveAboutSettings() {
+			appState.about.title = document.getElementById('input-about-title').value.trim() || 'Hardiansyah & Annah';
+			appState.about.startDate = document.getElementById('input-about-startdate').value || '2022-10-11';
+			appState.about.weddingTarget = document.getElementById('input-about-wedding').value.trim() || 'InsyaAllah Segera Terwujud';
+			appState.about.note = document.getElementById('input-about-note').value.trim();
+
+			saveAppState(true);
+			triggerFeedback('save');
+			renderHeroSection();
+			updateLiveCounter();
+		}
+
+		// --- Simpan Tab 2: Status Hubungan ---
+		function saveStatusSettings() {
+			const selectedRadio = document.querySelector('input[name="rel_status_radio"]:checked');
+			if (selectedRadio) appState.status.badge = selectedRadio.value;
+			appState.status.focus = document.getElementById('select-status-focus').value;
+
+			saveAppState(true);
+			triggerFeedback('save');
+			renderHeroSection();
+		}
+
+		// --- Render & Simpan Tab 3: Fitur Proteksi ---
+		function renderProtectionSettingsList() {
+			const container = document.getElementById('protection-toggles-list');
+			if (!container) return;
+
+			container.innerHTML = appState.protection.map((item, index) => `
+				<label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer hover:border-slate-700 transition">
+					<div class="min-w-0">
+						<p class="text-xs font-medium text-slate-200">${item.label}</p>
+						<p class="text-[11px] text-slate-400 mt-0.5">${item.desc}</p>
+					</div>
+					<input type="checkbox" data-prot-idx="${index}" ${item.active ? 'checked' : ''}
+						class="w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0">
+				</label>
+			`).join('');
+		}
+
+		function saveProtectionSettings() {
+			const checkboxes = document.querySelectorAll('[data-prot-idx]');
+			checkboxes.forEach((cb) => {
+				const idx = parseInt(cb.getAttribute('data-prot-idx'), 10);
+				if (appState.protection[idx]) {
+					appState.protection[idx].active = cb.checked;
+				}
+			});
+
+			saveAppState(true);
+			triggerFeedback('save');
+			renderProtectionSection();
+		}
+
+		// --- Tab 4: Edit Bio Data (Profil 1 & Profil 2) ---
+		function selectBioProfileEdit(profileIndex, playFeedback = true) {
+			if (playFeedback) triggerFeedback('tap');
+			activeBioEditIndex = profileIndex;
+			const profile = appState.bio[profileIndex];
+
+			// Update label tombol sub-tab sesuai nama terbaru
+			const btn1 = document.getElementById('btn-select-bio-1');
+			const btn2 = document.getElementById('btn-select-bio-2');
+			btn1.textContent = `Profil 1 (${appState.bio[1].name || '1'})`;
+			btn2.textContent = `Profil 2 (${appState.bio[2].name || '2'})`;
+
+			[1, 2].forEach((idx) => {
+				const btn = document.getElementById(`btn-select-bio-${idx}`);
+				btn.className = idx === profileIndex
+					? 'py-1.5 text-xs font-medium rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 transition'
+					: 'py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-slate-200 transition';
+			});
+
+			const fallback = `https://placehold.co/120x120/0f172a/${profileIndex === 1 ? '38bdf8' : '34d399'}?text=${encodeURIComponent((profile.name || 'P')[0])}`;
+			document.getElementById('edit-bio-name').value = profile.name || '';
+			document.getElementById('edit-bio-dob').value = profile.dob || '';
+			document.getElementById('edit-bio-role').value = profile.role || '';
+			document.getElementById('edit-bio-city').value = profile.city || '';
+			document.getElementById('edit-bio-desc').value = profile.desc || '';
+			document.getElementById('edit-bio-avatar-url').value = profile.avatar || '';
+			document.getElementById('edit-bio-avatar-preview').src = profile.avatar || fallback;
+			document.getElementById('edit-bio-file').value = '';
+		}
+
+		function previewBioAvatarUrl(val) {
+			const fallback = `https://placehold.co/120x120/0f172a/${activeBioEditIndex === 1 ? '38bdf8' : '34d399'}?text=Foto`;
+			document.getElementById('edit-bio-avatar-preview').src = val.trim() || fallback;
+		}
+
+		async function handleBioPhotoUpload(event) {
+			const file = event.target.files[0];
+			if (!file) return;
+			const compressed = await compressImageFile(file, 420, 0.8);
+			document.getElementById('edit-bio-avatar-url').value = compressed;
+			document.getElementById('edit-bio-avatar-preview').src = compressed;
+			triggerFeedback('tap');
+		}
+
+		function saveBioProfileData() {
+			appState.bio[activeBioEditIndex] = {
+				name: document.getElementById('edit-bio-name').value.trim() || (activeBioEditIndex === 1 ? 'Hardiansyah' : 'Annah'),
+				dob: document.getElementById('edit-bio-dob').value,
+				role: document.getElementById('edit-bio-role').value.trim(),
+				city: document.getElementById('edit-bio-city').value.trim(),
+				desc: document.getElementById('edit-bio-desc').value.trim(),
+				avatar: document.getElementById('edit-bio-avatar-url').value.trim()
+			};
+
+			saveAppState(true);
+			triggerFeedback('save');
+			selectBioProfileEdit(activeBioEditIndex, false);
+			renderMainBioCards();
+		}
+
+		// --- Tab 5: Edit Galeri Foto (Tambah & Hapus Momen) ---
+		async function handleGalleryFileSelect(event) {
+			const file = event.target.files[0];
+			if (!file) return;
+			pendingGalleryBase64 = await compressImageFile(file, 820, 0.76);
+			document.getElementById('new-gallery-url').value = '[File Lokal Siap Diunggah]';
+			document.getElementById('gallery-upload-status').classList.remove('hidden');
+			triggerFeedback('tap');
+		}
+
+		function addGalleryPhotoItem() {
+			const urlField = document.getElementById('new-gallery-url').value.trim();
+			const caption = document.getElementById('new-gallery-caption').value.trim() || 'Momen Kebersamaan';
+			const date = document.getElementById('new-gallery-date').value || new Date().toISOString().split('T')[0];
+
+			const finalSrc = pendingGalleryBase64 || (urlField !== '[File Lokal Siap Diunggah]' ? urlField : '');
+			if (!finalSrc) {
+				alert('Pilih file foto lokal atau masukkan URL gambar terlebih dahulu.');
+				return;
+			}
+
+			appState.gallery.unshift({
+				id: Date.now(),
+				src: finalSrc,
+				caption: caption,
+				date: date
+			});
+
+			// Reset form tambah foto
+			pendingGalleryBase64 = '';
+			document.getElementById('new-gallery-file').value = '';
+			document.getElementById('new-gallery-url').value = '';
+			document.getElementById('new-gallery-caption').value = '';
+			document.getElementById('new-gallery-date').value = '';
+			document.getElementById('gallery-upload-status').classList.add('hidden');
+
+			saveAppState(true);
+			triggerFeedback('save');
+			renderSettingsGalleryList();
+			renderMainGallery();
+		}
+
+		function deleteGalleryPhotoItem(photoId) {
+			appState.gallery = appState.gallery.filter((item) => item.id !== photoId);
+			saveAppState(true);
+			triggerFeedback('tap');
+			renderSettingsGalleryList();
+			renderMainGallery();
+		}
+
+		function renderSettingsGalleryList() {
+			const listEl = document.getElementById('settings-gallery-list');
+			const countEl = document.getElementById('gallery-edit-count');
+			if (!listEl) return;
+
+			countEl.textContent = `${appState.gallery.length} Foto`;
+
+			if (appState.gallery.length === 0) {
+				listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">Belum ada foto tersimpan di galeri.</div>`;
+				return;
+			}
+
+			listEl.innerHTML = appState.gallery.map((item) => `
+				<div class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-slate-950/80 border border-slate-800">
+					<div class="flex items-center gap-2.5 min-w-0">
+						<img src="${item.src}" alt="${item.caption}" class="w-11 h-11 rounded-lg object-cover border border-slate-700 shrink-0">
+						<div class="min-w-0">
+							<p class="text-xs font-medium text-slate-200 truncate">${item.caption}</p>
+							<p class="text-[11px] text-slate-500">${formatIndonesianDate(item.date)}</p>
+						</div>
+					</div>
+					<button type="button" onclick="deleteGalleryPhotoItem(${item.id})" title="Hapus Foto"
+						class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 transition">
+						<i class="fa-solid fa-trash-can text-xs"></i>
+					</button>
+				</div>
+			`).join('');
+		}
+
+		// =================================================================
+		// 7.7 MODAL PRATINJAU FOTO GALERI FULLSCREEN
+		// =================================================================
+		function openGalleryPreview(photoId) {
+			const item = appState.gallery.find((g) => g.id === photoId);
+			if (!item) return;
+
+			triggerFeedback('tap');
+			document.getElementById('preview-modal-img').src = item.src;
+			document.getElementById('preview-modal-caption').textContent = item.caption;
+			document.getElementById('preview-modal-date').textContent = formatIndonesianDate(item.date);
+
+			const modal = document.getElementById('gallery-preview-modal');
+			modal.classList.remove('hidden');
+			modal.classList.add('flex');
+		}
+
+		function closeGalleryPreview() {
+			const modal = document.getElementById('gallery-preview-modal');
+			modal.classList.add('hidden');
+			modal.classList.remove('flex');
+		}
+
+		// =================================================================
+		// 7.8 INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
+		// =================================================================
+		document.addEventListener('DOMContentLoaded', () => {
+			updateSoundIcon();
+			renderHeroSection();
+			updateLiveCounter();
+			renderMainBioCards();
+			renderProtectionSection();
+			renderMainGallery();
+
+			setInterval(updateLiveCounter, 1000);
+		});
+	</script>
+</body>
+</html>
