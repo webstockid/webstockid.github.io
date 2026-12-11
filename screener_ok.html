@@ -484,6 +484,219 @@
 				background: #059669;
 				box-shadow: none;
 			}
+			
+			/* Asing Flow: animasi bar, titik berkedip, dan kartu */
+			@keyframes ffBarWidth {
+				from {
+					width: 0;
+				}
+				to {
+					width: var(--ff-pos);
+				}
+			}
+
+			@keyframes ffDotSlide {
+				from {
+					left: 0;
+				}
+				to {
+					left: var(--ff-pos);
+				}
+			}
+
+			@keyframes ffMarkerSlide {
+				from {
+					left: 50%;
+				}
+				to {
+					left: var(--ff-pos);
+				}
+			}
+
+			@keyframes ffDotPulse {
+				0%, 100% {
+					box-shadow: 0 0 0 0 rgba(var(--ff-rgb), 0.55);
+				}
+				50% {
+					box-shadow: 0 0 0 5px rgba(var(--ff-rgb), 0);
+				}
+			}
+
+			@keyframes ffCardIn {
+				from {
+					opacity: 0;
+					transform: translateY(6px);
+				}
+				to {
+					opacity: 1;
+					transform: none;
+				}
+			}
+
+			@keyframes ffNetGlow {
+				0%, 100% {
+					box-shadow: 0 0 0 0 rgba(var(--ff-rgb), 0);
+				}
+				50% {
+					box-shadow: 0 0 16px 0 rgba(var(--ff-rgb), 0.16);
+				}
+			}
+
+			.ff-bar-fill {
+				width: var(--ff-pos);
+			}
+
+			.ff-seg {
+				width: var(--ff-pos);
+				height: 100%;
+			}
+
+			.ff-dot,
+			.ff-marker {
+				position: absolute;
+				top: 50%;
+				left: var(--ff-pos);
+				width: 0.5rem;
+				height: 0.5rem;
+				border-radius: 999px;
+				transform: translate(-50%, -50%);
+				animation: ffDotPulse 1.8s ease-in-out infinite;
+			}
+
+			.ff-marker {
+				width: 0.8125rem;
+				height: 0.8125rem;
+				border: 2px solid #0f172a;
+				background: rgb(var(--ff-rgb));
+			}
+
+			.ff-net-card {
+				animation: ffNetGlow 3.2s ease-in-out infinite;
+			}
+
+			.ff-animate .ff-card {
+				animation: ffCardIn 0.4s ease-out both;
+				animation-delay: var(--ff-delay, 0ms);
+			}
+
+			.ff-animate .ff-bar-fill,
+			.ff-animate .ff-seg {
+				animation: ffBarWidth 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+			}
+
+			.ff-animate .ff-dot {
+				animation: ffDotSlide 0.9s cubic-bezier(0.22, 1, 0.36, 1) both, ffDotPulse 1.8s ease-in-out 0.9s infinite;
+			}
+
+			.ff-animate .ff-marker {
+				animation: ffMarkerSlide 0.9s cubic-bezier(0.22, 1, 0.36, 1) both, ffDotPulse 1.8s ease-in-out 0.9s infinite;
+			}
+
+			body.light-mode .ff-marker {
+				border-color: #ffffff;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.ff-dot,
+				.ff-marker,
+				.ff-net-card,
+				.ff-animate .ff-card,
+				.ff-animate .ff-bar-fill,
+				.ff-animate .ff-seg,
+				.ff-animate .ff-dot,
+				.ff-animate .ff-marker {
+					animation: none;
+				}
+			}
+
+			/* Fundamental: animasi grafik dan kartu */
+			@keyframes fundBarGrow {
+				from {
+					transform: scaleY(0);
+				}
+				to {
+					transform: scaleY(1);
+				}
+			}
+
+			@keyframes fundLineDraw {
+				from {
+					stroke-dashoffset: 1;
+				}
+				to {
+					stroke-dashoffset: 0;
+				}
+			}
+
+			@keyframes fundFadeIn {
+				from {
+					opacity: 0;
+					transform: translateY(6px);
+				}
+				to {
+					opacity: 1;
+					transform: none;
+				}
+			}
+
+			@keyframes fundMarkerPulse {
+				0%, 100% {
+					box-shadow: 0 0 0 0 rgba(var(--fund-rgb), 0.55);
+				}
+				50% {
+					box-shadow: 0 0 0 5px rgba(var(--fund-rgb), 0);
+				}
+			}
+
+			.fund-fade {
+				animation: fundFadeIn 0.4s ease-out both;
+			}
+
+			.fund-bar {
+				transform-box: fill-box;
+				transform-origin: 50% 100%;
+				animation: fundBarGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+			}
+
+			.fund-bar-neg {
+				transform-origin: 50% 0%;
+			}
+
+			.fund-line {
+				stroke-dasharray: 1;
+				stroke-dashoffset: 1;
+				animation: fundLineDraw 1.1s ease-out forwards;
+			}
+
+			.fund-marker {
+				position: absolute;
+				top: 50%;
+				left: var(--fund-pos);
+				width: 0.8125rem;
+				height: 0.8125rem;
+				border: 2px solid #0f172a;
+				border-radius: 999px;
+				background: rgb(var(--fund-rgb));
+				transform: translate(-50%, -50%);
+				animation: fundMarkerPulse 1.8s ease-in-out infinite;
+			}
+
+			body.light-mode .fund-marker {
+				border-color: #ffffff;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.fund-fade,
+				.fund-bar,
+				.fund-marker {
+					animation: none;
+				}
+
+				.fund-line {
+					stroke-dashoffset: 0;
+					animation: none;
+				}
+			}
 
 			@keyframes vipModalEntrance {
 				0% {
@@ -1259,50 +1472,43 @@
 					</div>
 				</div>
 
-				<!-- 3.2.5 Tab 5 (Aliran Dana): Foreign Flow Radar (Estimasi Net Buy / Net Sell Asing) -->
+								<!-- 3.2.5 Tab 5 (Aliran Dana): Foreign Flow Radar (Estimasi Net Buy / Net Sell Asing) -->
 				<!-- Komentar: Memantau estimasi akumulasi dan distribusi dana asing harian lengkap dengan ringkasan pasar, filter, urutan, dan indikator posisi harga. -->
 				<div id="tabContent-foreign" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
-					<div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg lg:p-5">
-						<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-							<div class="flex items-start gap-3">
-								<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-lg text-blue-400">
-									<i class="fa-solid fa-globe"></i>
-								</span>
-								<div>
-									<h3 class="flex flex-wrap items-center gap-2 text-base font-extrabold text-slate-200">
-										<span>Foreign Flow Radar</span>
-										<!--<span class="rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-400">Estimasi</span>-->
-									</h3>
-									<p class="mt-1 text-[11px] text-slate-300 lg:text-xs">Pemantauan estimasi akumulasi dan distribusi dana asing berdasarkan turnover, posisi harga penutupan, dan lonjakan volume.</p>
-								</div>
-							</div>
-							<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-								<div class="relative">
-									<select id="foreignFlowDepthSelect" class="w-full cursor-pointer appearance-none rounded-lg border border-slate-700 bg-slate-950/60 py-2.5 pl-3 pr-8 text-xs font-bold text-slate-200 outline-none transition focus:border-blue-500 sm:w-auto" title="Jumlah emiten yang dipindai">
-										<option value="60">Cepat (60 emiten)</option>
-										<option value="120" selected>Standar (120 emiten)</option>
-										<option value="240">Mendalam (240 emiten)</option>
-									</select>
-									<i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
-								</div>
-								<button id="btnStartForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-5 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="loadForeignFlowData()">
-									<i class="fa-solid fa-play text-sm"></i>
-									<span>Mulai Pindai Flow</span>
-								</button>
-								<button id="btnRefreshForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 font-bold text-slate-200 transition hover:bg-slate-700 sm:w-auto" title="Abaikan cache dan pindai ulang" onclick="loadForeignFlowData(true)">
-									<i class="fa-solid fa-rotate-right text-sm"></i>
-									<span>Segarkan</span>
-								</button>
-							</div>
+					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
+						<div>
+							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
+								<i class="fa-solid fa-globe text-base text-blue-400"></i>
+								<span>Foreign Flow Radar</span>
+							</h3>
+							<p class="mt-1 text-xs text-slate-300">Pemantauan estimasi akumulasi dan distribusi dana asing berdasarkan turnover, posisi harga penutupan, dan lonjakan volume.</p>
 						</div>
-						<div id="foreignFlowProgress" class="mt-4 hidden">
-							<div class="mb-1.5 flex items-center justify-between text-[10px] font-bold text-slate-300">
-								<span id="foreignFlowProgressText">Memindai...</span>
-								<span id="foreignFlowProgressPct">0%</span>
+						<div class="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+							<div class="relative">
+								<select id="foreignFlowDepthSelect" class="w-full cursor-pointer appearance-none rounded-lg border border-slate-700 bg-slate-900 py-2.5 pl-3.5 pr-9 text-xs font-bold text-slate-200 shadow-inner outline-none transition hover:border-slate-600 focus:border-blue-500 sm:w-auto" title="Jumlah emiten yang dipindai">
+									<option value="60">Cepat (60 emiten)</option>
+									<option value="120" selected>Standar (120 emiten)</option>
+									<option value="240">Mendalam (240 emiten)</option>
+								</select>
+								<i class="fa-solid fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
 							</div>
-							<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
-								<div id="foreignFlowProgressBar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
-							</div>
+							<button id="btnStartForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="loadForeignFlowData()">
+								<i class="fa-solid fa-play text-sm"></i>
+								<span>Mulai Pindai Flow</span>
+							</button>
+							<button id="btnRefreshForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-5 py-2.5 font-bold text-slate-200 shadow-lg transition hover:bg-slate-700 sm:w-auto" title="Abaikan cache dan pindai ulang" onclick="loadForeignFlowData(true)">
+								<i class="fa-solid fa-rotate-right text-sm"></i>
+								<span>Segarkan</span>
+							</button>
+						</div>
+					</div>
+					<div id="foreignFlowProgress" class="hidden rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+						<div class="mb-1.5 flex items-center justify-between text-[10px] font-bold text-slate-300">
+							<span id="foreignFlowProgressText">Memindai...</span>
+							<span id="foreignFlowProgressPct">0%</span>
+						</div>
+						<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+							<div id="foreignFlowProgressBar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
 						</div>
 					</div>
 					<div id="foreignFlowSummary" class="hidden grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
@@ -1310,10 +1516,6 @@
 					<div id="foreign-flow-list" class="scrollbar-thin grid max-h-[900px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3">
 						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 md:col-span-2 xl:col-span-3 lg:text-sm">Klik tombol <strong class="text-blue-400">"Mulai Pindai Flow"</strong> untuk memuat data aliran dana asing.</div>
 					</div>
-					<!--<p class="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-900/40 p-3 text-[10px] leading-relaxed text-slate-400 lg:text-xs">
-						<i class="fa-solid fa-circle-info mt-0.5 text-slate-400"></i>
-						<span>Angka di tab ini adalah <strong class="text-slate-300">estimasi</strong> yang dihitung dari turnover &times; posisi harga penutupan dalam range harian (CLV) &times; bobot partisipasi asing 15&ndash;35% (naik bersama lonjakan volume). Ini bukan data resmi broker summary BEI dan hasil pindai berasal dari sampel acak emiten, bukan seluruh pasar.</span>
-					</p>-->
 				</div>
 
 				<!-- 3.2.6 Tab 6 (Valuasi Harga): Valuation Matrix & 52-Week Range Screener -->
@@ -2145,16 +2347,37 @@
 					</div>
 				</div>
 
-				<!-- 3.2.16 Tab 16 (Data Emiten): Profil & Fundamental Keuangan -->
-				<!-- Komentar: Menampilkan profil perusahaan dan data fundamental keuangan emiten dari Yahoo Finance serta widget TradingView. -->
-				<div id="tabContent-fundamental" class="hidden min-h-[300px] space-y-4">
-					<div class="mb-2 flex items-center justify-between">
-						<span class="text-xs text-slate-200 lg:text-sm">Profil &amp; Fundamental Keuangan: <strong id="fundTickerLabel" class="text-fuchsia-400">MDIA</strong></span>
-						<span class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-fuchsia-400 lg:text-xs">Yahoo &amp; TradingView Data</span>
+				<!-- 3.2.16 Tab 16 (Data Emiten): Fundamental Saham -->
+				<!-- Komentar: Menampilkan valuasi, profitabilitas, solvabilitas, dividen, dan grafik kinerja keuangan emiten yang sedang dipilih. -->
+				<div id="tabContent-fundamental" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
+					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
+						<div>
+							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
+								<i class="fa-solid fa-chart-simple text-base text-blue-400"></i>
+								<span>Fundamental Saham (<strong id="fundTickerLabel" class="text-blue-400">MDIA</strong>)</span>
+							</h3>
+							<p class="mt-1 text-xs text-slate-300">Valuasi, profitabilitas, solvabilitas, dan dividen emiten dalam grafik yang mudah dibaca.</p>
+						</div>
+						<button id="btnRefreshFundamental" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="fetchRealtimeFundamentals(currentTicker, true)">
+							<i class="fa-solid fa-rotate-right text-sm"></i>
+							<span>Muat Ulang Data</span>
+						</button>
 					</div>
-					<div id="yahooFundamentalContainer"></div>
-					<div class="tradingview-widget-container mt-4 border-t border-slate-800 pt-4">
-						<div id="tv_fundamental_container"></div>
+					<div id="fundamentalContent" class="space-y-4">
+						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 lg:text-sm">Memuat data fundamental...</div>
+					</div>
+					<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+						<div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+							<div>
+								<h4 class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm"><i class="fa-solid fa-table-columns text-xs text-fuchsia-400"></i>Detail Laporan Keuangan (TradingView)</h4>
+								<p class="mt-0.5 text-[10px] text-slate-400 lg:text-xs">Widget profil dan laporan keuangan interaktif sebagai pembanding. Dimuat hanya saat dibuka.</p>
+							</div>
+							<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-5 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700 sm:w-auto" onclick="toggleTradingViewFundamental()">
+								<i class="fa-solid fa-up-right-and-down-left-from-center text-xs"></i>
+								<span id="tvFundamentalToggleLabel">Tampilkan</span>
+							</button>
+						</div>
+						<div id="tv_fundamental_container" class="mt-4 hidden"></div>
 					</div>
 				</div>
 

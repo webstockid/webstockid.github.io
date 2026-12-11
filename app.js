@@ -4087,90 +4087,780 @@ function exportTradingCard() {
 // ==========================================
 // 12. BERITA EMITEN, FUNDAMENTAL & AKSI KORPORASI
 // ==========================================
-// Komentar: Memuat dan memasang widget rasio kesehatan finansial perusahaan dari TradingView.
-async function fetchRealtimeFundamentals(ticker) {
-	const customContainer = document.getElementById('yahooFundamentalContainer');
-	const tvContainer = document.getElementById('tv_fundamental_container');
+const FUNDAMENTAL_CACHE_TTL_MS = 30 * 60 * 1000;
 
-	// Sembunyikan UI custom lama karena kita beralih ke Widget TradingView
-	if (customContainer) {
-		customContainer.classList.add('hidden');
-		customContainer.innerHTML = '';
+// Komentar: Daftar item laporan keuangan Yahoo Finance yang diminta beserta nama alias internalnya.
+const FUNDAMENTAL_FIELD_ALIAS = {
+	TotalRevenue: 'revenue',
+	GrossProfit: 'grossProfit',
+	OperatingIncome: 'operatingIncome',
+	NetIncomeCommonStockholders: 'netIncome',
+	BasicEPS: 'eps',
+	TotalAssets: 'totalAssets',
+	TotalLiabilitiesNetMinorityInterest: 'totalLiabilities',
+	StockholdersEquity: 'equity',
+	TotalDebt: 'totalDebt',
+	CashAndCashEquivalents: 'cash',
+	OperatingCashFlow: 'operatingCashFlow',
+	FreeCashFlow: 'freeCashFlow',
+	OrdinarySharesNumber: 'shares'
+};
+
+const FUNDAMENTAL_COLORS = {
+	blue: '#60a5fa',
+	emerald: '#34d399',
+	rose: '#fb7185',
+	amber: '#fbbf24',
+	violet: '#a78bfa',
+	cyan: '#22d3ee'
+};
+
+const fundamentalCache = new Map();
+let fundamentalState = { ticker: '', period: 'annual', data: null, token: 0, tvTicker: '' };
+
+// Komentar: Mengamankan teks sebelum disisipkan ke dalam HTML.
+function escapeFundamentalHtml(value) {
+	return String(value ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+}
+
+// Komentar: Memformat nominal besar secara ringkas (Rb / Jt / M / T) dengan awalan mata uang opsional.
+function formatFundamentalCompact(value, withPrefix = true) {
+	if (!Number.isFinite(value)) return '-';
+
+	const currency = fundamentalState.data?.currency || 'IDR';
+	const prefixMap = { IDR: 'Rp ', USD: '$' };
+	const prefix = withPrefix ? (prefixMap[currency] ?? `${currency} `) : '';
+	const abs = Math.abs(value);
+	const sign = value < 0 ? '-' : '';
+	const fmt = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+
+	if (abs >= 1e12) return `${sign}${prefix}${fmt(abs / 1e12)} T`;
+	if (abs >= 1e9) return `${sign}${prefix}${fmt(abs / 1e9)} M`;
+	if (abs >= 1e6) return `${sign}${prefix}${fmt(abs / 1e6)} Jt`;
+	if (abs >= 1e3) return `${sign}${prefix}${fmt(abs / 1e3)} Rb`;
+	return `${sign}${prefix}${fmt(abs)}`;
+}
+
+// Komentar: Memformat angka persentase dengan koma desimal gaya Indonesia.
+function formatFundamentalPercent(value, digits = 1) {
+	if (!Number.isFinite(value)) return '-';
+	return `${value.toLocaleString('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+}
+
+// Komentar: Memformat rasio kelipatan (PER, PBV, DER) dengan akhiran "x".
+function formatFundamentalRatio(value) {
+	if (!Number.isFinite(value)) return '-';
+	return `${value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
+}
+
+// Komentar: Mengambil JSON dari URL Yahoo Finance lewat beberapa proxy sekaligus dan memakai yang pertama berhasil.
+async function fetchFundamentalJson(targetUrl, validate, timeoutMs = 9000) {
+	const encoded = encodeURIComponent(targetUrl);
+
+	const request = async (url, unwrap) => {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), timeoutMs);
+		try {
+			const res = await fetch(url, { signal: controller.signal });
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const payload = await res.json();
+			const json = unwrap ? unwrap(payload) : payload;
+			if (!validate(json)) throw new Error('Respons tidak valid');
+			return json;
+		} finally {
+			clearTimeout(timer);
+		}
+	};
+
+	return Promise.any([
+		request(`https://corsproxy.io/?url=${encoded}`),
+		request(`https://api.codetabs.com/v1/proxy?quest=${encoded}`),
+		request(`https://api.allorigins.win/get?url=${encoded}`, (payload) => JSON.parse(payload.contents))
+	]);
+}
+
+// Komentar: Menggabungkan hasil timeseries Yahoo menjadi daftar periode laporan (urut dari terlama ke terbaru).
+function mergeFundamentalPeriods(results, prefix) {
+	const periods = new Map();
+
+	results.forEach((item) => {
+		const typeName = item?.meta?.type?.[0];
+		if (!typeName || !typeName.startsWith(prefix)) return;
+
+		const alias = FUNDAMENTAL_FIELD_ALIAS[typeName.slice(prefix.length)];
+		const rows = item[typeName];
+		if (!alias || !Array.isArray(rows)) return;
+
+		rows.forEach((row) => {
+			const raw = row?.reportedValue?.raw;
+			if (!row?.asOfDate || typeof raw !== 'number') return;
+			if (!periods.has(row.asOfDate)) periods.set(row.asOfDate, { date: row.asOfDate, currency: row.currencyCode });
+			periods.get(row.asOfDate)[alias] = raw;
+		});
+	});
+
+	return [...periods.values()]
+		.sort((a, b) => a.date.localeCompare(b.date))
+		.filter(period => ['revenue', 'netIncome', 'totalAssets'].some(key => period[key] !== undefined));
+}
+
+// Komentar: Mengambil laporan keuangan tahunan atau kuartalan dari endpoint fundamentals-timeseries Yahoo Finance.
+async function fetchFundamentalStatements(yahooSymbol, prefix, yearsBack) {
+	const types = Object.keys(FUNDAMENTAL_FIELD_ALIAS).map(field => `${prefix}${field}`).join(',');
+	const period2 = Math.floor(Date.now() / 1000) + 86400;
+	const period1 = period2 - yearsBack * 365 * 86400;
+	const symbol = encodeURIComponent(yahooSymbol);
+	const url = `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${symbol}?symbol=${symbol}&type=${types}&merge=false&period1=${period1}&period2=${period2}`;
+
+	const json = await fetchFundamentalJson(url, data => Array.isArray(data?.timeseries?.result));
+	return mergeFundamentalPeriods(json.timeseries.result, prefix);
+}
+
+// Komentar: Mengambil riwayat harga bulanan 10 tahun beserta riwayat dividen dan rentang 52 minggu.
+async function fetchFundamentalPriceHistory(yahooSymbol) {
+	const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1mo&range=10y&events=div`;
+	const json = await fetchFundamentalJson(url, data => Array.isArray(data?.chart?.result) && Boolean(data.chart.result[0]));
+	const result = json.chart.result[0];
+
+	const closes = result.indicators?.quote?.[0]?.close || [];
+	const prices = (result.timestamp || [])
+		.map((ts, index) => ({ time: ts * 1000, close: closes[index] }))
+		.filter(point => typeof point.close === 'number' && point.close > 0);
+
+	const dividends = Object.values(result.events?.dividends || {})
+		.map(item => ({ time: item.date * 1000, amount: Number(item.amount) }))
+		.filter(item => item.amount > 0)
+		.sort((a, b) => a.time - b.time);
+
+	const last12 = prices.slice(-12).map(point => point.close);
+	return {
+		prices,
+		dividends,
+		currency: result.meta?.currency || 'IDR',
+		lastPrice: Number(result.meta?.regularMarketPrice) || (prices.length ? prices[prices.length - 1].close : 0),
+		high52: Number(result.meta?.fiftyTwoWeekHigh) || (last12.length ? Math.max(...last12) : 0),
+		low52: Number(result.meta?.fiftyTwoWeekLow) || (last12.length ? Math.min(...last12) : 0)
+	};
+}
+
+// Komentar: Menghitung metrik valuasi, profitabilitas, solvabilitas, dividen, dan pertumbuhan dari data mentah.
+function buildFundamentalMetrics(data) {
+	const { annual, quarterly, history } = data;
+	const lastAnnual = annual[annual.length - 1];
+	const prevAnnual = annual[annual.length - 2];
+	const lastFour = quarterly.slice(-4);
+	const price = data.price || history?.lastPrice || 0;
+
+	const sumOf = (list, field) => (list.length > 0 && list.every(item => typeof item[field] === 'number'))
+		? list.reduce((sum, item) => sum + item[field], 0)
+		: null;
+	const hasTtm = lastFour.length === 4;
+	const pick = (field) => {
+		const ttmValue = hasTtm ? sumOf(lastFour, field) : null;
+		return ttmValue !== null ? ttmValue : (typeof lastAnnual?.[field] === 'number' ? lastAnnual[field] : null);
+	};
+
+	const revenue = pick('revenue');
+	const netIncome = pick('netIncome');
+	const eps = pick('eps');
+	const freeCashFlow = pick('freeCashFlow');
+	const operatingCashFlow = pick('operatingCashFlow');
+
+	const newestFirst = [...annual, ...quarterly].sort((a, b) => b.date.localeCompare(a.date));
+	const balance = newestFirst.find(period => typeof period.equity === 'number' && typeof period.totalAssets === 'number') || {};
+	const shares = newestFirst.map(period => period.shares).find(value => typeof value === 'number' && value > 0) || null;
+
+	const equity = balance.equity ?? null;
+	const totalLiabilities = balance.totalLiabilities ?? null;
+	const totalAssets = balance.totalAssets ?? null;
+	const bvps = (equity && shares) ? equity / shares : null;
+
+	const oneYearAgo = Date.now() - 365 * 86400 * 1000;
+	const dps12m = (history?.dividends || []).filter(item => item.time >= oneYearAgo).reduce((sum, item) => sum + item.amount, 0);
+
+	const growth = (current, previous) => (typeof current === 'number' && typeof previous === 'number' && previous !== 0)
+		? ((current - previous) / Math.abs(previous)) * 100
+		: null;
+
+	return {
+		price,
+		marketCap: (price && shares) ? price * shares : null,
+		per: (eps && eps > 0 && price) ? price / eps : null,
+		pbv: (bvps && bvps > 0 && price) ? price / bvps : null,
+		eps,
+		bvps,
+		revenue,
+		netIncome,
+		freeCashFlow,
+		operatingCashFlow,
+		roe: (netIncome !== null && equity > 0) ? (netIncome / equity) * 100 : null,
+		roa: (netIncome !== null && totalAssets > 0) ? (netIncome / totalAssets) * 100 : null,
+		npm: (netIncome !== null && revenue) ? (netIncome / revenue) * 100 : null,
+		der: (totalLiabilities !== null && equity > 0) ? totalLiabilities / equity : null,
+		dps12m,
+		dividendYield: (price && dps12m > 0) ? (dps12m / price) * 100 : 0,
+		payoutRatio: (eps && eps > 0 && dps12m > 0) ? (dps12m / eps) * 100 : null,
+		revenueGrowth: growth(lastAnnual?.revenue, prevAnnual?.revenue),
+		netIncomeGrowth: growth(lastAnnual?.netIncome, prevAnnual?.netIncome),
+		latestReportDate: newestFirst[0]?.date || null,
+		isTtm: hasTtm && sumOf(lastFour, 'netIncome') !== null
+	};
+}
+
+// Komentar: Membuat label periode: tahun untuk laporan tahunan, atau Q1-Q4 untuk laporan kuartalan.
+function formatFundamentalPeriodLabel(date, period) {
+	if (!date) return '-';
+	if (period === 'annual') return date.slice(0, 4);
+
+	const month = parseInt(date.slice(5, 7), 10) || 1;
+	return `Q${Math.ceil(month / 3)} '${date.slice(2, 4)}`;
+}
+
+// Komentar: Menghasilkan titik skala sumbu Y yang bulat dan mudah dibaca.
+function buildFundamentalTicks(min, max, count = 4) {
+	const range = (max - min) || 1;
+	const rough = range / count;
+	const magnitude = Math.pow(10, Math.floor(Math.log10(rough)));
+	const normalized = rough / magnitude;
+	const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
+	const start = Math.floor(min / step) * step;
+	const end = Math.ceil(max / step) * step;
+	const ticks = [];
+
+	for (let value = start; value <= end + step / 2; value += step) {
+		ticks.push(Number(value.toPrecision(12)));
+	}
+	return ticks;
+}
+
+// Komentar: Membangun kerangka sumbu (grid, label Y, label X) yang dipakai bersama oleh grafik batang dan garis.
+function buildFundamentalAxes(labels, values, formatter, layout) {
+	const { width, height, padLeft, padRight, padTop, padBottom } = layout;
+	const numbers = values.filter(Number.isFinite);
+	const ticks = buildFundamentalTicks(Math.min(0, ...numbers), Math.max(0, ...numbers));
+	const min = ticks[0];
+	const max = ticks[ticks.length - 1];
+	const innerWidth = width - padLeft - padRight;
+	const innerHeight = height - padTop - padBottom;
+	const yOf = (value) => padTop + innerHeight * (1 - (value - min) / ((max - min) || 1));
+	const groupWidth = innerWidth / Math.max(1, labels.length);
+
+	const grid = ticks.map((tick) => `
+		<line x1="${padLeft}" x2="${width - padRight}" y1="${yOf(tick).toFixed(1)}" y2="${yOf(tick).toFixed(1)}" stroke="currentColor" stroke-opacity="${tick === 0 ? 0.35 : 0.12}" stroke-dasharray="${tick === 0 ? '0' : '3 3'}"></line>
+		<text x="${padLeft - 6}" y="${(yOf(tick) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" fill-opacity="0.75">${formatter(tick)}</text>`).join('');
+
+	const labelStep = Math.max(1, Math.ceil(labels.length / 8));
+	const xLabels = labels.map((label, index) => index % labelStep !== 0 ? '' : `
+		<text x="${(padLeft + groupWidth * index + groupWidth / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="9" fill="currentColor" fill-opacity="0.75">${escapeFundamentalHtml(label)}</text>`).join('');
+
+	return { grid, xLabels, yOf, groupWidth, innerWidth, innerHeight };
+}
+
+// Komentar: Membuat grafik batang berkelompok (SVG) untuk satu atau beberapa seri data.
+function buildFundamentalBarChart(labels, series, formatter) {
+	const layout = { width: 520, height: 220, padLeft: 46, padRight: 10, padTop: 12, padBottom: 26 };
+	const allValues = series.flatMap(item => item.values);
+	if (!allValues.some(Number.isFinite)) return '';
+
+	const { grid, xLabels, yOf, groupWidth } = buildFundamentalAxes(labels, allValues, formatter, layout);
+	const gap = 3;
+	const barWidth = Math.min(26, (groupWidth * 0.74 - gap * (series.length - 1)) / series.length);
+	const clusterWidth = barWidth * series.length + gap * (series.length - 1);
+	const zeroY = yOf(0);
+
+	const bars = labels.map((label, i) => series.map((item, j) => {
+		const value = item.values[i];
+		if (!Number.isFinite(value)) return '';
+
+		const x = layout.padLeft + groupWidth * i + (groupWidth - clusterWidth) / 2 + j * (barWidth + gap);
+		const valueY = yOf(value);
+		const top = Math.min(zeroY, valueY);
+		const barHeight = Math.max(1.5, Math.abs(zeroY - valueY));
+		const delay = (i * series.length + j) * 40;
+
+		return `
+			<rect class="fund-bar ${value < 0 ? 'fund-bar-neg' : ''}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" fill="${item.color}" style="animation-delay:${delay}ms">
+				<title>${escapeFundamentalHtml(item.name)} ${escapeFundamentalHtml(label)}: ${formatter(value, true)}</title>
+			</rect>`;
+	}).join('')).join('');
+
+	return `<svg viewBox="0 0 ${layout.width} ${layout.height}" class="h-auto w-full" role="img">${grid}${bars}${xLabels}</svg>`;
+}
+
+// Komentar: Membuat grafik garis (SVG) multi-seri dengan titik data dan animasi gambar garis.
+function buildFundamentalLineChart(labels, series, formatter, withArea = false) {
+	const layout = { width: 520, height: 220, padLeft: 46, padRight: 14, padTop: 12, padBottom: 26 };
+	const allValues = series.flatMap(item => item.values);
+	if (allValues.filter(Number.isFinite).length < 2) return '';
+
+	const { grid, xLabels, yOf, groupWidth } = buildFundamentalAxes(labels, allValues, formatter, layout);
+	const xOf = (index) => layout.padLeft + groupWidth * index + groupWidth / 2;
+	const zeroY = yOf(0);
+
+	const lines = series.map((item, seriesIndex) => {
+		const points = item.values
+			.map((value, index) => Number.isFinite(value) ? { x: xOf(index), y: yOf(value), value, label: labels[index] } : null)
+			.filter(Boolean);
+		if (points.length < 2) return '';
+
+		const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+		const area = withArea
+			? `<path d="${path} L${points[points.length - 1].x.toFixed(1)} ${zeroY.toFixed(1)} L${points[0].x.toFixed(1)} ${zeroY.toFixed(1)} Z" fill="${item.color}" fill-opacity="0.12"></path>`
+			: '';
+		const dots = points.length <= 16
+			? points.map(point => `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="2.6" fill="${item.color}"><title>${escapeFundamentalHtml(item.name)} ${escapeFundamentalHtml(point.label)}: ${formatter(point.value, true)}</title></circle>`).join('')
+			: '';
+
+		return `${area}<path class="fund-line" pathLength="1" d="${path}" fill="none" stroke="${item.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation-delay:${seriesIndex * 120}ms"></path>${dots}`;
+	}).join('');
+
+	return `<svg viewBox="0 0 ${layout.width} ${layout.height}" class="h-auto w-full" role="img">${grid}${lines}${xLabels}</svg>`;
+}
+
+// Komentar: Membuat kartu grafik (judul, legenda, dan isi grafik atau pesan data kosong).
+function buildFundamentalChartCard(title, icon, iconClass, subtitle, series, chartHtml, extraClass = '') {
+	const legend = series.map(item => `
+		<span class="flex items-center gap-1.5 text-[10px] text-slate-300">
+			<span class="h-2 w-2 rounded-full" style="background:${item.color}"></span>${escapeFundamentalHtml(item.name)}
+		</span>`).join('');
+
+	const body = chartHtml
+		? `<div class="text-slate-400">${chartHtml}</div>`
+		: '<div class="flex h-40 items-center justify-center text-[11px] text-slate-400">Data belum tersedia untuk periode ini.</div>';
+
+	return `
+		<div class="fund-fade rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm ${extraClass}">
+			<div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+				<div>
+					<h4 class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm"><i class="${icon} ${iconClass} text-xs"></i>${title}</h4>
+					<p class="mt-0.5 text-[10px] text-slate-400">${subtitle}</p>
+				</div>
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${legend}</div>
+			</div>
+			${body}
+		</div>`;
+}
+
+// Komentar: Menentukan label dan warna penilaian indikatif untuk sebuah metrik rasio.
+function assessFundamentalMetric(kind, value) {
+	const tone = {
+		good: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
+		fair: 'border-sky-500/30 bg-sky-500/10 text-sky-400',
+		warn: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+		bad: 'border-rose-500/30 bg-rose-500/10 text-rose-400',
+		none: 'border-slate-700 bg-slate-800 text-slate-400'
+	};
+	if (!Number.isFinite(value)) return { text: 'N/A', cls: tone.none };
+
+	const rules = {
+		per: value < 10 ? ['Murah', 'good'] : value <= 20 ? ['Wajar', 'fair'] : ['Premium', 'warn'],
+		pbv: value < 1 ? ['Di bawah buku', 'good'] : value <= 3 ? ['Wajar', 'fair'] : ['Premium', 'warn'],
+		yield: value >= 4 ? ['Tinggi', 'good'] : value >= 2 ? ['Sedang', 'fair'] : value > 0 ? ['Rendah', 'none'] : ['Tidak ada', 'none'],
+		roe: value < 0 ? ['Rugi', 'bad'] : value >= 15 ? ['Kuat', 'good'] : value >= 8 ? ['Cukup', 'fair'] : ['Lemah', 'warn'],
+		npm: value < 0 ? ['Rugi', 'bad'] : value >= 15 ? ['Tebal', 'good'] : value >= 5 ? ['Sedang', 'fair'] : ['Tipis', 'warn'],
+		der: value <= 1 ? ['Rendah', 'good'] : value <= 2 ? ['Moderat', 'fair'] : ['Tinggi', 'warn']
+	};
+	const [text, level] = rules[kind] || ['-', 'none'];
+	return { text, cls: tone[level] };
+}
+
+// Komentar: Membuat satu kotak metrik (label, nilai, dan penilaian indikatif).
+function buildFundamentalMetricTile(label, icon, valueText, assessment, hint = '') {
+	return `
+		<div class="fund-fade rounded-xl border border-slate-800 bg-slate-900/70 p-3.5" title="${escapeFundamentalHtml(hint)}">
+			<div class="flex items-center justify-between gap-2">
+				<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="${icon} text-slate-400"></i>${label}</span>
+				${assessment ? `<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${assessment.cls}">${assessment.text}</span>` : ''}
+			</div>
+			<span class="mt-1.5 block text-base font-extrabold text-slate-200 lg:text-lg">${valueText}</span>
+		</div>`;
+}
+
+// Komentar: Menyusun ringkasan cepat (sorotan) berdasarkan metrik yang tersedia.
+function buildFundamentalHighlights(metrics) {
+	const items = [];
+	const add = (icon, text, tone) => items.push({ icon, text, tone });
+	const trendWord = (value) => value >= 0 ? 'naik' : 'turun';
+
+	if (Number.isFinite(metrics.revenueGrowth)) {
+		add(metrics.revenueGrowth >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down', `Pendapatan ${trendWord(metrics.revenueGrowth)} ${formatFundamentalPercent(Math.abs(metrics.revenueGrowth))} dibanding tahun sebelumnya`, metrics.revenueGrowth >= 0 ? 'good' : 'bad');
+	}
+	if (Number.isFinite(metrics.netIncomeGrowth)) {
+		add(metrics.netIncomeGrowth >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down', `Laba bersih ${trendWord(metrics.netIncomeGrowth)} ${formatFundamentalPercent(Math.abs(metrics.netIncomeGrowth))} secara tahunan`, metrics.netIncomeGrowth >= 0 ? 'good' : 'bad');
+	}
+	if (Number.isFinite(metrics.roe)) {
+		add('fa-percent', `ROE ${formatFundamentalPercent(metrics.roe)} (${assessFundamentalMetric('roe', metrics.roe).text.toLowerCase()})`, metrics.roe >= 15 ? 'good' : (metrics.roe < 8 ? 'warn' : 'fair'));
+	}
+	if (Number.isFinite(metrics.der)) {
+		add('fa-scale-balanced', `Rasio utang terhadap ekuitas ${formatFundamentalRatio(metrics.der)}`, metrics.der <= 1 ? 'good' : (metrics.der > 2 ? 'warn' : 'fair'));
+	}
+	if (Number.isFinite(metrics.freeCashFlow)) {
+		add('fa-money-bill-wave', `Free cash flow ${metrics.freeCashFlow >= 0 ? 'positif' : 'negatif'} (${formatFundamentalCompact(metrics.freeCashFlow)})`, metrics.freeCashFlow >= 0 ? 'good' : 'bad');
+	}
+	if (metrics.dividendYield > 0) {
+		add('fa-hand-holding-dollar', `Dividen 12 bulan terakhir ${formatFundamentalPercent(metrics.dividendYield, 2)} dari harga`, metrics.dividendYield >= 4 ? 'good' : 'fair');
 	}
 
-	if (!tvContainer) return;
+	const toneClass = {
+		good: 'border-emerald-500/25 bg-emerald-500/5 text-emerald-400',
+		fair: 'border-sky-500/25 bg-sky-500/5 text-sky-400',
+		warn: 'border-amber-500/25 bg-amber-500/5 text-amber-400',
+		bad: 'border-rose-500/25 bg-rose-500/5 text-rose-400'
+	};
 
-	// Update label tab agar sesuai dengan sumber data
-	const labelMetrik = document.querySelector('#tabContent-fundamental .text-fuchsia-400.font-bold:not(#fundTickerLabel)');
-	if (labelMetrik) {
-		labelMetrik.innerHTML = '<i class="fa-solid fa-chart-simple text-xs inline"></i> TradingView Financials';
+	return items.slice(0, 6).map(item => `
+		<span class="flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold ${toneClass[item.tone]}">
+			<i class="fa-solid ${item.icon} text-[11px]"></i><span class="text-slate-200">${item.text}</span>
+		</span>`).join('');
+}
+
+// Komentar: Membuat kartu utama emiten (logo, harga, perubahan, tanggal laporan, dan rentang 52 minggu).
+function buildFundamentalHero(data, metrics) {
+	const history = data.history;
+	const stockRef = (typeof globalStockData !== 'undefined' && globalStockData && normalizeTickerSymbol(globalStockData.ticker || '') === data.ticker) ? globalStockData : null;
+	const change = stockRef ? Number(stockRef.changePct ?? stockRef.changePercent) : NaN;
+	const changeHtml = Number.isFinite(change)
+		? `<span class="font-bold ${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</span>`
+		: '';
+
+	const low = history?.low52 || 0;
+	const high = history?.high52 || 0;
+	let rangeHtml = '';
+	if (metrics.price && high > low && low > 0) {
+		const position = Math.max(0, Math.min(100, ((metrics.price - low) / (high - low)) * 100));
+		const rgb = position >= 66 ? '52,211,153' : (position <= 33 ? '251,113,133' : '96,165,250');
+		rangeHtml = `
+			<div class="mt-4">
+				<div class="mb-1.5 flex items-center justify-between text-[10px] text-slate-400">
+					<span>52W Low Rp ${low.toLocaleString('id-ID')}</span>
+					<span class="font-bold text-slate-300">${position.toFixed(0)}% dari rentang</span>
+					<span>52W High Rp ${high.toLocaleString('id-ID')}</span>
+				</div>
+				<div class="relative h-1.5 rounded-full bg-gradient-to-r from-rose-500/50 via-slate-700 to-emerald-500/50">
+					<span class="fund-marker" style="--fund-pos:${position}%;--fund-rgb:${rgb}"></span>
+				</div>
+			</div>`;
 	}
 
-	// Tampilkan container utama TradingView dan bersihkan isi sebelumnya
-	tvContainer.classList.remove('hidden');
-	tvContainer.innerHTML = '';
+	const reportDate = metrics.latestReportDate
+		? new Date(metrics.latestReportDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+		: null;
 
-	// Setup format simbol khusus untuk Bursa Efek Indonesia (contoh: IDX:BBCA)
-	// 1. Pada fetchRealtimeFundamentals(ticker) — ubah baris setup simbol TradingView:
+	return `
+		<div class="fund-fade rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg lg:p-5">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div class="flex items-center gap-3">
+					${buildStockLogoHtml(data.ticker, 'h-12 w-12')}
+					<div>
+						<span class="block text-lg font-extrabold text-slate-200">${escapeFundamentalHtml(data.ticker)}</span>
+						<span class="block text-xs text-slate-300">${metrics.price ? `Rp ${metrics.price.toLocaleString('id-ID')}` : 'Harga belum tersedia'} ${changeHtml}</span>
+					</div>
+				</div>
+				<div class="flex flex-wrap gap-2 text-[10px] font-bold">
+					${reportDate ? `<span class="rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-slate-300"><i class="fa-regular fa-calendar mr-1"></i>Laporan terakhir ${reportDate}</span>` : ''}
+					<span class="rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-slate-300">${metrics.isTtm ? 'Basis 12 bulan terakhir (TTM)' : 'Basis tahunan terakhir'}</span>
+				</div>
+			</div>
+			${rangeHtml}
+		</div>`;
+}
+
+// Komentar: Membuat tabel ringkasan laporan keuangan untuk periode yang sedang dipilih.
+function buildFundamentalTable(periods, period) {
+	if (periods.length === 0) return '';
+
+	const money = (value) => formatFundamentalCompact(value);
+	const rows = [
+		{ label: 'Pendapatan', get: p => p.revenue, fmt: money },
+		{ label: 'Laba Kotor', get: p => p.grossProfit, fmt: money },
+		{ label: 'Laba Operasi', get: p => p.operatingIncome, fmt: money },
+		{ label: 'Laba Bersih', get: p => p.netIncome, fmt: money, strong: true },
+		{ label: 'EPS', get: p => p.eps, fmt: v => `Rp ${v.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` },
+		{ label: 'Margin Bersih', get: p => (p.revenue && typeof p.netIncome === 'number') ? (p.netIncome / p.revenue) * 100 : null, fmt: v => formatFundamentalPercent(v) },
+		{ label: 'Total Aset', get: p => p.totalAssets, fmt: money },
+		{ label: 'Total Liabilitas', get: p => p.totalLiabilities, fmt: money },
+		{ label: 'Ekuitas', get: p => p.equity, fmt: money },
+		{ label: 'DER', get: p => (p.equity > 0 && typeof p.totalLiabilities === 'number') ? p.totalLiabilities / p.equity : null, fmt: v => formatFundamentalRatio(v) },
+		{ label: 'Kas Operasional', get: p => p.operatingCashFlow, fmt: money },
+		{ label: 'Free Cash Flow', get: p => p.freeCashFlow, fmt: money }
+	].filter(row => periods.some(p => Number.isFinite(row.get(p))));
+
+	const head = periods.map(p => `<th class="whitespace-nowrap px-3 py-2 text-right text-[10px] font-bold text-slate-300">${formatFundamentalPeriodLabel(p.date, period)}</th>`).join('');
+	const body = rows.map((row) => {
+		const cells = periods.map((p) => {
+			const value = row.get(p);
+			const negative = Number.isFinite(value) && value < 0;
+			return `<td class="whitespace-nowrap px-3 py-2 text-right ${row.strong ? 'font-bold text-slate-200' : 'text-slate-300'} ${negative ? 'text-rose-400' : ''}">${Number.isFinite(value) ? row.fmt(value) : '-'}</td>`;
+		}).join('');
+		return `<tr class="border-t border-slate-800/80"><td class="sticky left-0 whitespace-nowrap bg-slate-900 px-3 py-2 text-[11px] font-bold text-slate-300">${row.label}</td>${cells}</tr>`;
+	}).join('');
+
+	return `
+		<div class="fund-fade overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 shadow-sm">
+			<div class="flex items-center gap-2 border-b border-slate-800 px-4 py-3 text-xs font-bold text-slate-200 lg:text-sm"><i class="fa-solid fa-table-list text-xs text-blue-400"></i>Ringkasan Laporan Keuangan ${period === 'annual' ? 'Tahunan' : 'Kuartalan'}</div>
+			<div class="scrollbar-thin overflow-x-auto">
+				<table class="w-full min-w-[480px] text-[11px]">
+					<thead><tr class="bg-slate-950/40"><th class="sticky left-0 bg-slate-950 px-3 py-2 text-left text-[10px] font-bold text-slate-400">Pos</th>${head}</tr></thead>
+					<tbody>${body}</tbody>
+				</table>
+			</div>
+		</div>`;
+}
+
+// Komentar: Merender seluruh isi tab Fundamental (kartu emiten, metrik, sorotan, grafik, dan tabel) dari data yang sudah dimuat.
+function renderFundamentalContent() {
+	const content = document.getElementById('fundamentalContent');
+	const data = fundamentalState.data;
+	if (!content || !data) return;
+
+	const period = fundamentalState.period;
+	const metrics = buildFundamentalMetrics(data);
+	const hasStatements = data.annual.length > 0 || data.quarterly.length > 0;
+	const periods = period === 'annual' ? data.annual.slice(-5) : data.quarterly.slice(-8);
+	const labels = periods.map(p => formatFundamentalPeriodLabel(p.date, period));
+	const valuesOf = (getter) => periods.map(p => { const v = getter(p); return Number.isFinite(v) ? v : null; });
+	const ratio = (num, den) => (p) => (Number.isFinite(p[num]) && Number.isFinite(p[den]) && p[den] !== 0) ? (p[num] / p[den]) * 100 : null;
+	const axisMoney = (value, full) => formatFundamentalCompact(value, Boolean(full));
+	const axisPercent = (value) => `${value.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+	const axisRupiah = (value, full) => full ? `Rp ${value.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` : value.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+	const C = FUNDAMENTAL_COLORS;
+
+	const periodToggle = ['annual', 'quarterly'].map((key) => {
+		const isActive = period === key;
+		return `<button type="button" class="rounded-lg px-4 py-1.5 text-[11px] font-bold transition ${isActive ? 'bg-blue-500/20 text-blue-300' : 'text-slate-300 hover:text-slate-100'}" onclick="setFundamentalPeriod('${key}')">${key === 'annual' ? 'Tahunan' : 'Kuartalan'}</button>`;
+	}).join('');
+
+	const revenueSeries = [{ name: 'Pendapatan', color: C.blue, values: valuesOf(p => p.revenue) }, { name: 'Laba Bersih', color: C.emerald, values: valuesOf(p => p.netIncome) }];
+	const marginSeries = [
+		{ name: 'Margin Kotor', color: C.blue, values: valuesOf(ratio('grossProfit', 'revenue')) },
+		{ name: 'Margin Operasi', color: C.amber, values: valuesOf(ratio('operatingIncome', 'revenue')) },
+		{ name: 'Margin Bersih', color: C.emerald, values: valuesOf(ratio('netIncome', 'revenue')) }
+	].filter(item => item.values.some(Number.isFinite));
+	const balanceSeries = [{ name: 'Aset', color: C.blue, values: valuesOf(p => p.totalAssets) }, { name: 'Liabilitas', color: C.rose, values: valuesOf(p => p.totalLiabilities) }, { name: 'Ekuitas', color: C.emerald, values: valuesOf(p => p.equity) }];
+	const cashSeries = [{ name: 'Kas Operasional', color: C.cyan, values: valuesOf(p => p.operatingCashFlow) }, { name: 'Free Cash Flow', color: C.violet, values: valuesOf(p => p.freeCashFlow) }];
+	const epsSeries = [{ name: 'EPS', color: C.amber, values: valuesOf(p => p.eps) }];
+
+	const dividendByYear = new Map();
+	(data.history?.dividends || []).forEach((item) => {
+		const year = new Date(item.time).getFullYear();
+		dividendByYear.set(year, (dividendByYear.get(year) || 0) + item.amount);
+	});
+	const dividendYears = [...dividendByYear.keys()].sort().slice(-8);
+	const dividendSeries = [{ name: 'Dividen per Saham', color: C.violet, values: dividendYears.map(year => dividendByYear.get(year)) }];
+
+	const priceSlice = (data.history?.prices || []).slice(-60);
+	const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+	const priceLabels = priceSlice.map(point => { const d = new Date(point.time); return `${monthNames[d.getMonth()]} '${String(d.getFullYear()).slice(2)}`; });
+	const priceSeries = [{ name: 'Harga Penutupan Bulanan', color: C.blue, values: priceSlice.map(point => point.close) }];
+
+	const metricTiles = [
+		buildFundamentalMetricTile('Market Cap', 'fa-solid fa-coins', metrics.marketCap ? formatFundamentalCompact(metrics.marketCap) : '-', null, 'Harga x jumlah saham beredar'),
+		buildFundamentalMetricTile('PER (TTM)', 'fa-solid fa-tags', Number.isFinite(metrics.per) ? formatFundamentalRatio(metrics.per) : 'N/A', assessFundamentalMetric('per', metrics.per), 'Harga dibagi laba per saham 12 bulan terakhir'),
+		buildFundamentalMetricTile('PBV', 'fa-solid fa-book', Number.isFinite(metrics.pbv) ? formatFundamentalRatio(metrics.pbv) : 'N/A', assessFundamentalMetric('pbv', metrics.pbv), 'Harga dibagi nilai buku per saham'),
+		buildFundamentalMetricTile('EPS (TTM)', 'fa-solid fa-sack-dollar', Number.isFinite(metrics.eps) ? `Rp ${metrics.eps.toLocaleString('id-ID', { maximumFractionDigits: 2 })}` : '-', null, 'Laba per saham'),
+		buildFundamentalMetricTile('Dividend Yield', 'fa-solid fa-hand-holding-dollar', formatFundamentalPercent(metrics.dividendYield, 2), assessFundamentalMetric('yield', metrics.dividendYield), 'Dividen 12 bulan terakhir dibagi harga'),
+		buildFundamentalMetricTile('ROE', 'fa-solid fa-percent', Number.isFinite(metrics.roe) ? formatFundamentalPercent(metrics.roe) : 'N/A', assessFundamentalMetric('roe', metrics.roe), 'Laba bersih dibagi ekuitas'),
+		buildFundamentalMetricTile('Margin Bersih', 'fa-solid fa-chart-pie', Number.isFinite(metrics.npm) ? formatFundamentalPercent(metrics.npm) : 'N/A', assessFundamentalMetric('npm', metrics.npm), 'Laba bersih dibagi pendapatan'),
+		buildFundamentalMetricTile('DER', 'fa-solid fa-scale-balanced', Number.isFinite(metrics.der) ? formatFundamentalRatio(metrics.der) : 'N/A', assessFundamentalMetric('der', metrics.der), 'Total liabilitas dibagi ekuitas. Bank dan lembaga keuangan memang memiliki DER tinggi secara struktural.')
+	].join('');
+
+	const highlights = hasStatements ? buildFundamentalHighlights(metrics) : '';
+	const notice = hasStatements ? '' : `
+		<div class="fund-fade flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-400">
+			<span><i class="fa-solid fa-triangle-exclamation mr-2"></i>Laporan keuangan emiten ini belum tersedia dari sumber data. Grafik harga dan dividen tetap ditampilkan.</span>
+			<button type="button" class="rounded-lg border border-amber-500/40 px-3 py-1.5 font-bold transition hover:bg-amber-500/20" onclick="toggleTradingViewFundamental(true)">Buka Detail TradingView</button>
+		</div>`;
+
+	const statementCharts = hasStatements ? `
+		<div class="fund-fade flex flex-wrap items-center justify-between gap-3">
+			<h3 class="flex items-center gap-2 text-sm font-extrabold text-slate-200"><i class="fa-solid fa-chart-column text-blue-400"></i>Grafik Kinerja Keuangan</h3>
+			<div class="flex gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">${periodToggle}</div>
+		</div>
+		<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+			${buildFundamentalChartCard('Pendapatan &amp; Laba Bersih', 'fa-solid fa-chart-column', 'text-blue-400', 'Kinerja top line dan bottom line', revenueSeries, buildFundamentalBarChart(labels, revenueSeries, axisMoney))}
+			${buildFundamentalChartCard('Margin Profitabilitas', 'fa-solid fa-percent', 'text-emerald-400', 'Persentase terhadap pendapatan', marginSeries, buildFundamentalLineChart(labels, marginSeries, axisPercent))}
+			${buildFundamentalChartCard('Aset, Liabilitas &amp; Ekuitas', 'fa-solid fa-building-columns', 'text-sky-400', 'Struktur neraca perusahaan', balanceSeries, buildFundamentalBarChart(labels, balanceSeries, axisMoney))}
+			${buildFundamentalChartCard('Arus Kas', 'fa-solid fa-money-bill-transfer', 'text-cyan-400', 'Kas operasional dan free cash flow', cashSeries, buildFundamentalBarChart(labels, cashSeries, axisMoney))}
+			${buildFundamentalChartCard('Laba per Saham (EPS)', 'fa-solid fa-sack-dollar', 'text-amber-400', 'Dalam Rupiah per lembar saham', epsSeries, buildFundamentalBarChart(labels, epsSeries, axisRupiah))}
+			${buildFundamentalChartCard('Dividen per Saham', 'fa-solid fa-hand-holding-dollar', 'text-violet-400', metrics.dividendYield > 0 ? `Yield 12 bulan terakhir ${formatFundamentalPercent(metrics.dividendYield, 2)}${Number.isFinite(metrics.payoutRatio) ? ` | payout ${formatFundamentalPercent(metrics.payoutRatio, 0)}` : ''}` : 'Total dividen per tahun', dividendSeries, buildFundamentalBarChart(dividendYears.map(String), dividendSeries, axisRupiah))}
+		</div>
+		${buildFundamentalTable(periods, period)}` : '';
+
+	const priceCard = priceSlice.length >= 2
+		? buildFundamentalChartCard('Tren Harga 5 Tahun', 'fa-solid fa-chart-line', 'text-blue-400', 'Harga penutupan bulanan', priceSeries, buildFundamentalLineChart(priceLabels, priceSeries, (value) => value.toLocaleString('id-ID', { maximumFractionDigits: 0 }), true))
+		: '';
+
+	content.innerHTML = `
+		${buildFundamentalHero(data, metrics)}
+		${notice}
+		<div class="grid grid-cols-2 gap-3 md:grid-cols-4">${metricTiles}</div>
+		${highlights ? `<div class="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">${highlights}</div>` : ''}
+		${statementCharts}
+		${hasStatements ? '' : dividendSeries[0].values.length ? buildFundamentalChartCard('Dividen per Saham', 'fa-solid fa-hand-holding-dollar', 'text-violet-400', 'Total dividen per tahun', dividendSeries, buildFundamentalBarChart(dividendYears.map(String), dividendSeries, axisRupiah)) : ''}
+		${priceCard}
+		<p class="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-900/40 p-3 text-[10px] leading-relaxed text-slate-400 lg:text-xs">
+			<i class="fa-solid fa-circle-info mt-0.5"></i>
+			<span>Sumber data: Yahoo Finance (laporan keuangan, harga, dan dividen). Penilaian pada kotak metrik bersifat indikatif dan bukan rekomendasi investasi. Data dapat tertunda atau tidak lengkap untuk sebagian emiten.</span>
+		</p>`;
+}
+
+// Komentar: Mengganti periode grafik (Tahunan / Kuartalan) tanpa memuat ulang data.
+function setFundamentalPeriod(period) {
+	fundamentalState.period = period === 'quarterly' ? 'quarterly' : 'annual';
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	renderFundamentalContent();
+}
+
+// Komentar: Memasang widget profil dan laporan keuangan TradingView sebagai detail tambahan (hanya dimuat saat diminta).
+function mountTradingViewFundamental(ticker) {
+	const container = document.getElementById('tv_fundamental_container');
+	if (!container) return;
+
+	container.innerHTML = '';
+	fundamentalState.tvTicker = ticker;
 	const tvSymbol = toTradingViewSymbol(ticker);
 
-	const profileWrapper = document.createElement('div');
-	profileWrapper.className = "tradingview-widget-container w-full mb-4 rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
+	const mountWidget = (src, config, wrapperClass) => {
+		const wrapper = document.createElement('div');
+		wrapper.className = `tradingview-widget-container w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60 ${wrapperClass}`;
 
-	const profileInner = document.createElement('div');
-	profileInner.className = "tradingview-widget-container__widget w-full";
-	profileWrapper.appendChild(profileInner);
-	tvContainer.appendChild(profileWrapper);
+		const inner = document.createElement('div');
+		inner.className = 'tradingview-widget-container__widget h-full w-full';
+		wrapper.appendChild(inner);
+		container.appendChild(wrapper);
 
-	const scriptProfile = document.createElement('script');
-	scriptProfile.type = 'text/javascript';
-	scriptProfile.src = 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-profile.js';
-	scriptProfile.async = true;
-
-	const configProfile = {
-		"width": "100%",
-		"height": "200",
-		"colorTheme": "dark",
-		"isTransparent": true,
-		"symbol": tvSymbol,
-		"locale": "id"
+		const script = document.createElement('script');
+		script.type = 'text/javascript';
+		script.src = src;
+		script.async = true;
+		script.innerHTML = JSON.stringify(config);
+		inner.appendChild(script);
 	};
 
-	scriptProfile.innerHTML = JSON.stringify(configProfile);
-	profileInner.appendChild(scriptProfile);
+	mountWidget('https://s3.tradingview.com/external-embedding/embed-widget-symbol-profile.js', { width: '100%', height: '200', colorTheme: 'dark', isTransparent: true, symbol: tvSymbol, locale: 'id' }, 'mb-4');
+	mountWidget('https://s3.tradingview.com/external-embedding/embed-widget-financials.js', { colorTheme: 'dark', isTransparent: true, largeChartUrl: '', displayMode: 'regular', width: '100%', height: '100%', symbol: tvSymbol, locale: 'id' }, 'h-[600px]');
+}
 
-	const financialWrapper = document.createElement('div');
-	financialWrapper.className = "tradingview-widget-container h-[600px] w-full rounded-xl overflow-hidden border border-slate-800 shadow-sm bg-slate-900/60";
+// Komentar: Membuka atau menutup detail laporan keuangan TradingView.
+function toggleTradingViewFundamental(forceOpen = null) {
+	const container = document.getElementById('tv_fundamental_container');
+	const label = document.getElementById('tvFundamentalToggleLabel');
+	if (!container) return;
 
-	const financialInner = document.createElement('div');
-	financialInner.className = "tradingview-widget-container__widget h-full w-full";
-	financialWrapper.appendChild(financialInner);
-	tvContainer.appendChild(financialWrapper);
+	const shouldOpen = forceOpen === null ? container.classList.contains('hidden') : forceOpen;
+	container.classList.toggle('hidden', !shouldOpen);
+	if (label) label.textContent = shouldOpen ? 'Sembunyikan' : 'Tampilkan';
 
-	const scriptFinancials = document.createElement('script');
-	scriptFinancials.type = 'text/javascript';
-	scriptFinancials.src = 'https://s3.tradingview.com/external-embedding/embed-widget-financials.js';
-	scriptFinancials.async = true;
-
-	const configFinancials = {
-		"colorTheme": "dark",
-		"isTransparent": true,
-		"largeChartUrl": "",
-		"displayMode": "regular",
-		"width": "100%",
-		"height": "100%",
-		"symbol": tvSymbol,
-		"locale": "id"
-	};
-
-	scriptFinancials.innerHTML = JSON.stringify(configFinancials);
-	financialInner.appendChild(scriptFinancials);
-
-	// Render ikon dan jalankan audio jika fungsi tersedia di global
-	if (typeof AudioFX !== 'undefined') {
-		AudioFX.playSuccess();
+	if (shouldOpen && fundamentalState.tvTicker !== fundamentalState.ticker) {
+		mountTradingViewFundamental(fundamentalState.ticker);
 	}
 }
+
+// Komentar: Mengosongkan dan menutup detail TradingView ketika emiten berganti.
+function resetTradingViewFundamental() {
+	const container = document.getElementById('tv_fundamental_container');
+	const label = document.getElementById('tvFundamentalToggleLabel');
+
+	if (container) {
+		container.innerHTML = '';
+		container.classList.add('hidden');
+	}
+	if (label) label.textContent = 'Tampilkan';
+	fundamentalState.tvTicker = '';
+}
+
+// Komentar: Menggambar kerangka kartu saat data fundamental sedang dimuat.
+function renderFundamentalSkeleton(content) {
+	content.innerHTML = `
+		<div class="animate-pulse space-y-3">
+			<div class="h-28 rounded-xl border border-slate-800 bg-slate-900/60"></div>
+			<div class="grid grid-cols-2 gap-3 md:grid-cols-4">${Array.from({ length: 8 }, () => '<div class="h-20 rounded-xl border border-slate-800 bg-slate-900/60"></div>').join('')}</div>
+			<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">${Array.from({ length: 4 }, () => '<div class="h-60 rounded-xl border border-slate-800 bg-slate-900/60"></div>').join('')}</div>
+		</div>`;
+}
+
+// Komentar: Memuat dan merender fundamental emiten (laporan keuangan, valuasi, dividen, grafik); data di-cache 30 menit.
+async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
+	const content = document.getElementById('fundamentalContent');
+	const tab = document.getElementById('tabContent-fundamental');
+	if (!content || !tab) return;
+
+	// Tab tersembunyi: tunda pemuatan sampai tab dibuka agar tidak membuang request.
+	if (tab.classList.contains('hidden')) return;
+
+	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
+	const token = ++fundamentalState.token;
+	const tickerChanged = fundamentalState.ticker !== cleanTicker;
+
+	fundamentalState.ticker = cleanTicker;
+	if (tickerChanged) resetTradingViewFundamental();
+
+	if (/-W\d*$/i.test(cleanTicker)) {
+		const parent = getParentTicker(cleanTicker);
+		content.innerHTML = `
+			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center">
+				<i class="fa-solid fa-ticket text-2xl text-slate-400"></i>
+				<p class="text-xs text-slate-300 lg:text-sm">Data fundamental tidak tersedia untuk waran. Gunakan emiten induknya.</p>
+				<button type="button" class="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-2 text-xs font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" onclick="selectTickerFromRadar('${parent}')">Buka ${parent}</button>
+			</div>`;
+		return;
+	}
+
+	const cached = fundamentalCache.get(cleanTicker);
+	if (!forceRefresh && cached && Date.now() - cached.timestamp < FUNDAMENTAL_CACHE_TTL_MS) {
+		fundamentalState.data = cached.data;
+		renderFundamentalContent();
+		return;
+	}
+
+	renderFundamentalSkeleton(content);
+
+	const symbol = toYahooTickerSymbol(cleanTicker);
+	const [annualResult, quarterlyResult, historyResult] = await Promise.allSettled([
+		fetchFundamentalStatements(symbol, 'annual', 8),
+		fetchFundamentalStatements(symbol, 'quarterly', 4),
+		fetchFundamentalPriceHistory(symbol)
+	]);
+	if (token !== fundamentalState.token) return;
+
+	const annual = annualResult.status === 'fulfilled' ? annualResult.value : [];
+	const quarterly = quarterlyResult.status === 'fulfilled' ? quarterlyResult.value : [];
+	const history = historyResult.status === 'fulfilled' ? historyResult.value : null;
+
+	if (annual.length === 0 && quarterly.length === 0 && !history) {
+		content.innerHTML = `
+			<div class="space-y-3 rounded-xl border border-rose-500/20 bg-rose-500/5 py-10 text-center">
+				<p class="text-xs font-semibold text-rose-400 lg:text-sm">Gagal memuat data fundamental ${escapeFundamentalHtml(cleanTicker)}. Coba lagi atau lihat detail TradingView.</p>
+				<div class="flex flex-wrap justify-center gap-2">
+					<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-blue-400 transition hover:bg-slate-700" onclick="fetchRealtimeFundamentals('${cleanTicker}', true)"><i class="fa-solid fa-rotate-right mr-1"></i>Coba Lagi</button>
+					<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700" onclick="toggleTradingViewFundamental(true)">Buka TradingView</button>
+				</div>
+			</div>`;
+		return;
+	}
+
+	const stockRef = (typeof globalStockData !== 'undefined' && globalStockData && normalizeTickerSymbol(globalStockData.ticker || '') === cleanTicker) ? globalStockData : null;
+	const data = {
+		ticker: cleanTicker,
+		annual,
+		quarterly,
+		history,
+		price: Number(stockRef?.price) || history?.lastPrice || 0,
+		currency: annual[annual.length - 1]?.currency || quarterly[quarterly.length - 1]?.currency || history?.currency || 'IDR'
+	};
+
+	fundamentalCache.set(cleanTicker, { data, timestamp: Date.now() });
+	fundamentalState.data = data;
+	renderFundamentalContent();
+	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+}
+
+window.setFundamentalPeriod = setFundamentalPeriod;
+window.toggleTradingViewFundamental = toggleTradingViewFundamental;
 
 // Komentar: Membersihkan dan memformat satu item berita dari format JSON rss2json maupun XML RSS standar.
 function formatParsedNewsEntry(rawTitle, link, pubDateRaw, rawSource) {
@@ -5730,7 +6420,7 @@ function applyForeignFlowCache(cached) {
 	foreignFlowCacheItems = cached.data;
 	foreignFlowMeta = { timestamp: cached.timestamp, scanned: cached.scanned, fromCache: true };
 	window.foreignFlowData = foreignFlowCacheItems;
-	renderFilteredForeignFlow();
+	renderFilteredForeignFlow(true);
 }
 
 // Komentar: Memulihkan hasil pindai terakhir dari cache saat aplikasi dibuka agar tab langsung berisi data.
@@ -5793,8 +6483,28 @@ function buildForeignFlowTopCard(item, isBuy) {
 		</button>`;
 }
 
+// Komentar: Menganimasikan angka (count-up singkat); otomatis langsung final jika pengguna memilih mengurangi animasi.
+function animateForeignFlowNumber(element, targetValue, formatter, duration = 800) {
+	if (!element) return;
+
+	const prefersReducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (prefersReducedMotion || typeof requestAnimationFrame !== 'function') {
+		element.textContent = formatter(targetValue);
+		return;
+	}
+
+	const startTime = performance.now();
+	const step = (now) => {
+		const progress = Math.min(1, (now - startTime) / duration);
+		const eased = 1 - Math.pow(1 - progress, 3);
+		element.textContent = formatter(targetValue * eased);
+		if (progress < 1) requestAnimationFrame(step);
+	};
+	requestAnimationFrame(step);
+}
+
 // Komentar: Merender panel ringkasan Asing Flow (total buy/sell, net bersih, dominasi, sampel, top akumulasi & distribusi).
-function renderForeignFlowSummary() {
+function renderForeignFlowSummary(animate = false) {
 	const box = document.getElementById('foreignFlowSummary');
 	if (!box) return;
 
@@ -5806,6 +6516,8 @@ function renderForeignFlowSummary() {
 	const stats = buildForeignFlowStats(foreignFlowCacheItems);
 	const isNetPositive = stats.netTotal >= 0;
 	const netClass = isNetPositive ? 'text-emerald-400' : 'text-rose-400';
+	const netRgb = isNetPositive ? '52,211,153' : '251,113,133';
+	const netSign = isNetPositive ? '+' : '-';
 	const timeText = foreignFlowMeta.timestamp
 		? new Date(foreignFlowMeta.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 		: '-';
@@ -5821,14 +6533,17 @@ function renderForeignFlowSummary() {
 			<span class="mt-1 block text-base font-extrabold text-rose-400 lg:text-lg">${formatForeignFlowCompact(stats.totalSell)}</span>
 			<span class="text-[10px] text-slate-400">${stats.sellCount} emiten</span>
 		</div>
-		<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+		<div class="ff-net-card rounded-xl border border-slate-800 bg-slate-900/60 p-3.5" style="--ff-rgb:${netRgb}">
 			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-scale-balanced text-blue-400"></i>Net Flow Bersih</span>
-			<span class="mt-1 block text-base font-extrabold ${netClass} lg:text-lg">${isNetPositive ? '+' : '-'}${formatForeignFlowCompact(stats.netTotal)}</span>
-			<div class="mt-2 flex h-1.5 overflow-hidden rounded-full bg-slate-800" title="Dominasi Buy ${stats.buyShare.toFixed(0)}% vs Sell ${(100 - stats.buyShare).toFixed(0)}%">
-				<div class="bg-emerald-400 transition-all duration-700" style="width:${stats.buyShare}%"></div>
-				<div class="bg-rose-400 transition-all duration-700" style="width:${100 - stats.buyShare}%"></div>
+			<span id="foreignFlowNetValue" class="mt-1 block text-base font-extrabold ${netClass} lg:text-lg">${netSign}${formatForeignFlowCompact(stats.netTotal)}</span>
+			<div class="relative mt-2.5" title="Dominasi Buy ${stats.buyShare.toFixed(0)}% vs Sell ${(100 - stats.buyShare).toFixed(0)}%">
+				<div class="flex h-1.5 overflow-hidden rounded-full bg-slate-800">
+					<div class="ff-seg bg-emerald-400" style="--ff-pos:${stats.buyShare}%"></div>
+					<div class="ff-seg bg-rose-400" style="--ff-pos:${100 - stats.buyShare}%"></div>
+				</div>
+				<span class="ff-dot bg-slate-100" style="--ff-pos:${stats.buyShare}%;--ff-rgb:${netRgb}"></span>
 			</div>
-			<span class="mt-1 block text-[10px] text-slate-400">${isNetPositive ? 'Akumulasi' : 'Distribusi'} mendominasi (${Math.max(stats.buyShare, 100 - stats.buyShare).toFixed(0)}%)</span>
+			<span class="mt-1.5 block text-[10px] text-slate-400">${isNetPositive ? 'Akumulasi' : 'Distribusi'} mendominasi (${Math.max(stats.buyShare, 100 - stats.buyShare).toFixed(0)}%)</span>
 		</div>
 		<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
 			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-satellite-dish text-cyan-400"></i>Sampel Pindai</span>
@@ -5838,6 +6553,15 @@ function renderForeignFlowSummary() {
 		${buildForeignFlowTopCard(stats.topBuy, true)}
 		${buildForeignFlowTopCard(stats.topSell, false)}`;
 	box.classList.remove('hidden');
+	box.classList.toggle('ff-animate', animate);
+
+	if (animate) {
+		animateForeignFlowNumber(
+			document.getElementById('foreignFlowNetValue'),
+			Math.abs(stats.netTotal),
+			(value) => `${netSign}${formatForeignFlowCompact(value)}`
+		);
+	}
 }
 
 // Komentar: Merender bar filter (arah flow, skala nominal, urutan, pencarian) beserta jumlah emiten pada tiap pilihan.
@@ -5904,7 +6628,7 @@ function renderForeignFlowFilterBar() {
 }
 
 // Komentar: Membuat satu kartu emiten Asing Flow (arah, nominal, intensitas, turnover, volume, dan posisi harga penutupan).
-function buildForeignFlowCard(stock, rank, maxAbsFlow) {
+function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 	const isBuy = getForeignFlowDirection(stock) === 'BUY';
 	const flow = Number(stock.netFlowEstimate) || 0;
 	const change = Number(stock.changePercent) || 0;
@@ -5913,15 +6637,22 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow) {
 	const intensityPct = maxAbsFlow > 0 ? Math.max(4, (Math.abs(flow) / maxAbsFlow) * 100) : 0;
 
 	const theme = isBuy
-		? { stripe: 'bg-emerald-400', border: 'hover:border-emerald-500/40', text: 'text-emerald-400', bar: 'bg-emerald-400', badge: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400', icon: 'fa-arrow-trend-up', sign: '+', label: 'NET BUY' }
-		: { stripe: 'bg-rose-400', border: 'hover:border-rose-500/40', text: 'text-rose-400', bar: 'bg-rose-400', badge: 'border-rose-500/30 bg-rose-500/15 text-rose-400', icon: 'fa-arrow-trend-down', sign: '-', label: 'NET SELL' };
+		? { rgb: '52,211,153', stripe: 'bg-emerald-400', border: 'hover:border-emerald-500/40', text: 'text-emerald-400', bar: 'bg-emerald-400', badge: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400', icon: 'fa-arrow-trend-up', sign: '+', label: 'NET BUY' }
+		: { rgb: '251,113,133', stripe: 'bg-rose-400', border: 'hover:border-rose-500/40', text: 'text-rose-400', bar: 'bg-rose-400', badge: 'border-rose-500/30 bg-rose-500/15 text-rose-400', icon: 'fa-arrow-trend-down', sign: '-', label: 'NET SELL' };
 
 	let clvNote = 'Close di tengah range harian';
-	if (clv >= 0.3) clvNote = 'Close dekat High (tekanan beli)';
-	if (clv <= -0.3) clvNote = 'Close dekat Low (tekanan jual)';
+	let clvRgb = '96,165,250';
+	if (clv >= 0.3) {
+		clvNote = 'Close dekat High (tekanan beli)';
+		clvRgb = '52,211,153';
+	}
+	if (clv <= -0.3) {
+		clvNote = 'Close dekat Low (tekanan jual)';
+		clvRgb = '251,113,133';
+	}
 
 	return `
-		<div class="group relative flex flex-col gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/75 p-4 pl-5 shadow-sm transition-all duration-200 ${theme.border}">
+		<div class="ff-card group relative flex flex-col gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/75 p-4 pl-5 shadow-sm transition-all duration-200 ${theme.border}" style="--ff-delay:${Math.min(index, 9) * 45}ms">
 			<span class="absolute inset-y-0 left-0 w-1 ${theme.stripe}"></span>
 			<div class="flex items-start justify-between gap-3">
 				<div class="flex min-w-0 items-center gap-3">
@@ -5944,8 +6675,11 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow) {
 					<span class="text-lg font-extrabold leading-none ${theme.text}">${theme.sign}${formatForeignFlowNominal(flow)}</span>
 					<span class="text-[10px] text-slate-400">Estimasi net flow</span>
 				</div>
-				<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
-					<div class="h-full rounded-full ${theme.bar} transition-all duration-700" style="width:${intensityPct}%"></div>
+				<div class="relative mt-2.5">
+					<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+						<div class="ff-bar-fill h-full rounded-full ${theme.bar}" style="--ff-pos:${intensityPct}%"></div>
+					</div>
+					<span class="ff-dot ${theme.bar}" style="--ff-pos:${intensityPct}%;--ff-rgb:${theme.rgb}"></span>
 				</div>
 			</div>
 			<div class="grid grid-cols-3 gap-2 text-center">
@@ -5969,7 +6703,7 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow) {
 					<span>High</span>
 				</div>
 				<div class="relative h-1.5 rounded-full bg-gradient-to-r from-rose-500/50 via-slate-700 to-emerald-500/50">
-					<span class="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-slate-900 bg-slate-100 shadow" style="left:${markerPct}%"></span>
+					<span class="ff-marker" style="--ff-pos:${markerPct}%;--ff-rgb:${clvRgb}"></span>
 				</div>
 				<span class="mt-1 block text-right text-[9px] text-slate-400">Bobot partisipasi asing ${Number(stock.foreignWeight || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</span>
 			</div>
@@ -6003,9 +6737,11 @@ function getVisibleForeignFlowItems() {
 }
 
 // Komentar: Merender daftar kartu emiten Asing Flow sesuai filter, pencarian, dan urutan aktif.
-function renderForeignFlowCards() {
+function renderForeignFlowCards(animate = false) {
 	const container = document.getElementById('foreign-flow-list');
 	if (!container) return;
+
+	container.classList.toggle('ff-animate', animate);
 
 	const visible = getVisibleForeignFlowItems();
 	if (visible.length === 0) {
@@ -6018,14 +6754,14 @@ function renderForeignFlowCards() {
 	}
 
 	const maxAbsFlow = Math.max(...foreignFlowCacheItems.map(item => Math.abs(item.netFlowEstimate) || 0));
-	container.innerHTML = visible.map((stock, index) => buildForeignFlowCard(stock, index + 1, maxAbsFlow)).join('');
+	container.innerHTML = visible.map((stock, index) => buildForeignFlowCard(stock, index + 1, maxAbsFlow, index)).join('');
 }
 
 // Komentar: Merender ulang seluruh tampilan Asing Flow (ringkasan, filter, dan daftar kartu).
-function renderFilteredForeignFlow() {
-	renderForeignFlowSummary();
+function renderFilteredForeignFlow(animate = false) {
+	renderForeignFlowSummary(animate);
 	renderForeignFlowFilterBar();
-	renderForeignFlowCards();
+	renderForeignFlowCards(animate);
 }
 
 // Komentar: Mengatur filter arah transaksi (ALL/BUY/SELL) dan skala nominal (RIBU/JUTA/MILIAR/TRILIUN) pada tab Asing Flow.
@@ -6037,19 +6773,19 @@ function setForeignFlowFilter(group, value) {
 	}
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
-	if (foreignFlowCacheItems.length > 0) renderFilteredForeignFlow();
+	if (foreignFlowCacheItems.length > 0) renderFilteredForeignFlow(true);
 }
 
 // Komentar: Mengganti urutan daftar Asing Flow.
 function setForeignFlowSort(value) {
 	foreignFlowSortKey = FOREIGN_FLOW_SORT_OPTIONS[value] ? value : 'FLOW';
-	renderForeignFlowCards();
+	renderForeignFlowCards(false);
 }
 
 // Komentar: Memfilter daftar Asing Flow berdasarkan kode emiten yang diketik (tanpa merender ulang kolom input).
 function setForeignFlowSearch(value) {
 	foreignFlowSearchQuery = String(value || '').replace(/[^A-Za-z0-9-]/g, '');
-	renderForeignFlowCards();
+	renderForeignFlowCards(false);
 }
 
 // Komentar: Memperbarui bar progres pemindaian Asing Flow.
@@ -6189,7 +6925,7 @@ async function loadForeignFlowData(forceRefresh = false) {
 				foreignFlowCacheItems = balanced;
 				foreignFlowMeta = { timestamp: Date.now(), scanned: scannedCount, fromCache: false };
 				window.foreignFlowData = foreignFlowCacheItems;
-				renderFilteredForeignFlow();
+				renderFilteredForeignFlow(false);
 			}
 		}
 	} catch (error) {
@@ -6213,6 +6949,8 @@ async function loadForeignFlowData(forceRefresh = false) {
 		}
 		return [];
 	}
+
+	renderFilteredForeignFlow(true);
 
 	try {
 		localStorage.setItem(FOREIGN_FLOW_CACHE_KEY, JSON.stringify({
