@@ -7220,7 +7220,7 @@ function setForeignFlowButtonsState(mode, seconds = 0) {
 	if (mode === 'scanning') {
 		startBtn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Flow...</span>';
 	} else if (mode === 'cooldown') {
-		startBtn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm"></i><span>Tunggu (${seconds}d)</span>`;
+		startBtn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`;
 	} else {
 		startBtn.innerHTML = startBtn.dataset.defaultHtml;
 	}
@@ -9128,7 +9128,7 @@ function setWarrantButtonState(mode, seconds = 0) {
 	if (mode === 'scanning') {
 		btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Waran...</span>';
 	} else if (mode === 'cooldown') {
-		btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm"></i><span>Tunggu (${seconds}d)</span>`;
+		btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`;
 	} else {
 		btn.innerHTML = btn.dataset.defaultHtml;
 	}
