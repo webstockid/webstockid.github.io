@@ -6345,7 +6345,7 @@ async function startBSJPProcess() {
 
 		bsjpCooldownTimer = setInterval(() => {
 			cooldown--;
-			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${cooldown}s)`;
+			btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${cooldown}s)`;
 
 			if (cooldown <= 0) {
 				clearInterval(bsjpCooldownTimer);
@@ -7375,7 +7375,7 @@ let valuationCacheItems = [];
 let valuationStatusFilter = 'ALL';
 const VALUATION_BTN_ACTIVE_CLASS = 'w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0 cursor-pointer';
 const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed opacity-75';
-const VALUATION_BTN_DEFAULT_HTML = '<i class="fa-solid fa-filter text-sm"></i><span>Filter Valuasi Ideal</span>';
+const VALUATION_BTN_DEFAULT_HTML = '<i class="fa-solid fa-play text-sm"></i><span>Filter Valuasi Ideal</span>';
 const VALUATION_FILTER_META = {
 	'ALL': {
 		label: 'Semua Kategori',
@@ -7867,12 +7867,12 @@ async function runValuationScreener() {
 			let remaining = 10;
 			btn.disabled = true;
 			btn.className = VALUATION_BTN_LOADING_CLASS;
-			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i><span>Pending (${remaining}d)</span>`;
+			btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${remaining}d)</span>`;
 
 			valuationCooldownTimer = setInterval(() => {
 				remaining -= 1;
 				if (remaining > 0) {
-					btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i><span>Pending (${remaining}d)</span>`;
+					btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${remaining}d)</span>`;
 				} else {
 					clearInterval(valuationCooldownTimer);
 					valuationCooldownTimer = null;
@@ -8628,14 +8628,14 @@ function startBacktestCooldown(btn, defaultBtnHtml, seconds = 3) {
 	if (btn) {
 		btn.disabled = true;
 		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
+		btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${remaining}d)`;
 	}
 
 	backtestCooldownTimer = setInterval(() => {
 		remaining -= 1;
 		if (remaining > 0) {
 			if (btn) {
-				btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Pending (${remaining}d)`;
+				btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${remaining}d)`;
 			}
 		} else {
 			clearInterval(backtestCooldownTimer);
@@ -12235,7 +12235,7 @@ async function scanWhalesData() {
 
 		whaleScanCooldownTimer = setInterval(() => {
 			cooldown--;
-			btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-amber-400"></i> Pending (${cooldown}s)`;
+			btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${cooldown}s)`;
 
 			if (cooldown <= 0) {
 				clearInterval(whaleScanCooldownTimer);
