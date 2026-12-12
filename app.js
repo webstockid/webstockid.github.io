@@ -8980,287 +8980,669 @@ async function runBacktestEngine() {
 // ==========================================
 // 20. WARRANT TRACKER ENGINE (-W BEI)
 // ==========================================
-const IDX_WARRANT_PARENT_CANDIDATES = [
-	"INET", "WIFI", "COIN", "FUTR", "CYBR", "VKTR", "STRK", "TOSK", "MPIX", "LMAX",
-	"DOOH", "TRON", "NANO", "MSTI", "PACK", "MINA", "TYRE", "AWAN", "GRPM", "PPRI",
-	"FOLK", "HBAT", "RELF", "BSBK", "CBPE", "PADA", "ZATA", "PDPP", "KOKA", "AEGS",
-	"MUTU", "HUMI", "MAHA", "REAL", "DEWI", "KOTA", "ELTY", "JGLE", "CUAN", "BREN",
-	"PTRO", "AMMN", "NCKL", "MBMA", "GOTO", "BUKA", "BELI", "EMTK", "SCMA", "MDIA",
-	"VIVA", "KPIG", "BCAP", "BHIT", "BMTR", "MNCN", "IPTV", "MSIN", "BABP", "BANK",
-	"BBHI", "ARTO", "AMAR", "AGRO", "BBYB", "BVIC", "BACA", "BKSW", "DNAR", "INPC",
-	"MAYA", "MCOR", "NOBU", "PNBS", "SDRA", "BDMN", "BNGA", "NISP", "PNBN", "MEGA"
-];
+const WARRANT_CACHE_KEY = 'stockid_warrant_scan_cache_v2';
+const WARRANT_COOLDOWN_SECONDS = 10;
+const WARRANT_CONCURRENCY = 3;
+
+// Komentar: Metadata Custom Dropdown pilihan urutan daftar waran.
+const WARRANT_SORT_META = {
+	TURNOVER: { label: 'Nilai Transaksi', desc: 'Nilai transaksi terbesar lebih dulu', icon: 'fa-solid fa-sack-dollar', iconClass: 'text-emerald-400', badge: 'Rp', badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400', activeRowClass: 'bg-emerald-500/10 text-emerald-400' },
+	VOLUME: { label: 'Volume', desc: 'Volume transaksi terbesar', icon: 'fa-solid fa-chart-column', iconClass: 'text-blue-400', badge: 'Lot', badgeClass: 'border-blue-500/30 bg-blue-500/10 text-blue-400', activeRowClass: 'bg-blue-500/10 text-blue-400' },
+	GAIN: { label: 'Kenaikan Tertinggi', desc: 'Perubahan harga waran tertinggi', icon: 'fa-solid fa-arrow-trend-up', iconClass: 'text-sky-400', badge: '+%', badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-400', activeRowClass: 'bg-sky-500/10 text-sky-400' },
+	LOSS: { label: 'Penurunan Terdalam', desc: 'Perubahan harga waran terendah', icon: 'fa-solid fa-arrow-trend-down', iconClass: 'text-rose-400', badge: '-%', badgeClass: 'border-rose-500/30 bg-rose-500/10 text-rose-400', activeRowClass: 'bg-rose-500/10 text-rose-400' },
+	RATIO: { label: 'Rasio W/Induk', desc: 'Rasio harga waran terhadap induk', icon: 'fa-solid fa-percent', iconClass: 'text-violet-400', badge: '%', badgeClass: 'border-violet-500/30 bg-violet-500/10 text-violet-400', activeRowClass: 'bg-violet-500/10 text-violet-400' },
+	GEAR: { label: 'Gearing Hari Ini', desc: 'Gerak waran dibanding gerak induk', icon: 'fa-solid fa-bolt', iconClass: 'text-amber-400', badge: 'x', badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-400', activeRowClass: 'bg-amber-500/10 text-amber-400' }
+};
+
+// Komentar: Pilihan filter cepat daftar waran.
+const WARRANT_FILTER_META = {
+	ACTIVE: { label: 'Aktif', icon: 'fa-solid fa-fire', activeClass: 'bg-amber-500/20 text-amber-300' },
+	ALL: { label: 'Semua', icon: 'fa-solid fa-layer-group', activeClass: 'bg-sky-500/20 text-sky-300' },
+	UP: { label: 'Naik', icon: 'fa-solid fa-arrow-trend-up', activeClass: 'bg-emerald-500/20 text-emerald-300' },
+	DOWN: { label: 'Turun', icon: 'fa-solid fa-arrow-trend-down', activeClass: 'bg-rose-500/20 text-rose-300' }
+};
 
 let isScanningWarrants = false;
+let warrantCooldownTimer = null;
+let warrantItems = [];
+let warrantFilter = 'ACTIVE';
+let warrantSortKey = 'TURNOVER';
+let warrantMeta = { timestamp: 0, candidates: 0, query: '', fromCache: false };
 
-async function fetchSingleQuoteFlexible(rawSymbol) {
-	const cleanSym = String(rawSymbol || "").trim().toUpperCase().replace(/\.JK$/i, "");
-	if (!cleanSym) return null;
-
-	const yahooSym = `${cleanSym}.JK`;
-
-	try {
-		if (typeof WORKER_URL !== "undefined" && WORKER_URL) {
-			const endpoints = [
-				`${WORKER_URL}?ticker=${encodeURIComponent(yahooSym)}`,
-				`${WORKER_URL}?symbol=${encodeURIComponent(yahooSym)}`
-			];
-
-			for (const url of endpoints) {
-				try {
-					const res = await fetch(url);
-					if (!res.ok) continue;
-					const json = await res.json();
-
-					if (json && json.chart && Array.isArray(json.chart.result) && json.chart.result[0]) {
-						const result = json.chart.result[0];
-						const meta = result.meta || {};
-						const quote = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
-						const closes = Array.isArray(quote.close) ? quote.close.filter((v) => typeof v === "number" && v > 0) : [];
-						const volumes = Array.isArray(quote.volume) ? quote.volume.filter((v) => typeof v === "number" && v >= 0) : [];
-
-						const price = Number(meta.regularMarketPrice || closes[closes.length - 1] || 0);
-						const prevClose = Number(meta.chartPreviousClose || meta.previousClose || (closes.length > 1 ? closes[closes.length - 2] : price) || price);
-						const volume = Number(meta.regularMarketVolume || volumes[volumes.length - 1] || 0);
-
-						if (price > 0) {
-							const changePct = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
-							return {
-								symbol: cleanSym,
-								name: meta.shortName || meta.longName || cleanSym,
-								price,
-								prevClose,
-								changePct,
-								volume
-							};
-						}
-					}
-
-					if (json && typeof json.price === "number" && json.price > 0) {
-						return {
-							symbol: cleanSym,
-							name: json.name || cleanSym,
-							price: Number(json.price),
-							prevClose: Number(json.prevClose || json.price),
-							changePct: Number(json.changePercent || json.changePct || 0),
-							volume: Number(json.volume || 0)
-						};
-					}
-				} catch (errEndpoint) {}
-			}
-		}
-
-		if (typeof fetchRealtimeStockData === "function") {
-			const data = await fetchRealtimeStockData(cleanSym);
-			if (data && Number(data.price || data.close || 0) > 0) {
-				const price = Number(data.price || data.close);
-				const prevClose = Number(data.prevClose || price);
-				const changePct = typeof data.changePercent === "number"
-					? data.changePercent
-					: (prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0);
-				return {
-					symbol: cleanSym,
-					name: data.name || cleanSym,
-					price,
-					prevClose,
-					changePct,
-					volume: Number(data.volume || 0)
-				};
-			}
-		}
-	} catch (e) {}
-
-	return null;
+// Komentar: Memformat angka bulat gaya Indonesia.
+function formatWarrantNumber(value) {
+	return new Intl.NumberFormat('id-ID').format(Math.round(Number(value) || 0));
 }
 
-function renderWarrantCards(items, container, isStillScanning = false) {
-	if (!container) return;
+// Komentar: Memformat nominal secara ringkas (Rb / Jt / M / T).
+function formatWarrantCompact(value) {
+	const abs = Math.abs(Number(value) || 0);
+	const fmt = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 
-	if (!items || items.length === 0) {
-		if (!isStillScanning) {
-			container.innerHTML = `
-				<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">
-					<i class="fa-solid fa-circle-exclamation mb-2 text-xl text-blue-400"></i>
-					<p class="font-bold text-slate-200">Data waran aktif tidak ditemukan untuk kriteria tersebut.</p>
-					<p class="mt-1 text-[11px] text-slate-400">Coba ketik kode saham induk yang memiliki waran aktif (contoh: <span class="font-bold text-blue-400">INET</span>, <span class="font-bold text-blue-400">COIN</span>, <span class="font-bold text-blue-400">WIFI</span>, atau <span class="font-bold text-blue-400">FUTR</span>).</p>
-				</div>
-			`;
+	if (abs >= 1e12) return `Rp ${fmt(abs / 1e12)} T`;
+	if (abs >= 1e9) return `Rp ${fmt(abs / 1e9)} M`;
+	if (abs >= 1e6) return `Rp ${fmt(abs / 1e6)} Jt`;
+	if (abs >= 1e3) return `Rp ${fmt(abs / 1e3)} Rb`;
+	return `Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+}
+
+// Komentar: Memformat volume saham (lembar) menjadi satuan lot yang ringkas.
+function formatWarrantLot(volumeShares) {
+	const lots = Math.max(0, Number(volumeShares) || 0) / 100;
+	const fmt = (n) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+
+	if (lots >= 1e6) return `${fmt(lots / 1e6)} Jt lot`;
+	if (lots >= 1e3) return `${fmt(lots / 1e3)} Rb lot`;
+	return `${Math.round(lots).toLocaleString('id-ID')} lot`;
+}
+
+// Komentar: Menyusun daftar kode waran yang akan dipindai dari ticker.js (atau dari kata kunci pencarian pengguna).
+function getWarrantCandidates(query = '') {
+	const all = typeof getWarrantStockTickers === 'function' ? getWarrantStockTickers() : [];
+	const clean = String(query || '').trim().toUpperCase().replace(/\.JK$/i, '');
+	if (!clean) return all;
+
+	const base = clean.replace(/-W\d*$/i, '');
+	if (base.length < 4) return all.filter(ticker => ticker.startsWith(base));
+
+	const matches = all.filter(ticker => getParentTicker(ticker) === base);
+	if (matches.length > 0) return matches;
+
+	// Induk belum tercatat di daftar: coba kode waran yang lazim agar pencarian manual tetap berfungsi.
+	return [`${base}-W`, `${base}-W2`, `${base}-W3`];
+}
+
+// Komentar: Menjalankan antrean tugas dengan batas jumlah proses paralel agar Worker tidak kebanjiran request.
+async function runWarrantPool(tasks, worker, concurrency = WARRANT_CONCURRENCY) {
+	let cursor = 0;
+	const runners = Array.from({ length: Math.min(concurrency, tasks.length) }, async () => {
+		while (cursor < tasks.length) {
+			const index = cursor++;
+			await worker(tasks[index], index);
 		}
+	});
+	await Promise.all(runners);
+}
+
+// Komentar: Membagi daftar menjadi potongan berukuran tetap.
+function chunkWarrantList(list, size) {
+	const chunks = [];
+	for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
+	return chunks;
+}
+
+// Komentar: Menggabungkan data harga waran dan saham induk menjadi satu item siap tampil.
+function buildWarrantItem(warrant, parent) {
+	const price = Number(warrant.price) || 0;
+	const prevClose = Number(warrant.prevClose) || price;
+	const changePct = Number.isFinite(Number(warrant.changePct)) ? Number(warrant.changePct) : (prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0);
+	const volume = Number(warrant.currentVolume ?? warrant.volume) || 0;
+	const parentPrice = Number(parent?.price) || 0;
+	const parentChange = Number(parent?.changePct) || 0;
+
+	return {
+		symbol: warrant.ticker,
+		parentSymbol: getParentTicker(warrant.ticker),
+		price,
+		prevClose,
+		changePct,
+		volume,
+		turnover: Number(warrant.turnover ?? warrant.currentValuation) || price * volume,
+		volRatio: Number(warrant.volRatio) || 0,
+		dayHigh: Number(warrant.dayHigh) || price,
+		dayLow: Number(warrant.dayLow) || price,
+		parentPrice,
+		parentChange,
+		ratio: parentPrice > 0 ? (price / parentPrice) * 100 : null,
+		gearing: (parentPrice > 0 && Math.abs(parentChange) >= 0.05) ? changePct / parentChange : null
+	};
+}
+
+// Komentar: Memperbarui kartu progres pemindaian (teks, persentase, dan bar).
+function updateWarrantProgress(percent, text) {
+	const box = document.getElementById('warrantProgress');
+	const bar = document.getElementById('warrantProgressBar');
+	const label = document.getElementById('warrantProgressText');
+	const pct = document.getElementById('warrantProgressPct');
+	if (!box) return;
+
+	const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+	box.classList.toggle('hidden', safePercent >= 100);
+	if (bar) bar.style.width = `${Math.max(8, safePercent)}%`;
+	if (label && text) label.innerHTML = text;
+	if (pct) pct.textContent = `${safePercent}%`;
+}
+
+// Komentar: Mengatur tampilan tombol pindai (normal, memindai, atau jeda 10 detik).
+function setWarrantButtonState(mode, seconds = 0) {
+	const btn = document.getElementById('btnScanWarrant');
+	if (!btn) return;
+
+	if (!btn.dataset.defaultHtml) btn.dataset.defaultHtml = btn.innerHTML;
+	const isBusy = mode !== 'idle';
+
+	btn.disabled = isBusy;
+	btn.classList.toggle('cursor-not-allowed', isBusy);
+	btn.classList.toggle('opacity-60', isBusy);
+
+	if (mode === 'scanning') {
+		btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Waran...</span>';
+	} else if (mode === 'cooldown') {
+		btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm"></i><span>Tunggu (${seconds}d)</span>`;
+	} else {
+		btn.innerHTML = btn.dataset.defaultHtml;
+	}
+}
+
+// Komentar: Menjalankan jeda 10 detik pada tombol setelah pemindaian selesai.
+function startWarrantCooldown() {
+	if (warrantCooldownTimer) clearInterval(warrantCooldownTimer);
+
+	let remaining = WARRANT_COOLDOWN_SECONDS;
+	setWarrantButtonState('cooldown', remaining);
+
+	warrantCooldownTimer = setInterval(() => {
+		remaining -= 1;
+		if (remaining > 0) {
+			setWarrantButtonState('cooldown', remaining);
+			return;
+		}
+		clearInterval(warrantCooldownTimer);
+		warrantCooldownTimer = null;
+		setWarrantButtonState('idle');
+	}, 1000);
+}
+
+// Komentar: Membuat Custom Dropdown bergaya Valuasi Matrix untuk urutan daftar waran.
+function buildWarrantDropdown(id, metaMap, activeKey) {
+	const activeMeta = metaMap[activeKey] || Object.values(metaMap)[0];
+
+	const optionsHtml = Object.keys(metaMap).map((key) => {
+		const meta = metaMap[key];
+		const isSelected = key === activeKey;
+		const rowClass = isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80';
+
+		return `
+			<button type="button" onclick="selectWarrantDropdownOption('${id}', '${key}', event)" class="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${rowClass}">
+				<div class="flex min-w-0 items-center gap-2.5">
+					<i class="${meta.icon} ${meta.iconClass} shrink-0 text-sm"></i>
+					<div class="min-w-0">
+						<div class="truncate text-xs font-bold">${meta.label}</div>
+						<div class="truncate text-[10px] text-slate-300">${meta.desc}</div>
+					</div>
+				</div>
+				<div class="flex shrink-0 items-center gap-2">
+					<span class="rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${meta.badgeClass}">${meta.badge}</span>
+					<i class="fa-solid fa-check text-xs ${meta.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+				</div>
+			</button>`;
+	}).join('');
+
+	return `
+		<div id="${id}Wrapper" class="warrant-dropdown custom-dropdown-wrapper relative z-30 w-full">
+			<button type="button" onclick="toggleWarrantDropdown('${id}', event)" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-xs font-bold text-slate-200 shadow-sm transition hover:border-blue-500/50 hover:bg-slate-800/90">
+				<span class="flex min-w-0 items-center gap-2">
+					<i class="${activeMeta.icon} ${activeMeta.iconClass} shrink-0 text-sm"></i>
+					<span class="truncate">${activeMeta.label}</span>
+				</span>
+				<span class="flex shrink-0 items-center gap-2">
+					<span class="rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${activeMeta.badgeClass}">${activeMeta.badge}</span>
+					<i id="${id}Chevron" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
+				</span>
+			</button>
+			<div id="${id}Menu" class="absolute right-0 z-40 mt-2 hidden w-full divide-y divide-slate-800/60 overflow-hidden rounded-xl border border-slate-700/80 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">${optionsHtml}</div>
+		</div>`;
+}
+
+// Komentar: Menutup semua menu Custom Dropdown Waran Tracker.
+function closeWarrantDropdowns() {
+	const menu = document.getElementById('warrantSortDropdownMenu');
+	const chevron = document.getElementById('warrantSortDropdownChevron');
+	if (menu) menu.classList.add('hidden');
+	if (chevron) chevron.classList.remove('rotate-180');
+}
+
+// Komentar: Membuka atau menutup Custom Dropdown urutan waran.
+function toggleWarrantDropdown(id, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const menu = document.getElementById(`${id}Menu`);
+	const chevron = document.getElementById(`${id}Chevron`);
+	if (!menu) return;
+
+	const willOpen = menu.classList.contains('hidden');
+	closeWarrantDropdowns();
+	if (willOpen) {
+		menu.classList.remove('hidden');
+		if (chevron) chevron.classList.add('rotate-180');
+	}
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+}
+
+// Komentar: Memilih satu opsi urutan pada Custom Dropdown waran.
+function selectWarrantDropdownOption(id, key, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	closeWarrantDropdowns();
+	setWarrantSort(key);
+}
+
+if (typeof document !== 'undefined' && !window.warrantDropdownListenerAttached) {
+	window.warrantDropdownListenerAttached = true;
+	document.addEventListener('click', (event) => {
+		if (!event.target.closest('.warrant-dropdown')) closeWarrantDropdowns();
+	});
+}
+
+// Komentar: Mengatur filter cepat (Aktif / Semua / Naik / Turun) lalu merender ulang daftar.
+function setWarrantFilter(key) {
+	warrantFilter = WARRANT_FILTER_META[key] ? key : 'ACTIVE';
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	renderWarrantAll(true);
+}
+
+// Komentar: Mengatur urutan daftar waran.
+function setWarrantSort(key) {
+	warrantSortKey = WARRANT_SORT_META[key] ? key : 'TURNOVER';
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	renderWarrantFilterBar();
+	renderWarrantCards(false);
+}
+
+// Komentar: Menerapkan filter dan urutan aktif pada daftar waran.
+function getVisibleWarrantItems() {
+	const sorters = {
+		TURNOVER: (a, b) => b.turnover - a.turnover,
+		VOLUME: (a, b) => b.volume - a.volume,
+		GAIN: (a, b) => b.changePct - a.changePct,
+		LOSS: (a, b) => a.changePct - b.changePct,
+		RATIO: (a, b) => (b.ratio ?? -1) - (a.ratio ?? -1),
+		GEAR: (a, b) => Math.abs(b.gearing ?? 0) - Math.abs(a.gearing ?? 0)
+	};
+
+	return warrantItems
+		.filter((item) => {
+			if (warrantFilter === 'ACTIVE') return item.volume > 0;
+			if (warrantFilter === 'UP') return item.changePct > 0;
+			if (warrantFilter === 'DOWN') return item.changePct < 0;
+			return true;
+		})
+		.sort(sorters[warrantSortKey] || sorters.TURNOVER);
+}
+
+// Komentar: Merender kartu ringkasan (waran aktif, naik/turun, nilai transaksi, dan waran teraktif).
+function renderWarrantSummary(animate = false) {
+	const box = document.getElementById('warrantSummary');
+	if (!box) return;
+
+	if (warrantItems.length === 0) {
+		box.classList.add('hidden');
 		return;
 	}
 
-	const formatNum = (n) => new Intl.NumberFormat("id-ID").format(Math.round(n || 0));
-	const formatVol = (v) => {
-		if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
-		if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
-		if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`;
-		return formatNum(v);
-	};
+	const active = warrantItems.filter(item => item.volume > 0);
+	const up = warrantItems.filter(item => item.changePct > 0).length;
+	const down = warrantItems.filter(item => item.changePct < 0).length;
+	const moving = up + down;
+	const upShare = moving > 0 ? (up / moving) * 100 : 50;
+	const totalTurnover = warrantItems.reduce((sum, item) => sum + item.turnover, 0);
+	const totalVolume = warrantItems.reduce((sum, item) => sum + item.volume, 0);
+	const top = active.reduce((best, item) => (!best || item.turnover > best.turnover) ? item : best, null);
+	const timeText = warrantMeta.timestamp ? new Date(warrantMeta.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
 
-	container.innerHTML = items.map((item) => {
-		const wPct = item.warrant.changePct || 0;
-		const pPct = item.parent ? (item.parent.changePct || 0) : 0;
-		const wColor = wPct > 0 ? "text-emerald-400" : wPct < 0 ? "text-rose-400" : "text-slate-300";
-		const wBadge = wPct > 0 ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400" : wPct < 0 ? "border-rose-500/30 bg-rose-500/15 text-rose-400" : "border-slate-700 bg-slate-800 text-slate-300";
-		const pColor = pPct > 0 ? "text-emerald-400" : pPct < 0 ? "text-rose-400" : "text-slate-300";
-		const ratioPct = item.parent && item.parent.price > 0
-			? ((item.warrant.price / item.parent.price) * 100).toFixed(2)
-			: "-";
-
-		return `
-			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm transition hover:border-blue-500/40">
-				<div class="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-2.5">
-					<div>
-						<div class="flex items-center gap-2">
-							<span class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-blue-400">${item.warrant.symbol}</span>
-							<span class="rounded border border-slate-700 bg-slate-800/90 px-2 py-0.5 text-[10px] font-bold text-slate-300">Induk: ${item.parentSymbol}</span>
-						</div>
-						<p class="mt-1 truncate text-[10px] text-slate-400">${item.warrant.name}</p>
-					</div>
-					<span class="rounded-lg border px-2.5 py-1 text-xs font-extrabold ${wBadge}">
-						${wPct > 0 ? "+" : ""}${wPct.toFixed(2)}%
-					</span>
-				</div>
-
-				<div class="grid grid-cols-3 gap-2 text-[11px]">
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
-						<span class="block text-[9px] uppercase text-slate-400">Harga Waran</span>
-						<span class="text-xs font-extrabold ${wColor}">Rp ${formatNum(item.warrant.price)}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
-						<span class="block text-[9px] uppercase text-slate-400">Harga Induk</span>
-						<span class="text-xs font-extrabold ${pColor}">${item.parent ? `Rp ${formatNum(item.parent.price)}` : "-"}</span>
-					</div>
-					<div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5">
-						<span class="block text-[9px] uppercase text-slate-400">Rasio W/Induk</span>
-						<span class="text-xs font-extrabold text-blue-400">${ratioPct !== "-" ? `${ratioPct}%` : "-"}</span>
-					</div>
-				</div>
-
-				<div class="flex items-center justify-between pt-0.5 text-[10px] text-slate-300">
-					<span>Vol Waran: <strong class="text-slate-100">${formatVol(item.warrant.volume)}</strong></span>
-					<button type="button" class="flex items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-500/15 px-2.5 py-1 font-bold text-blue-400 transition hover:bg-blue-600 hover:text-slate-100" onclick="selectWarrantParent('${item.parentSymbol}')">
-						<i class="fa-solid fa-chart-line text-[10px]"></i>
-						<span>Analisa ${item.parentSymbol}</span>
-					</button>
+	const topCard = top ? `
+		<button type="button" class="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 text-left transition hover:bg-slate-800/70" onclick="selectTickerFromRadar('${top.symbol}')" title="Buka analisis ${top.symbol}">
+			<div class="flex min-w-0 items-center gap-3">
+				${buildStockLogoHtml(top.parentSymbol, 'h-10 w-10')}
+				<div class="min-w-0">
+					<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-fire text-amber-400"></i>Waran Teraktif</span>
+					<span class="block text-sm font-extrabold text-slate-200">${top.symbol}</span>
 				</div>
 			</div>
-		`;
-	}).join("");
+			<div class="shrink-0 text-right">
+				<span class="block text-sm font-extrabold text-emerald-400">${formatWarrantCompact(top.turnover)}</span>
+				<span class="block text-[10px] font-bold ${top.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${top.changePct >= 0 ? '+' : ''}${top.changePct.toFixed(2)}%</span>
+			</div>
+		</button>` : `
+		<div class="flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 text-[11px] text-slate-400">Belum ada waran dengan transaksi</div>`;
+
+	box.innerHTML = `
+		<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-ticket text-blue-400"></i>Waran Terdeteksi</span>
+			<span class="mt-1 block text-base font-extrabold text-slate-200 lg:text-lg">${warrantItems.length} <span class="text-xs font-bold text-slate-400">waran</span></span>
+			<span class="text-[10px] text-slate-400">${active.length} bertransaksi &middot; ${warrantMeta.fromCache ? 'cache' : 'diperbarui'} ${timeText}</span>
+		</div>
+		<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-scale-balanced text-violet-400"></i>Naik vs Turun</span>
+			<span class="mt-1 block text-base font-extrabold lg:text-lg"><span class="text-emerald-400">${up}</span> <span class="text-xs font-bold text-slate-500">/</span> <span class="text-rose-400">${down}</span></span>
+			<div class="mt-2 flex h-1.5 overflow-hidden rounded-full bg-slate-800" title="${up} naik, ${down} turun">
+				<div class="ff-seg bg-emerald-400" style="--ff-pos:${upShare}%"></div>
+				<div class="ff-seg bg-rose-400" style="--ff-pos:${100 - upShare}%"></div>
+			</div>
+		</div>
+		<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-sack-dollar text-emerald-400"></i>Total Nilai Transaksi</span>
+			<span class="mt-1 block text-base font-extrabold text-slate-200 lg:text-lg">${formatWarrantCompact(totalTurnover)}</span>
+			<span class="text-[10px] text-slate-400">${formatWarrantLot(totalVolume)}</span>
+		</div>
+		${topCard}`;
+	box.classList.remove('hidden');
+	box.classList.toggle('ff-animate', animate);
 }
 
-function selectWarrantParent(parentTicker) {
-	AudioFX.playClick();
-	const searchInput = document.getElementById("stockSearch");
-	if (searchInput) {
-		searchInput.value = parentTicker;
+// Komentar: Merender bar filter (Aktif/Semua/Naik/Turun), chip pencarian, dan dropdown urutan.
+function renderWarrantFilterBar() {
+	const bar = document.getElementById('warrantFilterBar');
+	if (!bar) return;
+
+	if (warrantItems.length === 0) {
+		bar.classList.add('hidden');
+		return;
 	}
-	if (typeof searchStock === "function") {
-		searchStock();
-	}
-	window.scrollTo({ top: 0, behavior: "smooth" });
+
+	const counts = {
+		ACTIVE: warrantItems.filter(item => item.volume > 0).length,
+		ALL: warrantItems.length,
+		UP: warrantItems.filter(item => item.changePct > 0).length,
+		DOWN: warrantItems.filter(item => item.changePct < 0).length
+	};
+
+	const filterButtons = Object.keys(WARRANT_FILTER_META).map((key) => {
+		const meta = WARRANT_FILTER_META[key];
+		const stateClass = warrantFilter === key ? meta.activeClass : 'text-slate-300 hover:text-slate-100';
+		return `
+			<button type="button" class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${stateClass}" onclick="setWarrantFilter('${key}')">
+				<i class="${meta.icon} text-[10px]"></i>${meta.label}
+				<span class="rounded-full bg-slate-950/50 px-1.5 text-[10px]">${counts[key]}</span>
+			</button>`;
+	}).join('');
+
+	const queryChip = warrantMeta.query ? `
+		<button type="button" class="flex items-center justify-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-2.5 text-[11px] font-bold text-blue-400 transition hover:bg-blue-500/20" onclick="clearWarrantSearch()" title="Hapus pencarian">
+			<i class="fa-solid fa-magnifying-glass text-[10px]"></i>${warrantMeta.query}<i class="fa-solid fa-xmark text-[10px]"></i>
+		</button>` : '';
+
+	bar.innerHTML = `
+		<div class="relative z-20 flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5 lg:flex-row lg:items-center lg:justify-between">
+			<div class="flex gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 p-1">${filterButtons}</div>
+			<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+				${queryChip}
+				<div class="w-full sm:w-64">${buildWarrantDropdown('warrantSortDropdown', WARRANT_SORT_META, warrantSortKey)}</div>
+			</div>
+		</div>`;
+	bar.classList.remove('hidden');
 }
 
-async function loadWarrantData(customQuery = "") {
-	if (isScanningWarrants) return;
+// Komentar: Menghapus kata kunci pencarian lalu memindai ulang seluruh waran.
+function clearWarrantSearch() {
+	const input = document.getElementById('warrantSearchInput');
+	if (input) input.value = '';
+	loadWarrantData('');
+}
 
-	const container = document.getElementById("warrant-tracker-list");
-	const btn = document.getElementById("btnScanWarrant");
+// Komentar: Membuat satu kartu waran (harga, induk, volume, rasio, gearing, dan posisi harga harian).
+function buildWarrantCard(item, index, maxRatio) {
+	const isUp = item.changePct > 0;
+	const isDown = item.changePct < 0;
+	const colorClass = isUp ? 'text-emerald-400' : (isDown ? 'text-rose-400' : 'text-slate-300');
+	const badgeClass = isUp ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400' : (isDown ? 'border-rose-500/30 bg-rose-500/15 text-rose-400' : 'border-slate-700 bg-slate-800 text-slate-300');
+	const parentClass = item.parentChange > 0 ? 'text-emerald-400' : (item.parentChange < 0 ? 'text-rose-400' : 'text-slate-300');
+	const hoverClass = isUp ? 'hover:border-emerald-500/40' : (isDown ? 'hover:border-rose-500/40' : 'hover:border-blue-500/40');
+
+	const range = item.dayHigh - item.dayLow;
+	const rangePos = range > 0 ? Math.max(0, Math.min(100, ((item.price - item.dayLow) / range) * 100)) : 50;
+	const rangeRgb = rangePos >= 66 ? '52,211,153' : (rangePos <= 33 ? '251,113,133' : '96,165,250');
+	const rangeNote = range > 0 ? (rangePos >= 66 ? 'Dekat High harian' : (rangePos <= 33 ? 'Dekat Low harian' : 'Di tengah range harian')) : 'Range harian datar';
+
+	const ratioPos = item.ratio === null ? 0 : Math.max(3, Math.min(100, (item.ratio / (maxRatio || 100)) * 100));
+	const gearingText = item.gearing === null ? '-' : `${item.gearing >= 0 ? '' : '-'}${Math.abs(item.gearing).toLocaleString('id-ID', { maximumFractionDigits: 1 })}x`;
+	const gearingClass = item.gearing === null ? 'text-slate-300' : (item.gearing >= 1.5 ? 'text-amber-400' : 'text-slate-200');
+
+	return `
+		<div class="ff-card group relative flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm transition-all duration-200 ${hoverClass}" style="--ff-delay:${Math.min(index, 9) * 45}ms">
+			<div class="flex items-start justify-between gap-3">
+				<div class="flex min-w-0 items-center gap-3">
+					${buildStockLogoHtml(item.parentSymbol, 'h-10 w-10')}
+					<div class="min-w-0">
+						<div class="flex flex-wrap items-center gap-1.5">
+							<span class="rounded-md border border-blue-500/30 bg-blue-500/15 px-2 py-0.5 text-xs font-extrabold text-blue-400">${item.symbol}</span>
+							<span class="rounded border border-slate-700 bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">Induk ${item.parentSymbol}</span>
+						</div>
+						<span class="mt-1 block text-lg font-extrabold leading-none ${colorClass}">Rp ${formatWarrantNumber(item.price)}</span>
+					</div>
+				</div>
+				<span class="shrink-0 rounded-lg border px-2.5 py-1 text-xs font-extrabold ${badgeClass}">${isUp ? '+' : ''}${item.changePct.toFixed(2)}%</span>
+			</div>
+			<div class="grid grid-cols-3 gap-2 text-center">
+				<div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-1.5 py-2">
+					<span class="block text-[9px] uppercase tracking-wide text-slate-400">Volume</span>
+					<span class="block text-[11px] font-bold text-slate-200">${formatWarrantLot(item.volume)}</span>
+				</div>
+				<div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-1.5 py-2">
+					<span class="block text-[9px] uppercase tracking-wide text-slate-400">Nilai</span>
+					<span class="block text-[11px] font-bold text-slate-200">${formatWarrantCompact(item.turnover)}</span>
+				</div>
+				<div class="rounded-lg border border-slate-800/80 bg-slate-950/50 px-1.5 py-2">
+					<span class="block text-[9px] uppercase tracking-wide text-slate-400">Gearing</span>
+					<span class="block text-[11px] font-bold ${gearingClass}">${gearingText}</span>
+				</div>
+			</div>
+			<div>
+				<div class="mb-1 flex items-center justify-between text-[10px]">
+					<span class="text-slate-400">Harga induk <strong class="${parentClass}">${item.parentPrice > 0 ? `Rp ${formatWarrantNumber(item.parentPrice)} (${item.parentChange >= 0 ? '+' : ''}${item.parentChange.toFixed(2)}%)` : '-'}</strong></span>
+					<span class="font-bold text-blue-400">${item.ratio === null ? '-' : `${item.ratio.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`}</span>
+				</div>
+				<div class="relative">
+					<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+						<div class="ff-bar-fill h-full rounded-full bg-blue-400" style="--ff-pos:${ratioPos}%"></div>
+					</div>
+					<span class="ff-dot bg-blue-400" style="--ff-pos:${ratioPos}%;--ff-rgb:96,165,250"></span>
+				</div>
+				<span class="mt-1 block text-right text-[9px] text-slate-400">Rasio harga waran terhadap induk</span>
+			</div>
+			<div>
+				<div class="mb-1 flex items-center justify-between text-[9px] text-slate-400">
+					<span>Low ${formatWarrantNumber(item.dayLow)}</span>
+					<span>${rangeNote}</span>
+					<span>High ${formatWarrantNumber(item.dayHigh)}</span>
+				</div>
+				<div class="relative h-1.5 rounded-full bg-gradient-to-r from-rose-500/50 via-slate-700 to-emerald-500/50">
+					<span class="ff-marker" style="--ff-pos:${rangePos}%;--ff-rgb:${rangeRgb}"></span>
+				</div>
+			</div>
+			<div class="grid grid-cols-2 gap-2">
+				<button type="button" class="flex items-center justify-center gap-1.5 rounded-lg bg-blue-500/20 py-2 text-[10px] font-bold text-blue-400 transition hover:bg-blue-600 hover:text-slate-100 lg:text-xs" onclick="selectTickerFromRadar('${item.symbol}')">
+					<i class="fa-solid fa-chart-line text-[10px]"></i><span>Analisa Waran</span>
+				</button>
+				<button type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 py-2 text-[10px] font-bold text-slate-200 transition hover:bg-slate-700 lg:text-xs" onclick="selectTickerFromRadar('${item.parentSymbol}')">
+					<i class="fa-solid fa-building text-[10px]"></i><span>Analisa Induk</span>
+				</button>
+			</div>
+		</div>`;
+}
+
+// Komentar: Merender daftar kartu waran sesuai filter dan urutan aktif.
+function renderWarrantCards(animate = false) {
+	const container = document.getElementById('warrant-tracker-list');
 	if (!container) return;
 
-	AudioFX.playClick();
-	isScanningWarrants = true;
+	container.classList.toggle('ff-animate', animate);
 
-	if (btn) {
-		btn.disabled = true;
-		btn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Waran...</span>`;
+	const visible = getVisibleWarrantItems();
+	if (visible.length === 0) {
+		container.innerHTML = `
+			<div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-800 bg-slate-900/50 py-10 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">
+				<i class="fa-solid fa-filter-circle-xmark text-xl text-slate-400"></i>
+				<span>Tidak ada waran yang sesuai dengan filter saat ini.</span>
+			</div>`;
+		return;
 	}
 
-	const queryClean = String(customQuery || "").trim().toUpperCase().replace(/\.JK$/i, "");
-	let warrantCandidates = [];
+	const maxRatio = Math.max(100, ...visible.map(item => item.ratio || 0));
+	container.innerHTML = visible.map((item, index) => buildWarrantCard(item, index, maxRatio)).join('');
+}
 
-	if (queryClean) {
-		const baseCode = queryClean.replace(/-W\d*$/i, "");
-		if (queryClean.includes("-W")) {
-			warrantCandidates = [queryClean, `${baseCode}-W`, `${baseCode}-W2`];
-		} else {
-			warrantCandidates = [`${baseCode}-W`, `${baseCode}-W2`, `${baseCode}-W3`];
-		}
-		warrantCandidates = [...new Set(warrantCandidates)];
-	} else {
-		const fromWatchlist = (typeof radarWatchlist !== "undefined" && Array.isArray(radarWatchlist))
-			? radarWatchlist.filter((t) => /-W\d*$/i.test(String(t)))
-			: [];
+// Komentar: Merender ulang seluruh tampilan Waran Tracker (ringkasan, filter, dan kartu).
+function renderWarrantAll(animate = false) {
+	renderWarrantSummary(animate);
+	renderWarrantFilterBar();
+	renderWarrantCards(animate);
+}
 
-		let cachedWarrants = [];
-		try {
-			const saved = JSON.parse(localStorage.getItem("stockid_active_warrants_cache") || "[]");
-			if (Array.isArray(saved)) cachedWarrants = saved;
-		} catch (e) {}
+// Komentar: Menampilkan kerangka kartu berkilau selagi data pertama dimuat.
+function renderWarrantSkeleton() {
+	const container = document.getElementById('warrant-tracker-list');
+	if (!container) return;
 
-		const derivedFromParents = IDX_WARRANT_PARENT_CANDIDATES.map((p) => `${p}-W`);
-		warrantCandidates = [...new Set([...cachedWarrants, ...fromWatchlist, ...derivedFromParents])];
-	}
+	container.classList.remove('ff-animate');
+	container.innerHTML = Array.from({ length: 4 }, () => '<div class="fund-shimmer h-60"></div>').join('');
+}
 
+// Komentar: Menampilkan pesan ketika tidak ada waran yang ditemukan, lengkap dengan petunjuk penyebabnya.
+function renderWarrantEmpty(candidates, query) {
+	const container = document.getElementById('warrant-tracker-list');
+	if (!container) return;
+
+	const sample = candidates.slice(0, 3).map(symbol => `<span class="font-bold text-blue-400">${symbol}</span>`).join(', ');
+	container.classList.remove('ff-animate');
 	container.innerHTML = `
-		<div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">
-			<i class="fa-solid fa-circle-notch animate-spin text-xl text-blue-400"></i>
-			<span>Memindai <strong class="text-blue-400">${warrantCandidates.length}</strong> kandidat waran aktif BEI...</span>
-		</div>
-	`;
+		<div class="space-y-2 rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">
+			<i class="fa-solid fa-circle-exclamation text-xl text-blue-400"></i>
+			<p class="font-bold text-slate-200">Tidak ada data harga waran yang berhasil dimuat${query ? ` untuk "${query}"` : ''}.</p>
+			<p class="text-[11px] leading-relaxed text-slate-400">${candidates.length} kandidat dipindai${sample ? ` (contoh: ${sample})` : ''}. Pastikan Worker harga aktif dan sumber data mendukung simbol waran berakhiran <strong class="text-slate-200">-W</strong>. Anda juga bisa mencari satu emiten, misalnya <strong class="text-blue-400">INET</strong>.</p>
+		</div>`;
+}
 
-	const foundResults = [];
-	const BATCH_SIZE = 8;
-
+// Komentar: Menyimpan hasil pemindaian lengkap ke cache lokal (5 menit) agar tab langsung terisi saat dibuka kembali.
+function saveWarrantCache() {
 	try {
-		for (let i = 0; i < warrantCandidates.length; i += BATCH_SIZE) {
-			const batch = warrantCandidates.slice(i, i + BATCH_SIZE);
-			const batchMatches = await Promise.all(
-				batch.map(async (wSymbol) => {
-					const wQuote = await fetchSingleQuoteFlexible(wSymbol);
-					if (!wQuote || wQuote.price <= 0) return null;
-
-					const parentSymbol = wQuote.symbol.replace(/-W\d*$/i, "");
-					const pQuote = await fetchSingleQuoteFlexible(parentSymbol);
-					return {
-						warrant: wQuote,
-						parentSymbol,
-						parent: pQuote
-					};
-				})
-			);
-
-			const validBatch = batchMatches.filter(Boolean);
-			if (validBatch.length > 0) {
-				foundResults.push(...validBatch);
-				foundResults.sort((a, b) => (b.warrant.volume || 0) - (a.warrant.volume || 0));
-				renderWarrantCards(foundResults, container, true);
-			}
-		}
-
-		if (!queryClean && foundResults.length > 0) {
-			try {
-				localStorage.setItem(
-					"stockid_active_warrants_cache",
-					JSON.stringify(foundResults.map((r) => r.warrant.symbol))
-				);
-			} catch (e) {}
-		}
-
-		renderWarrantCards(foundResults, container, false);
-		if (foundResults.length > 0) {
-			AudioFX.playSuccess();
-		} else {
-			AudioFX.playWarning();
-		}
-	} finally {
-		isScanningWarrants = false;
-		if (btn) {
-			btn.disabled = false;
-			btn.innerHTML = `<i class="fa-solid fa-arrows-rotate text-sm"></i><span>Muat Data Waran</span>`;
-		}
+		localStorage.setItem(WARRANT_CACHE_KEY, JSON.stringify({ timestamp: warrantMeta.timestamp, candidates: warrantMeta.candidates, items: warrantItems }));
+	} catch (error) {
+		console.warn('[Waran] Gagal menyimpan cache:', error);
 	}
 }
+
+// Komentar: Memulihkan hasil pemindaian terakhir dari cache saat tab dibuka (hanya jika masih berumur di bawah 5 menit).
+function restoreWarrantFromCache() {
+	if (warrantItems.length > 0 || isScanningWarrants) return;
+
+	try {
+		const cached = JSON.parse(localStorage.getItem(WARRANT_CACHE_KEY) || 'null');
+		if (!cached || !isCacheValid5Min(cached.timestamp) || !Array.isArray(cached.items) || cached.items.length === 0) return;
+
+		warrantItems = cached.items;
+		warrantMeta = { timestamp: cached.timestamp, candidates: cached.candidates || cached.items.length, query: '', fromCache: true };
+		renderWarrantAll(true);
+	} catch (error) {
+		console.warn('[Waran] Gagal membaca cache:', error);
+	}
+}
+
+// Komentar: Memindai waran aktif BEI dari daftar ticker.js lewat Worker batch (15 emiten per request), lalu melengkapi data saham induknya.
+async function loadWarrantData(customQuery = '') {
+	const startBtn = document.getElementById('btnScanWarrant');
+	if (isScanningWarrants || (startBtn && startBtn.disabled)) return;
+
+	const query = String(customQuery || '').trim().toUpperCase().replace(/\.JK$/i, '');
+	const candidates = getWarrantCandidates(query);
+
+	closeWarrantDropdowns();
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+
+	if (candidates.length === 0) {
+		warrantItems = [];
+		renderWarrantAll(false);
+		renderWarrantEmpty([], query);
+		return;
+	}
+
+	isScanningWarrants = true;
+	setWarrantButtonState('scanning');
+	updateWarrantProgress(2, `Menyiapkan <strong class="text-blue-400">${candidates.length}</strong> kandidat waran...`);
+	if (warrantItems.length === 0) renderWarrantSkeleton();
+
+	const found = [];
+	const parentMap = new Map();
+	let failedChunks = 0;
+
+	try {
+		// Tahap 1: harga waran (0% - 75%)
+		const warrantChunks = chunkWarrantList(candidates, WORKER_BATCH_LIMIT);
+		let doneChunks = 0;
+
+		await runWarrantPool(warrantChunks, async (chunk) => {
+			try {
+				const data = await fetchBatchRealtimeStockData(chunk, true, true);
+				data.forEach((item) => {
+					if (item && item.price > 0 && isWarrantTicker(item.ticker)) found.push(item);
+				});
+			} catch (error) {
+				failedChunks++;
+				console.warn('[Waran] Potongan gagal dipindai:', error);
+			}
+
+			doneChunks++;
+			updateWarrantProgress((doneChunks / warrantChunks.length) * 75, `Memindai harga waran <strong class="text-blue-400">${Math.min(doneChunks * WORKER_BATCH_LIMIT, candidates.length)}/${candidates.length}</strong> &middot; ditemukan <strong class="text-emerald-400">${found.length}</strong>`);
+
+			if (found.length > 0) {
+				warrantItems = found.map(item => buildWarrantItem(item, null));
+				warrantMeta = { timestamp: Date.now(), candidates: candidates.length, query, fromCache: false };
+				renderWarrantAll(false);
+			}
+		});
+
+		if (found.length === 0) {
+			warrantItems = [];
+			renderWarrantAll(false);
+			renderWarrantEmpty(candidates, query);
+			if (typeof AudioFX !== 'undefined') AudioFX.playWarning();
+			return;
+		}
+
+		// Tahap 2: harga saham induk (75% - 100%)
+		const parentCodes = [...new Set(found.map(item => getParentTicker(item.ticker)))];
+		const parentChunks = chunkWarrantList(parentCodes, WORKER_BATCH_LIMIT);
+		let doneParents = 0;
+
+		await runWarrantPool(parentChunks, async (chunk) => {
+			try {
+				const data = await fetchBatchRealtimeStockData(chunk, false, true);
+				data.forEach(item => parentMap.set(normalizeTickerSymbol(item.ticker), item));
+			} catch (error) {
+				console.warn('[Waran] Gagal memuat saham induk:', error);
+			}
+
+			doneParents++;
+			updateWarrantProgress(75 + (doneParents / parentChunks.length) * 25, 'Melengkapi data saham induk...');
+		});
+
+		warrantItems = found.map(item => buildWarrantItem(item, parentMap.get(getParentTicker(item.ticker)) || null));
+		warrantMeta = { timestamp: Date.now(), candidates: candidates.length, query, fromCache: false };
+		renderWarrantAll(true);
+		if (!query) saveWarrantCache();
+
+		if (failedChunks > 0 && typeof showToast === 'function') {
+			showToast(`${failedChunks} potongan data gagal dimuat. Hasil mungkin belum lengkap.`, 'error');
+		}
+		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+	} catch (error) {
+		console.error('[Waran] Pemindaian gagal:', error);
+		if (warrantItems.length === 0) renderWarrantEmpty(candidates, query);
+	} finally {
+		isScanningWarrants = false;
+		updateWarrantProgress(100);
+		startWarrantCooldown();
+	}
+}
+
+window.loadWarrantData = loadWarrantData;
+window.setWarrantFilter = setWarrantFilter;
+window.toggleWarrantDropdown = toggleWarrantDropdown;
+window.selectWarrantDropdownOption = selectWarrantDropdownOption;
+window.clearWarrantSearch = clearWarrantSearch;
 
 // ==========================================
 // 21. JOURNAL TRADING & KANBAN BOARD
@@ -9742,24 +10124,29 @@ function initDividendCalculator() {
 // 23. SMART ALERT, PUSH NOTIFICATION & TELEGRAM BOT
 // ==========================================
 // Komentar: Menjalankan proses Check notification status.
+// Komentar: Menyesuaikan tampilan tombol notifikasi di header Smart Alert sesuai status izin notifikasi browser.
 function checkNotificationStatus() {
 	const btn = document.getElementById('btnToggleNotification');
 	if (!btn) return;
+
+	const baseClass = 'flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border px-6 py-2.5 font-bold shadow-lg transition sm:w-auto';
+
 	if (!("Notification" in window)) {
-		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs"></i> Browser Tidak Mendukung Push`;
+		btn.innerHTML = '<i class="fa-solid fa-bell-slash text-sm"></i><span>Browser Tidak Mendukung Push</span>';
 		btn.disabled = true;
-		btn.className = "text-[10px] lg:text-xs bg-slate-900 text-slate-500 border border-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-not-allowed";
+		btn.className = `${baseClass} cursor-not-allowed border-slate-800 bg-slate-900 text-slate-500 shadow-none`;
 		return;
 	}
+
 	if (Notification.permission === "granted") {
-		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-cyan-400"></i> Notifikasi Push Aktif`;
-		btn.className = "text-[10px] lg:text-xs bg-emerald-500/10 text-cyan-400 border border-emerald-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm cursor-default";
+		btn.innerHTML = '<i class="fa-solid fa-bell text-sm"></i><span>Notifikasi Push Aktif</span>';
+		btn.className = `${baseClass} cursor-default border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shadow-none`;
 	} else if (Notification.permission === "denied") {
-		btn.innerHTML = `<i class="fa-solid fa-bell-slash text-xs text-rose-400"></i> Izin Notifikasi Ditolak`;
-		btn.className = "text-[10px] lg:text-xs bg-rose-500/10 text-rose-400 border border-rose-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
+		btn.innerHTML = '<i class="fa-solid fa-bell-slash text-sm"></i><span>Izin Notifikasi Ditolak</span>';
+		btn.className = `${baseClass} cursor-pointer border-rose-500/40 bg-rose-500/10 text-rose-400 shadow-none hover:bg-rose-500/20`;
 	} else {
-		btn.innerHTML = `<i class="fa-solid fa-bell text-xs text-amber-400"></i> Aktifkan Notifikasi Push`;
-		btn.className = "text-[10px] lg:text-xs bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer";
+		btn.innerHTML = '<i class="fa-solid fa-bell text-sm"></i><span>Aktifkan Notifikasi Push</span>';
+		btn.className = `${baseClass} cursor-pointer border-blue-500 bg-blue-600 text-slate-100 shadow-blue-700/20 hover:bg-blue-500`;
 	}
 }
 
@@ -12434,6 +12821,7 @@ function switchTab(tabName) {
 	if (tabName === 'fundamental') {
 		fetchRealtimeFundamentals(currentTicker);
 	}
+	if (tabName === 'warrant') restoreWarrantFromCache();
 }
 
 const NOTIF_CATEGORY_META = {
