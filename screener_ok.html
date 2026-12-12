@@ -697,6 +697,100 @@
 					animation: none;
 				}
 			}
+			
+			/* Fundamental: animasi loading */
+			@keyframes fundOrbit {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+
+			@keyframes fundShimmer {
+				from {
+					background-position: 200% 0;
+				}
+				to {
+					background-position: -200% 0;
+				}
+			}
+
+			@keyframes fundStripe {
+				from {
+					background-position: 0 0, 0 0;
+				}
+				to {
+					background-position: 28px 0, 0 0;
+				}
+			}
+
+			.fund-orbit {
+				position: relative;
+				display: flex;
+				flex-shrink: 0;
+				align-items: center;
+				justify-content: center;
+				width: 2.75rem;
+				height: 2.75rem;
+				border-radius: 999px;
+				background: rgba(59, 130, 246, 0.12);
+				color: #60a5fa;
+				font-size: 1rem;
+			}
+
+			.fund-orbit::before {
+				content: "";
+				position: absolute;
+				inset: -3px;
+				border: 2px solid transparent;
+				border-top-color: #60a5fa;
+				border-right-color: rgba(96, 165, 250, 0.35);
+				border-radius: 999px;
+				animation: fundOrbit 1s linear infinite;
+			}
+
+			.fund-loadbar {
+				height: 0.375rem;
+				overflow: hidden;
+				border-radius: 999px;
+				background: rgba(30, 41, 59, 0.9);
+			}
+
+			.fund-loadbar__fill {
+				height: 100%;
+				border-radius: 999px;
+				background-image:
+					linear-gradient(135deg, rgba(255, 255, 255, 0.2) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.2) 75%, transparent 75%),
+					linear-gradient(90deg, #3b82f6, #22d3ee);
+				background-size: 28px 28px, 100% 100%;
+				animation: fundStripe 0.8s linear infinite;
+				transition: width 0.5s ease;
+			}
+
+			.fund-shimmer {
+				border: 1px solid rgba(30, 41, 59, 0.9);
+				border-radius: 0.75rem;
+				background: linear-gradient(90deg, rgba(15, 23, 42, 0.6) 25%, rgba(51, 65, 85, 0.45) 50%, rgba(15, 23, 42, 0.6) 75%);
+				background-size: 200% 100%;
+				animation: fundShimmer 1.4s linear infinite;
+			}
+
+			body.light-mode .fund-loadbar {
+				background: rgba(203, 213, 225, 0.8);
+			}
+
+			body.light-mode .fund-shimmer {
+				border-color: rgba(203, 213, 225, 0.9);
+				background: linear-gradient(90deg, rgba(226, 232, 240, 0.7) 25%, rgba(248, 250, 252, 0.95) 50%, rgba(226, 232, 240, 0.7) 75%);
+				background-size: 200% 100%;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.fund-orbit::before,
+				.fund-loadbar__fill,
+				.fund-shimmer {
+					animation: none;
+				}
+			}
 
 			@keyframes vipModalEntrance {
 				0% {
@@ -1472,7 +1566,7 @@
 					</div>
 				</div>
 
-								<!-- 3.2.5 Tab 5 (Aliran Dana): Foreign Flow Radar (Estimasi Net Buy / Net Sell Asing) -->
+				<!-- 3.2.5 Tab 5 (Aliran Dana): Foreign Flow Radar (Estimasi Net Buy / Net Sell Asing) -->
 				<!-- Komentar: Memantau estimasi akumulasi dan distribusi dana asing harian lengkap dengan ringkasan pasar, filter, urutan, dan indikator posisi harga. -->
 				<div id="tabContent-foreign" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
@@ -1484,14 +1578,7 @@
 							<p class="mt-1 text-xs text-slate-300">Pemantauan estimasi akumulasi dan distribusi dana asing berdasarkan turnover, posisi harga penutupan, dan lonjakan volume.</p>
 						</div>
 						<div class="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-							<div class="relative">
-								<select id="foreignFlowDepthSelect" class="w-full cursor-pointer appearance-none rounded-lg border border-slate-700 bg-slate-900 py-2.5 pl-3.5 pr-9 text-xs font-bold text-slate-200 shadow-inner outline-none transition hover:border-slate-600 focus:border-blue-500 sm:w-auto" title="Jumlah emiten yang dipindai">
-									<option value="60">Cepat (60 emiten)</option>
-									<option value="120" selected>Standar (120 emiten)</option>
-									<option value="240">Mendalam (240 emiten)</option>
-								</select>
-								<i class="fa-solid fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
-							</div>
+							<div id="foreignFlowDepthDropdown" class="w-full sm:w-60"></div>
 							<button id="btnStartForeignFlow" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="loadForeignFlowData()">
 								<i class="fa-solid fa-play text-sm"></i>
 								<span>Mulai Pindai Flow</span>

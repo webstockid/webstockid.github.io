@@ -4089,6 +4089,25 @@ function exportTradingCard() {
 // ==========================================
 const FUNDAMENTAL_CACHE_TTL_MS = 30 * 60 * 1000;
 
+// Komentar: URL Worker fundamental milik sendiri (sangat disarankan). Isi setelah deploy, contoh: 'https://stockid-fundamental.nama-akun.workers.dev'
+const FUNDAMENTAL_API_URL = '';
+
+// Komentar: Daftar proxy publik cadangan; dicoba bergantian dengan jeda singkat agar tidak membebani satu layanan.
+const FUNDAMENTAL_PROXY_SOURCES = [
+	{ name: 'sec-bridge', build: (target, encoded) => `https://sec-bridge.accespy-mail.workers.dev/?target=${encoded}` },
+	{ name: 'codetabs', build: (target, encoded) => `https://api.codetabs.com/v1/proxy?quest=${encoded}` },
+	{ name: 'allorigins', build: (target, encoded) => `https://api.allorigins.win/raw?url=${encoded}` },
+	{ name: 'corsproxy', build: (target, encoded) => `https://corsproxy.io/?url=${encoded}` },
+	{ name: 'jina', build: (target) => `https://r.jina.ai/${target}` }
+];
+
+// Komentar: Langkah pemuatan yang ditampilkan pada animasi loading.
+const FUNDAMENTAL_LOAD_STEPS = [
+	{ key: 'history', label: 'Harga, dividen &amp; rentang 52 minggu' },
+	{ key: 'annual', label: 'Laporan keuangan tahunan' },
+	{ key: 'quarterly', label: 'Laporan keuangan kuartalan' }
+];
+
 // Komentar: Daftar item laporan keuangan Yahoo Finance yang diminta beserta nama alias internalnya.
 const FUNDAMENTAL_FIELD_ALIAS = {
 	TotalRevenue: 'revenue',
@@ -4116,7 +4135,7 @@ const FUNDAMENTAL_COLORS = {
 };
 
 const fundamentalCache = new Map();
-let fundamentalState = { ticker: '', period: 'annual', data: null, token: 0, tvTicker: '' };
+let fundamentalState = { ticker: '', period: 'annual', data: null, token: 0, tvTicker: '', steps: {}, diagnostics: [], startedAt: 0 };
 
 // Komentar: Mengamankan teks sebelum disisipkan ke dalam HTML.
 function escapeFundamentalHtml(value) {
@@ -4157,30 +4176,95 @@ function formatFundamentalRatio(value) {
 	return `${value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 }
 
-// Komentar: Mengambil JSON dari URL Yahoo Finance lewat beberapa proxy sekaligus dan memakai yang pertama berhasil.
-async function fetchFundamentalJson(targetUrl, validate, timeoutMs = 9000) {
-	const encoded = encodeURIComponent(targetUrl);
+// Komentar: Mencatat alasan kegagalan sebuah sumber data agar bisa ditampilkan sebagai detail teknis.
+function recordFundamentalDiagnostic(label, source, message) {
+	fundamentalState.diagnostics.push({ label, source, message });
+}
 
-	const request = async (url, unwrap) => {
-		const controller = new AbortController();
-		const timer = setTimeout(() => controller.abort(), timeoutMs);
+// Komentar: Mengurai teks respons menjadi JSON; juga menangani pembungkus teks dari layanan seperti r.jina.ai.
+function parseFundamentalPayload(text) {
+	try {
+		return JSON.parse(text);
+	} catch (error) {
+		const start = text.indexOf('{');
+		const end = text.lastIndexOf('}');
+		if (start < 0 || end <= start) return null;
 		try {
-			const res = await fetch(url, { signal: controller.signal });
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const payload = await res.json();
-			const json = unwrap ? unwrap(payload) : payload;
-			if (!validate(json)) throw new Error('Respons tidak valid');
-			return json;
-		} finally {
-			clearTimeout(timer);
+			return JSON.parse(text.slice(start, end + 1));
+		} catch (innerError) {
+			return null;
 		}
-	};
+	}
+}
 
-	return Promise.any([
-		request(`https://corsproxy.io/?url=${encoded}`),
-		request(`https://api.codetabs.com/v1/proxy?quest=${encoded}`),
-		request(`https://api.allorigins.win/get?url=${encoded}`, (payload) => JSON.parse(payload.contents))
-	]);
+// Komentar: Mengambil JSON dari satu proxy dengan batas waktu dan validasi struktur respons.
+async function fetchViaFundamentalSource(source, targetUrl, validate, timeoutMs) {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+	try {
+		const res = await fetch(source.build(targetUrl, encodeURIComponent(targetUrl)), { signal: controller.signal });
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+		const json = parseFundamentalPayload(await res.text());
+		if (!json) throw new Error('bukan JSON');
+		if (!validate(json)) throw new Error('struktur tidak sesuai');
+		return json;
+	} catch (error) {
+		throw new Error(error.name === 'AbortError' ? 'timeout' : error.message);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+// Komentar: Mencoba seluruh proxy secara bertahap (jeda 700 ms) dan memakai respons valid yang pertama datang.
+function fetchFundamentalJson(targetUrl, validate, label, timeoutMs = 8000, staggerMs = 700) {
+	return new Promise((resolve, reject) => {
+		let settled = false;
+		let failedCount = 0;
+		const timers = [];
+
+		FUNDAMENTAL_PROXY_SOURCES.forEach((source, index) => {
+			timers.push(setTimeout(async () => {
+				if (settled) return;
+
+				try {
+					const json = await fetchViaFundamentalSource(source, targetUrl, validate, timeoutMs);
+					if (settled) return;
+					settled = true;
+					timers.forEach(clearTimeout);
+					resolve(json);
+				} catch (error) {
+					recordFundamentalDiagnostic(label, source.name, error.message);
+					failedCount++;
+					if (failedCount === FUNDAMENTAL_PROXY_SOURCES.length && !settled) {
+						settled = true;
+						reject(new Error('Semua sumber gagal'));
+					}
+				}
+			}, index * staggerMs));
+		});
+	});
+}
+
+// Komentar: Mengambil seluruh data dari Worker fundamental milik sendiri (jalur paling stabil) bila URL-nya sudah diisi.
+async function fetchFundamentalFromApi(ticker) {
+	if (!FUNDAMENTAL_API_URL) return null;
+
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), 15000);
+	try {
+		const res = await fetch(`${FUNDAMENTAL_API_URL}?symbol=${encodeURIComponent(ticker)}`, { signal: controller.signal });
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+		const json = await res.json();
+		if (!json || json.ok !== true) throw new Error(json?.error || 'respons tidak valid');
+		return json;
+	} catch (error) {
+		throw new Error(error.name === 'AbortError' ? 'timeout' : error.message);
+	} finally {
+		clearTimeout(timer);
+	}
 }
 
 // Komentar: Menggabungkan hasil timeseries Yahoo menjadi daftar periode laporan (urut dari terlama ke terbaru).
@@ -4216,14 +4300,14 @@ async function fetchFundamentalStatements(yahooSymbol, prefix, yearsBack) {
 	const symbol = encodeURIComponent(yahooSymbol);
 	const url = `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${symbol}?symbol=${symbol}&type=${types}&merge=false&period1=${period1}&period2=${period2}`;
 
-	const json = await fetchFundamentalJson(url, data => Array.isArray(data?.timeseries?.result));
+	const json = await fetchFundamentalJson(url, data => Array.isArray(data?.timeseries?.result), prefix === 'annual' ? 'Laporan tahunan' : 'Laporan kuartalan');
 	return mergeFundamentalPeriods(json.timeseries.result, prefix);
 }
 
 // Komentar: Mengambil riwayat harga bulanan 10 tahun beserta riwayat dividen dan rentang 52 minggu.
 async function fetchFundamentalPriceHistory(yahooSymbol) {
 	const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1mo&range=10y&events=div`;
-	const json = await fetchFundamentalJson(url, data => Array.isArray(data?.chart?.result) && Boolean(data.chart.result[0]));
+	const json = await fetchFundamentalJson(url, data => Array.isArray(data?.chart?.result) && Boolean(data.chart.result[0]), 'Harga & dividen');
 	const result = json.chart.result[0];
 
 	const closes = result.indicators?.quote?.[0]?.close || [];
@@ -4240,11 +4324,77 @@ async function fetchFundamentalPriceHistory(yahooSymbol) {
 	return {
 		prices,
 		dividends,
+		name: result.meta?.longName || result.meta?.shortName || '',
 		currency: result.meta?.currency || 'IDR',
 		lastPrice: Number(result.meta?.regularMarketPrice) || (prices.length ? prices[prices.length - 1].close : 0),
 		high52: Number(result.meta?.fiftyTwoWeekHigh) || (last12.length ? Math.max(...last12) : 0),
 		low52: Number(result.meta?.fiftyTwoWeekLow) || (last12.length ? Math.min(...last12) : 0)
 	};
+}
+
+// Komentar: Mengambil harga dan rentang 52 minggu dari Worker harga utama aplikasi sebagai cadangan terakhir (tanpa dividen).
+async function fetchFundamentalWorkerQuote(yahooSymbol) {
+	if (typeof WORKER_URL === 'undefined' || !WORKER_URL) throw new Error('Worker harga tidak tersedia');
+
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), 7000);
+	try {
+		const res = await fetch(`${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}`, { signal: controller.signal });
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+		const result = (await res.json())?.chart?.result?.[0];
+		if (!result) throw new Error('struktur tidak sesuai');
+
+		const closes = result.indicators?.quote?.[0]?.close || [];
+		const prices = (result.timestamp || [])
+			.map((ts, index) => ({ time: ts * 1000, close: closes[index] }))
+			.filter(point => typeof point.close === 'number' && point.close > 0);
+		const lastPrice = Number(result.meta?.regularMarketPrice) || (prices.length ? prices[prices.length - 1].close : 0);
+		if (!lastPrice) throw new Error('harga kosong');
+
+		const values = prices.map(point => point.close);
+		return {
+			prices,
+			dividends: [],
+			name: result.meta?.longName || result.meta?.shortName || '',
+			currency: result.meta?.currency || 'IDR',
+			lastPrice,
+			high52: Number(result.meta?.fiftyTwoWeekHigh) || (values.length ? Math.max(...values) : 0),
+			low52: Number(result.meta?.fiftyTwoWeekLow) || (values.length ? Math.min(...values) : 0),
+			source: 'worker'
+		};
+	} catch (error) {
+		throw new Error(error.name === 'AbortError' ? 'timeout' : error.message);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+// Komentar: Menghitung return harga untuk beberapa horizon (1B, 3B, 6B, 1T, 3T, 5T) dari riwayat harga yang tersedia.
+function buildFundamentalReturns(prices) {
+	if (!prices || prices.length < 2) return { labels: [], values: [], colors: [] };
+
+	const horizons = [['1B', 1], ['3B', 3], ['6B', 6], ['1T', 12], ['3T', 36], ['5T', 60]];
+	const latest = prices[prices.length - 1];
+	const earliestTime = prices[0].time;
+	const labels = [];
+	const values = [];
+	const colors = [];
+
+	horizons.forEach(([label, months]) => {
+		const targetTime = latest.time - months * 30.4 * 86400 * 1000;
+		if (earliestTime > targetTime + 45 * 86400 * 1000) return;
+
+		const base = prices.find(point => point.time >= targetTime) || prices[0];
+		if (!base || base.close <= 0) return;
+
+		const change = ((latest.close - base.close) / base.close) * 100;
+		labels.push(label);
+		values.push(Number(change.toFixed(2)));
+		colors.push(change >= 0 ? FUNDAMENTAL_COLORS.emerald : FUNDAMENTAL_COLORS.rose);
+	});
+
+	return { labels, values, colors };
 }
 
 // Komentar: Menghitung metrik valuasi, profitabilitas, solvabilitas, dividen, dan pertumbuhan dari data mentah.
@@ -4383,7 +4533,7 @@ function buildFundamentalBarChart(labels, series, formatter) {
 		const delay = (i * series.length + j) * 40;
 
 		return `
-			<rect class="fund-bar ${value < 0 ? 'fund-bar-neg' : ''}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" fill="${item.color}" style="animation-delay:${delay}ms">
+			<rect class="fund-bar ${value < 0 ? 'fund-bar-neg' : ''}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" fill="${item.colors?.[i] || item.color}" style="animation-delay:${delay}ms">
 				<title>${escapeFundamentalHtml(item.name)} ${escapeFundamentalHtml(label)}: ${formatter(value, true)}</title>
 			</rect>`;
 	}).join('')).join('');
@@ -4557,6 +4707,7 @@ function buildFundamentalHero(data, metrics) {
 					${buildStockLogoHtml(data.ticker, 'h-12 w-12')}
 					<div>
 						<span class="block text-lg font-extrabold text-slate-200">${escapeFundamentalHtml(data.ticker)}</span>
+						${history?.name ? `<span class="block max-w-[16rem] truncate text-[11px] text-slate-400">${escapeFundamentalHtml(history.name)}</span>` : ''}
 						<span class="block text-xs text-slate-300">${metrics.price ? `Rp ${metrics.price.toLocaleString('id-ID')}` : 'Harga belum tersedia'} ${changeHtml}</span>
 					</div>
 				</div>
@@ -4671,7 +4822,7 @@ function renderFundamentalContent() {
 	const highlights = hasStatements ? buildFundamentalHighlights(metrics) : '';
 	const notice = hasStatements ? '' : `
 		<div class="fund-fade flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-400">
-			<span><i class="fa-solid fa-triangle-exclamation mr-2"></i>Laporan keuangan emiten ini belum tersedia dari sumber data. Grafik harga dan dividen tetap ditampilkan.</span>
+			<span><i class="fa-solid fa-triangle-exclamation mr-2"></i>Laporan keuangan belum dapat dimuat dari sumber yang tersedia. Data harga tetap ditampilkan.${FUNDAMENTAL_API_URL ? '' : ' Pasang Worker fundamental (lihat panduan) agar laporan keuangan dimuat stabil.'}</span>
 			<button type="button" class="rounded-lg border border-amber-500/40 px-3 py-1.5 font-bold transition hover:bg-amber-500/20" onclick="toggleTradingViewFundamental(true)">Buka Detail TradingView</button>
 		</div>`;
 
@@ -4690,6 +4841,11 @@ function renderFundamentalContent() {
 		</div>
 		${buildFundamentalTable(periods, period)}` : '';
 
+	const returnsData = buildFundamentalReturns(data.history?.prices || []);
+	const returnsSeries = [{ name: 'Return Harga', color: C.emerald, colors: returnsData.colors, values: returnsData.values }];
+	const returnsCard = returnsData.labels.length >= 2
+		? buildFundamentalChartCard('Return Harga per Periode', 'fa-solid fa-percent', 'text-emerald-400', 'B = bulan, T = tahun', [{ name: 'Naik', color: C.emerald }, { name: 'Turun', color: C.rose }], buildFundamentalBarChart(returnsData.labels, returnsSeries, axisPercent))
+		: '';
 	const priceCard = priceSlice.length >= 2
 		? buildFundamentalChartCard('Tren Harga 5 Tahun', 'fa-solid fa-chart-line', 'text-blue-400', 'Harga penutupan bulanan', priceSeries, buildFundamentalLineChart(priceLabels, priceSeries, (value) => value.toLocaleString('id-ID', { maximumFractionDigits: 0 }), true))
 		: '';
@@ -4701,10 +4857,10 @@ function renderFundamentalContent() {
 		${highlights ? `<div class="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">${highlights}</div>` : ''}
 		${statementCharts}
 		${hasStatements ? '' : dividendSeries[0].values.length ? buildFundamentalChartCard('Dividen per Saham', 'fa-solid fa-hand-holding-dollar', 'text-violet-400', 'Total dividen per tahun', dividendSeries, buildFundamentalBarChart(dividendYears.map(String), dividendSeries, axisRupiah)) : ''}
-		${priceCard}
+		${(priceCard || returnsCard) ? `<div class="grid grid-cols-1 gap-3 ${priceCard && returnsCard ? 'lg:grid-cols-2' : ''}">${priceCard}${returnsCard}</div>` : ''}
 		<p class="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-900/40 p-3 text-[10px] leading-relaxed text-slate-400 lg:text-xs">
 			<i class="fa-solid fa-circle-info mt-0.5"></i>
-			<span>Sumber data: Yahoo Finance (laporan keuangan, harga, dan dividen). Penilaian pada kotak metrik bersifat indikatif dan bukan rekomendasi investasi. Data dapat tertunda atau tidak lengkap untuk sebagian emiten.</span>
+			<span>Sumber data: ${escapeFundamentalHtml(data.source || 'Yahoo Finance')}. Penilaian pada kotak metrik bersifat indikatif dan bukan rekomendasi investasi. Data dapat tertunda atau tidak lengkap untuk sebagian emiten.</span>
 		</p>`;
 }
 
@@ -4773,17 +4929,155 @@ function resetTradingViewFundamental() {
 	fundamentalState.tvTicker = '';
 }
 
-// Komentar: Menggambar kerangka kartu saat data fundamental sedang dimuat.
-function renderFundamentalSkeleton(content) {
+// Komentar: Menggambar kartu animasi loading beserta daftar langkah pemuatan (diperbarui di tempat tanpa menggambar ulang seluruh kartu).
+function renderFundamentalLoader(ticker) {
+	const content = document.getElementById('fundamentalContent');
+	if (!content) return;
+
 	content.innerHTML = `
-		<div class="animate-pulse space-y-3">
-			<div class="h-28 rounded-xl border border-slate-800 bg-slate-900/60"></div>
-			<div class="grid grid-cols-2 gap-3 md:grid-cols-4">${Array.from({ length: 8 }, () => '<div class="h-20 rounded-xl border border-slate-800 bg-slate-900/60"></div>').join('')}</div>
-			<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">${Array.from({ length: 4 }, () => '<div class="h-60 rounded-xl border border-slate-800 bg-slate-900/60"></div>').join('')}</div>
+		<div class="fund-fade rounded-xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg">
+			<div class="flex items-center gap-4">
+				<span class="fund-orbit"><i class="fa-solid fa-chart-line"></i></span>
+				<div class="min-w-0 flex-1">
+					<h4 class="text-sm font-extrabold text-slate-200">Memuat data fundamental <span class="text-blue-400">${escapeFundamentalHtml(ticker)}</span></h4>
+					<p class="mt-0.5 text-[11px] text-slate-300">Mengambil harga, dividen, dan laporan keuangan dari beberapa sumber...</p>
+				</div>
+				<span id="fundamentalLoaderPercent" class="text-xs font-extrabold text-blue-400">0%</span>
+			</div>
+			<div class="fund-loadbar mt-4"><div id="fundamentalLoaderBar" class="fund-loadbar__fill" style="width: 8%"></div></div>
+			<ul id="fundamentalLoaderSteps" class="mt-4 space-y-2.5"></ul>
+		</div>
+		<div class="grid grid-cols-2 gap-3 md:grid-cols-4">${Array.from({ length: 8 }, () => '<div class="fund-shimmer h-20"></div>').join('')}</div>
+		<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">${Array.from({ length: 4 }, () => '<div class="fund-shimmer h-56"></div>').join('')}</div>`;
+
+	updateFundamentalLoader();
+}
+
+// Komentar: Memperbarui daftar langkah, persentase, dan bar progres pada animasi loading.
+function updateFundamentalLoader() {
+	const list = document.getElementById('fundamentalLoaderSteps');
+	if (!list) return;
+
+	const icons = {
+		pending: '<span class="h-2 w-2 rounded-full bg-slate-600"></span>',
+		running: '<i class="fa-solid fa-circle-notch animate-spin text-[11px] text-blue-400"></i>',
+		done: '<i class="fa-solid fa-circle-check text-xs text-emerald-400"></i>',
+		failed: '<i class="fa-solid fa-circle-xmark text-xs text-rose-400"></i>'
+	};
+	const stateText = { pending: 'Menunggu', running: 'Memuat...', done: 'Selesai', failed: 'Tidak tersedia' };
+
+	list.innerHTML = FUNDAMENTAL_LOAD_STEPS.map((step) => {
+		const status = fundamentalState.steps[step.key] || 'pending';
+		const textClass = status === 'failed' ? 'text-rose-400' : (status === 'done' ? 'text-slate-200' : 'text-slate-300');
+		return `
+			<li class="flex items-center justify-between gap-3 text-[11px]">
+				<span class="flex items-center gap-2.5"><span class="flex h-4 w-4 items-center justify-center">${icons[status]}</span><span class="${textClass}">${step.label}</span></span>
+				<span class="text-[10px] text-slate-400">${stateText[status]}</span>
+			</li>`;
+	}).join('');
+
+	const finished = FUNDAMENTAL_LOAD_STEPS.filter(step => ['done', 'failed'].includes(fundamentalState.steps[step.key])).length;
+	const percent = Math.round((finished / FUNDAMENTAL_LOAD_STEPS.length) * 100);
+	const bar = document.getElementById('fundamentalLoaderBar');
+	const percentLabel = document.getElementById('fundamentalLoaderPercent');
+	if (bar) bar.style.width = `${Math.max(8, percent)}%`;
+	if (percentLabel) percentLabel.textContent = `${percent}%`;
+}
+
+// Komentar: Mengubah status satu langkah pemuatan lalu memperbarui animasi loading.
+function setFundamentalStep(key, status) {
+	fundamentalState.steps[key] = status;
+	updateFundamentalLoader();
+}
+
+// Komentar: Menampilkan kartu error lengkap dengan detail teknis per sumber agar penyebab kegagalan mudah dilacak.
+function renderFundamentalError(ticker, message = '') {
+	const content = document.getElementById('fundamentalContent');
+	if (!content) return;
+
+	const details = fundamentalState.diagnostics.slice(0, 24).map(item => `
+		<li class="flex items-start justify-between gap-3 border-t border-slate-800/80 py-1.5 first:border-t-0">
+			<span class="text-slate-300">${escapeFundamentalHtml(item.label)} &middot; ${escapeFundamentalHtml(item.source)}</span>
+			<span class="shrink-0 text-rose-400">${escapeFundamentalHtml(item.message)}</span>
+		</li>`).join('');
+
+	content.innerHTML = `
+		<div class="fund-fade space-y-4 rounded-xl border border-rose-500/20 bg-rose-500/5 p-6 text-center">
+			<span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-lg text-rose-400"><i class="fa-solid fa-plug-circle-xmark"></i></span>
+			<div>
+				<p class="text-sm font-bold text-rose-400">Data fundamental ${escapeFundamentalHtml(ticker)} belum dapat dimuat</p>
+				<p class="mx-auto mt-1 max-w-xl text-[11px] leading-relaxed text-slate-300">${escapeFundamentalHtml(message) || 'Seluruh sumber data publik tidak merespons. '}${FUNDAMENTAL_API_URL ? '' : 'Untuk hasil yang stabil, pasang Worker fundamental (lihat panduan) lalu isi konstanta FUNDAMENTAL_API_URL.'}</p>
+			</div>
+			<div class="flex flex-wrap justify-center gap-2">
+				<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-blue-400 transition hover:bg-slate-700" onclick="fetchRealtimeFundamentals('${escapeFundamentalHtml(ticker)}', true)"><i class="fa-solid fa-rotate-right mr-1"></i>Coba Lagi</button>
+				<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700" onclick="toggleTradingViewFundamental(true)">Buka TradingView</button>
+			</div>
+			${details ? `
+				<details class="mx-auto max-w-xl rounded-lg border border-slate-800 bg-slate-950/40 p-3 text-left text-[10px]">
+					<summary class="cursor-pointer font-bold text-slate-300">Detail teknis (${fundamentalState.diagnostics.length} percobaan)</summary>
+					<ul class="mt-2">${details}</ul>
+				</details>` : ''}
 		</div>`;
 }
 
-// Komentar: Memuat dan merender fundamental emiten (laporan keuangan, valuasi, dividen, grafik); data di-cache 30 menit.
+// Komentar: Mengumpulkan seluruh data fundamental: Worker sendiri lebih dulu, lalu proxy publik, lalu cadangan harga dari Worker utama.
+async function loadFundamentalBundle(ticker, symbol) {
+	const bundle = { annual: [], quarterly: [], history: null, source: 'Yahoo Finance (via proxy publik)' };
+	const hasUsableData = () => bundle.annual.length > 0 || bundle.quarterly.length > 0 || Boolean(bundle.history);
+
+	if (FUNDAMENTAL_API_URL) {
+		FUNDAMENTAL_LOAD_STEPS.forEach(step => setFundamentalStep(step.key, 'running'));
+		try {
+			const api = await fetchFundamentalFromApi(ticker);
+			bundle.annual = Array.isArray(api.annual) ? api.annual : [];
+			bundle.quarterly = Array.isArray(api.quarterly) ? api.quarterly : [];
+			bundle.history = (api.history && Array.isArray(api.history.prices)) ? api.history : null;
+
+			setFundamentalStep('annual', bundle.annual.length ? 'done' : 'failed');
+			setFundamentalStep('quarterly', bundle.quarterly.length ? 'done' : 'failed');
+			setFundamentalStep('history', bundle.history ? 'done' : 'failed');
+
+			if (hasUsableData()) {
+				bundle.source = 'Worker Fundamental (Yahoo Finance)';
+				return bundle;
+			}
+		} catch (error) {
+			recordFundamentalDiagnostic('Worker Fundamental', 'api', error.message);
+		}
+	}
+
+	FUNDAMENTAL_LOAD_STEPS.forEach(step => setFundamentalStep(step.key, 'running'));
+	const workerQuote = fetchFundamentalWorkerQuote(symbol).catch((error) => {
+		recordFundamentalDiagnostic('Harga', 'worker utama', error.message);
+		return null;
+	});
+
+	const runStep = (key, promise) => promise
+		.then((value) => {
+			bundle[key] = value;
+			setFundamentalStep(key, (Array.isArray(value) ? value.length > 0 : Boolean(value)) ? 'done' : 'failed');
+		})
+		.catch(() => setFundamentalStep(key, 'failed'));
+
+	await Promise.all([
+		runStep('annual', fetchFundamentalStatements(symbol, 'annual', 8)),
+		runStep('quarterly', fetchFundamentalStatements(symbol, 'quarterly', 4)),
+		runStep('history', fetchFundamentalPriceHistory(symbol))
+	]);
+
+	if (!bundle.history) {
+		const quote = await workerQuote;
+		if (quote) {
+			bundle.history = quote;
+			setFundamentalStep('history', 'done');
+			bundle.source = (bundle.annual.length || bundle.quarterly.length) ? 'Yahoo Finance (laporan) dan Worker harga utama' : 'Worker harga utama';
+		}
+	}
+
+	return bundle;
+}
+
+// Komentar: Memuat dan merender fundamental emiten (laporan keuangan, valuasi, dividen, grafik); hasil di-cache di memori.
 async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 	const content = document.getElementById('fundamentalContent');
 	const tab = document.getElementById('tabContent-fundamental');
@@ -4794,69 +5088,61 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 
 	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
 	const token = ++fundamentalState.token;
-	const tickerChanged = fundamentalState.ticker !== cleanTicker;
 
-	fundamentalState.ticker = cleanTicker;
-	if (tickerChanged) resetTradingViewFundamental();
+	try {
+		if (fundamentalState.ticker !== cleanTicker) resetTradingViewFundamental();
+		fundamentalState.ticker = cleanTicker;
 
-	if (/-W\d*$/i.test(cleanTicker)) {
-		const parent = getParentTicker(cleanTicker);
-		content.innerHTML = `
-			<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center">
-				<i class="fa-solid fa-ticket text-2xl text-slate-400"></i>
-				<p class="text-xs text-slate-300 lg:text-sm">Data fundamental tidak tersedia untuk waran. Gunakan emiten induknya.</p>
-				<button type="button" class="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-2 text-xs font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" onclick="selectTickerFromRadar('${parent}')">Buka ${parent}</button>
-			</div>`;
-		return;
-	}
+		if (/-W\d*$/i.test(cleanTicker)) {
+			const parent = getParentTicker(cleanTicker);
+			content.innerHTML = `
+				<div class="fund-fade space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center">
+					<i class="fa-solid fa-ticket text-2xl text-slate-400"></i>
+					<p class="text-xs text-slate-300 lg:text-sm">Data fundamental tidak tersedia untuk waran. Gunakan emiten induknya.</p>
+					<button type="button" class="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-2 text-xs font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" onclick="selectTickerFromRadar('${parent}')">Buka ${parent}</button>
+				</div>`;
+			return;
+		}
 
-	const cached = fundamentalCache.get(cleanTicker);
-	if (!forceRefresh && cached && Date.now() - cached.timestamp < FUNDAMENTAL_CACHE_TTL_MS) {
-		fundamentalState.data = cached.data;
+		const cached = fundamentalCache.get(cleanTicker);
+		if (!forceRefresh && cached && Date.now() - cached.timestamp < cached.ttl) {
+			fundamentalState.data = cached.data;
+			renderFundamentalContent();
+			return;
+		}
+
+		fundamentalState.diagnostics = [];
+		fundamentalState.steps = {};
+		renderFundamentalLoader(cleanTicker);
+
+		const bundle = await loadFundamentalBundle(cleanTicker, toYahooTickerSymbol(cleanTicker));
+		if (token !== fundamentalState.token) return;
+
+		if (bundle.annual.length === 0 && bundle.quarterly.length === 0 && !bundle.history) {
+			renderFundamentalError(cleanTicker);
+			return;
+		}
+
+		const stockRef = (typeof globalStockData !== 'undefined' && globalStockData && normalizeTickerSymbol(globalStockData.ticker || '') === cleanTicker) ? globalStockData : null;
+		const data = {
+			ticker: cleanTicker,
+			annual: bundle.annual,
+			quarterly: bundle.quarterly,
+			history: bundle.history,
+			source: bundle.source,
+			price: Number(stockRef?.price) || bundle.history?.lastPrice || 0,
+			currency: bundle.annual[bundle.annual.length - 1]?.currency || bundle.quarterly[bundle.quarterly.length - 1]?.currency || bundle.history?.currency || 'IDR'
+		};
+
+		const hasStatements = bundle.annual.length > 0 || bundle.quarterly.length > 0;
+		fundamentalCache.set(cleanTicker, { data, timestamp: Date.now(), ttl: hasStatements ? FUNDAMENTAL_CACHE_TTL_MS : 2 * 60 * 1000 });
+		fundamentalState.data = data;
 		renderFundamentalContent();
-		return;
+		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
+	} catch (error) {
+		console.error('[Fundamental] Gagal memuat atau merender:', error);
+		if (token === fundamentalState.token) renderFundamentalError(cleanTicker, `Terjadi kesalahan: ${error.message}.`);
 	}
-
-	renderFundamentalSkeleton(content);
-
-	const symbol = toYahooTickerSymbol(cleanTicker);
-	const [annualResult, quarterlyResult, historyResult] = await Promise.allSettled([
-		fetchFundamentalStatements(symbol, 'annual', 8),
-		fetchFundamentalStatements(symbol, 'quarterly', 4),
-		fetchFundamentalPriceHistory(symbol)
-	]);
-	if (token !== fundamentalState.token) return;
-
-	const annual = annualResult.status === 'fulfilled' ? annualResult.value : [];
-	const quarterly = quarterlyResult.status === 'fulfilled' ? quarterlyResult.value : [];
-	const history = historyResult.status === 'fulfilled' ? historyResult.value : null;
-
-	if (annual.length === 0 && quarterly.length === 0 && !history) {
-		content.innerHTML = `
-			<div class="space-y-3 rounded-xl border border-rose-500/20 bg-rose-500/5 py-10 text-center">
-				<p class="text-xs font-semibold text-rose-400 lg:text-sm">Gagal memuat data fundamental ${escapeFundamentalHtml(cleanTicker)}. Coba lagi atau lihat detail TradingView.</p>
-				<div class="flex flex-wrap justify-center gap-2">
-					<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-blue-400 transition hover:bg-slate-700" onclick="fetchRealtimeFundamentals('${cleanTicker}', true)"><i class="fa-solid fa-rotate-right mr-1"></i>Coba Lagi</button>
-					<button type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700" onclick="toggleTradingViewFundamental(true)">Buka TradingView</button>
-				</div>
-			</div>`;
-		return;
-	}
-
-	const stockRef = (typeof globalStockData !== 'undefined' && globalStockData && normalizeTickerSymbol(globalStockData.ticker || '') === cleanTicker) ? globalStockData : null;
-	const data = {
-		ticker: cleanTicker,
-		annual,
-		quarterly,
-		history,
-		price: Number(stockRef?.price) || history?.lastPrice || 0,
-		currency: annual[annual.length - 1]?.currency || quarterly[quarterly.length - 1]?.currency || history?.currency || 'IDR'
-	};
-
-	fundamentalCache.set(cleanTicker, { data, timestamp: Date.now() });
-	fundamentalState.data = data;
-	renderFundamentalContent();
-	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 }
 
 window.setFundamentalPeriod = setFundamentalPeriod;
@@ -6207,13 +6493,20 @@ const FOREIGN_FLOW_NOMINAL_META = {
 	RIBU: { label: 'Ribu', activeClass: 'border-slate-400/50 bg-slate-500/20 text-slate-200' }
 };
 
-// Komentar: Pilihan urutan daftar Asing Flow.
-const FOREIGN_FLOW_SORT_OPTIONS = {
-	FLOW: 'Nominal Flow Terbesar',
-	CHANGE: 'Kenaikan Harga Tertinggi',
-	DROP: 'Penurunan Harga Terdalam',
-	VOLUME: 'Volume Terbesar',
-	RATIO: 'Lonjakan Volume Tertinggi'
+// Komentar: Metadata Custom Dropdown pilihan urutan daftar Asing Flow.
+const FOREIGN_FLOW_SORT_META = {
+	FLOW: { label: 'Nominal Flow', desc: 'Net flow terbesar lebih dulu', icon: 'fa-solid fa-sack-dollar', iconClass: 'text-emerald-400', badge: 'Flow', badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400', activeRowClass: 'bg-emerald-500/10 text-emerald-400' },
+	CHANGE: { label: 'Kenaikan Harga', desc: 'Perubahan harga tertinggi', icon: 'fa-solid fa-arrow-trend-up', iconClass: 'text-sky-400', badge: '+%', badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-400', activeRowClass: 'bg-sky-500/10 text-sky-400' },
+	DROP: { label: 'Penurunan Harga', desc: 'Perubahan harga terendah', icon: 'fa-solid fa-arrow-trend-down', iconClass: 'text-rose-400', badge: '-%', badgeClass: 'border-rose-500/30 bg-rose-500/10 text-rose-400', activeRowClass: 'bg-rose-500/10 text-rose-400' },
+	VOLUME: { label: 'Volume', desc: 'Volume transaksi terbesar', icon: 'fa-solid fa-chart-column', iconClass: 'text-blue-400', badge: 'Lot', badgeClass: 'border-blue-500/30 bg-blue-500/10 text-blue-400', activeRowClass: 'bg-blue-500/10 text-blue-400' },
+	RATIO: { label: 'Lonjakan Volume', desc: 'Rasio volume tertinggi', icon: 'fa-solid fa-bolt', iconClass: 'text-amber-400', badge: 'x', badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-400', activeRowClass: 'bg-amber-500/10 text-amber-400' }
+};
+
+// Komentar: Metadata Custom Dropdown kedalaman pemindaian (jumlah emiten yang dipindai).
+const FOREIGN_FLOW_DEPTH_META = {
+	60: { label: 'Cepat', desc: 'Pindai 60 emiten, paling singkat', icon: 'fa-solid fa-bolt', iconClass: 'text-amber-400', badge: '60', badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-400', activeRowClass: 'bg-amber-500/10 text-amber-400' },
+	120: { label: 'Standar', desc: 'Pindai 120 emiten, seimbang', icon: 'fa-solid fa-gauge-high', iconClass: 'text-blue-400', badge: '120', badgeClass: 'border-blue-500/30 bg-blue-500/10 text-blue-400', activeRowClass: 'bg-blue-500/10 text-blue-400' },
+	240: { label: 'Mendalam', desc: 'Pindai 240 emiten, paling lengkap', icon: 'fa-solid fa-magnifying-glass-chart', iconClass: 'text-violet-400', badge: '240', badgeClass: 'border-violet-500/30 bg-violet-500/10 text-violet-400', activeRowClass: 'bg-violet-500/10 text-violet-400' }
 };
 
 let foreignFlowCacheItems = [];
@@ -6221,6 +6514,7 @@ let foreignFlowTypeFilter = 'ALL';
 let foreignFlowNominalFilter = 'ALL';
 let foreignFlowSortKey = 'FLOW';
 let foreignFlowSearchQuery = '';
+let foreignFlowDepth = FOREIGN_FLOW_DEFAULT_DEPTH;
 let foreignFlowScanInProgress = false;
 let foreignFlowMeta = { timestamp: 0, scanned: 0, fromCache: false };
 
@@ -6425,6 +6719,7 @@ function applyForeignFlowCache(cached) {
 
 // Komentar: Memulihkan hasil pindai terakhir dari cache saat aplikasi dibuka agar tab langsung berisi data.
 function restoreForeignFlowFromCache() {
+	renderForeignFlowDepthDropdown();
 	if (foreignFlowCacheItems.length > 0) return;
 
 	const cached = readForeignFlowCache(0);
@@ -6606,17 +6901,13 @@ function renderForeignFlowFilterBar() {
 			</button>`;
 	}).join('');
 
-	const sortOptions = Object.keys(FOREIGN_FLOW_SORT_OPTIONS).map(key => `<option value="${key}" ${foreignFlowSortKey === key ? 'selected' : ''}>${FOREIGN_FLOW_SORT_OPTIONS[key]}</option>`).join('');
 	const safeQuery = String(foreignFlowSearchQuery).replace(/[^A-Za-z0-9-]/g, '');
 
 	bar.innerHTML = `
-		<div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+		<div class="relative z-20 space-y-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
 			<div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
 				<div class="flex gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">${typeButtons}</div>
-				<div class="relative">
-					<select class="w-full cursor-pointer appearance-none rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-3 pr-8 text-[11px] font-bold text-slate-200 outline-none transition focus:border-blue-500" onchange="setForeignFlowSort(this.value)">${sortOptions}</select>
-					<i class="fa-solid fa-arrow-down-wide-short pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
-				</div>
+				${buildForeignFlowDropdown('foreignFlowSortDropdown', FOREIGN_FLOW_SORT_META, foreignFlowSortKey)}
 				<div class="relative">
 					<i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400"></i>
 					<input type="text" value="${safeQuery}" maxlength="8" placeholder="Cari kode emiten..." class="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-8 pr-3 text-[11px] font-bold uppercase text-slate-200 outline-none transition placeholder:normal-case placeholder:font-medium focus:border-blue-500" oninput="setForeignFlowSearch(this.value)">
@@ -6625,6 +6916,108 @@ function renderForeignFlowFilterBar() {
 			<div class="scrollbar-thin flex gap-2 overflow-x-auto pb-0.5">${nominalButtons}</div>
 		</div>`;
 	bar.classList.remove('hidden');
+}
+
+// Komentar: Membuat Custom Dropdown bergaya Valuasi Matrix (tombol, menu, ikon, badge, dan tanda centang).
+function buildForeignFlowDropdown(id, metaMap, activeKey) {
+	const activeMeta = metaMap[activeKey] || Object.values(metaMap)[0];
+
+	const optionsHtml = Object.keys(metaMap).map((key) => {
+		const meta = metaMap[key];
+		const isSelected = String(key) === String(activeKey);
+		const rowClass = isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80';
+
+		return `
+			<button type="button" onclick="selectForeignFlowDropdownOption('${id}', '${key}', event)" class="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${rowClass}">
+				<div class="flex min-w-0 items-center gap-2.5">
+					<i class="${meta.icon} ${meta.iconClass} shrink-0 text-sm"></i>
+					<div class="min-w-0">
+						<div class="truncate text-xs font-bold">${meta.label}</div>
+						<div class="truncate text-[10px] text-slate-300">${meta.desc}</div>
+					</div>
+				</div>
+				<div class="flex shrink-0 items-center gap-2">
+					<span class="rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${meta.badgeClass}">${meta.badge}</span>
+					<i class="fa-solid fa-check text-xs ${meta.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+				</div>
+			</button>`;
+	}).join('');
+
+	return `
+		<div id="${id}Wrapper" class="ff-dropdown custom-dropdown-wrapper relative z-30 w-full">
+			<button type="button" onclick="toggleForeignFlowDropdown('${id}', event)" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-xs font-bold text-slate-200 shadow-sm transition hover:border-blue-500/50 hover:bg-slate-800/90">
+				<span class="flex min-w-0 items-center gap-2">
+					<i class="${activeMeta.icon} ${activeMeta.iconClass} shrink-0 text-sm"></i>
+					<span class="truncate">${activeMeta.label}</span>
+				</span>
+				<span class="flex shrink-0 items-center gap-2">
+					<span class="rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${activeMeta.badgeClass}">${activeMeta.badge}</span>
+					<i id="${id}Chevron" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
+				</span>
+			</button>
+			<div id="${id}Menu" class="absolute right-0 z-40 mt-2 hidden w-full divide-y divide-slate-800/60 overflow-hidden rounded-xl border border-slate-700/80 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">${optionsHtml}</div>
+		</div>`;
+}
+
+// Komentar: Merender dropdown kedalaman pemindaian pada header tab Asing Flow.
+function renderForeignFlowDepthDropdown() {
+	const box = document.getElementById('foreignFlowDepthDropdown');
+	if (box) box.innerHTML = buildForeignFlowDropdown('foreignFlowDepthDropdown', FOREIGN_FLOW_DEPTH_META, foreignFlowDepth);
+}
+
+// Komentar: Menutup semua menu Custom Dropdown Asing Flow.
+function closeForeignFlowDropdowns() {
+	['foreignFlowDepthDropdown', 'foreignFlowSortDropdown'].forEach((id) => {
+		const menu = document.getElementById(`${id}Menu`);
+		const chevron = document.getElementById(`${id}Chevron`);
+		if (menu) menu.classList.add('hidden');
+		if (chevron) chevron.classList.remove('rotate-180');
+	});
+}
+
+// Komentar: Membuka atau menutup satu Custom Dropdown Asing Flow.
+function toggleForeignFlowDropdown(id, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const menu = document.getElementById(`${id}Menu`);
+	const chevron = document.getElementById(`${id}Chevron`);
+	if (!menu) return;
+
+	const willOpen = menu.classList.contains('hidden');
+	closeForeignFlowDropdowns();
+	if (willOpen) {
+		menu.classList.remove('hidden');
+		if (chevron) chevron.classList.add('rotate-180');
+	}
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
+}
+
+// Komentar: Memilih satu opsi pada Custom Dropdown (kedalaman pindai atau urutan daftar).
+function selectForeignFlowDropdownOption(id, key, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	closeForeignFlowDropdowns();
+
+	if (id === 'foreignFlowDepthDropdown') {
+		foreignFlowDepth = FOREIGN_FLOW_DEPTH_META[key] ? Number(key) : FOREIGN_FLOW_DEFAULT_DEPTH;
+		renderForeignFlowDepthDropdown();
+		if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	} else if (id === 'foreignFlowSortDropdown') {
+		setForeignFlowSort(key);
+	}
+}
+
+if (typeof document !== 'undefined' && !window.foreignFlowDropdownListenerAttached) {
+	window.foreignFlowDropdownListenerAttached = true;
+	document.addEventListener('click', (event) => {
+		if (!event.target.closest('.ff-dropdown')) closeForeignFlowDropdowns();
+	});
 }
 
 // Komentar: Membuat satu kartu emiten Asing Flow (arah, nominal, intensitas, turnover, volume, dan posisi harga penutupan).
@@ -6637,8 +7030,8 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 	const intensityPct = maxAbsFlow > 0 ? Math.max(4, (Math.abs(flow) / maxAbsFlow) * 100) : 0;
 
 	const theme = isBuy
-		? { rgb: '52,211,153', stripe: 'bg-emerald-400', border: 'hover:border-emerald-500/40', text: 'text-emerald-400', bar: 'bg-emerald-400', badge: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400', icon: 'fa-arrow-trend-up', sign: '+', label: 'NET BUY' }
-		: { rgb: '251,113,133', stripe: 'bg-rose-400', border: 'hover:border-rose-500/40', text: 'text-rose-400', bar: 'bg-rose-400', badge: 'border-rose-500/30 bg-rose-500/15 text-rose-400', icon: 'fa-arrow-trend-down', sign: '-', label: 'NET SELL' };
+		? { rgb: '52,211,153', border: 'hover:border-emerald-500/40', text: 'text-emerald-400', bar: 'bg-emerald-400', badge: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400', icon: 'fa-arrow-trend-up', sign: '+', label: 'NET BUY' }
+		: { rgb: '251,113,133', border: 'hover:border-rose-500/40', text: 'text-rose-400', bar: 'bg-rose-400', badge: 'border-rose-500/30 bg-rose-500/15 text-rose-400', icon: 'fa-arrow-trend-down', sign: '-', label: 'NET SELL' };
 
 	let clvNote = 'Close di tengah range harian';
 	let clvRgb = '96,165,250';
@@ -6652,8 +7045,7 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 	}
 
 	return `
-		<div class="ff-card group relative flex flex-col gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/75 p-4 pl-5 shadow-sm transition-all duration-200 ${theme.border}" style="--ff-delay:${Math.min(index, 9) * 45}ms">
-			<span class="absolute inset-y-0 left-0 w-1 ${theme.stripe}"></span>
+		<div class="ff-card group relative flex flex-col gap-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900/75 p-4 shadow-sm transition-all duration-200 ${theme.border}" style="--ff-delay:${Math.min(index, 9) * 45}ms">
 			<div class="flex items-start justify-between gap-3">
 				<div class="flex min-w-0 items-center gap-3">
 					<span class="w-6 shrink-0 text-center text-[11px] font-extrabold text-slate-500">#${rank}</span>
@@ -6778,7 +7170,9 @@ function setForeignFlowFilter(group, value) {
 
 // Komentar: Mengganti urutan daftar Asing Flow.
 function setForeignFlowSort(value) {
-	foreignFlowSortKey = FOREIGN_FLOW_SORT_OPTIONS[value] ? value : 'FLOW';
+	foreignFlowSortKey = FOREIGN_FLOW_SORT_META[value] ? value : 'FLOW';
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	renderForeignFlowFilterBar();
 	renderForeignFlowCards(false);
 }
 
@@ -6858,8 +7252,8 @@ async function loadForeignFlowData(forceRefresh = false) {
 
 	if (foreignFlowScanInProgress || (startBtn && startBtn.disabled)) return [];
 
-	const depthSelect = document.getElementById('foreignFlowDepthSelect');
-	const depth = Math.max(15, parseInt(depthSelect?.value, 10) || FOREIGN_FLOW_DEFAULT_DEPTH);
+	const depth = Math.max(15, Number(foreignFlowDepth) || FOREIGN_FLOW_DEFAULT_DEPTH);
+	closeForeignFlowDropdowns();
 
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
@@ -6971,6 +7365,8 @@ window.setForeignFlowFilter = setForeignFlowFilter;
 window.setForeignFlowSort = setForeignFlowSort;
 window.setForeignFlowSearch = setForeignFlowSearch;
 window.renderFilteredForeignFlow = renderFilteredForeignFlow;
+window.toggleForeignFlowDropdown = toggleForeignFlowDropdown;
+window.selectForeignFlowDropdownOption = selectForeignFlowDropdownOption;
 
 // ==========================================
 // 17. VALUASI MATRIX & 52-WEEK RANGE SCREENER
