@@ -7139,11 +7139,11 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 			</div>
 			<div>
 				<div class="flex items-end justify-between gap-2">
-					<span class="text-lg font-extrabold leading-none ${theme.text}">${theme.sign}${formatForeignFlowNominal(flow)}</span>
+					<span class="text-md font-extrabold leading-none ${theme.text}">${theme.sign}${formatForeignFlowNominal(flow)}</span>
 					<span class="text-[10px] text-slate-400">Estimasi net flow</span>
 				</div>
 				<div class="relative mt-2.5">
-					<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+					<div class="h-1.5 overflow-hidden rounded-full bg-gradient-to-r bg-slate-800">
 						<div class="ff-bar-fill h-full rounded-full ${theme.bar}" style="--ff-pos:${intensityPct}%"></div>
 					</div>
 					<span class="ff-dot ${theme.bar}" style="--ff-pos:${intensityPct}%;--ff-rgb:${theme.rgb}"></span>
@@ -7175,10 +7175,9 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 				<span class="mt-1 block text-right text-[9px] text-slate-400">Bobot partisipasi asing ${Number(stock.foreignWeight || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</span>
 			</div>
 			<button type="button" onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
-					<span>Buka Chart & Detail AI</span>
-					<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
-				</button>
-			
+				<span>Buka Chart & Detail AI</span>
+				<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
+			</button>
 		</div>`;
 }
 
