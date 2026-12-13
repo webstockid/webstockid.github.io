@@ -7174,7 +7174,7 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 				</div>
 				<span class="mt-1 block text-right text-[9px] text-slate-400">Bobot partisipasi asing ${Number(stock.foreignWeight || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</span>
 			</div>
-			<button onclick="selectTickerFromRadar('${ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
+			<button onclick="selectTickerFromRadar('${stock.ticker}')" class="mt-4 w-full bg-blue-500/20 hover:bg-blue-600 text-blue-400 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-2.5 rounded-xl border border-blue-700 hover:border-blue-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 				<span>Buka Chart & Detail AI</span>
 				<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 			</button>
