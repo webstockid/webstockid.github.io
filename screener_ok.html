@@ -791,6 +791,26 @@
 					animation: none;
 				}
 			}
+			
+			/* Tombol aksi terkunci: abu-abu selama proses dan jeda tunggu */
+			.action-btn-locked,
+			.action-btn-locked:hover {
+				border-color: #334155 !important;
+				background: #1e293b !important;
+				background-image: none !important;
+				box-shadow: none !important;
+				color: #e2e8f0 !important;
+				cursor: not-allowed !important;
+				opacity: 0.75;
+			}
+
+			body.light-mode .action-btn-locked,
+			body.light-mode .action-btn-locked:hover {
+				border-color: #cbd5e1 !important;
+				background: #e2e8f0 !important;
+				background-image: none !important;
+				color: #475569 !important;
+			}
 
 			@keyframes vipModalEntrance {
 				0% {

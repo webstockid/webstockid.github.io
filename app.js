@@ -23,7 +23,7 @@ let isForeignFlowLoading = false;
 let isValuationLoading = false;
 let foreignFlowCooldownTimer = null;
 let valuationCooldownTimer = null;
-let backtestCooldownTimer = null;
+//let backtestCooldownTimer = null;
 let isBacktestCooldown = false;
 let globalMarqueeRefreshTimer = null;
 
@@ -1214,6 +1214,64 @@ document.addEventListener('mouseover', function(e) {
 		}
 	}
 });
+
+const ACTION_BUTTON_COOLDOWN_SECONDS = 10;
+const actionButtonTimers = new WeakMap();
+
+// Komentar: Mengunci tombol aksi (disabled dan abu-abu) dengan label tertentu; tampilan asli disimpan agar dapat dipulihkan persis.
+function lockActionButton(btn, labelHtml = '') {
+	if (!btn) return;
+
+	if (btn.dataset.originalHtml === undefined) btn.dataset.originalHtml = btn.innerHTML;
+	btn.disabled = true;
+	btn.classList.add('action-btn-locked');
+	if (labelHtml) btn.innerHTML = labelHtml;
+}
+
+// Komentar: Membuka kunci tombol aksi lalu mengembalikan label aslinya.
+function unlockActionButton(btn) {
+	if (!btn) return;
+
+	const timer = actionButtonTimers.get(btn);
+	if (timer) {
+		clearInterval(timer);
+		actionButtonTimers.delete(btn);
+	}
+
+	btn.disabled = false;
+	btn.classList.remove('action-btn-locked');
+	if (btn.dataset.originalHtml !== undefined) {
+		btn.innerHTML = btn.dataset.originalHtml;
+		delete btn.dataset.originalHtml;
+	}
+}
+
+// Komentar: Menjalankan jeda tunggu pada tombol (abu-abu, ikon jam pasir, hitung mundur) lalu membuka kuncinya kembali.
+function startActionButtonCooldown(btn, seconds = ACTION_BUTTON_COOLDOWN_SECONDS, onFinish = null) {
+	if (!btn) {
+		if (onFinish) setTimeout(onFinish, seconds * 1000);
+		return;
+	}
+
+	const existingTimer = actionButtonTimers.get(btn);
+	if (existingTimer) clearInterval(existingTimer);
+
+	let remaining = seconds;
+	const renderLabel = () => lockActionButton(btn, `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${remaining}d)</span>`);
+	renderLabel();
+
+	const timer = setInterval(() => {
+		remaining -= 1;
+		if (remaining > 0) {
+			renderLabel();
+			return;
+		}
+
+		unlockActionButton(btn);
+		if (onFinish) onFinish();
+	}, 1000);
+	actionButtonTimers.set(btn, timer);
+}
 
 // Komentar: Menjalankan proses Apply global button gradients.
 function applyGlobalButtonGradients() {
@@ -5086,6 +5144,10 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 	// Tab tersembunyi: tunda pemuatan sampai tab dibuka agar tidak membuang request.
 	if (tab.classList.contains('hidden')) return;
 
+	const refreshBtn = document.getElementById('btnRefreshFundamental');
+	if (forceRefresh && refreshBtn && refreshBtn.disabled) return;
+	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memuat...</span>');
+
 	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
 	const token = ++fundamentalState.token;
 
@@ -5142,6 +5204,8 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 	} catch (error) {
 		console.error('[Fundamental] Gagal memuat atau merender:', error);
 		if (token === fundamentalState.token) renderFundamentalError(cleanTicker, `Terjadi kesalahan: ${error.message}.`);
+	} finally {
+		if (forceRefresh) startActionButtonCooldown(refreshBtn);
 	}
 }
 
@@ -5531,10 +5595,19 @@ function setNewsFilter(key) {
 	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
 }
 
+// Komentar: Mencari tombol Segarkan pada tab News.
+function getNewsRefreshButton() {
+	return document.getElementById('btnRefreshNews') || document.querySelector("#tabContent-news button[onclick*='fetchStockNews(currentTicker']");
+}
+
 // Komentar: Memuat berita dan aksi korporasi emiten dari tiga kueri RSS, menandai kategorinya, lalu menyusun satu linimasa terbaru.
 async function fetchStockNews(ticker, forceRefresh = false) {
 	const container = document.getElementById('newsContainer');
 	if (!container) return;
+
+	const refreshBtn = getNewsRefreshButton();
+	if (forceRefresh && refreshBtn && refreshBtn.disabled) return;
+	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-xs"></i><span>Memuat...</span>');
 
 	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
 	const token = ++newsFeedState.token;
@@ -5598,6 +5671,8 @@ async function fetchStockNews(ticker, forceRefresh = false) {
 					<i class="fa-solid fa-rotate-right mr-1 text-xs"></i> Coba Lagi
 				</button>
 			</div>`;
+	} finally {
+		if (forceRefresh) startActionButtonCooldown(refreshBtn);
 	}
 }
 
@@ -7202,28 +7277,21 @@ function updateForeignFlowProgress(done, total) {
 	if (pct) pct.textContent = `${percent}%`;
 }
 
-// Komentar: Mengatur tampilan tombol Pindai/Segarkan (normal, memindai, atau jeda pendinginan).
+// Komentar: Mengatur tampilan tombol Pindai/Segarkan (normal, memindai, atau jeda tunggu) dengan gaya abu-abu saat terkunci.
 function setForeignFlowButtonsState(mode, seconds = 0) {
 	const startBtn = document.getElementById('btnStartForeignFlow');
 	const refreshBtn = document.getElementById('btnRefreshForeignFlow');
-	const isBusy = mode !== 'idle';
 
-	if (startBtn && !startBtn.dataset.defaultHtml) startBtn.dataset.defaultHtml = startBtn.innerHTML;
-
-	[startBtn, refreshBtn].filter(Boolean).forEach((btn) => {
-		btn.disabled = isBusy;
-		btn.classList.toggle('cursor-not-allowed', isBusy);
-		btn.classList.toggle('opacity-60', isBusy);
-	});
-
-	if (!startBtn) return;
-	if (mode === 'scanning') {
-		startBtn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Flow...</span>';
-	} else if (mode === 'cooldown') {
-		startBtn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`;
-	} else {
-		startBtn.innerHTML = startBtn.dataset.defaultHtml;
+	if (mode === 'idle') {
+		unlockActionButton(startBtn);
+		unlockActionButton(refreshBtn);
+		return;
 	}
+
+	lockActionButton(refreshBtn);
+	lockActionButton(startBtn, mode === 'scanning'
+		? '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Flow...</span>'
+		: `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`);
 }
 
 // Komentar: Menjalankan jeda pendinginan tombol setelah pemindaian selesai agar request tidak menumpuk.
@@ -7265,6 +7333,7 @@ async function loadForeignFlowData(forceRefresh = false) {
 		const cached = readForeignFlowCache(depth);
 		if (cached) {
 			applyForeignFlowCache(cached);
+			startForeignFlowCooldown();
 			return cached.data;
 		}
 	}
@@ -8615,40 +8684,14 @@ function selectBacktestOption(inputId, value, label, dropdownId, evt) {
 	}
 }
 
-// Komentar: Menjalankan proses Start backtest cooldown.
-function startBacktestCooldown(btn, defaultBtnHtml, seconds = 3) {
-	if (backtestCooldownTimer) {
-		clearInterval(backtestCooldownTimer);
-		backtestCooldownTimer = null;
-	}
+const BACKTEST_COOLDOWN_SECONDS = 5;
 
-	let remaining = seconds;
+// Komentar: Menjalankan jeda 5 detik pada tombol Backtest (abu-abu, disabled) setelah simulasi selesai.
+function startBacktestCooldown(btn, seconds = BACKTEST_COOLDOWN_SECONDS) {
 	isBacktestCooldown = true;
-
-	if (btn) {
-		btn.disabled = true;
-		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${remaining}d)`;
-	}
-
-	backtestCooldownTimer = setInterval(() => {
-		remaining -= 1;
-		if (remaining > 0) {
-			if (btn) {
-				btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${remaining}d)`;
-			}
-		} else {
-			clearInterval(backtestCooldownTimer);
-			backtestCooldownTimer = null;
-			isBacktestCooldown = false;
-
-			if (btn) {
-				btn.disabled = false;
-				btn.classList.remove('cursor-not-allowed', 'opacity-75');
-				btn.innerHTML = defaultBtnHtml;
-			}
-		}
-	}, 1000);
+	startActionButtonCooldown(btn, seconds, () => {
+		isBacktestCooldown = false;
+	});
 }
 
 // Komentar: Menjalankan proses Bind backtest cooldown wrapper.
@@ -8707,14 +8750,7 @@ async function runBacktestEngine() {
 	const btn = document.querySelector("#tabContent-backtest button[onclick='runBacktestEngine()']");
 	if (!container || !strategyEl || !periodEl) return;
 
-	if (btn && btn.disabled) return;
-
-	if (btn && !btn.dataset.defaultHtml) {
-		btn.dataset.defaultHtml = btn.innerHTML;
-	}
-	const defaultBtnHtml = (btn && btn.dataset.defaultHtml)
-		? btn.dataset.defaultHtml
-		: `<i class="fa-solid fa-play text-xs"></i> Jalankan Backtest`;
+	if (isBacktestCooldown || (btn && btn.disabled)) return;
 
 	const strategy = strategyEl.value;
 	const period = parseInt(periodEl.value, 10) || 30;
@@ -8727,11 +8763,7 @@ async function runBacktestEngine() {
 	};
 	const strategyTitle = strategyLabels[strategy] || strategy.replace('_', ' ').toUpperCase();
 
-	if (btn) {
-		btn.disabled = true;
-		btn.classList.add('cursor-not-allowed', 'opacity-75');
-		btn.innerHTML = `<i class="fa-solid fa-circle-notch text-sm animate-spin text-blue-400"></i> Menguji Historis...`;
-	}
+	lockActionButton(btn, '<i class="fa-solid fa-circle-notch text-sm animate-spin"></i><span>Menguji Historis...</span>');
 
 	container.innerHTML = `
 		<div class="text-center py-10 text-slate-200 text-xs lg:text-sm md:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-2">
@@ -8969,11 +9001,7 @@ async function runBacktestEngine() {
 		`;
 		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 	} finally {
-		if (btn) {
-			btn.disabled = false;
-			btn.classList.remove('cursor-not-allowed', 'opacity-75');
-			btn.innerHTML = defaultBtnHtml;
-		}
+		startBacktestCooldown(btn);
 	}
 }
 
@@ -9113,25 +9141,19 @@ function updateWarrantProgress(percent, text) {
 	if (pct) pct.textContent = `${safePercent}%`;
 }
 
-// Komentar: Mengatur tampilan tombol pindai (normal, memindai, atau jeda 10 detik).
+// Komentar: Mengatur tampilan tombol pindai (normal, memindai, atau jeda tunggu) dengan gaya abu-abu saat terkunci.
 function setWarrantButtonState(mode, seconds = 0) {
 	const btn = document.getElementById('btnScanWarrant');
 	if (!btn) return;
 
-	if (!btn.dataset.defaultHtml) btn.dataset.defaultHtml = btn.innerHTML;
-	const isBusy = mode !== 'idle';
-
-	btn.disabled = isBusy;
-	btn.classList.toggle('cursor-not-allowed', isBusy);
-	btn.classList.toggle('opacity-60', isBusy);
-
-	if (mode === 'scanning') {
-		btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Waran...</span>';
-	} else if (mode === 'cooldown') {
-		btn.innerHTML = `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`;
-	} else {
-		btn.innerHTML = btn.dataset.defaultHtml;
+	if (mode === 'idle') {
+		unlockActionButton(btn);
+		return;
 	}
+
+	lockActionButton(btn, mode === 'scanning'
+		? '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Waran...</span>'
+		: `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`);
 }
 
 // Komentar: Menjalankan jeda 10 detik pada tombol setelah pemindaian selesai.
@@ -13255,7 +13277,7 @@ function initMainApp() {
 	initSearchSuggestions();
 	restoreForeignFlowFromCache();
 	initBacktestCustomDropdowns();
-	bindBacktestCooldownWrapper();
+	//bindBacktestCooldownWrapper();
 	restoreValuationActionButton();
 	initGlobalButtonGradientObserver();
 	updateMarketBadge();
