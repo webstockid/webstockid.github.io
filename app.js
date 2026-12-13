@@ -5146,7 +5146,7 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 
 	const refreshBtn = document.getElementById('btnRefreshFundamental');
 	if (forceRefresh && refreshBtn && refreshBtn.disabled) return;
-	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memuat...</span>');
+	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-sm text-blue-400"></i><span>Memuat...</span>');
 
 	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
 	const token = ++fundamentalState.token;
@@ -5607,7 +5607,7 @@ async function fetchStockNews(ticker, forceRefresh = false) {
 
 	const refreshBtn = getNewsRefreshButton();
 	if (forceRefresh && refreshBtn && refreshBtn.disabled) return;
-	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-xs"></i><span>Memuat...</span>');
+	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-sm text-blue-400"></i><span>Memuat...</span>');
 
 	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
 	const token = ++newsFeedState.token;
@@ -9152,7 +9152,7 @@ function setWarrantButtonState(mode, seconds = 0) {
 	}
 
 	lockActionButton(btn, mode === 'scanning'
-		? '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Waran...</span>'
+		? '<i class="fa-solid fa-circle-notch animate-spin text-sm text-blue-400"></i><span>Memindai Waran...</span>'
 		: `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`);
 }
 
