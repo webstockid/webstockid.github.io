@@ -13079,7 +13079,7 @@ function applyFontSize(size) {
 // Komentar: Mengubah jenis huruf (font family) yang digunakan.
 const VALID_APP_FONTS = {
 	'Plus Jakarta Sans': '"Plus Jakarta Sans", sans-serif',
-	'Outfit': '"Outfit", sans-serif',
+	'Poppins': '"Poppins", sans-serif',
 	'Space Grotesk': '"Space Grotesk", sans-serif',
 	'Chakra Petch': '"Chakra Petch", sans-serif',
 	'JetBrains Mono': '"JetBrains Mono", monospace',
