@@ -799,7 +799,7 @@
 				background: #1e293b !important;
 				background-image: none !important;
 				box-shadow: none !important;
-				color: #e2e8f0 !important;
+				color: #eee !important;
 				cursor: not-allowed !important;
 				opacity: 0.75;
 			}
@@ -2447,9 +2447,13 @@
 								</p>
 							</div>
 						</div>
-						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-sky-400 transition hover:bg-slate-700 sm:w-auto" onclick="fetchStockNews(currentTicker, true)">
+						<!--<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-sky-400 transition hover:bg-slate-700 sm:w-auto" onclick="fetchStockNews(currentTicker, true)">
 							<i class="fa-solid fa-rotate-right text-xs"></i>
 							<span>Segarkan</span>
+						</button>-->
+						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="fetchStockNews(currentTicker, true)">
+							<i class="fa-solid fa-play text-sm"></i>
+							<span>Muat Ulang Data</span>
 						</button>
 					</div>
 					<div id="newsFilterBar" class="scrollbar-thin flex gap-2 overflow-x-auto pb-1"></div>
@@ -2473,7 +2477,7 @@
 							<p class="mt-1 text-xs text-slate-300">Valuasi, profitabilitas, solvabilitas, dan dividen emiten dalam grafik yang mudah dibaca.</p>
 						</div>
 						<button id="btnRefreshFundamental" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="fetchRealtimeFundamentals(currentTicker, true)">
-							<i class="fa-solid fa-rotate-right text-sm"></i>
+							<i class="fa-solid fa-play text-sm"></i>
 							<span>Muat Ulang Data</span>
 						</button>
 					</div>

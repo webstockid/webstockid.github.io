@@ -7290,7 +7290,7 @@ function setForeignFlowButtonsState(mode, seconds = 0) {
 
 	lockActionButton(refreshBtn);
 	lockActionButton(startBtn, mode === 'scanning'
-		? '<i class="fa-solid fa-circle-notch animate-spin text-sm"></i><span>Memindai Flow...</span>'
+		? '<i class="fa-solid fa-circle-notch animate-spin text-sm text-blue-400"></i><span>Memindai Flow...</span>'
 		: `<i class="fa-solid fa-hourglass-half text-sm animate-spin"></i><span>Tunggu (${seconds}d)</span>`);
 }
 
@@ -8715,7 +8715,7 @@ function bindBacktestCooldownWrapper() {
 		try {
 			return await originalRunBacktestEngine.apply(this, args);
 		} finally {
-			startBacktestCooldown(btn, defaultBtnHtml, 3);
+			startBacktestCooldown(btn, defaultBtnHtml, 5);
 		}
 	};
 
