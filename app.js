@@ -7443,7 +7443,7 @@ window.selectForeignFlowDropdownOption = selectForeignFlowDropdownOption;
 let valuationCacheItems = [];
 let valuationStatusFilter = 'ALL';
 const VALUATION_BTN_ACTIVE_CLASS = 'w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-slate-100 font-bold px-6 py-2.5 rounded-lg border border-blue-500 transition shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 shrink-0 cursor-pointer';
-const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed opacity-75';
+const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed';
 const VALUATION_BTN_DEFAULT_HTML = '<i class="fa-solid fa-play text-sm"></i><span>Filter Valuasi Ideal</span>';
 const VALUATION_FILTER_META = {
 	'ALL': {
