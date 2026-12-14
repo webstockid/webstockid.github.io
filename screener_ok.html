@@ -1921,13 +1921,13 @@
 				<!-- 3.2.11 Tab 11 (Manajemen Risiko & Kalkulator): Smart RRR, Averaging, Trailing Stop & Dividen -->
 				<!-- Komentar: Kumpulan 4 kalkulator trading: Smart RRR & Position Sizing, Averaging Down/Up, Trailing Stop & Jual Parsial, serta Dividen & Trap Detector. -->
 				<div id="tabContent-rrr" class="hidden min-h-[250px] space-y-4 text-xs lg:text-sm">
-					<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4">
-						<div class="space-y-1">
-							<span class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
-								<i class="fa-solid fa-calculator text-sm text-blue-400 lg:text-base"></i>
+					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
+						<div>
+							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
+								<i class="fa-solid fa-calculator text-base text-blue-400"></i>
 								<span>Smart RRR &amp; Position Sizing (<strong id="rrrTickerLabel" class="font-bold text-blue-400">MDIA</strong>)</span>
-							</span>
-							<p class="mt-0.5 text-[10px] text-slate-300 lg:text-xs">Kalkulasi ukuran lot &amp; rasio risiko sebelum mengeksekusi order.</p>
+							</h3>
+							<p class="mt-1 text-xs text-slate-300">Kalkulasi ukuran lot &amp; rasio risiko sebelum mengeksekusi order.</p>
 						</div>
 						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="saveTradingPlanToJournal()">
 							<i class="fa-solid fa-bookmark text-sm"></i>
@@ -2648,7 +2648,7 @@
 								<div class="grid grid-cols-2 gap-2">
 									<label class="relative cursor-pointer">
 										<input name="settingTheme" type="radio" value="dark" class="peer sr-only" onchange="applyTheme(this.value)">
-										<div class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-center text-[10px] font-bold text-slate-300 transition-all peer-checked:border-emerald-500/50 peer-checked:bg-emerald-500/20 peer-checked:text-emerald-400 lg:text-xs">🌙 Mode Gelap</div>
+										<div class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-center text-[10px] font-bold text-slate-300 transition-all peer-checked:border-emerald-500/50 peer-checked:bg-emerald-500/20 peer-checked:text-emerald-400 lg:text-xs">?? Mode Gelap</div>
 									</label>
 									<label class="relative cursor-pointer">
 										<input name="settingTheme" type="radio" value="light" class="peer sr-only" onchange="applyTheme(this.value)">
