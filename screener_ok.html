@@ -1362,7 +1362,7 @@
 				<!-- 3.2.3 Tab 3 (Pemindaian Manual): Custom Radar & Filter Multi-Indikator -->
 				<!-- Komentar: Menyediakan filter screening manual dengan kombinasi kriteria Tren Harga/MA, Rasio Volume, dan Persentase Pergerakan Harian. -->
 				<div id="tabContent-custom" class="hidden min-h-[400px] space-y-4 text-xs lg:text-sm">
-					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
+					<div class="space-y-4 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg">
 						<div>
 							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
 								<i class="fa-solid fa-sliders text-base text-blue-400"></i>
@@ -1370,192 +1370,189 @@
 							</h3>
 							<p class="mt-1 text-xs text-slate-300">Rakit parameter radar Kamu sendiri dengan gaya filter institusional.</p>
 						</div>
-						<button id="btnRunCustomScreener" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="runCustomScreener()">
-							<i class="fa-solid fa-play text-sm"></i>
-							<span>Jalankan Filter</span>
-						</button>
-					</div>
-					<!-- Custom Tailwind Dropdowns -->
-					<div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 sm:grid-cols-3 lg:gap-4 lg:p-4">
-						<!-- Dropdown 1: Tren & MA -->
-						<div class="custom-dropdown-wrapper relative">
-							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<span>Tren Harga &amp; MA (Trend)</span>
-							</label>
-							<input id="csRuleMA" type="hidden" value="ALL">
-							<button id="btnCsRuleMA" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition-all duration-200 hover:border-blue-500/50 hover:bg-slate-900" onclick="toggleCustomDropdown('dropdownMA', event)">
-								<span id="csRuleMA_Label" class="flex min-w-0 items-center gap-2.5 truncate">
-									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
-									<span class="truncate">Semua Kondisi</span>
-								</span>
-								<i id="iconCsRuleMA" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
-							</button>
-							<div id="dropdownMA" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/15 px-3.5 py-2.5 text-left font-bold text-blue-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-blue-400" data-option-active="bg-blue-500/15 text-blue-300" data-option-hover="hover:bg-blue-500/10 hover:text-blue-300" onclick="selectCustomOption('csRuleMA', 'ALL', 'Semua Kondisi (Bebas)', 'dropdownMA', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
+						<!-- Custom Dropdowns: Tren, Volume, dan Pergerakan Harga -->
+						<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+							<div class="custom-dropdown-wrapper relative">
+								<label class="mb-1.5 block text-[10px] uppercase tracking-wider text-slate-300">
+									<span>Tren Harga &amp; MA (Trend)</span>
+								</label>
+								<input id="csRuleMA" type="hidden" value="ALL">
+								<button id="btnCsRuleMA" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition hover:border-blue-500/50 hover:bg-slate-800" onclick="toggleCustomDropdown('dropdownMA', event)">
+									<span id="csRuleMA_Label" class="flex min-w-0 items-center gap-2.5 truncate">
 										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Semua Kondisi</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Tanpa batasan posisi garis Moving Average</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
+										<span class="truncate">Semua Kondisi</span>
+									</span>
+									<i id="iconCsRuleMA" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
 								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="ABOVE_MA5" data-option-icon="fa-solid fa-arrow-trend-up" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA5', 'Harga &gt; MA5 (Uptrend Pendek)', 'dropdownMA', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-arrow-trend-up w-4 shrink-0 text-center text-sm text-emerald-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Harga &gt; MA5 (Uptrend Pendek)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Momentum jangka pendek di atas rata-rata 5 hari</div>
+								<div id="dropdownMA" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/80 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/15 px-3.5 py-2.5 text-left font-bold text-blue-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-blue-400" data-option-active="bg-blue-500/15 text-blue-300" data-option-hover="hover:bg-blue-500/10 hover:text-blue-300" onclick="selectCustomOption('csRuleMA', 'ALL', 'Semua Kondisi (Bebas)', 'dropdownMA', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Semua Kondisi</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Tanpa batasan posisi garis Moving Average</div>
+											</div>
 										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-emerald-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-cyan-500/10 hover:text-cyan-300" data-option-value="ABOVE_MA20" data-option-icon="fa-solid fa-arrow-trend-up" data-option-color="text-cyan-400" data-option-active="bg-cyan-500/15 text-cyan-300" data-option-hover="hover:bg-cyan-500/10 hover:text-cyan-300" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA20', 'Harga &gt; MA20 (Uptrend Menengah)', 'dropdownMA', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-arrow-trend-up w-4 shrink-0 text-center text-sm text-cyan-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Harga &gt; MA20 (Uptrend Menengah)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Struktur tren menengah bertahan di atas MA20</div>
+										<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="ABOVE_MA5" data-option-icon="fa-solid fa-arrow-trend-up" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA5', 'Harga &gt; MA5 (Uptrend Pendek)', 'dropdownMA', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-arrow-trend-up w-4 shrink-0 text-center text-sm text-emerald-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Harga &gt; MA5 (Uptrend Pendek)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Momentum jangka pendek di atas rata-rata 5 hari</div>
+											</div>
 										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-cyan-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-amber-500/10 hover:text-amber-300" data-option-value="GOLDEN_CROSS" data-option-icon="fa-solid fa-code-branch" data-option-color="text-amber-400" data-option-active="bg-amber-500/15 text-amber-300" data-option-hover="hover:bg-amber-500/10 hover:text-amber-300" onclick="selectCustomOption('csRuleMA', 'GOLDEN_CROSS', 'Golden Cross (MA5 &gt; MA20)', 'dropdownMA', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-code-branch w-4 shrink-0 text-center text-sm text-amber-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Golden Cross (MA5 &gt; MA20)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Sinyal perpotongan naik MA5 melintasi MA20</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-emerald-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-cyan-500/10 hover:text-cyan-300" data-option-value="ABOVE_MA20" data-option-icon="fa-solid fa-arrow-trend-up" data-option-color="text-cyan-400" data-option-active="bg-cyan-500/15 text-cyan-300" data-option-hover="hover:bg-cyan-500/10 hover:text-cyan-300" onclick="selectCustomOption('csRuleMA', 'ABOVE_MA20', 'Harga &gt; MA20 (Uptrend Menengah)', 'dropdownMA', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-arrow-trend-up w-4 shrink-0 text-center text-sm text-cyan-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Harga &gt; MA20 (Uptrend Menengah)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Struktur tren menengah bertahan di atas MA20</div>
+											</div>
 										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-amber-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-rose-500/10 hover:text-rose-300" data-option-value="BELOW_MA20" data-option-icon="fa-solid fa-arrow-trend-down" data-option-color="text-rose-400" data-option-active="bg-rose-500/15 text-rose-300" data-option-hover="hover:bg-rose-500/10 hover:text-rose-300" onclick="selectCustomOption('csRuleMA', 'BELOW_MA20', 'Harga &lt; MA20 (Downtrend / Oversold)', 'dropdownMA', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-arrow-trend-down w-4 shrink-0 text-center text-sm text-rose-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Harga &lt; MA20 (Downtrend / Oversold)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Harga terkoreksi di bawah area pertahanan MA20</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-cyan-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-amber-500/10 hover:text-amber-300" data-option-value="GOLDEN_CROSS" data-option-icon="fa-solid fa-code-branch" data-option-color="text-amber-400" data-option-active="bg-amber-500/15 text-amber-300" data-option-hover="hover:bg-amber-500/10 hover:text-amber-300" onclick="selectCustomOption('csRuleMA', 'GOLDEN_CROSS', 'Golden Cross (MA5 &gt; MA20)', 'dropdownMA', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-code-branch w-4 shrink-0 text-center text-sm text-amber-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Golden Cross (MA5 &gt; MA20)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Sinyal perpotongan naik MA5 melintasi MA20</div>
+											</div>
 										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-rose-400"></i>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-amber-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-rose-500/10 hover:text-rose-300" data-option-value="BELOW_MA20" data-option-icon="fa-solid fa-arrow-trend-down" data-option-color="text-rose-400" data-option-active="bg-rose-500/15 text-rose-300" data-option-hover="hover:bg-rose-500/10 hover:text-rose-300" onclick="selectCustomOption('csRuleMA', 'BELOW_MA20', 'Harga &lt; MA20 (Downtrend / Oversold)', 'dropdownMA', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-arrow-trend-down w-4 shrink-0 text-center text-sm text-rose-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Harga &lt; MA20 (Downtrend / Oversold)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Harga terkoreksi di bawah area pertahanan MA20</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-rose-400"></i>
+									</button>
+								</div>
+							</div>
+							<div class="custom-dropdown-wrapper relative">
+								<label class="mb-1.5 block text-[10px] uppercase tracking-wider text-slate-300">
+									<span>Syarat Volume (Likuiditas)</span>
+								</label>
+								<input id="csRuleVol" type="hidden" value="ALL">
+								<button id="btnCsRuleVol" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition hover:border-blue-500/50 hover:bg-slate-800" onclick="toggleCustomDropdown('dropdownVol', event)">
+									<span id="csRuleVol_Label" class="flex min-w-0 items-center gap-2.5 truncate">
+										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
+										<span class="truncate">Semua Tingkat Volume</span>
+									</span>
+									<i id="iconCsRuleVol" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
 								</button>
+								<div id="dropdownVol" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/80 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/15 px-3.5 py-2.5 text-left font-bold text-blue-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-blue-400" data-option-active="bg-blue-500/15 text-blue-300" data-option-hover="hover:bg-blue-500/10 hover:text-blue-300" onclick="selectCustomOption('csRuleVol', 'ALL', 'Semua Tingkat Volume', 'dropdownVol', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Semua Tingkat Volume</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Tanpa batasan rasio lonjakan transaksi</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="SPIKE_2.0" data-option-icon="fa-solid fa-bolt" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRuleVol', 'SPIKE_2.0', 'Volume Spike (&gt; 200% Rerata)', 'dropdownVol', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-bolt w-4 shrink-0 text-center text-sm text-emerald-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Volume Spike (&gt; 200% Rerata)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Lonjakan volume minimal 2x dari rata-rata harian</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-emerald-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-amber-500/10 hover:text-amber-300" data-option-value="SPIKE_5.0" data-option-icon="fa-solid fa-explosion" data-option-color="text-amber-400" data-option-active="bg-amber-500/15 text-amber-300" data-option-hover="hover:bg-amber-500/10 hover:text-amber-300" onclick="selectCustomOption('csRuleVol', 'SPIKE_5.0', 'Volume Meledak (&gt; 500% Rerata)', 'dropdownVol', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-explosion w-4 shrink-0 text-center text-sm text-amber-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Volume Meledak (&gt; 500% Rerata)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Akumulasi masif di atas 5x rata-rata harian</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-amber-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-slate-500/10 hover:text-slate-200" data-option-value="DRY" data-option-icon="fa-solid fa-droplet" data-option-color="text-slate-300" data-option-active="bg-slate-500/15 text-slate-200" data-option-hover="hover:bg-slate-500/10 hover:text-slate-200" onclick="selectCustomOption('csRuleVol', 'DRY', 'Volume Kering (&lt; 1.0x Rerata)', 'dropdownVol', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-droplet w-4 shrink-0 text-center text-sm text-slate-300"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Volume Kering (&lt; 1.0x Rerata)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Aktivitas transaksi sepi di bawah rata-rata</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-slate-200"></i>
+									</button>
+								</div>
+							</div>
+							<div class="custom-dropdown-wrapper relative">
+								<label class="mb-1.5 block text-[10px] uppercase tracking-wider text-slate-300">
+									<span>Pergerakan Harian (%)</span>
+								</label>
+								<input id="csRulePrice" type="hidden" value="ALL">
+								<button id="btnCsRulePrice" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition hover:border-blue-500/50 hover:bg-slate-800" onclick="toggleCustomDropdown('dropdownPrice', event)">
+									<span id="csRulePrice_Label" class="flex min-w-0 items-center gap-2.5 truncate">
+										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
+										<span class="truncate">Semua Perubahan Harga</span>
+									</span>
+									<i id="iconCsRulePrice" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
+								</button>
+								<div id="dropdownPrice" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/80 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/15 px-3.5 py-2.5 text-left font-bold text-blue-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-blue-400" data-option-active="bg-blue-500/15 text-blue-300" data-option-hover="hover:bg-blue-500/10 hover:text-blue-300" onclick="selectCustomOption('csRulePrice', 'ALL', 'Semua Perubahan Harga', 'dropdownPrice', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Semua Perubahan Harga</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Seluruh pergerakan positif maupun negatif</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="GREEN" data-option-icon="fa-solid fa-circle-arrow-up" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRulePrice', 'GREEN', 'Ditutup Menguat (Hijau / &gt; 0%)', 'dropdownPrice', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-circle-arrow-up w-4 shrink-0 text-center text-sm text-emerald-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Ditutup Menguat (Hijau / &gt; 0%)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Harga bergerak menguat di zona positif</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-emerald-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-rose-500/10 hover:text-rose-300" data-option-value="RED" data-option-icon="fa-solid fa-circle-arrow-down" data-option-color="text-rose-400" data-option-active="bg-rose-500/15 text-rose-300" data-option-hover="hover:bg-rose-500/10 hover:text-rose-300" onclick="selectCustomOption('csRulePrice', 'RED', 'Ditutup Melemah (Merah / &lt; 0%)', 'dropdownPrice', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-circle-arrow-down w-4 shrink-0 text-center text-sm text-rose-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Ditutup Melemah (Merah / &lt; 0%)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Harga terkoreksi di zona negatif hari ini</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-rose-400"></i>
+									</button>
+									<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-amber-500/10 hover:text-amber-300" data-option-value="BREAKOUT" data-option-icon="fa-solid fa-rocket" data-option-color="text-amber-400" data-option-active="bg-amber-500/15 text-amber-300" data-option-hover="hover:bg-amber-500/10 hover:text-amber-300" onclick="selectCustomOption('csRulePrice', 'BREAKOUT', 'Breakout Kuat (&gt; 5%)', 'dropdownPrice', event)">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<i class="fa-solid fa-rocket w-4 shrink-0 text-center text-sm text-amber-400"></i>
+											<div class="min-w-0">
+												<div class="truncate text-xs font-bold">Breakout Kuat (&gt; 5%)</div>
+												<div class="truncate text-[10px] font-normal text-slate-300">Kenaikan harga agresif minimal +5%</div>
+											</div>
+										</div>
+										<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-amber-400"></i>
+									</button>
+								</div>
 							</div>
 						</div>
-
-						<!-- Dropdown 2: Volume -->
-						<div class="custom-dropdown-wrapper relative">
-							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<span>Syarat Volume (Likuiditas)</span>
-							</label>
-							<input id="csRuleVol" type="hidden" value="ALL">
-							<button id="btnCsRuleVol" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition-all duration-200 hover:border-blue-500/50 hover:bg-slate-900" onclick="toggleCustomDropdown('dropdownVol', event)">
-								<span id="csRuleVol_Label" class="flex min-w-0 items-center gap-2.5 truncate">
-									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
-									<span class="truncate">Semua Tingkat Volume</span>
-								</span>
-								<i id="iconCsRuleVol" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
+						<div class="flex sm:justify-end">
+							<button id="btnRunCustomScreener" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="runCustomScreener()">
+								<i class="fa-solid fa-play text-sm"></i>
+								<span>Jalankan Filter</span>
 							</button>
-							<div id="dropdownVol" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/15 px-3.5 py-2.5 text-left font-bold text-blue-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-blue-400" data-option-active="bg-blue-500/15 text-blue-300" data-option-hover="hover:bg-blue-500/10 hover:text-blue-300" onclick="selectCustomOption('csRuleVol', 'ALL', 'Semua Tingkat Volume', 'dropdownVol', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Semua Tingkat Volume</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Tanpa batasan rasio lonjakan transaksi</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="SPIKE_2.0" data-option-icon="fa-solid fa-bolt" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRuleVol', 'SPIKE_2.0', 'Volume Spike (&gt; 200% Rerata)', 'dropdownVol', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-bolt w-4 shrink-0 text-center text-sm text-emerald-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Volume Spike (&gt; 200% Rerata)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Lonjakan volume minimal 2x dari rata-rata harian</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-emerald-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-amber-500/10 hover:text-amber-300" data-option-value="SPIKE_5.0" data-option-icon="fa-solid fa-explosion" data-option-color="text-amber-400" data-option-active="bg-amber-500/15 text-amber-300" data-option-hover="hover:bg-amber-500/10 hover:text-amber-300" onclick="selectCustomOption('csRuleVol', 'SPIKE_5.0', 'Volume Meledak (&gt; 500% Rerata)', 'dropdownVol', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-explosion w-4 shrink-0 text-center text-sm text-amber-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Volume Meledak (&gt; 500% Rerata)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Akumulasi masif di atas 5x rata-rata harian</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-amber-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-slate-500/10 hover:text-slate-200" data-option-value="DRY" data-option-icon="fa-solid fa-droplet" data-option-color="text-slate-300" data-option-active="bg-slate-500/15 text-slate-200" data-option-hover="hover:bg-slate-500/10 hover:text-slate-200" onclick="selectCustomOption('csRuleVol', 'DRY', 'Volume Kering (&lt; 1.0x Rerata)', 'dropdownVol', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-droplet w-4 shrink-0 text-center text-sm text-slate-300"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Volume Kering (&lt; 1.0x Rerata)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Aktivitas transaksi sepi di bawah rata-rata</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-slate-200"></i>
-								</button>
-							</div>
-						</div>
-
-						<!-- Dropdown 3: Harga Harian -->
-						<div class="custom-dropdown-wrapper relative">
-							<label class="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-200 lg:text-[11px]">
-								<span>Pergerakan Harian (%)</span>
-							</label>
-							<input id="csRulePrice" type="hidden" value="ALL">
-							<button id="btnCsRulePrice" type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition-all duration-200 hover:border-blue-500/50 hover:bg-slate-900" onclick="toggleCustomDropdown('dropdownPrice', event)">
-								<span id="csRulePrice_Label" class="flex min-w-0 items-center gap-2.5 truncate">
-									<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
-									<span class="truncate">Semua Perubahan Harga</span>
-								</span>
-								<i id="iconCsRulePrice" class="fa-solid fa-chevron-down pointer-events-none shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
-							</button>
-							<div id="dropdownPrice" class="scrollbar-thin absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/70 overflow-y-auto rounded-xl border border-slate-700/90 bg-slate-900/95 py-1 shadow-2xl backdrop-blur-xl">
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 bg-blue-500/15 px-3.5 py-2.5 text-left font-bold text-blue-300 transition" data-option-value="ALL" data-option-icon="fa-solid fa-layer-group" data-option-color="text-blue-400" data-option-active="bg-blue-500/15 text-blue-300" data-option-hover="hover:bg-blue-500/10 hover:text-blue-300" onclick="selectCustomOption('csRulePrice', 'ALL', 'Semua Perubahan Harga', 'dropdownPrice', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-sm text-blue-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Semua Perubahan Harga</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Seluruh pergerakan positif maupun negatif</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check shrink-0 text-xs text-blue-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-emerald-500/10 hover:text-emerald-300" data-option-value="GREEN" data-option-icon="fa-solid fa-circle-arrow-up" data-option-color="text-emerald-400" data-option-active="bg-emerald-500/15 text-emerald-300" data-option-hover="hover:bg-emerald-500/10 hover:text-emerald-300" onclick="selectCustomOption('csRulePrice', 'GREEN', 'Ditutup Menguat (Hijau / &gt; 0%)', 'dropdownPrice', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-circle-arrow-up w-4 shrink-0 text-center text-sm text-emerald-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Ditutup Menguat (Hijau / &gt; 0%)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Harga bergerak menguat di zona positif</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-emerald-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-rose-500/10 hover:text-rose-300" data-option-value="RED" data-option-icon="fa-solid fa-circle-arrow-down" data-option-color="text-rose-400" data-option-active="bg-rose-500/15 text-rose-300" data-option-hover="hover:bg-rose-500/10 hover:text-rose-300" onclick="selectCustomOption('csRulePrice', 'RED', 'Ditutup Melemah (Merah / &lt; 0%)', 'dropdownPrice', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-circle-arrow-down w-4 shrink-0 text-center text-sm text-rose-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Ditutup Melemah (Merah / &lt; 0%)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Harga terkoreksi di zona negatif hari ini</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-rose-400"></i>
-								</button>
-								<button type="button" class="cs-dropdown-option flex w-full cursor-pointer items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-slate-200 transition hover:bg-amber-500/10 hover:text-amber-300" data-option-value="BREAKOUT" data-option-icon="fa-solid fa-rocket" data-option-color="text-amber-400" data-option-active="bg-amber-500/15 text-amber-300" data-option-hover="hover:bg-amber-500/10 hover:text-amber-300" onclick="selectCustomOption('csRulePrice', 'BREAKOUT', 'Breakout Kuat (&gt; 5%)', 'dropdownPrice', event)">
-									<div class="flex min-w-0 items-center gap-2.5">
-										<i class="fa-solid fa-rocket w-4 shrink-0 text-center text-sm text-amber-400"></i>
-										<div class="min-w-0">
-											<div class="truncate text-xs font-bold">Breakout Kuat (&gt; 5%)</div>
-											<div class="truncate text-[10px] font-normal text-slate-300">Kenaikan harga agresif minimal +5%</div>
-										</div>
-									</div>
-									<i class="cs-check-icon fa-solid fa-check hidden shrink-0 text-xs text-amber-400"></i>
-								</button>
-							</div>
 						</div>
 					</div>
 					<div id="csResultsContainer" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
@@ -1635,10 +1632,27 @@
 							</h3>
 							<p class="mt-1 text-xs text-slate-300">Saring emiten berdasarkan posisi harga relatif terhadap rentang 52 minggu (Undervalued, Fair Value, Premium).</p>
 						</div>
-						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="runValuationScreener()">
-							<i class="fa-solid fa-play text-sm"></i>
-							<span>Filter Valuasi Ideal</span>
-						</button>
+						<div class="flex w-full shrink-0 flex-col gap-3 sm:w-80">
+							<!-- Custom Dropdown: Filter Matriks Valuasi -->
+							<div id="valuationFilterDropdownWrapper" class="custom-dropdown-wrapper relative">
+								<label class="mb-1.5 block text-[10px] uppercase tracking-wider text-slate-300">Filter Matriks Valuasi</label>
+								<button type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition hover:border-blue-500/50 hover:bg-slate-800" onclick="toggleValuationFilterDropdown(event)">
+									<span id="valuationFilterLabel" class="flex min-w-0 items-center gap-2 truncate">
+										<i class="fa-solid fa-layer-group w-4 shrink-0 text-center text-xs text-blue-400"></i>
+										<span class="truncate">Semua Kategori</span>
+									</span>
+									<span class="flex shrink-0 items-center gap-2">
+										<span id="valuationFilterBadge" class="rounded border border-blue-500/30 bg-blue-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-blue-400">SEMUA</span>
+										<i id="iconValuationFilterDropdown" class="fa-solid fa-chevron-down shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
+									</span>
+								</button>
+								<div id="dropdownValuationFilter" class="absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/80 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl scrollbar-thin"></div>
+							</div>
+							<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="runValuationScreener()">
+								<i class="fa-solid fa-play text-sm"></i>
+								<span>Filter Valuasi Ideal</span>
+							</button>
+						</div>
 					</div>
 					<div id="valuation-matrix-list" class="scrollbar-thin grid max-h-[800px] grid-cols-1 gap-3 overflow-y-auto pr-1 md:grid-cols-2">
 						<div class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 md:col-span-2 lg:text-sm">Klik tombol <strong class="text-blue-400">"Filter Valuasi Ideal"</strong> untuk memindai posisi harga emiten.</div>
@@ -2501,82 +2515,66 @@
 				<!-- 3.2.17 Tab 17 (Institusi Global): Portofolio Institusi 13F (SEC/FMP) -->
 				<!-- Komentar: Menampilkan data kepemilikan saham institusi global raksasa (Berkshire Hathaway, Bridgewater, JPMorgan, dll.) berdasarkan laporan Form 13F SEC. -->
 				<div id="tabContent-insider" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
-					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-4 sm:flex-row sm:items-center">
-						<div class="space-y-1">
-							<span class="flex items-center gap-2 text-xs font-bold text-slate-200 lg:text-sm">
-								<i class="fa-solid fa-building text-sm text-indigo-400 lg:text-base"></i>
-								<span>Pencarian Portofolio Institusi Global (13F)</span>
-							</span>
-							<p class="text-[10px] leading-relaxed text-slate-300 lg:text-xs">Cari kepemilikan saham institusi raksasa dunia (contoh: Warrent Buffett, Bill Gates, George Soros, JPMorgan, Morgan Stanley, Vanguard) menggunakan Data dari Pemerintah Amerika Serikat</p>
+					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
+						<div>
+							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
+								<i class="fa-solid fa-building-columns text-base text-blue-400"></i>
+								<span>Portofolio Institusi Global (13F)</span>
+							</h3>
+							<p class="mt-1 text-xs text-slate-300">Cari kepemilikan saham institusi raksasa dunia (Warren Buffett, Bill Gates, George Soros, JPMorgan, Morgan Stanley) menggunakan data resmi pemerintah Amerika Serikat (SEC Form 13F).</p>
 						</div>
-					</div>
-					<div class="space-y-4 rounded-xl border border-slate-800 bg-slate-950/10 p-4 shadow-lg shadow-indigo-500/5 lg:p-5">
-						<div class="flex flex-col gap-3 sm:flex-row">
-							<div class="relative w-full sm:flex-1">
-								<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-									<i class="fa-solid fa-building-columns text-sm text-slate-300"></i>
-								</div>
-								<select id="insiderSearchInput" class="w-full cursor-pointer appearance-none rounded-lg border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-10 text-xs text-slate-200 shadow-inner transition focus:border-indigo-500 focus:outline-none lg:text-sm">
-									<option value="" disabled selected>-- Pilih Institusi Raksasa --</option>
-									<optgroup label="Hedge Fund &amp; Konglomerasi" class="bg-slate-800 font-bold text-indigo-300">
-										<option value="0001067983" class="font-normal text-slate-200">Berkshire Hathaway (Warren Buffett)</option>
-										<option value="0001350694" class="font-normal text-slate-200">Bridgewater Associates (Ray Dalio)</option>
-										<option value="0001336528" class="font-normal text-slate-200">Pershing Square (Bill Ackman)</option>
-										<option value="0001423053" class="font-normal text-slate-200">Citadel Advisors (Ken Griffin)</option>
-										<option value="0001029160" class="font-normal text-slate-200">Soros Fund Management (George Soros)</option>
-										<option value="0001596532" class="font-normal text-slate-200">ARK Investment Management (Cathie Wood)</option>
-									</optgroup>
-									<optgroup label="Bank &amp; Manajemen Aset Global" class="mt-2 bg-slate-800 font-bold text-indigo-300">
-										<option value="0000019617" class="font-normal text-slate-200">JPMorgan Chase &amp; Co.</option>
-										<option value="0000886982" class="font-normal text-slate-200">Goldman Sachs Group</option>
-										<option value="0000895421" class="font-normal text-slate-200">Morgan Stanley</option>
-										<option value="0000093751" class="font-normal text-slate-200">State Street Corp</option>
-										<option value="0000315066" class="font-normal text-slate-200">Fidelity (FMR LLC)</option>
-									</optgroup>
-									<optgroup label="Dana Pensiun &amp; Yayasan Raksasa" class="mt-2 bg-slate-800 font-bold text-indigo-300">
-										<option value="0001364742" class="font-normal text-slate-200">Bill &amp; Melinda Gates Foundation Trust</option>
-										<option value="0001004146" class="font-normal text-slate-200">California Public Employees Retirement System</option>
-									</optgroup>
-								</select>
-								<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5">
-									<i class="fa-solid fa-chevron-down text-sm text-slate-300"></i>
-								</div>
+						<div class="flex w-full shrink-0 flex-col gap-3 sm:w-80">
+							<!-- Custom Dropdown: Institusi Global -->
+							<div id="insiderDropdownWrapper" class="custom-dropdown-wrapper relative">
+								<label class="mb-1.5 block text-[10px] uppercase tracking-wider text-slate-300">Institusi Raksasa</label>
+								<input id="insiderSearchInput" type="hidden" value="" data-label="">
+								<button type="button" class="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 shadow-inner transition hover:border-blue-500/50 hover:bg-slate-800" onclick="toggleInsiderDropdown(event)">
+									<span id="insiderSearchInput_Label" class="flex min-w-0 items-center gap-2 truncate">
+										<i class="fa-solid fa-building-columns w-4 shrink-0 text-center text-xs text-slate-300"></i>
+										<span class="truncate text-slate-300">Pilih Institusi Raksasa</span>
+									</span>
+									<span class="flex shrink-0 items-center gap-2">
+										<span id="insiderSearchInput_Badge" class="hidden rounded border px-1.5 py-0.5 text-[9px] font-extrabold"></span>
+										<i id="iconInsiderDropdown" class="fa-solid fa-chevron-down shrink-0 text-[10px] text-slate-300 transition-transform duration-200"></i>
+									</span>
+								</button>
+								<div id="dropdownInsider" class="absolute left-0 right-0 z-50 mt-1.5 hidden max-h-72 divide-y divide-slate-800/80 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl scrollbar-thin"></div>
 							</div>
-							<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-indigo-500 bg-indigo-600 px-6 py-2.5 font-bold text-slate-200 shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-400 sm:w-auto" onclick="handleInsiderSearch()">
+							<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="handleInsiderSearch()">
 								<i class="fa-solid fa-magnifying-glass text-sm"></i>
 								<span>Cari Portofolio</span>
 							</button>
 						</div>
-						<!-- Kontainer Hasil -->
-						<div id="insiderResultContainer" class="hidden space-y-3 pt-2">
-							<div class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/60 p-3 lg:p-4">
-								<div>
-									<span class="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-slate-300">Nama Institusi Terdaftar</span>
-									<h3 id="insiderInstitutionName" class="text-sm font-bold text-slate-200 lg:text-base"></h3>
-								</div>
-								<div class="text-right">
-									<span class="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-slate-300">Tanggal Laporan (13F)</span>
-									<p id="insiderReportDate" class="text-xs font-bold text-indigo-400 lg:text-sm"></p>
-								</div>
+					</div>
+					<!-- Pesan Status / Loading -->
+					<div id="insiderStatusMessage" class="rounded-xl border border-slate-800 bg-slate-900/60 py-8 text-center text-xs text-slate-300 lg:text-sm">Pilih institusi lalu klik tombol <strong class="text-blue-400">"Cari Portofolio"</strong> untuk melihat kepemilikan sahamnya.</div>
+					<!-- Kontainer Hasil -->
+					<div id="insiderResultContainer" class="hidden space-y-3">
+						<div class="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg">
+							<div class="min-w-0">
+								<span class="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-slate-300">Nama Institusi Terdaftar</span>
+								<h3 id="insiderInstitutionName" class="truncate text-sm font-bold text-slate-200 lg:text-base"></h3>
 							</div>
-							<div class="scrollbar-thin mt-2 overflow-x-auto rounded-xl border border-slate-800 shadow-inner">
-								<table class="w-full min-w-[600px] whitespace-nowrap text-left text-xs text-slate-200">
-									<thead class="border-b border-slate-800 bg-slate-950/60 text-[10px] font-bold uppercase text-slate-300">
-										<tr>
-											<th class="p-3.5">Simbol Saham</th>
-											<th class="p-3.5">Nama Perusahaan</th>
-											<th class="p-3.5 text-right">Jumlah Lembar (Shares)</th>
-											<th class="p-3.5 text-right">Nilai Pasar ($)</th>
-										</tr>
-									</thead>
-									<tbody id="insiderTableBody" class="divide-y divide-slate-800/80 bg-slate-900/60">
-										<!-- Data baris akan disuntikkan dari JS -->
-									</tbody>
-								</table>
+							<div class="shrink-0 text-right">
+								<span class="mb-0.5 block text-[10px] font-bold uppercase tracking-wider text-slate-300">Tanggal Laporan (13F)</span>
+								<p id="insiderReportDate" class="text-xs font-bold text-blue-400 lg:text-sm"></p>
 							</div>
 						</div>
-						<!-- Pesan Status / Loading -->
-						<div id="insiderStatusMessage" class="hidden rounded-xl border border-slate-800/50 bg-slate-900/30 py-10 text-center text-xs text-slate-300 lg:text-sm"></div>
+						<div class="scrollbar-thin overflow-x-auto rounded-xl border border-slate-800 shadow-inner">
+							<table class="w-full min-w-[600px] whitespace-nowrap text-left text-xs text-slate-200">
+								<thead class="border-b border-slate-800 bg-slate-950/60 text-[10px] font-bold uppercase text-slate-300">
+									<tr>
+										<th class="p-3.5">Simbol Saham</th>
+										<th class="p-3.5">Nama Perusahaan</th>
+										<th class="p-3.5 text-right">Jumlah Lembar (Shares)</th>
+										<th class="p-3.5 text-right">Nilai Pasar ($)</th>
+									</tr>
+								</thead>
+								<tbody id="insiderTableBody" class="divide-y divide-slate-800/80 bg-slate-900/60">
+									<!-- Data baris akan disuntikkan dari JS -->
+								</tbody>
+							</table>
+						</div>
 					</div>
 					<p class="rounded-lg border border-slate-900 bg-slate-950/10 p-3 text-[10px] italic leading-normal text-slate-200 lg:text-[11px]">💡 <strong>Sumber Data FMP (13F):</strong> Data ini menampilkan kepemilikan institusional dari pasar global berdasarkan laporan wajib kuartalan kepada SEC (Form 13F).</p>
 				</div>

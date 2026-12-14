@@ -7447,6 +7447,7 @@ const VALUATION_BTN_LOADING_CLASS = 'w-full sm:w-auto bg-slate-800 border border
 const VALUATION_BTN_DEFAULT_HTML = '<i class="fa-solid fa-play text-sm"></i><span>Filter Valuasi Ideal</span>';
 const VALUATION_FILTER_META = {
 	'ALL': {
+		tag: 'SEMUA',
 		label: 'Semua Kategori',
 		desc: 'Tampilkan seluruh status valuasi',
 		icon: 'fa-solid fa-layer-group',
@@ -7455,6 +7456,7 @@ const VALUATION_FILTER_META = {
 		activeRowClass: 'bg-blue-500/10 text-blue-300'
 	},
 	'UNDERVALUED': {
+		tag: 'DISKON',
 		label: 'Undervalued',
 		desc: 'Zona diskon bawah rentang 52W',
 		icon: 'fa-solid fa-arrow-trend-down',
@@ -7463,6 +7465,7 @@ const VALUATION_FILTER_META = {
 		activeRowClass: 'bg-emerald-500/10 text-emerald-300'
 	},
 	'FAIR VALUE': {
+		tag: 'WAJAR',
 		label: 'Fair Value',
 		desc: 'Zona moderat tengah rentang 52W',
 		icon: 'fa-solid fa-scale-balanced',
@@ -7471,6 +7474,7 @@ const VALUATION_FILTER_META = {
 		activeRowClass: 'bg-sky-500/10 text-sky-300'
 	},
 	'PREMIUM': {
+		tag: 'PREMIUM',
 		label: 'Premium',
 		desc: 'Mendekati puncak atas 52W',
 		icon: 'fa-solid fa-crown',
@@ -7479,6 +7483,8 @@ const VALUATION_FILTER_META = {
 		activeRowClass: 'bg-amber-500/10 text-amber-300'
 	}
 };
+
+let valuationFilterCounts = null;
 
 // Komentar: Menjalankan proses Evaluate valuation status.
 function evaluateValuationStatus(stock) {
@@ -7598,6 +7604,7 @@ function toggleValuationFilterDropdown(evt) {
 
 	const isHidden = menu.classList.contains('hidden');
 	if (isHidden) {
+		if (!menu.dataset.ready) renderValuationFilterDropdown();
 		menu.classList.remove('hidden');
 		if (chevron) chevron.classList.add('rotate-180');
 	} else {
@@ -7633,6 +7640,8 @@ function setValuationFilter(status) {
 	}
 	if (valuationCacheItems.length > 0) {
 		renderFilteredValuation();
+	} else {
+		renderValuationFilterDropdown();
 	}
 }
 
@@ -7646,7 +7655,51 @@ function shuffleValuationList(arr) {
 	return copy;
 }
 
-// Komentar: Merender kartu Valuasi Matrix maksimal 75 saham dengan Custom Dropdown filter yang rapi.
+// Komentar: Merender menu Custom Dropdown Filter Matriks Valuasi di header (gaya Backtest) beserta jumlah emiten tiap kategori.
+function renderValuationFilterDropdown() {
+	const menu = document.getElementById('dropdownValuationFilter');
+	if (!menu) return;
+
+	const activeKey = VALUATION_FILTER_META[valuationStatusFilter] ? valuationStatusFilter : 'ALL';
+	const activeMeta = VALUATION_FILTER_META[activeKey];
+	const badgeOf = (key) => (valuationFilterCounts && valuationFilterCounts[key]) || VALUATION_FILTER_META[key].tag;
+
+	menu.innerHTML = Object.keys(VALUATION_FILTER_META).map((key) => {
+		const meta = VALUATION_FILTER_META[key];
+		const isSelected = activeKey === key;
+		const rowClass = isSelected ? `${meta.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80';
+
+		return `
+			<button type="button" onclick="selectValuationFilterOption('${key}', event)" class="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${rowClass}">
+				<div class="flex min-w-0 items-center gap-2.5">
+					<i class="${meta.icon} w-4 shrink-0 text-center text-xs ${meta.iconClass}"></i>
+					<div class="min-w-0">
+						<div class="truncate text-xs font-bold">${meta.label}</div>
+						<div class="truncate text-[10px] font-normal text-slate-300">${meta.desc}</div>
+					</div>
+				</div>
+				<div class="flex shrink-0 items-center gap-2">
+					<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${meta.badgeClass}">${badgeOf(key)}</span>
+					<i class="fa-solid fa-check text-[11px] ${meta.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+				</div>
+			</button>`;
+	}).join('');
+	menu.dataset.ready = 'true';
+
+	const labelEl = document.getElementById('valuationFilterLabel');
+	const badgeEl = document.getElementById('valuationFilterBadge');
+	if (labelEl) {
+		labelEl.innerHTML = `
+			<i class="${activeMeta.icon} w-4 shrink-0 text-center text-xs ${activeMeta.iconClass}"></i>
+			<span class="truncate">${activeMeta.label}</span>`;
+	}
+	if (badgeEl) {
+		badgeEl.textContent = badgeOf(activeKey);
+		badgeEl.className = `rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${activeMeta.badgeClass}`;
+	}
+}
+
+// Komentar: Merender kartu Valuasi Matrix maksimal 75 saham; dropdown filternya berada di header tab.
 function renderFilteredValuation() {
 	const container = document.getElementById('valuation-matrix-list') || document.getElementById('valuation-screener-container');
 	if (!container) return;
@@ -7686,60 +7739,23 @@ function renderFilteredValuation() {
 	};
 
 	const activeMeta = VALUATION_FILTER_META[valuationStatusFilter] || VALUATION_FILTER_META['ALL'];
-	const activeCountText = countsMap[valuationStatusFilter] || `${totalShownAll}/75`;
-
-	const dropdownOptionsHtml = Object.keys(VALUATION_FILTER_META).map(key => {
-		const meta = VALUATION_FILTER_META[key];
-		const isSelected = valuationStatusFilter === key;
-		const rowClass = isSelected
-			? `${meta.activeRowClass} font-bold`
-			: 'text-slate-200 hover:bg-slate-800/80';
-
-		return `
-			<button type="button" onclick="selectValuationFilterOption('${key}', event)" class="w-full px-3.5 py-2.5 text-left transition flex items-center justify-between gap-3 cursor-pointer ${rowClass}">
-				<div class="flex items-center gap-2.5 min-w-0">
-					<i class="${meta.icon} text-sm ${meta.iconClass} shrink-0"></i>
-					<div class="min-w-0">
-						<div class="text-xs font-bold truncate">${meta.label}</div>
-						<div class="text-[10px] text-slate-300 truncate">${meta.desc}</div>
-					</div>
-				</div>
-				<div class="flex items-center gap-2 shrink-0">
-					<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${meta.badgeClass}">${countsMap[key]}</span>
-					<i class="fa-solid fa-check text-xs ${meta.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
-				</div>
-			</button>
-		`;
-	}).join('');
+	valuationFilterCounts = countsMap;
+	renderValuationFilterDropdown();
 
 	const filterBarHtml = `
-		<div class="col-span-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/60 px-4 py-3.5 rounded-xl border border-slate-800">
-			<div class="flex items-center gap-2.5">
-				<div class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 shrink-0 shadow-inner">
+		<div class="col-span-full flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3">
+			<div class="flex min-w-0 items-center gap-2.5">
+				<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-blue-400 shadow-inner">
 					<i class="fa-solid fa-sliders text-sm"></i>
 				</div>
-				<div>
-					<span class="font-bold text-slate-200 text-xs lg:text-sm block leading-tight">Filter Matriks Valuasi</span>
-					<span class="text-[10px] lg:text-[11px] text-slate-300 block mt-0.5">${displayItems.length} Emiten Ditampilkan • Maks. 75</span>
+				<div class="min-w-0">
+					<span class="block text-xs font-bold leading-tight text-slate-200 lg:text-sm">Hasil Matriks Valuasi</span>
+					<span class="mt-0.5 block text-[10px] text-slate-300 lg:text-[11px]">${displayItems.length} Emiten Ditampilkan • Maks. 75</span>
 				</div>
 			</div>
-
-			<div id="valuationFilterDropdownWrapper" class="z-50 custom-dropdown-wrapper relative w-full sm:w-72">
-				<button type="button" onclick="toggleValuationFilterDropdown(event)" class="w-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-blue-500/50 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-200 flex items-center justify-between gap-2.5 transition cursor-pointer shadow-sm">
-					<span class="flex items-center gap-2 min-w-0">
-						<i class="${activeMeta.icon} text-sm ${activeMeta.iconClass} shrink-0"></i>
-						<span class="truncate">${activeMeta.label}</span>
-					</span>
-					<span class="flex items-center gap-2 shrink-0">
-						<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${activeMeta.badgeClass}">${activeCountText}</span>
-						<i id="iconValuationFilterDropdown" class="fa-solid fa-chevron-down text-sm text-slate-300 transition-transform duration-200"></i>
-					</span>
-				</button>
-
-				<div id="dropdownValuationFilter" class="hidden absolute right-0 mt-2 w-full bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden z-40 py-1 divide-y divide-slate-800/60">
-					${dropdownOptionsHtml}
-				</div>
-			</div>
+			<span class="flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[10px] font-extrabold ${activeMeta.badgeClass}">
+				<i class="${activeMeta.icon}"></i>${activeMeta.label}
+			</span>
 		</div>
 	`;
 
@@ -11372,6 +11388,173 @@ function closeLossCelebration() {
 // ==========================================
 // 25. INSIDER SEC 13F, SECTOR HEATMAP & DATA MAKRO EKONOMI
 // ==========================================
+// Komentar: Daftar institusi global (13F) untuk Custom Dropdown tab Insider, dikelompokkan per kategori.
+const INSIDER_INSTITUTION_GROUPS = [
+	{
+		title: 'Hedge Fund & Konglomerasi',
+		icon: 'fa-solid fa-chart-line',
+		iconClass: 'text-amber-400',
+		badge: 'HEDGE',
+		badgeClass: 'border-amber-500/30 bg-amber-500/15 text-amber-400',
+		activeRowClass: 'bg-amber-500/10 text-amber-300',
+		items: [
+			{ cik: '0001067983', name: 'Berkshire Hathaway', desc: 'Warren Buffett' },
+			{ cik: '0001350694', name: 'Bridgewater Associates', desc: 'Ray Dalio' },
+			{ cik: '0001336528', name: 'Pershing Square', desc: 'Bill Ackman' },
+			{ cik: '0001423053', name: 'Citadel Advisors', desc: 'Ken Griffin' },
+			{ cik: '0001029160', name: 'Soros Fund Management', desc: 'George Soros' },
+			{ cik: '0001596532', name: 'ARK Investment Management', desc: 'Cathie Wood' }
+		]
+	},
+	{
+		title: 'Bank & Manajemen Aset Global',
+		icon: 'fa-solid fa-building-columns',
+		iconClass: 'text-sky-400',
+		badge: 'BANK',
+		badgeClass: 'border-sky-500/30 bg-sky-500/15 text-sky-400',
+		activeRowClass: 'bg-sky-500/10 text-sky-300',
+		items: [
+			{ cik: '0000019617', name: 'JPMorgan Chase & Co.', desc: 'Bank investasi terbesar di Amerika Serikat' },
+			{ cik: '0000886982', name: 'Goldman Sachs Group', desc: 'Bank investasi dan manajemen aset global' },
+			{ cik: '0000895421', name: 'Morgan Stanley', desc: 'Bank investasi dan manajemen kekayaan' },
+			{ cik: '0000093751', name: 'State Street Corp', desc: 'Kustodian dan manajer aset global' },
+			{ cik: '0000315066', name: 'Fidelity (FMR LLC)', desc: 'Manajer reksa dana terbesar dunia' }
+		]
+	},
+	{
+		title: 'Dana Pensiun & Yayasan Raksasa',
+		icon: 'fa-solid fa-landmark',
+		iconClass: 'text-emerald-400',
+		badge: 'DANA',
+		badgeClass: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
+		activeRowClass: 'bg-emerald-500/10 text-emerald-300',
+		items: [
+			{ cik: '0001364742', name: 'Bill & Melinda Gates Foundation Trust', desc: 'Bill Gates' },
+			{ cik: '0001004146', name: 'California Public Employees Retirement System', desc: 'CalPERS, dana pensiun publik terbesar AS' }
+		]
+	}
+];
+
+// Komentar: Mencari institusi (beserta kelompoknya) berdasarkan nomor CIK.
+function findInsiderInstitution(cik) {
+	for (const group of INSIDER_INSTITUTION_GROUPS) {
+		const item = group.items.find(entry => entry.cik === cik);
+		if (item) return { group, item };
+	}
+	return null;
+}
+
+// Komentar: Merender menu Custom Dropdown institusi (dikelompokkan, dengan ikon, deskripsi, badge, dan tanda centang).
+function renderInsiderDropdown() {
+	const menu = document.getElementById('dropdownInsider');
+	if (!menu) return;
+
+	const activeCik = document.getElementById('insiderSearchInput')?.value || '';
+
+	menu.innerHTML = INSIDER_INSTITUTION_GROUPS.map((group) => {
+		const rows = group.items.map((item) => {
+			const isSelected = item.cik === activeCik;
+			const rowClass = isSelected ? `${group.activeRowClass} font-bold` : 'text-slate-200 hover:bg-slate-800/80';
+
+			return `
+				<button type="button" onclick="selectInsiderOption('${item.cik}', event)" class="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition ${rowClass}">
+					<div class="flex min-w-0 items-center gap-2.5">
+						<i class="${group.icon} ${group.iconClass} w-4 shrink-0 text-center text-xs"></i>
+						<div class="min-w-0">
+							<div class="truncate text-xs font-bold">${item.name}</div>
+							<div class="truncate text-[10px] font-normal text-slate-300">${item.desc}</div>
+						</div>
+					</div>
+					<div class="flex shrink-0 items-center gap-2">
+						<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${group.badgeClass}">${group.badge}</span>
+						<i class="fa-solid fa-check text-[11px] ${group.iconClass} ${isSelected ? 'opacity-100' : 'opacity-0'}"></i>
+					</div>
+				</button>`;
+		}).join('');
+
+		return `
+			<div>
+				<div class="flex items-center gap-2 bg-slate-950/60 px-3.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+					<i class="${group.icon} ${group.iconClass} text-[10px]"></i>${group.title}
+				</div>
+				<div class="divide-y divide-slate-800/60">${rows}</div>
+			</div>`;
+	}).join('');
+}
+
+// Komentar: Menutup menu Custom Dropdown institusi.
+function closeInsiderDropdown() {
+	const menu = document.getElementById('dropdownInsider');
+	const chevron = document.getElementById('iconInsiderDropdown');
+	if (menu) menu.classList.add('hidden');
+	if (chevron) chevron.classList.remove('rotate-180');
+}
+
+// Komentar: Membuka atau menutup menu Custom Dropdown institusi pada tab Insider.
+function toggleInsiderDropdown(evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const menu = document.getElementById('dropdownInsider');
+	const chevron = document.getElementById('iconInsiderDropdown');
+	if (!menu) return;
+
+	const willOpen = menu.classList.contains('hidden');
+	if (willOpen) {
+		renderInsiderDropdown();
+		menu.classList.remove('hidden');
+		if (chevron) chevron.classList.add('rotate-180');
+	} else {
+		closeInsiderDropdown();
+	}
+
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+	if (typeof isVibrateMuted !== 'undefined' && !isVibrateMuted && 'vibrate' in navigator) {
+		navigator.vibrate(100);
+	}
+}
+
+// Komentar: Memilih institusi pada Custom Dropdown lalu menyimpan nomor CIK dan namanya untuk pencarian portofolio.
+function selectInsiderOption(cik, evt) {
+	const ev = evt || window.event;
+	if (ev) ev.stopPropagation();
+
+	const found = findInsiderInstitution(cik);
+	if (!found) return;
+
+	const { group, item } = found;
+	const inputEl = document.getElementById('insiderSearchInput');
+	const labelEl = document.getElementById('insiderSearchInput_Label');
+	const badgeEl = document.getElementById('insiderSearchInput_Badge');
+
+	if (inputEl) {
+		inputEl.value = item.cik;
+		inputEl.dataset.label = item.name;
+	}
+	if (labelEl) {
+		labelEl.innerHTML = `
+			<i class="${group.icon} ${group.iconClass} w-4 shrink-0 text-center text-xs"></i>
+			<span class="truncate">${item.name}</span>`;
+	}
+	if (badgeEl) {
+		badgeEl.textContent = group.badge;
+		badgeEl.className = `rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${group.badgeClass}`;
+	}
+
+	closeInsiderDropdown();
+	if (typeof AudioFX !== 'undefined') AudioFX.playClick();
+}
+
+if (typeof document !== 'undefined' && !window.insiderDropdownListenerAttached) {
+	window.insiderDropdownListenerAttached = true;
+	document.addEventListener('click', (event) => {
+		if (!event.target.closest('#insiderDropdownWrapper')) closeInsiderDropdown();
+	});
+}
+
+window.toggleInsiderDropdown = toggleInsiderDropdown;
+window.selectInsiderOption = selectInsiderOption;
+
 // Komentar: Memulai proses pencarian data portofolio institusi global dari server SEC.
 async function handleInsiderSearch() {
 	const selectEl = document.getElementById('insiderSearchInput');
@@ -11382,14 +11565,14 @@ async function handleInsiderSearch() {
 		return;
 	}
 
-	const institutionName = selectEl.options[selectEl.selectedIndex].text.replace(/\s\(.*?\)/, '');
+	const institutionName = selectEl.dataset.label || cikNumber;
 	const resultContainer = document.getElementById('insiderResultContainer');
 	const statusMessage = document.getElementById('insiderStatusMessage');
 	const tableBody = document.getElementById('insiderTableBody');
 
 	resultContainer.classList.add('hidden');
 	statusMessage.classList.remove('hidden');
-	statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i class="fa-solid fa-circle-notch text-xl animate-spin text-indigo-400"></i> Menghubungkan ke SEC EDGAR via Worker untuk <b>${institutionName}</b>...</div>`;
+	statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i> Menghubungkan ke SEC EDGAR via Worker untuk <b>${institutionName}</b>...</div>`;
 	tableBody.innerHTML = '';
 
 	const fetchSecData = async (targetUrl, isXml = false) => {
@@ -11437,7 +11620,7 @@ async function handleInsiderSearch() {
 		const cleanAccession = accessionNumber.replace(/-/g, '');
 		const cikTrimmed = parseInt(cikNumber, 10).toString();
 
-		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i class="fa-solid fa-circle-notch text-xl animate-spin text-indigo-400"></i> Memindai dokumen Arsip 13F (${reportDate})...</div>`;
+		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i> Memindai dokumen Arsip 13F (${reportDate})...</div>`;
 
 		const archiveIndexUrl = `https://www.sec.gov/Archives/edgar/data/${cikTrimmed}/${cleanAccession}/index.json`;
 		const indexData = await fetchSecData(archiveIndexUrl, false);
@@ -11455,7 +11638,7 @@ async function handleInsiderSearch() {
 			return;
 		}
 
-		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i class="fa-solid fa-circle-notch text-xl animate-spin text-indigo-400"></i> Mengekstrak struktur XML...</div>`;
+		statusMessage.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 animate-pulse"><i class="fa-solid fa-circle-notch text-xl animate-spin text-blue-400"></i> Mengekstrak struktur XML...</div>`;
 
 		const xmlUrl = `https://www.sec.gov/Archives/edgar/data/${cikTrimmed}/${cleanAccession}/${infoTableFileName}`;
 		const xmlText = await fetchSecData(xmlUrl, true);
@@ -11518,7 +11701,7 @@ function renderFMPTable(portfolioData) {
 		html += `
 			<tr class="hover:bg-slate-800/40 transition-colors border-b border-slate-800/50 last:border-0">
 				<th scope="row" class="p-3.5 font-medium text-slate-200 whitespace-nowrap">
-					<span class="bg-indigo-500/20 text-indigo-400 text-[10px] font-bold px-2.5 py-1 rounded border border-indigo-500/30">${item.tickcusip || '-'}</span>
+					<span class="bg-blue-500/20 text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded border border-blue-500/30">
 				</th>
 				<td class="p-3.5 text-slate-200 font-medium truncate max-w-[200px]" title="${item.nameOfIssuer || '-'}">${item.nameOfIssuer || '-'}</td>
 				<td class="p-3.5 text-amber-400 font-bold text-right">${sharesFormatted}</td>
