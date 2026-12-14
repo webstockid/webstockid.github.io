@@ -7139,7 +7139,7 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 			</div>
 			<div>
 				<div class="flex items-end justify-between gap-2">
-					<span class="text-lg font-extrabold leading-none ${theme.text}">${theme.sign}${formatForeignFlowNominal(flow)}</span>
+					<span class="text-md font-extrabold leading-none ${theme.text}">${theme.sign}${formatForeignFlowNominal(flow)}</span>
 					<span class="text-[10px] text-slate-400">Estimasi net flow</span>
 				</div>
 				<div class="relative mt-2.5">
