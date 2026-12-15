@@ -11701,7 +11701,7 @@ function renderFMPTable(portfolioData) {
 		html += `
 			<tr class="hover:bg-slate-800/40 transition-colors border-b border-slate-800/50 last:border-0">
 				<th scope="row" class="p-3.5 font-medium text-slate-200 whitespace-nowrap">
-					<span class="bg-blue-500/20 text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded border border-blue-500/30">
+					<span class="bg-blue-500/20 text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded border border-blue-500/30">${item.tickcusip || '-'}</span>
 				</th>
 				<td class="p-3.5 text-slate-200 font-medium truncate max-w-[200px]" title="${item.nameOfIssuer || '-'}">${item.nameOfIssuer || '-'}</td>
 				<td class="p-3.5 text-amber-400 font-bold text-right">${sharesFormatted}</td>
