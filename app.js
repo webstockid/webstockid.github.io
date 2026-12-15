@@ -581,7 +581,7 @@ const databaseVIP = {
 	"RAFAEL": { "tanggalExpired": "2026-10-01" },
 	"FASYA7384": { "tanggalExpired": "2026-11-05" },
 	// Unlimited
-	"AEZAKMI": { "tanggalExpired": "2090-01-01" },
+	"AEZAKMI": { "tanggalExpired": "2026-12-20" },
 	"VIPKING": { "tanggalExpired": "2040-12-31" },
 	"SULTANVIP": { "tanggalExpired": "2040-12-31" }
 };
