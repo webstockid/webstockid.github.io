@@ -3,34 +3,36 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>StreamTube - Custom YouTube Player & Streamer</title>
+	<title>StreamTube - Custom YouTube Player &amp; Streamer</title>
 	<meta property="og:title" content="StreamTube">
-	<meta property="og:description" content="YouTube Player & Streamer">
+	<meta property="og:description" content="YouTube Player &amp; Streamer">
 	<meta property="og:image" content="streamtube/logo.png">
 	<meta property="og:url" content="https://webstockid.github.io/streamtube.html">
 	<link rel="apple-touch-icon" sizes="180x180" href="streamtube/apple-touch-icon.png">
 	<link rel="icon" type="image/png" sizes="32x32" href="streamtube/favicon-32x32.png">
 	<link rel="icon" type="image/png" sizes="16x16" href="streamtube/favicon-16x16.png">
 	<link rel="manifest" href="streamtube/site.webmanifest">
-	
+
 	<!-- Tailwind CSS CDN -->
 	<script src="https://cdn.tailwindcss.com"></script>
-	
+
 	<!-- FontAwesome 6 CDN -->
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-	
+
 	<!-- Google Fonts: 6 Modern Distinct Fonts (Manrope, Sora, DM Sans, Figtree, Onest, Albert Sans) -->
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-	
+
 	<style>
-		/* Dynamic Design Tokens */
+		/* ==========================================
+		   DESIGN TOKENS & DYNAMIC VARIABLES
+		   ========================================== */
 		:root {
 			--accent-color: #5b9bd5;
 			--accent-hover: #4785be;
 			--accent-light: rgba(91, 155, 213, 0.14);
-			--accent-glow: rgba(91, 155, 213, 0.20);
+			--accent-glow: rgba(91, 155, 213, 0.24);
 			--base-font-size: 14px;
 			--app-font-family: 'Manrope', sans-serif;
 			--fw-base: 400;
@@ -50,10 +52,12 @@
 			font-family: var(--app-font-family);
 			font-size: 1rem;
 			font-weight: var(--fw-base);
+			-webkit-font-smoothing: antialiased;
+			-moz-osx-font-smoothing: grayscale;
 			transition: background-color 0.35s var(--ease-smooth), color 0.35s var(--ease-smooth);
 		}
 
-		/* Global Font Family & Dynamic Font Weight Override Across All Text & Numbers (Excluding Icons & Custom Font Preview Items) */
+		/* Global Font Family & Dynamic Weight Propagation */
 		body *:not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa):not(i):not(.font-sample-preview),
 		input, select, option, textarea, button:not(.font-sample-preview), svg text, svg tspan {
 			font-family: var(--app-font-family) !important;
@@ -64,16 +68,16 @@
 			font-variant-numeric: tabular-nums;
 		}
 
-		/* Dynamic Weight Propagation Across All Text & Numerals */
 		html, body, p, span:not(.weight-sample-preview), div, a, li, label, input, select, option, textarea, button, td, th, svg text, svg tspan {
 			font-weight: var(--fw-base);
 		}
+
 		.font-normal { font-weight: var(--fw-base) !important; }
 		.font-medium { font-weight: var(--fw-medium) !important; }
 		.font-semibold { font-weight: var(--fw-semibold) !important; }
 		.font-bold, strong, b, h1, h2, h3, h4, h5, h6 { font-weight: var(--fw-bold) !important; }
 
-		/* Responsive Rem-Based Text Utilities so 10px-22px Scales Everything Cleanly */
+		/* Responsive Rem-Based Text Utilities (10px - 22px Scaling) */
 		.text-\[9px\], .text-\[9\.5px\] { font-size: 0.68rem !important; }
 		.text-\[10px\] { font-size: 0.72rem !important; }
 		.text-\[11px\] { font-size: 0.78rem !important; }
@@ -85,31 +89,107 @@
 		.text-xl { font-size: 1.4rem !important; line-height: 1.35 !important; }
 		.text-\[22px\] { font-size: 1.5rem !important; line-height: 1.35 !important; }
 
-		/* Theme Base Styles */
-		body.theme-dark { background-color: #020617; color: #f8fafc; }
+		/* ==========================================
+		   THEME SURFACES (DARK / SLATE / LIGHT)
+		   ========================================== */
+		body.theme-dark { background-color: #030712; color: #f8fafc; }
 		body.theme-slate { background-color: #0f172a; color: #f8fafc; }
-		body.theme-light { background-color: #f8fafc; color: #0f172a; }
+		body.theme-light { background-color: #f4f6fa; color: #0f172a; }
 
-		/* Dynamic Theme Utility Elements (Refined Subtle Shadows) */
-		body.theme-dark .ui-nav { background-color: rgba(2, 6, 23, 0.94); border-color: #1e293b; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28); }
-		body.theme-slate .ui-nav { background-color: rgba(15, 23, 42, 0.94); border-color: #334155; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22); }
-		body.theme-light .ui-nav { background-color: rgba(255, 255, 255, 0.94); border-color: #e2e8f0; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+		body.theme-dark .ui-nav {
+			background-color: rgba(3, 7, 18, 0.86);
+			border-color: rgba(30, 41, 59, 0.85);
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+		}
+		body.theme-slate .ui-nav {
+			background-color: rgba(15, 23, 42, 0.88);
+			border-color: rgba(51, 65, 85, 0.85);
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+		}
+		body.theme-light .ui-nav {
+			background-color: rgba(255, 255, 255, 0.88);
+			border-color: rgba(226, 232, 240, 0.95);
+			box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+		}
 
-		body.theme-dark .ui-card { background-color: #0f172a; border-color: #1e293b; color: #f8fafc; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22); }
-		body.theme-slate .ui-card { background-color: #1e293b; border-color: #334155; color: #f8fafc; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
-		body.theme-light .ui-card { background-color: #ffffff; border-color: #e2e8f0; color: #1e293b; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
+		body.theme-dark .ui-card {
+			background-color: #0b1120;
+			border-color: #1e293b;
+			color: #f8fafc;
+			box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+		}
+		body.theme-slate .ui-card {
+			background-color: #1e293b;
+			border-color: #334155;
+			color: #f8fafc;
+			box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+		}
+		body.theme-light .ui-card {
+			background-color: #ffffff;
+			border-color: #e2e8f0;
+			color: #0f172a;
+			box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+		}
 
-		body.theme-dark .ui-modal { background-color: #0f172a; border-color: #1e293b; color: #f8fafc; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42); }
-		body.theme-slate .ui-modal { background-color: #1e293b; border-color: #334155; color: #f8fafc; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36); }
-		body.theme-light .ui-modal { background-color: #ffffff; border-color: #cbd5e1; color: #0f172a; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12); }
+		body.theme-dark .ui-modal {
+			background-color: #0b1120;
+			border-color: #1e293b;
+			color: #f8fafc;
+			box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+		}
+		body.theme-slate .ui-modal {
+			background-color: #1e293b;
+			border-color: #334155;
+			color: #f8fafc;
+			box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+		}
+		body.theme-light .ui-modal {
+			background-color: #ffffff;
+			border-color: #cbd5e1;
+			color: #0f172a;
+			box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+		}
 
-		body.theme-dark .ui-input { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
-		body.theme-slate .ui-input { background-color: #334155; border-color: #475569; color: #f8fafc; }
+		body.theme-dark .ui-input { background-color: #111827; border-color: #1f2937; color: #f8fafc; }
+		body.theme-slate .ui-input { background-color: #0f172a; border-color: #334155; color: #f8fafc; }
 		body.theme-light .ui-input { background-color: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
 
-		/* Smooth Input & Textarea Interactions */
+		body.theme-dark .ui-sub-bg { background-color: #030712; }
+		body.theme-slate .ui-sub-bg { background-color: #0f172a; }
+		body.theme-light .ui-sub-bg { background-color: #f1f5f9; }
+
+		body.theme-dark .ui-border { border-color: #1e293b; }
+		body.theme-slate .ui-border { border-color: #334155; }
+		body.theme-light .ui-border { border-color: #e2e8f0; }
+
+		body.theme-dark .ui-hover-bg:hover { background-color: rgba(255, 255, 255, 0.07); }
+		body.theme-slate .ui-hover-bg:hover { background-color: rgba(255, 255, 255, 0.09); }
+		body.theme-light .ui-hover-bg:hover { background-color: rgba(15, 23, 42, 0.05); }
+
+		body.theme-dark .ui-text-subtle { color: #94a3b8; }
+		body.theme-slate .ui-text-subtle { color: #94a3b8; }
+		body.theme-light .ui-text-subtle { color: #64748b; }
+
+		/* Floating Glass Dock */
+		body.theme-dark .ui-dock {
+			background-color: rgba(11, 17, 32, 0.88);
+			border-color: rgba(51, 65, 85, 0.65);
+			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+		}
+		body.theme-slate .ui-dock {
+			background-color: rgba(30, 41, 59, 0.88);
+			border-color: rgba(71, 85, 105, 0.65);
+			box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+		}
+		body.theme-light .ui-dock {
+			background-color: rgba(255, 255, 255, 0.92);
+			border-color: rgba(203, 213, 225, 0.85);
+			box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+		}
+
+		/* Smooth Input Interactions */
 		input, textarea {
-			transition: border-color 0.28s var(--ease-smooth), background-color 0.28s var(--ease-smooth), box-shadow 0.28s var(--ease-smooth), transform 0.22s var(--ease-smooth);
+			transition: border-color 0.25s var(--ease-smooth), background-color 0.25s var(--ease-smooth), box-shadow 0.25s var(--ease-smooth);
 		}
 		input:focus, textarea:focus {
 			box-shadow: 0 0 0 3px var(--accent-light);
@@ -133,7 +213,7 @@
 			border-width: 1px;
 			text-align: left;
 			cursor: pointer;
-			transition: border-color 0.25s var(--ease-smooth), background-color 0.25s var(--ease-smooth), box-shadow 0.25s var(--ease-smooth), transform 0.18s var(--ease-smooth);
+			transition: border-color 0.25s var(--ease-smooth), background-color 0.25s var(--ease-smooth), box-shadow 0.25s var(--ease-smooth);
 		}
 		.st-dropdown-trigger:hover {
 			border-color: var(--accent-color);
@@ -164,14 +244,14 @@
 			transform-origin: top center;
 		}
 		body.theme-dark .st-dropdown-menu {
-			background-color: rgba(15, 23, 42, 0.98);
+			background-color: rgba(11, 17, 32, 0.98);
 			border-color: #334155;
-			box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58);
+			box-shadow: 0 14px 34px rgba(0, 0, 0, 0.62);
 		}
 		body.theme-slate .st-dropdown-menu {
 			background-color: rgba(30, 41, 59, 0.98);
 			border-color: #475569;
-			box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+			box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
 		}
 		body.theme-light .st-dropdown-menu {
 			background-color: rgba(255, 255, 255, 0.98);
@@ -188,7 +268,7 @@
 			border-radius: 0.7rem;
 			text-align: left;
 			cursor: pointer;
-			transition: background-color 0.2s var(--ease-smooth), color 0.2s var(--ease-smooth), transform 0.15s var(--ease-smooth);
+			transition: background-color 0.2s var(--ease-smooth), color 0.2s var(--ease-smooth);
 		}
 		.st-dropdown-item + .st-dropdown-item {
 			margin-top: 0.15rem;
@@ -202,63 +282,98 @@
 			color: var(--accent-color) !important;
 		}
 
-		body.theme-dark .ui-sub-bg { background-color: #020617; }
-		body.theme-slate .ui-sub-bg { background-color: #0f172a; }
-		body.theme-light .ui-sub-bg { background-color: #f1f5f9; }
-
-		body.theme-dark .ui-border { border-color: #1e293b; }
-		body.theme-slate .ui-border { border-color: #334155; }
-		body.theme-light .ui-border { border-color: #e2e8f0; }
-
-		body.theme-dark .ui-hover-bg:hover { background-color: rgba(255, 255, 255, 0.08); }
-		body.theme-slate .ui-hover-bg:hover { background-color: rgba(255, 255, 255, 0.1); }
-		body.theme-light .ui-hover-bg:hover { background-color: rgba(15, 23, 42, 0.05); }
-
-		body.theme-dark .ui-text-subtle { color: #94a3b8; }
-		body.theme-slate .ui-text-subtle { color: #94a3b8; }
-		body.theme-light .ui-text-subtle { color: #64748b; }
-
-		/* Softened Glossy Dynamic Accent Button */
+		/* ==========================================
+		   DYNAMIC ACCENT BUTTON & CONTROLS
+		   ========================================== */
 		.btn-accent {
 			background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-hover) 100%);
 			color: #ffffff !important;
-			box-shadow: 0 2px 8px var(--accent-glow);
+			box-shadow: 0 2px 10px var(--accent-glow);
 			position: relative;
 			overflow: hidden;
-			transition: transform 0.25s var(--ease-smooth), filter 0.25s var(--ease-smooth), box-shadow 0.25s var(--ease-smooth);
+			transition: transform 0.22s var(--ease-smooth), filter 0.22s var(--ease-smooth), box-shadow 0.22s var(--ease-smooth);
 		}
 		.btn-accent > * { position: relative; z-index: 10; }
 		.btn-accent::after {
-			content: ''; position: absolute; top: 0; left: 0; right: 0; height: 45%;
-			background: linear-gradient(to bottom, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0));
-			pointer-events: none; border-radius: inherit;
+			content: '';
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			height: 46%;
+			background: linear-gradient(to bottom, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0));
+			pointer-events: none;
+			border-radius: inherit;
 		}
-		.btn-accent:hover { filter: brightness(1.06); box-shadow: 0 4px 12px var(--accent-glow); }
-		
+		.btn-accent:hover {
+			filter: brightness(1.06);
+			box-shadow: 0 4px 14px var(--accent-glow);
+		}
+
 		.text-accent { color: var(--accent-color); }
 		.border-accent { border-color: var(--accent-color) !important; }
 		.bg-accent-subtle { background-color: var(--accent-light); }
 
-		/* Softened Glows on Sliders & Switches */
-		input[type="range"] { accent-color: var(--accent-color) !important; }
-		input[type="range"]::-webkit-slider-thumb { background-color: var(--accent-color) !important; box-shadow: 0 0 5px var(--accent-glow); }
-		.eq-slider { -webkit-appearance: slider-vertical; width: 24px; height: 92px; }
+		/* Sliders & Cross-Browser Vertical Equalizer */
+		input[type="range"] {
+			accent-color: var(--accent-color) !important;
+		}
+		input[type="range"]::-webkit-slider-thumb {
+			background-color: var(--accent-color) !important;
+			box-shadow: 0 0 6px var(--accent-glow);
+		}
+		.eq-slider {
+			writing-mode: vertical-lr;
+			direction: rtl;
+			width: 24px;
+			height: 92px;
+			cursor: pointer;
+		}
 
-		.custom-switch { position: relative; display: inline-block; width: 46px; height: 26px; shrink: 0; }
-		.custom-switch input { opacity: 0; width: 0; height: 0; }
+		.custom-switch {
+			position: relative;
+			display: inline-block;
+			width: 46px;
+			height: 26px;
+			flex-shrink: 0;
+		}
+		.custom-switch input {
+			opacity: 0;
+			width: 0;
+			height: 0;
+		}
 		.switch-slider {
-			position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
-			background-color: #475569; transition: background-color 0.32s var(--ease-smooth), box-shadow 0.32s var(--ease-smooth);
-			border-radius: 26px; border: 1px solid rgba(255,255,255,0.12);
+			position: absolute;
+			cursor: pointer;
+			inset: 0;
+			background-color: #475569;
+			transition: background-color 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth);
+			border-radius: 26px;
+			border: 1px solid rgba(255, 255, 255, 0.14);
 		}
 		.switch-slider:before {
-			position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px;
-			background-color: white; transition: transform 0.32s var(--ease-smooth); border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+			position: absolute;
+			content: "";
+			height: 20px;
+			width: 20px;
+			left: 2px;
+			bottom: 2px;
+			background-color: #ffffff;
+			transition: transform 0.3s var(--ease-smooth);
+			border-radius: 50%;
+			box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 		}
-		input:checked + .switch-slider { background-color: var(--accent-color); box-shadow: 0 0 7px var(--accent-glow); }
-		input:checked + .switch-slider:before { transform: translateX(20px); }
+		input:checked + .switch-slider {
+			background-color: var(--accent-color);
+			box-shadow: 0 0 8px var(--accent-glow);
+		}
+		input:checked + .switch-slider:before {
+			transform: translateX(20px);
+		}
 
-		/* Refined Smooth Animations (Tabs, Modals, Popups, Toasts) */
+		/* ==========================================
+		   KEYFRAME ANIMATIONS
+		   ========================================== */
 		@keyframes modalIn {
 			0% { opacity: 0; transform: scale(0.95) translateY(10px); }
 			100% { opacity: 1; transform: scale(1) translateY(0); }
@@ -288,40 +403,57 @@
 			100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
 		}
 
-		.modal-anim-in { animation: modalIn 0.32s var(--ease-smooth) forwards; }
-		.modal-anim-out { animation: modalOut 0.22s var(--ease-smooth) forwards; }
-		.backdrop-anim-in { animation: backdropIn 0.28s var(--ease-smooth) forwards; }
-		.backdrop-anim-out { animation: backdropOut 0.22s var(--ease-smooth) forwards; }
-		.tab-anim-in { animation: tabFadeIn 0.34s var(--ease-smooth) forwards; }
-		.popup-anim-in { animation: popupIn 0.24s var(--ease-smooth) forwards; }
-		.popup-anim-out { animation: popupOut 0.18s var(--ease-smooth) forwards; }
+		.modal-anim-in { animation: modalIn 0.3s var(--ease-smooth) forwards; }
+		.modal-anim-out { animation: modalOut 0.2s var(--ease-smooth) forwards; }
+		.backdrop-anim-in { animation: backdropIn 0.26s var(--ease-smooth) forwards; }
+		.backdrop-anim-out { animation: backdropOut 0.2s var(--ease-smooth) forwards; }
+		.tab-anim-in { animation: tabFadeIn 0.32s var(--ease-smooth) forwards; }
+		.popup-anim-in { animation: popupIn 0.22s var(--ease-smooth) forwards; }
+		.popup-anim-out { animation: popupOut 0.16s var(--ease-smooth) forwards; }
 
-		/* Smooth Toast Transition */
+		/* Toast Notification */
 		#toast {
 			transform: translateY(14px) scale(0.96);
-			transition: opacity 0.32s var(--ease-smooth), transform 0.32s var(--ease-smooth);
-			box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+			transition: opacity 0.3s var(--ease-smooth), transform 0.3s var(--ease-smooth);
+			box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
 		}
 		#toast.toast-visible {
 			opacity: 1 !important;
 			transform: translateY(0) scale(1);
 		}
 
-		/* Scrollbars & Specific Elements */
+		/* Scrollbars & Video Aspect Container */
 		.no-scrollbar::-webkit-scrollbar { display: none; }
 		.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 		::-webkit-scrollbar { width: 6px; height: 6px; }
 		::-webkit-scrollbar-track { background: transparent; }
 		::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
 
-		.aspect-video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; }
-		.aspect-video-container iframe, .aspect-video-container .hero-placeholder {
-			position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+		.aspect-video-container {
+			position: relative;
+			padding-bottom: 56.25%;
+			height: 0;
+			overflow: hidden;
 		}
-		#playerWrapper { filter: brightness(var(--player-brightness)); transition: filter 0.25s ease, max-width 0.35s var(--ease-smooth); }
-		.profile-cover-box { background-size: cover; background-position: center; background-repeat: no-repeat; }
+		.aspect-video-container iframe,
+		.aspect-video-container .hero-placeholder {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
 
-		/* Video Description Expandable Without Any Ellipsis or Clipping */
+		#playerWrapper {
+			filter: brightness(var(--player-brightness));
+			transition: filter 0.25s ease, max-width 0.35s var(--ease-smooth);
+		}
+		.profile-cover-box {
+			background-size: cover;
+			background-position: center;
+			background-repeat: no-repeat;
+		}
+
+		/* Expandable Description */
 		#videoDescContent {
 			max-height: 4.8rem;
 			overflow: hidden;
@@ -338,30 +470,37 @@
 
 	<div>
 		<!-- ==========================================
-		     1. SPACIOUS TOP FIXED NAVIGATION BAR
+		     1. MODERN GLASSMORPHIC NAVIGATION BAR
 		     ========================================== -->
-		<header id="navbar" class="fixed top-0 left-0 right-0 z-40 ui-nav backdrop-blur-md border-b px-3 sm:px-6 py-2.5 sm:py-3 transition-all">
+		<header id="navbar" class="fixed top-0 left-0 right-0 z-40 ui-nav backdrop-blur-xl border-b px-3 sm:px-6 py-2.5 sm:py-3 transition-all">
 			<div class="max-w-6xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
-				
-				<!-- Brand Logo (No Ellipsis / Wrapping Friendly) -->
-				<div class="flex items-center gap-2 cursor-pointer shrink-0" onclick="app.resetHome()">
-					<div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shadow-sm overflow-hidden bg-accent-subtle border ui-border shrink-0">
+
+				<!-- Brand Logo -->
+				<div class="flex items-center gap-2.5 cursor-pointer shrink-0 group" onclick="app.resetHome()">
+					<div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shadow-sm overflow-hidden bg-accent-subtle border ui-border shrink-0 group-hover:scale-105 transition-transform">
 						<img src="streamtube/logo.png" alt="StreamTube Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
 						<span class="hidden w-full h-full btn-accent items-center justify-center text-white text-xs"><i class="fa-solid fa-play"></i></span>
 					</div>
-					<span class="font-bold text-sm sm:text-base md:text-lg tracking-tight whitespace-normal break-words leading-tight">Stream <span class="text-accent">Tube</span></span>
+					<div class="flex flex-col">
+						<span class="font-bold text-sm sm:text-base md:text-lg tracking-tight whitespace-normal break-words leading-none">Stream<span class="text-accent">Tube</span></span>
+						<span class="hidden sm:inline text-[9.5px] ui-text-subtle tracking-wider uppercase mt-0.5">Custom Player</span>
+					</div>
 				</div>
 
-				<!-- Search Input -->
+				<!-- Search Input & History Suggestions -->
 				<div class="order-3 sm:order-2 w-full sm:flex-1 sm:max-w-md md:max-w-xl relative">
 					<form onsubmit="app.handleSearch(event)" class="relative flex items-center" autocomplete="off">
-						<input type="text" id="searchInput" placeholder="Cari video di YouTube..." oninput="app.handleSearchInput(this.value)" onfocus="app.showSearchSuggestions()" onblur="app.hideSearchSuggestions()" class="w-full ui-input text-xs sm:text-sm rounded-full pl-9 sm:pl-10 pr-10 sm:pr-11 py-2 sm:py-2.5 border focus:outline-none focus:border-accent shadow-inner"/>
-						<i class="fa-solid fa-magnifying-glass ui-text-subtle absolute left-3 sm:left-3.5 pointer-events-none text-xs sm:text-sm"></i>
+						<input type="text" id="searchInput" placeholder="Cari video, musik, atau channel di YouTube..." oninput="app.handleSearchInput(this.value)" onfocus="app.showSearchSuggestions()" onblur="app.hideSearchSuggestions()" class="w-full ui-input text-xs sm:text-sm rounded-full pl-9 sm:pl-10 pr-16 sm:pr-18 py-2 sm:py-2.5 border focus:outline-none focus:border-accent shadow-inner"/>
+						<i class="fa-solid fa-magnifying-glass ui-text-subtle absolute left-3.5 pointer-events-none text-xs sm:text-sm"></i>
+						<button type="button" id="clearSearchBtn" onclick="app.clearSearchInput()" aria-label="Bersihkan pencarian" class="hidden absolute right-9 p-1 rounded-full ui-text-subtle hover:text-rose-400 transition-colors items-center justify-center w-6 h-6">
+							<i class="fa-solid fa-xmark text-xs"></i>
+						</button>
 						<button type="submit" aria-label="Cari" class="absolute right-1.5 p-1.5 rounded-full btn-accent text-white hover:scale-105 transition-transform flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7">
 							<i class="fa-solid fa-arrow-right text-[10px] sm:text-xs"></i>
 						</button>
 					</form>
-					<!-- Search Suggestions -->
+
+					<!-- Search Suggestions Dropdown -->
 					<div id="searchSuggestions" class="absolute top-full left-0 right-0 mt-1.5 ui-modal border rounded-2xl py-2 hidden z-50 overflow-hidden text-xs">
 						<div class="px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] ui-text-subtle border-b ui-border mb-1">
 							<span class="font-semibold flex items-center gap-1.5 break-words"><i class="fa-solid fa-clock-rotate-left text-accent"></i> Riwayat Pencarian</span>
@@ -371,53 +510,55 @@
 					</div>
 				</div>
 
-				<!-- Account & Settings Buttons (Full Text Visible Without Ellipsis) -->
+				<!-- Account & Settings Action Pills -->
 				<div class="order-2 sm:order-3 flex items-center gap-2 shrink-0">
-					<button onclick="app.openModal('accountModal')" class="flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full ui-card border text-xs sm:text-sm font-medium hover:border-accent transition-all">
-						<img id="navAvatarImg" src="https://placehold.co/100x100/5b9bd5/ffffff?text=U" alt="Profile" class="w-5 h-5 sm:w-6 sm:h-6 rounded-full object-cover shrink-0">
-						<span class="hidden md:inline max-w-[160px] whitespace-normal break-words text-left leading-tight" id="navAccountName">Akun</span>
+					<button onclick="app.openModal('accountModal')" class="flex items-center gap-2 pl-1.5 pr-3 sm:pr-3.5 py-1 rounded-full ui-card border text-xs sm:text-sm font-medium hover:border-accent transition-all group">
+						<img id="navAvatarImg" src="https://placehold.co/100x100/5b9bd5/ffffff?text=U" alt="Profile" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover shrink-0 ring-2 ring-transparent group-hover:ring-accent/40 transition-all">
+						<span class="hidden md:inline max-w-[150px] whitespace-normal break-words text-left leading-tight" id="navAccountName">Akun</span>
 					</button>
-					<button onclick="app.openModal('settingsModal')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full ui-card border flex items-center justify-center hover:border-accent transition-all shrink-0" title="Pengaturan">
+					<button onclick="app.openModal('settingsModal')" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full ui-card border flex items-center justify-center hover:border-accent hover:text-accent transition-all shrink-0" title="Pengaturan">
 						<i class="fa-solid fa-sliders text-xs sm:text-sm"></i>
 					</button>
 				</div>
 			</div>
 		</header>
 
-		<!-- Main Content -->
-		<main class="pt-28 sm:pt-20 max-w-6xl mx-auto px-0 sm:px-4 pb-28">
+		<!-- Main Content Wrapper -->
+		<main id="mainContent" class="pt-28 sm:pt-20 max-w-6xl mx-auto px-0 sm:px-4 pb-28">
 
 			<!-- ==========================================
-			     2A. STICKY VIDEO PLAYER CONTAINER ONLY
+			     2A. STICKY VIDEO PLAYER STAGE
 			     ========================================== -->
-			<section id="stickyVideoContainer" class="sticky top-28 sm:top-16 z-30 ui-sub-bg pt-0 sm:pt-1 pb-1 sm:pb-2 transition-all duration-300">
-				<div id="playerWrapper" class="w-full mx-auto transition-all duration-300">
-					<div class="w-full bg-black shadow-lg border-b sm:border ui-border aspect-video-container relative sm:rounded-2xl sm:overflow-hidden">
-						<div id="heroPlaceholder" class="hero-placeholder flex flex-col items-center justify-center p-4 sm:p-6 text-center bg-gradient-to-br from-slate-900 via-slate-950 to-black text-slate-200 relative overflow-hidden">
-							<img id="heroBgThumb" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm hidden">
-							<div class="relative z-10 flex flex-col items-center">
-								<div class="w-14 h-14 sm:w-20 sm:h-20 rounded-full btn-accent flex items-center justify-center shadow-md mb-3 sm:mb-4 group cursor-pointer hover:scale-105 transition-transform" onclick="app.playFirstAvailable()">
+			<section id="stickyVideoContainer" class="sticky top-28 sm:top-16 z-30 ui-sub-bg pt-0 sm:pt-2 pb-1 sm:pb-2.5 transition-all duration-300">
+				<div id="playerWrapper" class="w-full max-w-5xl mx-auto transition-all duration-300">
+					<div class="w-full bg-black shadow-xl border-b sm:border ui-border aspect-video-container relative sm:rounded-2xl sm:overflow-hidden ring-1 ring-white/5">
+						<div id="heroPlaceholder" class="hero-placeholder flex flex-col items-center justify-center p-4 sm:p-8 text-center bg-gradient-to-br from-slate-900 via-slate-950 to-black text-slate-200 relative overflow-hidden">
+							<img id="heroBgThumb" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25 blur-sm hidden scale-105">
+							<div class="absolute inset-0 bg-radial from-transparent to-black/70 pointer-events-none"></div>
+							<div class="relative z-10 flex flex-col items-center max-w-lg">
+								<button type="button" onclick="app.playFirstAvailable()" aria-label="Mulai Putar Video" class="w-14 h-14 sm:w-20 sm:h-20 rounded-full btn-accent flex items-center justify-center shadow-lg mb-3 sm:mb-4 group cursor-pointer hover:scale-105 active:scale-95 transition-transform">
 									<i class="fa-solid fa-play text-lg sm:text-2xl text-white ml-1"></i>
-								</div>
-								<h3 id="heroTitle" class="text-sm sm:text-xl font-bold tracking-tight mb-1 max-w-lg px-2 break-words">Selamat Datang di StreamTube</h3>
-								<p id="heroSub" class="text-xs sm:text-sm text-slate-400 max-w-md px-2 break-words">Pilih salah satu video dari daftar di bawah atau klik tombol untuk memutar video.</p>
+								</button>
+								<h3 id="heroTitle" class="text-sm sm:text-xl font-bold tracking-tight mb-1.5 px-2 break-words">Selamat Datang di StreamTube</h3>
+								<p id="heroSub" class="text-xs sm:text-sm text-slate-400 px-2 break-words leading-relaxed">Pilih salah satu video dari daftar di bawah atau klik tombol putar untuk memulai streaming.</p>
 							</div>
 						</div>
-						<!-- Real YouTube Player -->
-						<iframe 
-							id="ytPlayer" class="hidden" src="" title="YouTube Video Streamer" 
-							frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen>
+
+						<!-- YouTube NoCookie Player -->
+						<iframe
+							id="ytPlayer" class="hidden" src="" title="YouTube Video Streamer"
+							frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen>
 						</iframe>
 					</div>
 				</div>
 			</section>
 
 			<!-- ==========================================
-			     2B. COMPLETE VIDEO INFORMATION CARD (NO ELLIPSIS)
+			     2B. COMPLETE VIDEO INFORMATION CARD
 			     ========================================== -->
-			<section id="videoMeta" class="w-full mt-2 sm:mt-3 px-3 sm:px-0">
+			<section id="videoMeta" class="w-full max-w-5xl mx-auto mt-2 sm:mt-3 px-3 sm:px-0 transition-all duration-300">
 				<div class="ui-card border rounded-2xl p-4 sm:p-5 space-y-4 transition-all">
-					
+
 					<!-- Judul Video -->
 					<div>
 						<h1 id="videoTitle" class="font-bold text-base sm:text-xl md:text-[22px] leading-snug tracking-tight break-words whitespace-normal">
@@ -425,10 +566,10 @@
 						</h1>
 					</div>
 
-					<!-- Kartu Pengunggah (Channel) + Tombol Aksi Utama -->
-					<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pt-2 border-t ui-border">
-						
-						<!-- Identitas Pengunggah & Tanggal Upload -->
+					<!-- Identitas Channel + Baris Tombol Aksi -->
+					<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pt-3 border-t ui-border">
+
+						<!-- Identitas Pengunggah -->
 						<div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
 							<img id="channelAvatar" src="https://placehold.co/100x100/1e293b/ffffff?text=C" alt="Channel Avatar" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover shadow-sm border-2 border-accent/40 shrink-0">
 							<div class="min-w-0 flex-1">
@@ -438,7 +579,7 @@
 								</div>
 								<div class="text-xs ui-text-subtle mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
 									<span id="metaDate" class="break-words">-</span>
-									<span class="opacity-50">•</span>
+									<span class="opacity-40">&bull;</span>
 									<span class="inline-flex items-center gap-1 break-words">
 										<i class="fa-solid fa-users text-[10px] text-accent shrink-0"></i>
 										<span id="channelSubs" class="break-words">100K Subscriber</span>
@@ -447,12 +588,17 @@
 							</div>
 						</div>
 
-						<!-- Baris Tombol Aksi (Suka, Unduh MP4, Unduh MP3, Bagikan) -->
+						<!-- Baris Tombol Aksi (Suka, Theater, Unduh MP4, Unduh MP3, Bagikan) -->
 						<div class="flex flex-wrap items-center gap-2">
 							<button id="btnLike" onclick="app.toggleLike()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl ui-sub-bg border ui-border text-xs font-semibold hover:border-rose-500/60 transition-all">
 								<i class="fa-solid fa-thumbs-up text-xs" id="iconLike"></i>
 								<span>Suka</span>
 								<span id="countLikeBtn" class="px-1.5 py-0.5 rounded-md bg-black/20 font-mono text-[11px]">0</span>
+							</button>
+
+							<button id="btnTheater" onclick="app.toggleTheaterMode()" class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl ui-sub-bg border ui-border text-xs font-semibold hover:border-accent transition-all" title="Mode Bioskop">
+								<i class="fa-solid fa-expand text-xs text-accent" id="theaterIcon"></i>
+								<span>Bioskop</span>
 							</button>
 
 							<button onclick="app.downloadAction('mp4')" class="flex items-center gap-2 px-3.5 py-2 rounded-xl btn-accent text-xs font-semibold transition-all">
@@ -472,7 +618,7 @@
 						</div>
 					</div>
 
-					<!-- Pil Statistik Ringkas Video (Kali Dilihat, Total Like, Komentar, Durasi) -->
+					<!-- Pil Statistik Ringkas Video -->
 					<div id="videoStatsBar" class="flex flex-wrap items-center gap-2">
 						<div class="ui-sub-bg border ui-border rounded-full px-3 py-1 inline-flex items-center gap-1.5 text-xs" title="Kali Dilihat">
 							<i class="fa-solid fa-eye text-blue-400 text-[11px] shrink-0"></i>
@@ -495,14 +641,14 @@
 						</div>
 					</div>
 
-					<!-- Kotak Deskripsi Video Utuh (Tanpa Pemotongan / Ellipsis) -->
+					<!-- Kotak Deskripsi Video -->
 					<div class="ui-sub-bg border ui-border rounded-xl p-3.5 sm:p-4 space-y-2.5">
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<span class="font-semibold text-xs flex items-center gap-1.5">
 								<i class="fa-solid fa-align-left text-accent"></i>
 								<span>Deskripsi Video</span>
 							</span>
-							<button type="button" onclick="app.copyDescription()" class="text-[11px] ui-text-subtle hover:text-accent transition-colors flex items-center gap-1">
+							<button type="button" onclick="app.copyDescription()" class="text-[11px] ui-text-subtle hover:text-accent transition-colors flex items-center gap-1 px-2 py-0.5 rounded-lg ui-hover-bg">
 								<i class="fa-regular fa-copy"></i>
 								<span>Salin Teks</span>
 							</button>
@@ -523,15 +669,15 @@
 			</section>
 
 			<!-- ==========================================
-			     2C. CATEGORY PILLS BAR (FLEX WRAP / NO ELLIPSIS)
+			     2C. CATEGORY PILLS BAR
 			     ========================================== -->
-			<section id="categoryMeta" class="w-full max-w-6xl mx-auto mt-3 sm:mt-4 px-3 sm:px-0">
+			<section id="categoryMeta" class="w-full max-w-6xl mx-auto mt-4 sm:mt-5 px-3 sm:px-0">
 				<div class="flex items-center gap-1.5 sm:gap-2">
-					<button type="button" id="categoryPrevBtn" onclick="app.scrollCategories(-1)" aria-label="Geser kategori ke kiri" class="hidden sm:flex w-8 h-8 rounded-full ui-card border items-center justify-center shrink-0 hover:border-accent transition-all active:scale-95">
+					<button type="button" id="categoryPrevBtn" onclick="app.scrollCategories(-1)" aria-label="Geser kategori ke kiri" class="hidden sm:flex w-8 h-8 rounded-full ui-card border items-center justify-center shrink-0 hover:border-accent hover:text-accent transition-all active:scale-95">
 						<i class="fa-solid fa-chevron-left text-[11px]"></i>
 					</button>
 					<div class="relative flex flex-nowrap items-center gap-1.5 sm:gap-2 py-1 text-xs flex-1 min-w-0 overflow-x-auto no-scrollbar select-none" id="categoryContainer"></div>
-					<button type="button" id="categoryNextBtn" onclick="app.scrollCategories(1)" aria-label="Geser kategori ke kanan" class="hidden sm:flex w-8 h-8 rounded-full ui-card border items-center justify-center shrink-0 hover:border-accent transition-all active:scale-95">
+					<button type="button" id="categoryNextBtn" onclick="app.scrollCategories(1)" aria-label="Geser kategori ke kanan" class="hidden sm:flex w-8 h-8 rounded-full ui-card border items-center justify-center shrink-0 hover:border-accent hover:text-accent transition-all active:scale-95">
 						<i class="fa-solid fa-chevron-right text-[11px]"></i>
 					</button>
 				</div>
@@ -541,19 +687,19 @@
 			     3. RECOMMENDATIONS GRID
 			     ========================================== -->
 			<section class="mt-3 sm:mt-5 px-3 sm:px-0">
-				<div class="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4 px-1">
+				<div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4 px-1">
 					<h2 id="sectionTitle" class="text-sm sm:text-lg font-semibold flex items-center gap-2 break-words"><i class="fa-solid fa-wand-magic-sparkles text-accent"></i> Rekomendasi Video</h2>
-					<span id="resultCount" class="text-xs ui-text-subtle"></span>
+					<span id="resultCount" class="text-xs ui-text-subtle px-2.5 py-0.5 rounded-full ui-card border"></span>
 				</div>
-				<div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+				<div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
 			</section>
 		</main>
 	</div>
 
 	<!-- ==========================================
-	     4. FLOATING FIXED BOTTOM PLAYER CONTROL BAR
+	     4. FLOATING GLASS BOTTOM PLAYER CONTROL BAR
 	     ========================================== -->
-	<div id="bottomPlayerBar" class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 ui-card border rounded-3xl sm:rounded-full shadow-lg px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-4 gap-y-1.5 transition-all duration-500 backdrop-blur-xl w-[96vw] max-w-3xl">
+	<div id="bottomPlayerBar" class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 ui-dock border rounded-3xl sm:rounded-full px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-4 gap-y-1.5 transition-all duration-500 backdrop-blur-xl w-[96vw] max-w-3xl">
 		<!-- Transport Group -->
 		<div class="flex items-center justify-center gap-1 sm:gap-2 grow">
 			<!-- Prev Video -->
@@ -582,14 +728,14 @@
 			</button>
 		</div>
 
-		<div class="hidden md:block h-6 w-[1px] bg-slate-700/40"></div>
+		<div class="hidden md:block h-6 w-[1px] bg-slate-500/25"></div>
 
 		<!-- Mode Group -->
 		<div class="flex items-center justify-center gap-1.5 sm:gap-2 grow">
 			<!-- Repeat Mode -->
 			<button onclick="app.toggleRepeatMode()" id="btnBottomRepeat" class="px-2.5 sm:px-3 py-1.5 rounded-full ui-hover-bg flex items-center gap-1.5 hover:text-accent transition-all text-xs font-medium shrink-0 whitespace-nowrap" title="Mode Pengulangan">
 				<i class="fa-solid fa-repeat text-xs sm:text-sm" id="repeatIcon"></i>
-				<span id="repeatBadge" class="font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-700">Off</span>
+				<span id="repeatBadge" class="font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full ui-sub-bg ui-text-subtle border ui-border">OFF</span>
 			</button>
 
 			<!-- Autoplay Toggle -->
@@ -601,9 +747,9 @@
 	</div>
 
 	<!-- ==========================================
-	     5. MODAL: PROFILE & ACCOUNT (NO ELLIPSIS)
+	     5. MODAL: PROFILE & ACCOUNT
 	     ========================================== -->
-	<div id="accountModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm hidden">
+	<div id="accountModal" onclick="if (event.target === this) app.closeModal('accountModal')" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm hidden">
 		<div class="ui-modal border rounded-3xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh]">
 
 			<!-- Header -->
@@ -612,12 +758,12 @@
 				<button type="button" onclick="app.closeModal('accountModal')" class="w-8 h-8 rounded-xl ui-text-subtle ui-hover-bg flex items-center justify-center transition-colors shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
 			</div>
 
-			<div class="p-4 overflow-y-auto space-y-3 text-xs sm:text-sm">
+			<div class="p-4 overflow-y-auto space-y-3.5 text-xs sm:text-sm">
 
 				<!-- Cover, Avatar & Identity -->
 				<div class="ui-sub-bg border ui-border rounded-2xl overflow-hidden">
 					<div id="profileCoverBox" class="w-full h-24 sm:h-32 profile-cover-box relative p-2.5 flex items-start justify-end" style="background-image: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #020617 100%);">
-						<div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none"></div>
+						<div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10 pointer-events-none"></div>
 						<button type="button" onclick="document.getElementById('coverFileInput').click()" class="relative z-30 bg-black/60 hover:bg-black/80 text-white text-[11px] font-medium px-2.5 py-1.5 rounded-full backdrop-blur-md border border-white/20 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95" title="Unggah Foto Sampul">
 							<i class="fa-solid fa-camera text-[11px] text-accent"></i>
 							<span>Ubah Sampul</span>
@@ -625,8 +771,8 @@
 					</div>
 
 					<div class="px-4 pb-4 relative z-20 flex items-end gap-3 -mt-8">
-						<button type="button" onclick="document.getElementById('avatarFileInput').click()" class="relative shrink-0 rounded-full" title="Ubah Foto Profil">
-							<img id="profileAvatar" src="https://placehold.co/100x100/5b9bd5/ffffff?text=U" alt="Avatar" class="rounded-full object-cover border-4 border-slate-900 shadow-md bg-slate-900" style="width: 4.25rem; height: 4.25rem;">
+						<button type="button" onclick="document.getElementById('avatarFileInput').click()" class="relative shrink-0 rounded-full group" title="Ubah Foto Profil">
+							<img id="profileAvatar" src="https://placehold.co/100x100/5b9bd5/ffffff?text=U" alt="Avatar" class="rounded-full object-cover border-4 border-slate-900 shadow-md bg-slate-900 group-hover:brightness-95 transition-all" style="width: 4.25rem; height: 4.25rem;">
 							<span class="absolute bottom-0 right-0 w-6 h-6 rounded-full btn-accent flex items-center justify-center border-2 border-slate-900">
 								<i class="fa-solid fa-camera text-[10px]"></i>
 							</span>
@@ -640,7 +786,7 @@
 							</div>
 							<!-- Inline Name Editor -->
 							<div id="accNameEditForm" class="hidden flex-wrap items-center gap-1.5 mt-1">
-								<input type="text" id="accNameInput" maxlength="32" class="ui-input border rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-accent w-40 sm:w-48" placeholder="Nama baru...">
+								<input type="text" id="accNameInput" maxlength="32" onkeydown="app.handleNameInputKey(event)" class="ui-input border rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-accent w-40 sm:w-48" placeholder="Nama baru...">
 								<button type="button" onclick="app.saveEditedName()" class="px-2.5 py-1 rounded-lg btn-accent text-xs font-semibold">Simpan</button>
 								<button type="button" onclick="app.cancelEditName()" class="px-2.5 py-1 rounded-lg ui-card border text-xs">Batal</button>
 							</div>
@@ -703,6 +849,7 @@
 						Unduhan (<span id="countDownload">0</span>)
 					</button>
 				</div>
+
 				<!-- Tab List Content -->
 				<div id="accList" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
 			</div>
@@ -720,12 +867,12 @@
 	</div>
 
 	<!-- ==========================================
-	     6. MODAL: SETTINGS (CUSTOM MODERN DROPDOWNS)
+	     6. MODAL: SETTINGS
 	     ========================================== -->
-	<div id="settingsModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm hidden">
+	<div id="settingsModal" onclick="if (event.target === this) app.closeModal('settingsModal')" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm hidden">
 		<div class="ui-modal border rounded-3xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
-			
-			<!-- Modern Header -->
+
+			<!-- Header -->
 			<div class="px-5 py-4 border-b ui-border flex items-center justify-between gap-3">
 				<div class="flex items-center gap-3 min-w-0">
 					<div class="w-10 h-10 rounded-2xl bg-accent-subtle text-accent flex items-center justify-center border border-accent/25 shrink-0">
@@ -733,7 +880,7 @@
 					</div>
 					<div class="min-w-0">
 						<h3 class="font-bold text-sm sm:text-base tracking-tight break-words">Pengaturan Sistem</h3>
-						<p class="text-[11px] ui-text-subtle break-words">Kustomisasi tema, tipografi, audio equalizer & sistem</p>
+						<p class="text-[11px] ui-text-subtle break-words">Kustomisasi tema, tipografi, audio equalizer &amp; sistem</p>
 					</div>
 				</div>
 				<button type="button" onclick="app.closeModal('settingsModal')" class="w-9 h-9 rounded-xl ui-sub-bg border ui-border ui-text-subtle hover:text-accent flex items-center justify-center transition-colors shrink-0">
@@ -741,25 +888,25 @@
 				</button>
 			</div>
 
-			<!-- Quick Category Filter Pills (Flex Wrap so Nothing Overflows or Truncates) -->
+			<!-- Quick Category Filter Pills -->
 			<div class="px-5 py-2.5 border-b ui-border ui-sub-bg flex flex-wrap items-center gap-1.5 text-xs">
 				<button type="button" onclick="app.filterSettingsSection('all', this)" class="settings-nav-pill px-3 py-1.5 rounded-full btn-accent font-semibold transition-all">Semua</button>
 				<button type="button" onclick="app.filterSettingsSection('appearance', this)" class="settings-nav-pill px-3 py-1.5 rounded-full ui-card border font-medium hover:border-accent transition-all">Tampilan</button>
 				<button type="button" onclick="app.filterSettingsSection('typography', this)" class="settings-nav-pill px-3 py-1.5 rounded-full ui-card border font-medium hover:border-accent transition-all">Tipografi</button>
-				<button type="button" onclick="app.filterSettingsSection('audio', this)" class="settings-nav-pill px-3 py-1.5 rounded-full ui-card border font-medium hover:border-accent transition-all">Audio & Media</button>
+				<button type="button" onclick="app.filterSettingsSection('audio', this)" class="settings-nav-pill px-3 py-1.5 rounded-full ui-card border font-medium hover:border-accent transition-all">Audio &amp; Media</button>
 				<button type="button" onclick="app.filterSettingsSection('system', this)" class="settings-nav-pill px-3 py-1.5 rounded-full ui-card border font-medium hover:border-accent transition-all">Sistem</button>
 			</div>
 
 			<!-- Settings Body -->
 			<div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm" id="settingsModalBody">
-				
+
 				<!-- Module 1: Mode Tema & Aksen -->
 				<div data-settings-group="appearance" class="settings-module p-4 ui-sub-bg border ui-border rounded-2xl space-y-4">
 					<div class="flex items-center justify-between">
 						<div class="flex items-center gap-2.5">
 							<span class="w-7 h-7 rounded-lg bg-accent-subtle text-accent flex items-center justify-center shrink-0"><i class="fa-solid fa-palette text-xs"></i></span>
 							<div>
-								<h4 class="font-bold text-xs sm:text-sm break-words">Mode Tema & Warna Aksen</h4>
+								<h4 class="font-bold text-xs sm:text-sm break-words">Mode Tema &amp; Warna Aksen</h4>
 								<p class="text-[10px] ui-text-subtle break-words">Pilih suasana latar dan warna sorotan antarmuka</p>
 							</div>
 						</div>
@@ -768,7 +915,7 @@
 					<!-- Visual Theme Cards -->
 					<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
 						<button type="button" onclick="app.setTheme('dark')" id="btnThemeDark" class="p-2.5 border rounded-2xl text-left transition-all ui-card hover:border-accent flex flex-col gap-2">
-							<div class="w-full h-8 rounded-lg bg-[#020617] border border-slate-800 p-1.5 flex items-center gap-1">
+							<div class="w-full h-8 rounded-lg bg-[#030712] border border-slate-800 p-1.5 flex items-center gap-1">
 								<span class="w-2 h-2 rounded-full bg-blue-500"></span>
 								<span class="w-8 h-1.5 rounded bg-slate-800"></span>
 							</div>
@@ -790,7 +937,7 @@
 						</button>
 
 						<button type="button" onclick="app.setTheme('light')" id="btnThemeLight" class="p-2.5 border rounded-2xl text-left transition-all ui-card hover:border-accent flex flex-col gap-2">
-							<div class="w-full h-8 rounded-lg bg-[#f8fafc] border border-slate-200 p-1.5 flex items-center gap-1">
+							<div class="w-full h-8 rounded-lg bg-[#f4f6fa] border border-slate-200 p-1.5 flex items-center gap-1">
 								<span class="w-2 h-2 rounded-full bg-blue-500"></span>
 								<span class="w-8 h-1.5 rounded bg-slate-300"></span>
 							</div>
@@ -801,7 +948,7 @@
 						</button>
 					</div>
 
-					<!-- Circular Accent Palette (Bulat Penuh) -->
+					<!-- Circular Accent Palette -->
 					<div class="space-y-2 pt-2 border-t ui-border">
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<span class="text-[11px] font-medium ui-text-subtle">Warna Aksen Utama</span>
@@ -822,30 +969,30 @@
 					</div>
 				</div>
 
-				<!-- Module 2: Tipografi (10px-22px, Global Weight, 6 New Fonts dengan Custom Modern Dropdown) -->
+				<!-- Module 2: Tipografi -->
 				<div data-settings-group="typography" class="settings-module p-4 ui-sub-bg border ui-border rounded-2xl space-y-4">
 					<div class="flex items-center gap-2.5">
 						<span class="w-7 h-7 rounded-lg bg-accent-subtle text-accent flex items-center justify-center shrink-0"><i class="fa-solid fa-font text-xs"></i></span>
 						<div>
-							<h4 class="font-bold text-xs sm:text-sm break-words">Tipografi & Keterbacaan</h4>
-							<p class="text-[10px] ui-text-subtle break-words">Berlaku untuk seluruh teks & angka di aplikasi</p>
+							<h4 class="font-bold text-xs sm:text-sm break-words">Tipografi &amp; Keterbacaan</h4>
+							<p class="text-[10px] ui-text-subtle break-words">Berlaku untuk seluruh teks &amp; angka di aplikasi</p>
 						</div>
 					</div>
 
-					<!-- Live Typography Preview Box (No Ellipsis) -->
+					<!-- Live Typography Preview Box -->
 					<div class="ui-card border rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
 						<div class="min-w-0 flex-1">
-							<div class="text-[10px] uppercase tracking-wider text-accent font-semibold">Pratinjau Huruf & Angka</div>
-							<div class="font-bold text-sm break-words mt-0.5">StreamTube HD 123.456 • 2026</div>
-							<div class="text-xs ui-text-subtle break-words">Teks & angka otomatis menyesuaikan jenis, ukuran, dan ketebalan.</div>
+							<div class="text-[10px] uppercase tracking-wider text-accent font-semibold">Pratinjau Huruf &amp; Angka</div>
+							<div class="font-bold text-sm break-words mt-0.5">StreamTube HD 123.456 &bull; 2026</div>
+							<div class="text-xs ui-text-subtle break-words">Teks &amp; angka otomatis menyesuaikan jenis, ukuran, dan ketebalan.</div>
 						</div>
 						<span class="px-2.5 py-1 rounded-lg bg-accent-subtle text-accent font-mono text-xs font-bold shrink-0" id="fontSizeVal">14px</span>
 					</div>
-					
+
 					<div>
 						<div class="flex justify-between items-center mb-1.5">
 							<label class="font-medium text-xs">Skala Ukuran Font</label>
-							<span class="text-[10px] ui-text-subtle">10px — 22px</span>
+							<span class="text-[10px] ui-text-subtle">10px &mdash; 22px</span>
 						</div>
 						<div class="flex items-center gap-3">
 							<span class="text-[11px] font-bold ui-text-subtle">10</span>
@@ -853,7 +1000,7 @@
 							<span class="text-sm font-bold ui-text-subtle">22</span>
 						</div>
 					</div>
-					
+
 					<!-- Custom Modern Dropdowns: Jenis Font & Ketebalan Font -->
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
 						<!-- Jenis Font Dropdown -->
@@ -865,7 +1012,7 @@
 										<span class="w-7 h-7 rounded-lg bg-accent-subtle text-accent flex items-center justify-center text-[11px] font-bold shrink-0">Aa</span>
 										<div class="min-w-0 flex-1">
 											<div id="fontFamilyDropdownLabel" class="font-semibold text-xs break-words leading-tight">Manrope</div>
-											<div id="fontFamilyDropdownSub" class="text-[10px] ui-text-subtle break-words leading-tight">Modern Geometric • Default</div>
+											<div id="fontFamilyDropdownSub" class="text-[10px] ui-text-subtle break-words leading-tight">Modern Geometric &bull; Default</div>
 										</div>
 									</div>
 									<i class="fa-solid fa-chevron-down text-[11px] ui-text-subtle st-dropdown-chevron shrink-0"></i>
@@ -901,11 +1048,11 @@
 					<div class="flex items-center gap-2.5">
 						<span class="w-7 h-7 rounded-lg bg-accent-subtle text-accent flex items-center justify-center shrink-0"><i class="fa-solid fa-headphones text-xs"></i></span>
 						<div>
-							<h4 class="font-bold text-xs sm:text-sm break-words">Kontrol Media & Audio Equalizer</h4>
-							<p class="text-[10px] ui-text-subtle break-words">Volume pemutar, kecerahan layar & 5-Band EQ</p>
+							<h4 class="font-bold text-xs sm:text-sm break-words">Kontrol Media &amp; Audio Equalizer</h4>
+							<p class="text-[10px] ui-text-subtle break-words">Volume pemutar, kecerahan layar &amp; 5-Band EQ</p>
 						</div>
 					</div>
-					
+
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 						<div class="ui-card border rounded-xl p-3 space-y-2">
 							<div class="flex justify-between items-center gap-2">
@@ -933,7 +1080,7 @@
 						</div>
 					</div>
 
-					<!-- 5 Band Equalizer dengan Custom Modern Dropdown -->
+					<!-- 5 Band Equalizer -->
 					<div class="ui-card border rounded-2xl p-3.5 space-y-3">
 						<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
 							<span class="font-semibold text-xs flex items-center gap-1.5 shrink-0">
@@ -950,7 +1097,7 @@
 										</span>
 										<div class="min-w-0 flex-1">
 											<div id="eqPresetDropdownLabel" class="font-semibold text-xs break-words leading-tight">Flat</div>
-											<div id="eqPresetDropdownSub" class="text-[9.5px] ui-text-subtle break-words leading-tight">0dB • Netral</div>
+											<div id="eqPresetDropdownSub" class="text-[9.5px] ui-text-subtle break-words leading-tight">0dB &bull; Netral</div>
 										</div>
 									</div>
 									<i class="fa-solid fa-chevron-down text-[10px] ui-text-subtle st-dropdown-chevron shrink-0"></i>
@@ -995,7 +1142,7 @@
 						<span class="w-7 h-7 rounded-lg bg-accent-subtle text-accent flex items-center justify-center shrink-0"><i class="fa-solid fa-microchip text-xs"></i></span>
 						<div>
 							<h4 class="font-bold text-xs sm:text-sm break-words">Umpan Balik Sistem</h4>
-							<p class="text-[10px] ui-text-subtle break-words">Efek suara interaktif bervariasi di setiap aksi & getaran 100ms</p>
+							<p class="text-[10px] ui-text-subtle break-words">Efek suara interaktif bervariasi di setiap aksi &amp; getaran 100ms</p>
 						</div>
 					</div>
 
@@ -1005,7 +1152,7 @@
 								<i class="fa-solid fa-volume-high text-accent text-xs w-4 text-center shrink-0"></i>
 								<div class="min-w-0">
 									<div class="font-semibold text-xs break-words">Sound FX Dinamis (Web Audio)</div>
-									<div class="text-[10px] ui-text-subtle break-words">Nada unik berbeda untuk setiap aksi kontrol, navigasi & sistem</div>
+									<div class="text-[10px] ui-text-subtle break-words">Nada unik berbeda untuk setiap aksi kontrol, navigasi &amp; sistem</div>
 								</div>
 							</div>
 							<label class="custom-switch shrink-0"><input type="checkbox" id="soundToggle" onchange="app.toggleSound(this.checked)"><span class="switch-slider"></span></label>
@@ -1032,9 +1179,9 @@
 	<input type="file" id="importFileInput" class="hidden" accept=".json" onchange="app.handleImportFile(event)">
 
 	<!-- Toast Message Notification -->
-	<div id="toast" class="fixed bottom-24 right-4 left-4 sm:left-auto z-50 bg-slate-900 text-slate-100 border border-slate-700 px-4 py-2.5 rounded-xl flex items-center gap-2.5 text-xs opacity-0 pointer-events-none max-w-sm ml-auto">
+	<div id="toast" class="fixed bottom-24 right-4 left-4 sm:left-auto z-50 ui-modal border px-4 py-2.5 rounded-2xl flex items-center gap-2.5 text-xs opacity-0 pointer-events-none max-w-sm ml-auto">
 		<i class="fa-solid fa-circle-info text-accent shrink-0" id="toastIcon"></i>
-		<span id="toastMsg" class="break-words whitespace-normal">Notifikasi</span>
+		<span id="toastMsg" class="break-words whitespace-normal font-medium">Notifikasi</span>
 	</div>
 
 	<!-- ==========================================
@@ -1044,20 +1191,20 @@
 		<div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
 			<div class="space-y-2">
 				<div class="flex items-center gap-2 font-bold">
-					<img src="streamtube/logo.png" alt="" width="32" height="32" class="h-8 w-8 shrink-0 rounded-xl object-contain">
-					StreamTube
+					<img src="streamtube/logo.png" alt="" width="32" height="32" onerror="this.style.display='none'" class="h-8 w-8 shrink-0 rounded-xl object-contain">
+					<span>Stream<span class="text-accent">Tube</span></span>
 				</div>
 				<p class="ui-text-subtle leading-relaxed text-[11px] break-words">
 					Proyek demonstrasi pemutar video YouTube kustom, bebas gangguan, dengan antarmuka dinamis dan kontrol presisi tinggi.
 				</p>
 			</div>
-			
+
 			<!-- Tech Stack Info -->
 			<div>
-				<h4 class="font-semibold mb-2 text-xs">Teknologi & API</h4>
+				<h4 class="font-semibold mb-2 text-xs">Teknologi &amp; API</h4>
 				<ul class="space-y-1.5 ui-text-subtle text-[11px]">
 					<li class="break-words"><i class="fa-brands fa-js text-yellow-400 w-4"></i> Vanilla JavaScript (ES6+)</li>
-					<li class="break-words"><i class="fa-brands fa-html5 text-orange-500 w-4"></i> HTML5 & LocalStorage</li>
+					<li class="break-words"><i class="fa-brands fa-html5 text-orange-500 w-4"></i> HTML5 &amp; LocalStorage</li>
 					<li class="break-words"><i class="fa-brands fa-css3 text-blue-400 w-4"></i> Tailwind CSS (Utility-first)</li>
 					<li class="break-words"><i class="fa-brands fa-youtube text-red-500 w-4"></i> YouTube Iframe API v3</li>
 				</ul>
@@ -1065,22 +1212,22 @@
 
 			<!-- Architecture Info -->
 			<div>
-				<h4 class="font-semibold mb-2 text-xs">Logika & Arsitektur</h4>
+				<h4 class="font-semibold mb-2 text-xs">Logika &amp; Arsitektur</h4>
 				<ul class="space-y-1.5 ui-text-subtle text-[11px]">
 					<li class="break-words"><i class="fa-solid fa-server text-emerald-400 w-4"></i> Multi-Server Fallback</li>
-					<li class="break-words"><i class="fa-solid fa-microchip text-teal-400 w-4"></i> Real-time Sync & Haptic 100ms</li>
+					<li class="break-words"><i class="fa-solid fa-microchip text-teal-400 w-4"></i> Real-time Sync &amp; Haptic 100ms</li>
 					<li class="break-words"><i class="fa-solid fa-music text-indigo-400 w-4"></i> Web Audio API (Multi-Tone FX)</li>
 					<li class="break-words"><i class="fa-solid fa-code text-slate-400 w-4"></i> Single-Page App (SPA)</li>
 				</ul>
 			</div>
 		</div>
 		<div class="max-w-6xl mx-auto pt-4 border-t ui-border text-center text-[11px] ui-text-subtle">
-			<p class="break-words">© 2026 StreamTube App. Powered by Custom Player Engine.</p>
+			<p class="break-words">&copy; 2026 StreamTube App. Powered by Custom Player Engine.</p>
 		</div>
 	</footer>
 
 	<!-- ==========================================
-	     7. JAVASCRIPT ENGINE (CLEAN, ROBUST & TAB-INDENTED)
+	     7. JAVASCRIPT ENGINE
 	     ========================================== -->
 	<script>
 		const app = {
@@ -1158,13 +1305,16 @@
 			videoDurationLimit: 0,
 			timeTicker: null,
 			scrollTimeout: null,
+			toastTimeout: null,
+			modalTimers: {},
+			iframeHandshakeTimer: null,
 			audioCtx: null,
 			audioCompressor: null,
 			audioMasterGain: null,
 			lastSliderSoundTime: 0,
 			openDropdownId: null,
-			
-			repeatMode: 'off', // 'off', 'one', 'all'
+
+			repeatMode: 'off',
 			isAutoplay: true,
 			fetchedVideos: [],
 
@@ -1178,18 +1328,18 @@
 				searchHistory: [],
 				likesMap: {},
 				dailyWatchStats: {},
-				settings: { 
+				settings: {
 					theme: "dark",
 					fontSize: 14,
 					fontFamily: "Manrope",
-					fontWeight: "400", 
+					fontWeight: "400",
 					accentColor: "#5b9bd5",
 					volume: 100,
 					brightness: 100,
-					audioMode: "stereo", 
+					audioMode: "stereo",
 					eqBands: [0, 0, 0, 0, 0],
 					soundEnabled: true,
-					hapticEnabled: true 
+					hapticEnabled: true
 				},
 				activeAccTab: 'watch'
 			},
@@ -1198,15 +1348,42 @@
 				this.loadLocalStorage();
 				this.cleanOldStats();
 				this.setupDropdownGlobalListeners();
+				this.setupNavbarLayoutSync();
 				this.applySettingsUI();
 				this.renderCategories();
 				this.setupCategoryScroller();
 				this.setupScrollListener();
 				this.setupIframeMessageListener();
-				
+
 				if (this.state.lastWatched) this.restoreLastWatched(this.state.lastWatched);
 				this.searchYouTube(this.categories[0].query, false);
 				this.updateBottomBarUI();
+			},
+
+			// ==========================================
+			// DYNAMIC NAVBAR & STICKY OFFSET SYNC
+			// ==========================================
+			setupNavbarLayoutSync() {
+				const syncOffset = () => {
+					const nav = document.getElementById('navbar');
+					const main = document.getElementById('mainContent');
+					const sticky = document.getElementById('stickyVideoContainer');
+					if (!nav || !main || !sticky) return;
+					const navHeight = nav.offsetHeight;
+					if (navHeight > 0) {
+						main.style.paddingTop = `${navHeight}px`;
+						sticky.style.top = `${navHeight}px`;
+					}
+				};
+				syncOffset();
+				window.addEventListener('resize', syncOffset);
+				if ('ResizeObserver' in window) {
+					const nav = document.getElementById('navbar');
+					if (nav) {
+						const observer = new ResizeObserver(syncOffset);
+						observer.observe(nav);
+					}
+				}
 			},
 
 			// ==========================================
@@ -1225,6 +1402,11 @@
 							e.stopPropagation();
 							this.closeAllDropdowns(true);
 						} else {
+							const editForm = document.getElementById('accNameEditForm');
+							if (editForm && !editForm.classList.contains('hidden')) {
+								this.cancelEditName();
+								return;
+							}
 							const settingsModal = document.getElementById('settingsModal');
 							const accountModal = document.getElementById('accountModal');
 							if (settingsModal && !settingsModal.classList.contains('hidden')) {
@@ -1419,35 +1601,88 @@
 				});
 			},
 
+			// ==========================================
+			// LOCAL DATE HELPERS & 7-DAY WATCH STATS
+			// ==========================================
+			getLocalDateKey(dateObj = new Date()) {
+				const year = dateObj.getFullYear();
+				const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+				const day = String(dateObj.getDate()).padStart(2, '0');
+				return `${year}-${month}-${day}`;
+			},
+
 			cleanOldStats() {
 				const now = new Date();
 				const validDates = [];
 				for (let i = 0; i < 7; i++) {
 					const d = new Date(now);
 					d.setDate(now.getDate() - i);
-					validDates.push(d.toISOString().split('T')[0]);
+					validDates.push(this.getLocalDateKey(d));
 				}
 				const cleaned = {};
-				validDates.forEach(dateStr => { cleaned[dateStr] = this.state.dailyWatchStats[dateStr] || 0; });
+				validDates.forEach(dateStr => {
+					cleaned[dateStr] = this.state.dailyWatchStats[dateStr] || 0;
+				});
 				this.state.dailyWatchStats = cleaned;
 				this.saveState();
 			},
 
 			trackWatchStat() {
-				const todayStr = new Date().toISOString().split('T')[0];
+				const todayStr = this.getLocalDateKey();
 				this.state.dailyWatchStats[todayStr] = (this.state.dailyWatchStats[todayStr] || 0) + 1;
 				this.cleanOldStats();
 			},
 
-			// Real-time YouTube Iframe Synchronization
+			// ==========================================
+			// REAL-TIME YOUTUBE IFRAME SYNCHRONIZATION
+			// ==========================================
+			sendPlayerCommand(func, args = []) {
+				const iframe = document.getElementById('ytPlayer');
+				if (iframe && iframe.contentWindow) {
+					iframe.contentWindow.postMessage(JSON.stringify({
+						event: 'command',
+						func: func,
+						args: args
+					}), '*');
+				}
+			},
+
+			initIframeHandshake() {
+				clearInterval(this.iframeHandshakeTimer);
+				let attempts = 0;
+				const pingIframe = () => {
+					const iframe = document.getElementById('ytPlayer');
+					if (!iframe || !iframe.contentWindow || attempts >= 10) {
+						clearInterval(this.iframeHandshakeTimer);
+						return;
+					}
+					attempts++;
+					iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*');
+					this.sendPlayerCommand('setVolume', [parseInt(this.state.settings.volume ?? 100)]);
+				};
+				pingIframe();
+				this.iframeHandshakeTimer = setInterval(pingIframe, 600);
+			},
+
 			setupIframeMessageListener() {
+				const iframe = document.getElementById('ytPlayer');
+				if (iframe) {
+					iframe.addEventListener('load', () => {
+						if (this.state.currentVideo) {
+							this.initIframeHandshake();
+						}
+					});
+				}
+
 				window.addEventListener('message', (event) => {
 					try {
 						let data = event.data;
 						if (typeof data === 'string') data = JSON.parse(data);
 						if (!data || !data.event) return;
 
-						if (data.event === 'onStateChange') {
+						if (data.event === 'onReady') {
+							this.sendPlayerCommand('setVolume', [parseInt(this.state.settings.volume ?? 100)]);
+						} else if (data.event === 'onStateChange') {
 							this.handlePlayerStateChange(data.info);
 						} else if (data.event === 'infoDelivery' && data.info) {
 							if (data.info.playerState !== undefined) this.handlePlayerStateChange(data.info.playerState);
@@ -1467,13 +1702,18 @@
 					this.scrollTimeout = setTimeout(() => {
 						if (bBar) bBar.classList.remove('translate-y-28', 'opacity-0');
 					}, 750);
-				});
+				}, { passive: true });
 			},
 
 			startTimeTicker() {
 				clearInterval(this.timeTicker);
 				this.timeTicker = setInterval(() => {
-					if (this.isPlaying) this.currentVideoTime += 0.5;
+					if (this.isPlaying) {
+						this.currentVideoTime += 0.5;
+						if (this.videoDurationLimit > 0 && this.currentVideoTime > this.videoDurationLimit) {
+							this.currentVideoTime = this.videoDurationLimit;
+						}
+					}
 				}, 500);
 			},
 
@@ -1483,7 +1723,9 @@
 					this.isPlaying = true;
 					this.updateBottomBarUI();
 					this.startTimeTicker();
-					if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
+					if (iframe && iframe.contentWindow) {
+						iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*');
+					}
 				} else if (stateCode === 2) { // PAUSED
 					this.isPlaying = false;
 					this.updateBottomBarUI();
@@ -1496,10 +1738,8 @@
 					setTimeout(() => {
 						if (this.repeatMode === 'one' && this.state.currentVideo) {
 							this.currentVideoTime = 0;
-							if (iframe && iframe.contentWindow) {
-								iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [0, true] }), '*');
-								iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
-							}
+							this.sendPlayerCommand('seekTo', [0, true]);
+							this.sendPlayerCommand('playVideo', []);
 							this.showToast('Mengulang video (1x)');
 						} else if (this.repeatMode === 'all' || this.isAutoplay) {
 							this.playNextVideo();
@@ -1513,17 +1753,16 @@
 				this.triggerHaptic();
 				this.playSound(seconds > 0 ? 'seek_forward' : 'seek_back');
 				const iframe = document.getElementById('ytPlayer');
-				if (!iframe || !this.state.currentVideo) return;
+				if (!iframe || !this.state.currentVideo) {
+					this.showToast('Pilih video terlebih dahulu');
+					return;
+				}
 
 				let newTime = Math.max(0, this.currentVideoTime + seconds);
 				if (this.videoDurationLimit > 0) newTime = Math.min(newTime, this.videoDurationLimit);
-				
+
 				this.currentVideoTime = newTime;
-
-				iframe.contentWindow.postMessage(JSON.stringify({
-					event: 'command', func: 'seekTo', args: [newTime, true]
-				}), '*');
-
+				this.sendPlayerCommand('seekTo', [newTime, true]);
 				this.showToast(`${seconds > 0 ? '+' : ''}${seconds}s (${this.formatSeconds(newTime)})`);
 			},
 
@@ -1534,14 +1773,14 @@
 					if (this.fetchedVideos.length > 0) this.playVideo(this.fetchedVideos[0], 'play');
 					return;
 				}
-				
+
 				if (this.isPlaying) {
 					this.playSound('pause');
-					iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
+					this.sendPlayerCommand('pauseVideo', []);
 					this.isPlaying = false;
 				} else {
 					this.playSound('play');
-					iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+					this.sendPlayerCommand('playVideo', []);
 					this.isPlaying = true;
 				}
 				this.updateBottomBarUI();
@@ -1571,7 +1810,7 @@
 						this.playSound('category', idx);
 						this.activeCategoryIndex = idx;
 						this.renderCategories();
-						document.getElementById('sectionTitle').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-accent"></i> Kategori: ${cat.name}`;
+						document.getElementById('sectionTitle').innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-accent"></i> Kategori: ${this.escapeHtml(cat.name)}`;
 						this.searchYouTube(cat.query);
 					};
 					container.appendChild(btn);
@@ -1597,7 +1836,6 @@
 				container.addEventListener('scroll', () => this.updateCategoryArrows(), { passive: true });
 				window.addEventListener('resize', () => this.updateCategoryArrows());
 
-				// Mouse drag-to-scroll (touch devices already swipe natively)
 				let isPressed = false;
 				let hasMoved = false;
 				let startX = 0;
@@ -1657,36 +1895,105 @@
 				});
 			},
 
+			// ==========================================
+			// MULTI-SERVER SEARCH ENGINE (YT API + PIPED FALLBACK)
+			// ==========================================
+			async fetchFromYouTubeOfficial(query) {
+				const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=16&type=video&q=${encodeURIComponent(query)}&key=${this.apiKey}`;
+				const res = await fetch(searchUrl);
+				if (!res.ok) throw new Error(`HTTP ${res.status}`);
+				const data = await res.json();
+				if (!data.items || !Array.isArray(data.items) || data.items.length === 0) {
+					return [];
+				}
+				const videoIds = data.items.map(i => i.id?.videoId).filter(Boolean).join(',');
+				if (!videoIds) return [];
+
+				const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${this.apiKey}`;
+				const statsRes = await fetch(statsUrl);
+				if (!statsRes.ok) throw new Error(`Stats HTTP ${statsRes.status}`);
+				const statsData = await statsRes.json();
+
+				return (statsData.items || []).map(item => ({
+					ytId: item.id,
+					title: item.snippet.title,
+					channel: item.snippet.channelTitle,
+					description: item.snippet.description || 'Tidak ada deskripsi tersedia.',
+					views: parseInt(item.statistics?.viewCount || '0', 10),
+					likes: parseInt(item.statistics?.likeCount || '0', 10),
+					comments: parseInt(item.statistics?.commentCount || '0', 10),
+					date: item.snippet.publishedAt ? item.snippet.publishedAt.split('T')[0] : '-',
+					thumb: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+					durationFormatted: this.parseIsoDuration(item.contentDetails?.duration)
+				}));
+			},
+
+			async fetchFromPipedFallback(query, baseUrl) {
+				const url = `${baseUrl}/search?q=${encodeURIComponent(query)}&filter=videos`;
+				const res = await fetch(url);
+				if (!res.ok) throw new Error(`Piped HTTP ${res.status}`);
+				const data = await res.json();
+				const items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+				return items
+					.filter(item => item.url && item.url.includes('v='))
+					.slice(0, 16)
+					.map(item => {
+						const ytId = item.url.split('v=')[1].split('&')[0];
+						return {
+							ytId,
+							title: item.title || 'Video YouTube',
+							channel: item.uploaderName || 'Channel YouTube',
+							description: item.shortDescription || 'Deskripsi tidak tersedia.',
+							views: parseInt(item.views || '0', 10),
+							likes: 0,
+							comments: 0,
+							date: item.uploadedDate || '-',
+							thumb: item.thumbnail || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+							durationFormatted: item.duration > 0 ? this.formatSeconds(item.duration) : '--:--'
+						};
+					});
+			},
+
 			async searchYouTube(query, autoScroll = true) {
 				const grid = document.getElementById('videoGrid');
 				grid.innerHTML = `<div class="col-span-full py-12 text-center ui-text-subtle text-xs"><i class="fa-solid fa-spinner fa-spin text-2xl text-accent mb-3"></i><p>Mencari video...</p></div>`;
 
-				try {
-					const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=16&type=video&q=${encodeURIComponent(query)}&key=${this.apiKey}`;
-					const res = await fetch(searchUrl);
-					const data = await res.json();
-					const videoIds = data.items.map(i => i.id.videoId).filter(Boolean).join(',');
-					const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${this.apiKey}`;
-					const statsRes = await fetch(statsUrl);
-					const statsData = await statsRes.json();
+				let videos = null;
+				for (const srv of this.servers) {
+					try {
+						if (srv.type === 'yt_official') {
+							videos = await this.fetchFromYouTubeOfficial(query);
+						} else if (srv.type === 'piped') {
+							videos = await this.fetchFromPipedFallback(query, srv.baseUrl);
+						}
+						if (Array.isArray(videos)) break;
+					} catch (err) {
+						videos = null;
+					}
+				}
 
-					this.fetchedVideos = statsData.items.map(item => ({
-						ytId: item.id,
-						title: item.snippet.title,
-						channel: item.snippet.channelTitle,
-						description: item.snippet.description || 'Tidak ada deskripsi tersedia.',
-						views: parseInt(item.statistics?.viewCount || '0'),
-						likes: parseInt(item.statistics?.likeCount || '0'),
-						comments: parseInt(item.statistics?.commentCount || Math.floor(Math.random() * 5000)),
-						date: item.snippet.publishedAt ? item.snippet.publishedAt.split('T')[0] : '-',
-						thumb: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url,
-						durationFormatted: this.parseIsoDuration(item.contentDetails?.duration)
-					}));
-
-					this.renderGrid(this.fetchedVideos);
-					if (autoScroll && window.scrollY > 400) window.scrollTo({ top: 400, behavior: 'smooth' });
-				} catch (e) {
-					grid.innerHTML = `<div class="col-span-full text-center text-rose-400 py-8 text-xs">Gagal memuat video.</div>`;
+				if (Array.isArray(videos)) {
+					this.fetchedVideos = videos;
+					if (videos.length === 0) {
+						grid.innerHTML = `<div class="col-span-full py-10 text-center ui-text-subtle text-xs space-y-2"><i class="fa-regular fa-folder-open text-2xl opacity-60"></i><p>Tidak ada video yang cocok dengan pencarian ini.</p></div>`;
+						document.getElementById('resultCount').innerText = '0 Video';
+					} else {
+						this.renderGrid(this.fetchedVideos);
+						if (autoScroll && window.scrollY > 400) {
+							window.scrollTo({ top: 400, behavior: 'smooth' });
+						}
+					}
+				} else {
+					const safeQuery = this.escapeHtml(query);
+					grid.innerHTML = `
+						<div class="col-span-full text-center py-10 space-y-3 text-xs">
+							<div class="text-rose-400 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Gagal memuat video dari server.</div>
+							<button type="button" onclick="app.searchYouTube('${safeQuery.replace(/'/g, "\\'")}', false)" class="px-4 py-2 rounded-full btn-accent text-xs font-semibold inline-flex items-center gap-1.5">
+								<i class="fa-solid fa-rotate-right"></i> Coba Lagi
+							</button>
+						</div>
+					`;
+					document.getElementById('resultCount').innerText = '0 Video';
 				}
 			},
 
@@ -1695,23 +2002,32 @@
 				grid.innerHTML = '';
 				videos.forEach(v => {
 					const card = document.createElement('div');
-					card.className = "ui-card border rounded-xl overflow-hidden cursor-pointer hover:scale-[1.015] transition-all flex flex-col group";
+					card.className = "ui-card border rounded-2xl overflow-hidden cursor-pointer hover:-translate-y-1 hover:border-accent/60 transition-all duration-300 flex flex-col group";
 					card.onclick = () => this.playVideo(v, 'video_select');
+					const safeTitle = this.escapeHtml(v.title);
+					const safeChannel = this.escapeHtml(v.channel);
 					card.innerHTML = `
 						<div class="relative aspect-video bg-black overflow-hidden">
-							<img src="${v.thumb}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${v.title.replace(/"/g, '&quot;')}">
-							<div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-2 py-0.5 rounded font-mono flex items-center gap-1 backdrop-blur-md border border-white/10"><i class="fa-solid fa-clock text-[9px]"></i> ${v.durationFormatted}</div>
+							<img src="${v.thumb}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="${safeTitle}">
+							<div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+								<span class="w-10 h-10 rounded-full btn-accent flex items-center justify-center text-white shadow-md scale-90 group-hover:scale-100 transition-transform">
+									<i class="fa-solid fa-play text-xs ml-0.5"></i>
+								</span>
+							</div>
+							<div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-2 py-0.5 rounded-md font-mono flex items-center gap-1 backdrop-blur-md border border-white/10">
+								<i class="fa-solid fa-clock text-[9px] text-accent"></i> ${this.escapeHtml(v.durationFormatted)}
+							</div>
 						</div>
-						<div class="p-3 flex-1 flex flex-col justify-between gap-2">
-							<h3 class="font-medium text-xs sm:text-sm leading-snug break-words whitespace-normal group-hover:text-accent transition-colors">${v.title}</h3>
-							<div class="text-[11px] ui-text-subtle space-y-1">
+						<div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+							<h3 class="font-semibold text-xs sm:text-sm leading-snug break-words whitespace-normal group-hover:text-accent transition-colors">${safeTitle}</h3>
+							<div class="text-[11px] ui-text-subtle space-y-1.5 pt-1 border-t ui-border">
 								<p class="font-medium flex items-start gap-1.5 break-words whitespace-normal">
-									<i class="fa-solid fa-circle-user text-[10px] mt-0.5 shrink-0"></i>
-									<span class="break-words">${v.channel}</span>
+									<i class="fa-solid fa-circle-user text-[10px] mt-0.5 shrink-0 text-accent/80"></i>
+									<span class="break-words">${safeChannel}</span>
 								</p>
 								<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
 									<span class="break-words">${this.formatNumber(v.views)}x ditonton</span>
-									<span class="break-words">${v.date}</span>
+									<span class="break-words">${this.escapeHtml(v.date)}</span>
 								</div>
 							</div>
 						</div>
@@ -1729,7 +2045,7 @@
 			restoreLastWatched(videoObj) {
 				this.state.currentVideo = videoObj;
 				this.populateVideoMetadataUI(videoObj);
-				
+
 				const heroTitle = document.getElementById('heroTitle');
 				const heroBgThumb = document.getElementById('heroBgThumb');
 				if (heroTitle) heroTitle.innerText = `Terakhir: ${videoObj.title}`;
@@ -1747,30 +2063,27 @@
 				this.state.lastWatched = videoObj;
 				this.currentVideoTime = 0;
 				this.videoDurationLimit = 0;
-				
+
 				document.getElementById('heroPlaceholder').classList.add('hidden');
 				const iframe = document.getElementById('ytPlayer');
 				iframe.classList.remove('hidden');
-				iframe.src = `https://www.youtube-nocookie.com/embed/${videoObj.ytId}?autoplay=1&enablejsapi=1`;
+				iframe.src = `https://www.youtube-nocookie.com/embed/${videoObj.ytId}?autoplay=1&enablejsapi=1&rel=0`;
 
 				this.populateVideoMetadataUI(videoObj);
-				
+
 				this.isPlaying = true;
 				this.updateBottomBarUI();
 				this.updateLikeButtonUI();
+				this.initIframeHandshake();
 
 				// Save History
 				const extIdx = this.state.history.findIndex(i => i.ytId === videoObj.ytId);
 				if (extIdx > -1) this.state.history.splice(extIdx, 1);
 				this.state.history.unshift({ ...videoObj, watchedAt: new Date().toLocaleString('id-ID') });
-				
+
 				this.trackWatchStat();
 				this.saveState();
 				window.scrollTo({ top: 0, behavior: 'smooth' });
-
-				setTimeout(() => {
-					if (iframe.contentWindow) iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
-				}, 1500);
 			},
 
 			playFromList(tab, index) {
@@ -1780,10 +2093,17 @@
 				this.closeModal('accountModal');
 			},
 
+			formatDescriptionHtml(rawDesc) {
+				const escaped = this.escapeHtml(rawDesc);
+				return escaped.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+					return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-accent underline hover:opacity-80 break-all">${url}</a>`;
+				});
+			},
+
 			populateVideoMetadataUI(videoObj) {
 				document.getElementById('videoTitle').innerText = videoObj.title;
 				document.getElementById('channelName').innerText = videoObj.channel;
-				
+
 				const subMock = Math.max(10, Math.floor((videoObj.views || 200) / 20));
 				document.getElementById('channelSubs').innerText = `${this.formatNumber(subMock)} Subscriber`;
 				document.getElementById('channelAvatar').src = `https://placehold.co/100x100/1e293b/ffffff?text=${encodeURIComponent(videoObj.channel.charAt(0))}`;
@@ -1797,9 +2117,10 @@
 				document.getElementById('metaDuration').innerText = videoObj.durationFormatted || '--:--';
 				document.getElementById('metaComments').innerText = this.formatNumber(videoObj.comments || 0);
 
-				document.getElementById('videoDescContent').innerText = (videoObj.description && videoObj.description.trim())
+				const descText = (videoObj.description && videoObj.description.trim())
 					? videoObj.description
 					: 'Deskripsi tidak tersedia untuk video ini.';
+				document.getElementById('videoDescContent').innerHTML = this.formatDescriptionHtml(descText);
 				this.resetDescriptionToggle();
 			},
 
@@ -1808,7 +2129,7 @@
 				const idx = this.state.currentVideo ? this.fetchedVideos.findIndex(v => v.ytId === this.state.currentVideo.ytId) : -1;
 				this.playVideo(this.fetchedVideos[(idx + 1) % this.fetchedVideos.length], 'next');
 			},
-			
+
 			playPrevVideo() {
 				if (!this.fetchedVideos.length) return;
 				const idx = this.state.currentVideo ? this.fetchedVideos.findIndex(v => v.ytId === this.state.currentVideo.ytId) : 0;
@@ -1848,7 +2169,7 @@
 					btn.innerHTML = '<span>Tampilkan Semua</span><i class="fa-solid fa-chevron-down text-[10px]"></i>';
 				}
 			},
-			
+
 			resetDescriptionToggle() {
 				this.isDescExpanded = false;
 				const content = document.getElementById('videoDescContent');
@@ -1857,18 +2178,35 @@
 				if (btn) btn.innerHTML = '<span>Tampilkan Semua</span><i class="fa-solid fa-chevron-down text-[10px]"></i>';
 			},
 
+			copyToClipboard(text, successMsg) {
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(text)
+						.then(() => this.showToast(successMsg))
+						.catch(() => this.fallbackCopyText(text, successMsg));
+				} else {
+					this.fallbackCopyText(text, successMsg);
+				}
+			},
+
+			fallbackCopyText(text, successMsg) {
+				const el = document.createElement('textarea');
+				el.value = text;
+				el.setAttribute('readonly', '');
+				el.style.position = 'fixed';
+				el.style.opacity = '0';
+				document.body.appendChild(el);
+				el.select();
+				document.execCommand('copy');
+				document.body.removeChild(el);
+				this.showToast(successMsg);
+			},
+
 			copyDescription() {
 				this.triggerHaptic();
 				this.playSound('copy');
 				const desc = document.getElementById('videoDescContent')?.innerText || '';
 				if (!desc) return;
-				const el = document.createElement('textarea');
-				el.value = desc;
-				document.body.appendChild(el);
-				el.select();
-				document.execCommand('copy');
-				document.body.removeChild(el);
-				this.showToast('Deskripsi video berhasil disalin!');
+				this.copyToClipboard(desc, 'Deskripsi video berhasil disalin!');
 			},
 
 			toggleLike() {
@@ -1900,14 +2238,14 @@
 				const icon = document.getElementById('iconLike');
 				const span = document.getElementById('countLikeBtn');
 				const metaLikes = document.getElementById('metaLikes');
-				
+
 				let likesCount = this.state.currentVideo.likes || 0;
 				if (isLiked) likesCount++;
 
 				const formattedLikes = this.formatNumber(likesCount);
 				if (span) span.innerText = formattedLikes;
 				if (metaLikes) metaLikes.innerText = formattedLikes;
-				
+
 				if (isLiked) {
 					btn.className = "flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold shadow-sm transition-all";
 					icon.className = "fa-solid fa-heart text-xs";
@@ -1922,16 +2260,29 @@
 				this.isTheaterMode = !this.isTheaterMode;
 				this.playSound(this.isTheaterMode ? 'theater_on' : 'theater_off');
 				const wrapper = document.getElementById('playerWrapper');
+				const meta = document.getElementById('videoMeta');
 				const icon = document.getElementById('theaterIcon');
+				const btn = document.getElementById('btnTheater');
+
 				if (this.isTheaterMode) {
-					wrapper.classList.remove('max-w-4xl');
+					wrapper.classList.remove('max-w-5xl');
 					wrapper.classList.add('max-w-6xl');
-					if (icon) icon.className = 'fa-solid fa-compress text-xs';
+					if (meta) {
+						meta.classList.remove('max-w-5xl');
+						meta.classList.add('max-w-6xl');
+					}
+					if (icon) icon.className = 'fa-solid fa-compress text-xs text-white';
+					if (btn) btn.className = "hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl btn-accent text-xs font-semibold transition-all";
 					this.showToast('Mode Bioskop Aktif');
 				} else {
 					wrapper.classList.remove('max-w-6xl');
-					wrapper.classList.add('max-w-4xl');
-					if (icon) icon.className = 'fa-solid fa-expand text-xs';
+					wrapper.classList.add('max-w-5xl');
+					if (meta) {
+						meta.classList.remove('max-w-6xl');
+						meta.classList.add('max-w-5xl');
+					}
+					if (icon) icon.className = 'fa-solid fa-expand text-xs text-accent';
+					if (btn) btn.className = "hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl ui-sub-bg border ui-border text-xs font-semibold hover:border-accent transition-all";
 					this.showToast('Mode Bioskop Nonaktif');
 				}
 			},
@@ -1940,17 +2291,12 @@
 				this.triggerHaptic();
 				if (!this.state.currentVideo) {
 					this.playSound('error');
+					this.showToast('Pilih video terlebih dahulu');
 					return;
 				}
 				this.playSound('share');
 				const ytUrl = `https://www.youtube.com/watch?v=${this.state.currentVideo.ytId}`;
-				const el = document.createElement('textarea');
-				el.value = ytUrl;
-				document.body.appendChild(el);
-				el.select();
-				document.execCommand('copy');
-				document.body.removeChild(el);
-				this.showToast('Tautan video berhasil disalin!');
+				this.copyToClipboard(ytUrl, 'Tautan video berhasil disalin!');
 			},
 
 			downloadAction(type) {
@@ -1969,28 +2315,30 @@
 					downloadedAt: new Date().toLocaleString('id-ID')
 				});
 				this.saveState();
-				window.open(`https://y2mate.is/watch?v=${this.state.currentVideo.ytId}`, '_blank');
+				window.open(`https://y2mate.is/watch?v=${this.state.currentVideo.ytId}`, '_blank', 'noopener,noreferrer');
 				this.showToast(`Membuka konverter ${type.toUpperCase()}...`);
 			},
 
 			updateBottomBarUI() {
 				const playIcon = document.getElementById('bottomPlayIcon');
-				if (playIcon) playIcon.className = this.isPlaying ? 'fa-solid fa-pause text-sm sm:text-base' : 'fa-solid fa-play text-sm sm:text-base ml-0.5';
+				if (playIcon) {
+					playIcon.className = this.isPlaying ? 'fa-solid fa-pause text-sm sm:text-base' : 'fa-solid fa-play text-sm sm:text-base ml-0.5';
+				}
 
 				const repeatBadge = document.getElementById('repeatBadge');
 				const repeatBtn = document.getElementById('btnBottomRepeat');
 				if (repeatBadge && repeatBtn) {
 					if (this.repeatMode === 'one') {
 						repeatBadge.innerText = '1x';
-						repeatBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-amber-500/30 text-amber-300 border border-amber-400/50';
+						repeatBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-amber-950/50 text-amber-200 border border-amber-300/40';
 						repeatBtn.className = "px-2.5 sm:px-3 py-1.5 shrink-0 whitespace-nowrap rounded-full bg-amber-600 text-white flex items-center gap-1.5 text-xs shadow-sm transition-all";
 					} else if (this.repeatMode === 'all') {
 						repeatBadge.innerText = 'ALL';
-						repeatBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-teal-500/30 text-teal-300 border border-teal-400/50';
+						repeatBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-teal-950/50 text-teal-200 border border-teal-300/40';
 						repeatBtn.className = "px-2.5 sm:px-3 py-1.5 shrink-0 whitespace-nowrap rounded-full bg-teal-600 text-white flex items-center gap-1.5 text-xs shadow-sm transition-all";
 					} else {
 						repeatBadge.innerText = 'OFF';
-						repeatBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+						repeatBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-full ui-sub-bg ui-text-subtle border ui-border';
 						repeatBtn.className = "px-2.5 sm:px-3 py-1.5 shrink-0 whitespace-nowrap rounded-full ui-hover-bg flex items-center gap-1.5 transition-all text-xs";
 					}
 				}
@@ -2004,13 +2352,15 @@
 						autoBtn.className = "px-2.5 sm:px-3 py-1.5 shrink-0 whitespace-nowrap rounded-full bg-indigo-600 text-white flex items-center gap-1.5 text-xs shadow-sm transition-all";
 					} else {
 						autoBadge.innerText = 'OFF';
-						autoBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+						autoBadge.className = 'font-mono text-center inline-block min-w-[2.2rem] text-[10px] font-bold px-1.5 py-0.5 rounded-full ui-sub-bg ui-text-subtle border ui-border';
 						autoBtn.className = "px-2.5 sm:px-3 py-1.5 shrink-0 whitespace-nowrap rounded-full ui-hover-bg flex items-center gap-1.5 transition-all text-xs";
 					}
 				}
 			},
 
-			// SEARCH LOGIC
+			// ==========================================
+			// SEARCH & SUGGESTIONS LOGIC
+			// ==========================================
 			handleSearch(e) {
 				if (e) e.preventDefault();
 				this.triggerHaptic();
@@ -2024,14 +2374,40 @@
 				this.state.searchHistory.unshift(query);
 				if (this.state.searchHistory.length > 15) this.state.searchHistory.pop();
 				this.saveState();
-				
+
 				this.hideSearchSuggestions();
-				document.getElementById('sectionTitle').innerHTML = `<i class="fa-solid fa-magnifying-glass text-accent mr-1"></i> Hasil: "${query}"`;
+				document.getElementById('sectionTitle').innerHTML = `<i class="fa-solid fa-magnifying-glass text-accent mr-1"></i> Hasil: "${this.escapeHtml(query)}"`;
 				this.searchYouTube(query);
 			},
 
 			handleSearchInput(val) {
+				const clearBtn = document.getElementById('clearSearchBtn');
+				if (clearBtn) {
+					if (val.trim().length > 0) {
+						clearBtn.classList.remove('hidden');
+						clearBtn.classList.add('flex');
+					} else {
+						clearBtn.classList.add('hidden');
+						clearBtn.classList.remove('flex');
+					}
+				}
 				this.renderSearchSuggestions(val);
+			},
+
+			clearSearchInput() {
+				this.triggerHaptic();
+				this.playSound('tap');
+				const input = document.getElementById('searchInput');
+				const clearBtn = document.getElementById('clearSearchBtn');
+				if (input) {
+					input.value = '';
+					input.focus();
+				}
+				if (clearBtn) {
+					clearBtn.classList.add('hidden');
+					clearBtn.classList.remove('flex');
+				}
+				this.renderSearchSuggestions('');
 			},
 
 			showSearchSuggestions() {
@@ -2051,7 +2427,7 @@
 					popup.classList.remove('popup-anim-out');
 				}, 180);
 			},
-			
+
 			renderSearchSuggestions(filterVal = '') {
 				const container = document.getElementById('suggestionList');
 				container.innerHTML = '';
@@ -2061,18 +2437,25 @@
 					.filter(entry => entry.item.toLowerCase().includes(lowerFilter));
 
 				if (indexed.length === 0) {
-					container.innerHTML = `<div class="px-4 py-3 text-center text-slate-500 text-[11px]">Belum ada riwayat pencarian.</div>`;
+					container.innerHTML = `<div class="px-4 py-3 text-center ui-text-subtle text-[11px]">Belum ada riwayat pencarian.</div>`;
 					return;
 				}
 				indexed.forEach(({ item, idx }) => {
 					const div = document.createElement('div');
 					div.className = "px-3.5 py-2 ui-hover-bg cursor-pointer flex items-center justify-between gap-2 transition-colors";
 					div.onmousedown = () => {
-						document.getElementById('searchInput').value = item;
+						const input = document.getElementById('searchInput');
+						input.value = item;
+						this.handleSearchInput(item);
 						this.handleSearch();
 					};
-					div.innerHTML = `<div class="flex items-start gap-2.5 flex-1 min-w-0"><i class="fa-solid fa-clock-rotate-left ui-text-subtle text-[11px] mt-0.5 shrink-0"></i><span class="break-words whitespace-normal">${item}</span></div>
-									 <button type="button" onmousedown="app.removeSearchHistoryByIndex(event, ${idx})" class="p-1 ui-text-subtle hover:text-rose-400 text-[11px] shrink-0"><i class="fa-solid fa-xmark"></i></button>`;
+					div.innerHTML = `
+						<div class="flex items-start gap-2.5 flex-1 min-w-0">
+							<i class="fa-solid fa-clock-rotate-left ui-text-subtle text-[11px] mt-0.5 shrink-0"></i>
+							<span class="break-words whitespace-normal">${this.escapeHtml(item)}</span>
+						</div>
+						<button type="button" onmousedown="app.removeSearchHistoryByIndex(event, ${idx})" class="p-1 ui-text-subtle hover:text-rose-400 text-[11px] shrink-0" title="Hapus"><i class="fa-solid fa-xmark"></i></button>
+					`;
 					container.appendChild(div);
 				});
 			},
@@ -2104,7 +2487,9 @@
 			resetHome() {
 				this.triggerHaptic();
 				this.playSound('home');
-				document.getElementById('searchInput').value = '';
+				const input = document.getElementById('searchInput');
+				if (input) input.value = '';
+				this.handleSearchInput('');
 				this.selectCategory(0);
 			},
 
@@ -2214,6 +2599,17 @@
 				input.select();
 			},
 
+			handleNameInputKey(e) {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					this.saveEditedName();
+				} else if (e.key === 'Escape') {
+					e.preventDefault();
+					e.stopPropagation();
+					this.cancelEditName();
+				}
+			},
+
 			saveEditedName() {
 				const input = document.getElementById('accNameInput');
 				const newName = input ? input.value.trim() : '';
@@ -2247,7 +2643,7 @@
 
 				const diffDays = Math.floor(Math.abs(Date.now() - (this.state.user.createdAt || Date.now())) / (1000 * 60 * 60 * 24));
 				document.getElementById('accAge').innerText = `Umur Akun: ${diffDays} Hari`;
-				
+
 				document.getElementById('statWatch').innerText = this.state.history.length;
 				document.getElementById('statLike').innerText = this.state.likedList.length;
 				document.getElementById('statDownload').innerText = this.state.downloads.length;
@@ -2261,7 +2657,7 @@
 				this.switchAccTab(this.state.activeAccTab, false);
 			},
 
-			// PROPORTIONAL 7-DAY WATCH CHART (FOLLOWS SELECTED FONT & WEIGHT)
+			// PROPORTIONAL 7-DAY WATCH CHART
 			render7DayWatchChart() {
 				const container = document.getElementById('watchStatsChartContainer');
 				if (!container) return;
@@ -2273,7 +2669,7 @@
 				for (let i = 6; i >= 0; i--) {
 					const d = new Date(now);
 					d.setDate(now.getDate() - i);
-					const dateStr = d.toISOString().split('T')[0];
+					const dateStr = this.getLocalDateKey(d);
 					const shortDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 					chartData.push({
 						dateStr,
@@ -2361,7 +2757,7 @@
 
 				const list = (tab === 'watch') ? this.state.history : (tab === 'like') ? this.state.likedList : this.state.downloads;
 				if (list.length === 0) {
-					container.innerHTML = `<div class="text-center text-slate-500 py-6 text-xs">Belum ada riwayat.</div>`;
+					container.innerHTML = `<div class="text-center ui-text-subtle py-6 text-xs">Belum ada riwayat.</div>`;
 					return;
 				}
 
@@ -2369,20 +2765,29 @@
 					const el = document.createElement('div');
 					el.className = "p-2.5 ui-sub-bg rounded-xl border ui-border flex items-start sm:items-center gap-3 text-xs hover:border-accent transition-all";
 					const thumbUrl = item.thumb || `https://placehold.co/120x68/0f172a/94a3b8?text=Video`;
+					const safeTitle = this.escapeHtml(item.title || 'Video');
 					if (tab === 'watch' || tab === 'like') {
-						el.innerHTML = `<img src="${thumbUrl}" class="w-16 h-10 object-cover rounded-lg shrink-0 border ui-border">
-										<div class="min-w-0 flex-1 space-y-0.5">
-											<div class="font-medium break-words whitespace-normal leading-snug">${item.title}</div>
-											<div class="text-[10px] ui-text-subtle break-words whitespace-normal">${item.channel} • ${item.watchedAt || item.likedAt}</div>
-										</div>
-										<button type="button" onclick="app.playFromList('${tab}', ${idx})" class="px-2.5 py-1.5 btn-accent rounded-lg text-[11px] font-medium shrink-0">Putar</button>`;
+						const safeChannel = this.escapeHtml(item.channel || 'Channel');
+						const safeDate = this.escapeHtml(item.watchedAt || item.likedAt || '');
+						el.innerHTML = `
+							<img src="${thumbUrl}" class="w-16 h-10 object-cover rounded-lg shrink-0 border ui-border" alt="">
+							<div class="min-w-0 flex-1 space-y-0.5">
+								<div class="font-medium break-words whitespace-normal leading-snug">${safeTitle}</div>
+								<div class="text-[10px] ui-text-subtle break-words whitespace-normal">${safeChannel} &bull; ${safeDate}</div>
+							</div>
+							<button type="button" onclick="app.playFromList('${tab}', ${idx})" class="px-2.5 py-1.5 btn-accent rounded-lg text-[11px] font-medium shrink-0">Putar</button>
+						`;
 					} else {
-						el.innerHTML = `<img src="${thumbUrl}" class="w-16 h-10 object-cover rounded-lg shrink-0 border ui-border">
-										<div class="min-w-0 flex-1 space-y-0.5">
-											<div class="font-medium break-words whitespace-normal leading-snug">${item.title}</div>
-											<div class="text-[10px] ui-text-subtle break-words whitespace-normal">${item.type} • ${item.downloadedAt}</div>
-										</div>
-										<span class="px-2 py-0.5 bg-emerald-950/80 text-emerald-400 rounded font-mono border border-emerald-800/50 shrink-0">Selesai</span>`;
+						const safeType = this.escapeHtml(item.type || 'MP4');
+						const safeDate = this.escapeHtml(item.downloadedAt || '');
+						el.innerHTML = `
+							<img src="${thumbUrl}" class="w-16 h-10 object-cover rounded-lg shrink-0 border ui-border" alt="">
+							<div class="min-w-0 flex-1 space-y-0.5">
+								<div class="font-medium break-words whitespace-normal leading-snug">${safeTitle}</div>
+								<div class="text-[10px] ui-text-subtle break-words whitespace-normal">${safeType} &bull; ${safeDate}</div>
+							</div>
+							<span class="px-2 py-0.5 bg-emerald-950/80 text-emerald-400 rounded font-mono border border-emerald-800/50 shrink-0">Selesai</span>
+						`;
 					}
 					container.appendChild(el);
 				});
@@ -2399,15 +2804,17 @@
 					searchHistory: this.state.searchHistory,
 					dailyWatchStats: this.state.dailyWatchStats,
 					settings: this.state.settings,
-					version: "2.4"
+					version: "2.5"
 				};
-				const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData));
+				const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+				const url = URL.createObjectURL(blob);
 				const a = document.createElement('a');
-				a.href = dataStr;
+				a.href = url;
 				a.download = `StreamTube_Backup_${Date.now()}.json`;
 				document.body.appendChild(a);
 				a.click();
 				a.remove();
+				setTimeout(() => URL.revokeObjectURL(url), 1000);
 				this.showToast("Data akun berhasil diekspor!");
 			},
 
@@ -2429,7 +2836,7 @@
 							this.state.history = imported.history || [];
 							this.state.likedList = imported.likedList || [];
 							this.state.downloads = imported.downloads || [];
-							this.state.searchHistory = imported.searchHistory || []; 
+							this.state.searchHistory = imported.searchHistory || [];
 							if (imported.dailyWatchStats) this.state.dailyWatchStats = imported.dailyWatchStats;
 							if (imported.settings) {
 								this.state.settings = Object.assign({}, this.state.settings, imported.settings);
@@ -2452,7 +2859,9 @@
 				e.target.value = '';
 			},
 
-			// SETTINGS FILTER TABS WITH SMOOTH ANIMATION
+			// ==========================================
+			// SETTINGS FILTER TABS & MODAL CONTROL
+			// ==========================================
 			filterSettingsSection(group, btnEl) {
 				this.triggerHaptic();
 				this.playSound('tab');
@@ -2474,11 +2883,11 @@
 				});
 			},
 
-			// MODAL CONTROL
 			openModal(id) {
 				this.triggerHaptic();
 				this.playSound(id === 'settingsModal' ? 'settings_open' : 'modal_open');
 				this.closeAllDropdowns(false);
+				clearTimeout(this.modalTimers[id]);
 				const modal = document.getElementById(id);
 				const content = modal.querySelector('.ui-modal');
 				modal.classList.remove('hidden', 'backdrop-anim-out');
@@ -2492,19 +2901,22 @@
 				this.triggerHaptic();
 				this.playSound(id === 'settingsModal' ? 'settings_close' : 'modal_close');
 				this.closeAllDropdowns(false);
+				clearTimeout(this.modalTimers[id]);
 				const modal = document.getElementById(id);
 				const content = modal.querySelector('.ui-modal');
 				modal.classList.remove('backdrop-anim-in');
 				modal.classList.add('backdrop-anim-out');
 				content.classList.remove('modal-anim-in');
 				content.classList.add('modal-anim-out');
-				setTimeout(() => {
+				this.modalTimers[id] = setTimeout(() => {
 					modal.classList.remove('flex', 'backdrop-anim-out');
 					modal.classList.add('hidden');
-				}, 220);
+				}, 210);
 			},
 
-			// SETTINGS & UI PERSISTENCE
+			// ==========================================
+			// SETTINGS & LOCALSTORAGE PERSISTENCE
+			// ==========================================
 			loadLocalStorage() {
 				['st_user', 'st_history', 'st_likedList', 'st_downloads', 'st_searchHistory', 'st_settings', 'st_likesMap', 'st_dailyWatchStats', 'st_lastWatched'].forEach(key => {
 					const val = localStorage.getItem(key);
@@ -2543,7 +2955,7 @@
 			applySettingsUI() {
 				const s = this.state.settings;
 				this.setTheme(s.theme || 'dark', false);
-				
+
 				const clampedSize = Math.min(22, Math.max(10, parseInt(s.fontSize) || 14));
 				this.updateFontSize(clampedSize, false);
 				document.getElementById('fontSizeSlider').value = clampedSize;
@@ -2560,7 +2972,7 @@
 				this.setBrightness(s.brightness || 100, false);
 				document.getElementById('brightnessSlider').value = s.brightness || 100;
 				this.setAudioMode(s.audioMode || 'stereo', false);
-				
+
 				if (s.eqBands) {
 					s.eqBands.forEach((v, idx) => {
 						const el = document.querySelectorAll('.eq-slider')[idx];
@@ -2606,12 +3018,12 @@
 				document.documentElement.style.setProperty('--accent-color', color);
 				document.documentElement.style.setProperty('--accent-hover', color + 'cc');
 				document.documentElement.style.setProperty('--accent-light', color + '22');
-				document.documentElement.style.setProperty('--accent-glow', color + '33');
+				document.documentElement.style.setProperty('--accent-glow', color + '3d');
 				this.state.settings.accentColor = color;
 
 				const hexLabel = document.getElementById('accentHexLabel');
 				if (hexLabel) hexLabel.innerText = color.toUpperCase();
-				
+
 				document.querySelectorAll('#accentColorPalette .accent-btn').forEach(btn => {
 					const btnColor = btn.getAttribute('data-color');
 					btn.innerHTML = '';
@@ -2673,10 +3085,7 @@
 			setVolume(val, save = true) {
 				this.state.settings.volume = val;
 				document.getElementById('volumeVal').innerText = `${val}%`;
-				const iframe = document.getElementById('ytPlayer');
-				if (iframe && iframe.contentWindow) {
-					iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [parseInt(val)] }), '*');
-				}
+				this.sendPlayerCommand('setVolume', [parseInt(val)]);
 				if (save) {
 					this.playSound('slider_volume');
 					this.saveState();
@@ -2755,7 +3164,7 @@
 			},
 
 			// =========================================================================
-			// ENHANCED & VARIED WEB AUDIO API SOUND EFFECTS (BOOSTED GAIN + COMPRESSOR)
+			// WEB AUDIO API SOUND EFFECTS (BOOSTED GAIN + COMPRESSOR)
 			// =========================================================================
 			ensureAudioPipeline() {
 				if (!this.audioCtx) {
@@ -2838,327 +3247,263 @@
 
 					switch (type) {
 						case 'play':
-							// Warm ascending two-note major fifth chime
 							playTone(440, 440, 0.09, 'sine', 0.125, 0);
 							playTone(659.25, 659.25, 0.15, 'sine', 0.135, 0.065);
 							break;
 						case 'pause':
-							// Gentle descending two-note pause cadence
 							playTone(587.33, 587.33, 0.085, 'sine', 0.115, 0);
 							playTone(440, 440, 0.13, 'sine', 0.115, 0.06);
 							break;
 						case 'video_select':
-							// Crisp upbeat selection plink for clicking a video card
 							playTone(523.25, 523.25, 0.065, 'triangle', 0.115, 0);
 							playTone(783.99, 783.99, 0.11, 'sine', 0.125, 0.05);
 							break;
 						case 'next':
-							// Energetic forward triple-step skip
 							playTone(523.25, 659.25, 0.055, 'triangle', 0.115, 0);
 							playTone(659.25, 880, 0.08, 'triangle', 0.125, 0.048);
 							break;
 						case 'prev':
-							// Energetic backward double-step skip
 							playTone(659.25, 523.25, 0.055, 'triangle', 0.115, 0);
 							playTone(523.25, 392, 0.08, 'triangle', 0.125, 0.048);
 							break;
 						case 'seek_forward':
-							// Quick upward aerodynamic sweep (+10s)
 							playTone(420, 880, 0.075, 'triangle', 0.12, 0);
 							break;
 						case 'seek_back':
-							// Quick downward aerodynamic sweep (-10s)
 							playTone(780, 360, 0.075, 'triangle', 0.12, 0);
 							break;
 						case 'repeat':
-							// Circular loop 3-note pulse
 							playTone(523.25, 523.25, 0.055, 'sine', 0.105, 0);
 							playTone(659.25, 659.25, 0.055, 'sine', 0.11, 0.05);
 							playTone(523.25, 523.25, 0.075, 'sine', 0.105, 0.10);
 							break;
 						case 'autoplay':
-							// Futuristic automation dual-pulse
 							playTone(493.88, 493.88, 0.06, 'triangle', 0.11, 0);
 							playTone(739.99, 739.99, 0.095, 'sine', 0.12, 0.055);
 							break;
 						case 'category': {
-							// Crisp melodic plink for category pills (pitch follows pill position)
 							const categoryScale = [523.25, 587.33, 659.25, 783.99, 880, 1046.50];
 							const categoryNote = categoryScale[Math.abs(parseInt(variant) || 0) % categoryScale.length];
 							playTone(categoryNote * 0.8, categoryNote, 0.075, 'sine', 0.11, 0);
 							break;
 						}
 						case 'home':
-							// Warm welcoming 3-note home cadence
 							playTone(659.25, 659.25, 0.065, 'sine', 0.11, 0);
 							playTone(523.25, 523.25, 0.065, 'sine', 0.11, 0.055);
 							playTone(392.00, 392.00, 0.12, 'sine', 0.12, 0.11);
 							break;
 						case 'tab':
-							// Light airy pop for switching modal or filter tabs
 							playTone(500, 680, 0.055, 'sine', 0.10, 0);
 							break;
 						case 'dropdown_open':
-							// Smooth rising unfurl tone when opening custom dropdown
 							playTone(390, 650, 0.075, 'sine', 0.105, 0);
 							break;
 						case 'dropdown_close':
-							// Smooth falling settle tone when closing custom dropdown
 							playTone(600, 360, 0.065, 'sine', 0.095, 0);
 							break;
 						case 'font_change':
-							// Crisp typographic crystal double-tap
 							playTone(720, 720, 0.04, 'sine', 0.10, 0);
 							playTone(960, 960, 0.065, 'triangle', 0.11, 0.042);
 							break;
 						case 'audio_mode':
-							// Spatial dual-channel harmonic shift
 							playTone(440, 554.37, 0.07, 'triangle', 0.11, 0);
 							playTone(659.25, 659.25, 0.09, 'sine', 0.115, 0.05);
 							break;
 						case 'eq_preset':
-							// 3-band harmonic sweep for EQ preset selection
 							playTone(330, 330, 0.05, 'triangle', 0.10, 0);
 							playTone(493.88, 493.88, 0.05, 'triangle', 0.105, 0.042);
 							playTone(739.99, 739.99, 0.085, 'sine', 0.115, 0.084);
 							break;
 						case 'like':
-							// Bright uplifting 4-note chord arpeggio
 							playTone(523.25, 523.25, 0.07, 'sine', 0.11, 0);
 							playTone(659.25, 659.25, 0.07, 'sine', 0.11, 0.042);
 							playTone(783.99, 783.99, 0.08, 'sine', 0.12, 0.084);
 							playTone(1046.50, 1046.50, 0.14, 'sine', 0.13, 0.126);
 							break;
 						case 'unlike':
-							// Soft muted downward release
 							playTone(440, 311.13, 0.085, 'sine', 0.095, 0);
 							break;
 						case 'modal_open':
-							// Soft rising harmonic swell
 							playTone(320, 580, 0.115, 'sine', 0.105, 0);
 							break;
 						case 'modal_close':
-							// Soft falling settle
 							playTone(540, 300, 0.105, 'sine', 0.095, 0);
 							break;
 						case 'theme':
-							// Resonant dual-harmonic shimmer for theme mode
 							playTone(440, 554.37, 0.095, 'sine', 0.10, 0);
 							playTone(659.25, 830.61, 0.115, 'sine', 0.095, 0.038);
 							break;
 						case 'accent':
-							// Sparkling high-tone trio for accent color swatch
 							playTone(587.33, 587.33, 0.055, 'sine', 0.095, 0);
 							playTone(880, 880, 0.065, 'sine', 0.105, 0.04);
 							playTone(1174.66, 1174.66, 0.09, 'sine', 0.11, 0.08);
 							break;
 						case 'toggle_on':
-							// Positive ascending switch snap
 							playTone(480, 780, 0.055, 'triangle', 0.115, 0);
 							break;
 						case 'toggle_off':
-							// Calm descending switch snap
 							playTone(700, 410, 0.055, 'triangle', 0.105, 0);
 							break;
 						case 'slider':
-							// Crisp tactile micro-tick while dragging range sliders
 							playTone(820, 720, 0.028, 'sine', 0.068, 0);
 							break;
 						case 'search':
-							// Expressive discovery ping
 							playTone(560, 920, 0.085, 'sine', 0.115, 0);
 							break;
 						case 'download':
-							// Encouraging rising triple cascade
 							playTone(440, 440, 0.065, 'sine', 0.11, 0);
 							playTone(554.37, 554.37, 0.065, 'sine', 0.115, 0.05);
 							playTone(880, 880, 0.14, 'sine', 0.13, 0.10);
 							break;
 						case 'copy':
-							// Sharp clipboard double-tick
 							playTone(760, 760, 0.045, 'sine', 0.10, 0);
 							playTone(1046.50, 1046.50, 0.065, 'sine', 0.11, 0.045);
 							break;
 						case 'delete':
-							// Distinct low sweep down for clearing history
 							playTone(410, 195, 0.095, 'triangle', 0.11, 0);
 							break;
 						case 'expand':
-							// Gentle accordion lift
 							playTone(420, 580, 0.065, 'sine', 0.095, 0);
 							break;
 						case 'collapse':
-							// Gentle accordion fold
 							playTone(580, 420, 0.065, 'sine', 0.095, 0);
 							break;
 						case 'upload':
-							// Progressive uplifting triad on avatar/cover upload
 							playTone(440, 440, 0.06, 'sine', 0.11, 0);
 							playTone(659.25, 659.25, 0.06, 'sine', 0.115, 0.05);
 							playTone(880, 880, 0.12, 'sine', 0.125, 0.10);
 							break;
 						case 'success':
-							// Pleasant confirmation double chime
 							playTone(587.33, 587.33, 0.08, 'sine', 0.115, 0);
 							playTone(880, 880, 0.15, 'sine', 0.125, 0.065);
 							break;
 						case 'error':
-							// Polite low dual warning tone
 							playTone(230, 185, 0.11, 'sawtooth', 0.08, 0);
 							playTone(195, 160, 0.12, 'sawtooth', 0.075, 0.09);
 							break;
 						case 'repeat_off':
-							// Soft descending release when repeat is switched off
 							playTone(659.25, 440, 0.07, 'sine', 0.10, 0);
 							playTone(440, 330, 0.09, 'sine', 0.095, 0.055);
 							break;
 						case 'repeat_one':
-							// Single bell ping with octave shimmer for repeat-one
 							playTone(698.46, 698.46, 0.07, 'triangle', 0.115, 0);
 							playTone(1396.91, 1396.91, 0.11, 'sine', 0.07, 0.02);
 							break;
 						case 'repeat_all':
-							// Rising four-step loop for repeat-all
 							playTone(523.25, 523.25, 0.045, 'triangle', 0.105, 0);
 							playTone(659.25, 659.25, 0.045, 'triangle', 0.108, 0.04);
 							playTone(783.99, 783.99, 0.045, 'triangle', 0.112, 0.08);
 							playTone(1046.50, 1046.50, 0.09, 'sine', 0.12, 0.12);
 							break;
 						case 'autoplay_on':
-							// Futuristic power-up for autoplay on
 							playTone(493.88, 493.88, 0.06, 'triangle', 0.11, 0);
 							playTone(739.99, 987.77, 0.10, 'sine', 0.12, 0.055);
 							break;
 						case 'autoplay_off':
-							// Power-down sweep for autoplay off
 							playTone(739.99, 739.99, 0.06, 'triangle', 0.105, 0);
 							playTone(493.88, 349.23, 0.10, 'sine', 0.105, 0.055);
 							break;
 						case 'share':
-							// Airy whoosh with a rising send tone
 							playNoise(0.14, 2600, 'bandpass', 0.07, 0, 2.5);
 							playTone(660, 990, 0.10, 'triangle', 0.10, 0.03);
 							playTone(990, 1320, 0.09, 'sine', 0.09, 0.10);
 							break;
 						case 'theater_on':
-							// Curtain-opening swell for cinema mode
 							playTone(220, 330, 0.14, 'sawtooth', 0.04, 0);
 							playTone(330, 495, 0.16, 'triangle', 0.09, 0.05);
 							playTone(495, 660, 0.12, 'sine', 0.10, 0.12);
 							break;
 						case 'theater_off':
-							// Curtain-closing fall for cinema mode
 							playTone(660, 440, 0.12, 'triangle', 0.095, 0);
 							playTone(440, 247, 0.16, 'sine', 0.095, 0.06);
 							break;
 						case 'haptic_on':
-							// Buzzy double pulse that ends in a bright tick
 							playTone(180, 180, 0.04, 'square', 0.05, 0);
 							playTone(240, 240, 0.04, 'square', 0.05, 0.05);
 							playTone(360, 360, 0.06, 'triangle', 0.09, 0.10);
 							break;
 						case 'haptic_off':
-							// Short buzz that fades away
 							playTone(300, 300, 0.04, 'square', 0.045, 0);
 							playTone(200, 160, 0.07, 'triangle', 0.09, 0.05);
 							break;
 						case 'clear_all':
-							// Sweeping wipe for clearing the whole history
 							playNoise(0.16, 900, 'lowpass', 0.09, 0, 0.8);
 							playTone(520, 140, 0.18, 'triangle', 0.10, 0);
 							break;
 						case 'upload_cover':
-							// Wide four-step cascade for cover upload
 							playTone(392, 392, 0.06, 'sine', 0.11, 0);
 							playTone(523.25, 523.25, 0.06, 'sine', 0.115, 0.05);
 							playTone(659.25, 659.25, 0.06, 'sine', 0.12, 0.10);
 							playTone(1046.50, 1046.50, 0.14, 'triangle', 0.12, 0.15);
 							break;
 						case 'edit':
-							// Pencil scratch for editing the profile name
 							playNoise(0.05, 4200, 'highpass', 0.05, 0, 0.7);
 							playTone(880, 1175, 0.05, 'triangle', 0.09, 0.02);
 							break;
 						case 'save':
-							// Confident save chime
 							playTone(698.46, 698.46, 0.05, 'triangle', 0.11, 0);
 							playTone(1046.50, 1046.50, 0.13, 'sine', 0.125, 0.05);
 							break;
 						case 'export':
-							// Outgoing data swoosh
 							playTone(392, 392, 0.05, 'sine', 0.105, 0);
 							playTone(587.33, 880, 0.09, 'triangle', 0.115, 0.05);
 							playNoise(0.10, 3000, 'bandpass', 0.04, 0.05, 2);
 							break;
 						case 'import':
-							// Incoming data drop
 							playTone(880, 587.33, 0.09, 'triangle', 0.115, 0);
 							playTone(440, 440, 0.10, 'sine', 0.115, 0.07);
 							break;
 						case 'import_done':
-							// Four-note completion sparkle
 							playTone(440, 440, 0.05, 'sine', 0.10, 0);
 							playTone(659.25, 659.25, 0.05, 'sine', 0.105, 0.045);
 							playTone(880, 880, 0.05, 'sine', 0.11, 0.09);
 							playTone(1318.51, 1318.51, 0.13, 'triangle', 0.115, 0.135);
 							break;
 						case 'acc_watch':
-							// History tab
 							playTone(440, 587.33, 0.06, 'triangle', 0.10, 0);
 							break;
 						case 'acc_like':
-							// Liked tab
 							playTone(659.25, 880, 0.05, 'sine', 0.10, 0);
 							playTone(880, 1108.73, 0.06, 'sine', 0.095, 0.04);
 							break;
 						case 'acc_download':
-							// Download tab
 							playTone(523.25, 392, 0.06, 'triangle', 0.10, 0);
 							playTone(392, 330, 0.06, 'sine', 0.095, 0.04);
 							break;
 						case 'settings_open':
-							// Mechanical rising unlock for the settings panel
 							playTone(260, 520, 0.12, 'triangle', 0.10, 0);
 							playTone(520, 780, 0.10, 'sine', 0.095, 0.06);
 							break;
 						case 'settings_close':
-							// Mechanical falling lock for the settings panel
 							playTone(700, 350, 0.11, 'triangle', 0.095, 0);
 							playTone(350, 260, 0.09, 'sine', 0.09, 0.06);
 							break;
 						case 'slider_volume':
-							// Warm low tick for the volume slider
 							playTone(440, 470, 0.03, 'triangle', 0.07, 0);
 							break;
 						case 'slider_brightness':
-							// Bright high tick for the brightness slider
 							playTone(1040, 1120, 0.03, 'sine', 0.06, 0);
 							break;
 						case 'slider_eq':
-							// Double click for the equalizer bands
 							playTone(560, 520, 0.03, 'square', 0.04, 0);
 							playTone(840, 800, 0.02, 'sine', 0.045, 0.02);
 							break;
 						case 'font_weight':
-							// Low thump with a crisp tick for font weight
 							playTone(260, 200, 0.06, 'triangle', 0.11, 0);
 							playTone(780, 780, 0.05, 'sine', 0.095, 0.045);
 							break;
 						case 'download_audio':
-							// Brighter four-step cascade for MP3 downloads
 							playTone(659.25, 659.25, 0.06, 'sine', 0.11, 0);
 							playTone(830.61, 830.61, 0.06, 'sine', 0.115, 0.05);
 							playTone(987.77, 987.77, 0.06, 'triangle', 0.12, 0.10);
 							playTone(1318.51, 1318.51, 0.12, 'sine', 0.12, 0.15);
 							break;
 						case 'scroll':
-							// Soft swipe for the category scroll arrows
 							playNoise(0.07, 3200, 'bandpass', 0.05, 0, 1.5);
 							playTone(700, 900, 0.04, 'sine', 0.06, 0.01);
 							break;
 						case 'tap':
 						default:
-							// Clean tactile click
 							playTone(520, 320, 0.048, 'sine', 0.105, 0);
 							break;
 					}
@@ -3183,6 +3528,16 @@
 					toast.classList.remove('toast-visible');
 					toast.classList.add('opacity-0', 'pointer-events-none');
 				}, 3000);
+			},
+
+			escapeHtml(str) {
+				if (str === null || str === undefined) return '';
+				return String(str)
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;')
+					.replace(/"/g, '&quot;')
+					.replace(/'/g, '&#39;');
 			},
 
 			formatNumber(num) {
@@ -3214,7 +3569,7 @@
 
 		window.onload = () => app.init();
 	</script>
-	
+
 	<script>
 		if ('serviceWorker' in navigator) {
 			window.addEventListener('load', () => {
