@@ -10635,7 +10635,7 @@ function openEditAlertModal(targetTicker = null) {
 			price = roundToBEITick(stockRef.price);
 			const fibo = getDynamicFiboLevels(stockRef.high20, stockRef.low20, price);
 
-			entry = roundToBEITick(fibo.entryLow * 0.97, 'floor');
+			entry = roundToBEITick(fibo.entryLow * 0.99, 'floor');
 			resist = fibo.res1;
 			sl = roundToBEITick(fibo.sl * 0.96, 'floor');
 			tp = roundToBEITick(fibo.res1 * 1.02, 'ceil');
