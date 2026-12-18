@@ -3522,32 +3522,433 @@ window.switchTechnicalEngineMode = switchTechnicalEngineMode;
 // ==========================================
 // 10. AI SIGNAL, TRADING MAP & MULTI-TIMEFRAME AI (TAB UTAMA DEFAULT)
 // ==========================================
-// Komentar: Menjalankan proses Show aiskeleton loading.
-function showAISkeletonLoading() {
-	document.getElementById('aiVerdikText').innerHTML = `<span class="inline-block w-32 h-5 skeleton rounded"></span>`;
-	document.getElementById('aiScoreBadge').innerHTML = `<span class="inline-block w-12 h-4 skeleton rounded"></span>`;
-	document.getElementById('aiVerdikDesc').innerHTML = `
-		<div class="space-y-2 py-1">
-			<div class="w-full h-3 skeleton rounded"></div>
-			<div class="w-4/5 h-3 skeleton rounded"></div>
-			<div class="w-3/4 h-3 skeleton rounded"></div>
+// Komentar: Mengamankan teks eksternal (judul berita, nama sumber) sebelum disisipkan ke dalam HTML.
+function escapeAIHtml(value) {
+	return String(value ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+}
+
+// Komentar: Memformat angka Rupiah gaya Indonesia (tanpa awalan Rp).
+function formatAIPrice(value) {
+	return Math.round(Number(value) || 0).toLocaleString('id-ID');
+}
+
+// Komentar: Menggambar cincin skor AI (0-5) dengan warna mengikuti verdik (emerald, amber, atau rose).
+function renderAIScoreRing(score, tone = 'amber') {
+	const ring = document.getElementById('aiScoreRing');
+	if (!ring) return;
+
+	const colors = { emerald: '#34d399', amber: '#fbbf24', rose: '#fb7185' };
+	const safeScore = Math.max(0, Math.min(5, Number(score) || 0));
+	ring.setAttribute('stroke', safeScore === 0 ? '#64748b' : (colors[tone] || colors.amber));
+	ring.setAttribute('stroke-dasharray', `${(safeScore / 5) * 100} 100`);
+}
+
+// Komentar: Membuat tiga kartu penjelasan verdik (alasan, likuiditas & volume, volatilitas 20 hari) dengan ikon.
+function buildAIInsightCards({ ticker, price, trendText, maAlignText, volText, stockData }) {
+	const card = (icon, iconClass, title, bodyHtml) => `
+		<div class="flex gap-3 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
+			<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-900 text-xs ${iconClass}"><i class="${icon}"></i></span>
+			<div class="min-w-0">
+				<span class="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-slate-300">${title}</span>
+				<p class="text-[11px] leading-relaxed text-slate-200 lg:text-xs">${bodyHtml}</p>
+			</div>
+		</div>`;
+
+	return `
+		${card('fa-solid fa-lightbulb', 'text-amber-400', 'Mengapa?', `Saham <strong class="font-bold text-emerald-400">${ticker}</strong> saat ini diperdagangkan pada level harga Rp ${price.toLocaleString('id-ID')} (${trendText}). ${maAlignText}`)}
+		${card('fa-solid fa-water', 'text-sky-400', 'Analisis Likuiditas & Volume', `Terdeteksi bahwa ${volText}. Tingkat aktivitas volume ini mengonfirmasi kekuatan partisipasi institusi atau pelaku pasar utama dalam mendukung pergerakan harga hari ini.`)}
+		${card('fa-solid fa-arrows-up-down', 'text-violet-400', 'Rentang Volatilitas 20 Hari', `Pergerakan saham ${ticker} bergerak dalam koridor rentang antara Rp ${stockData.low20.toLocaleString('id-ID')} <strong class="text-amber-400">(Low MA20)</strong> hingga Rp ${stockData.high20.toLocaleString('id-ID')} <strong class="text-emerald-400">(High MA20)</strong>.`)}`;
+}
+
+// Komentar: Membuat satu kotak bukti/katalis teknikal (ikon, label, nilai, badge, dan visual tambahan).
+function buildAIEvidenceTile({ icon, iconClass, label, valueHtml, badgeHtml = '', extraHtml = '', wide = false }) {
+	return `
+		<div class="fund-fade rounded-xl border border-slate-800/80 bg-slate-950/40 p-3 ${wide ? 'sm:col-span-2' : ''}">
+			<div class="mb-1.5 flex items-center justify-between gap-2">
+				<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="${icon} text-[11px] ${iconClass}"></i>${label}</span>
+				${badgeHtml}
+			</div>
+			<div class="text-xs font-extrabold text-slate-200 lg:text-sm">${valueHtml}</div>
+			${extraHtml}
+		</div>`;
+}
+
+// Komentar: Menyusun seluruh bukti utama & katalis teknikal sebagai grid kotak metrik (dengan bar rasio volume, posisi 52W, dan deret MA).
+function buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyAI, netFlowTextAI, valEvalAI }) {
+	const change = Number(stockData.changePct) || 0;
+	const changeClass = change >= 0 ? 'text-emerald-400' : 'text-rose-400';
+	const bandarAvg = Number(stockData.bandarAvgPrice) || price;
+	const bandarGap = bandarAvg > 0 ? ((price - bandarAvg) / bandarAvg) * 100 : 0;
+	const volRatio = Number(stockData.volRatio) || 0;
+	const volBarPos = Math.max(4, Math.min(100, (volRatio / 4) * 100));
+	const valPos = Math.max(0, Math.min(100, Number(valEvalAI.positionPct) || 0));
+	const valRgb = valPos >= 66 ? '251,113,133' : (valPos <= 33 ? '52,211,153' : '96,165,250');
+
+	const maChip = (label, value) => {
+		const isAbove = price >= value;
+		const gap = value > 0 ? ((price - value) / value) * 100 : 0;
+		return `
+			<div class="rounded-lg border border-slate-800/80 bg-slate-900/60 px-2.5 py-2 text-center">
+				<span class="block text-[9px] font-bold uppercase tracking-wide text-slate-400">${label}</span>
+				<span class="block text-[11px] font-extrabold text-slate-200">Rp ${value.toLocaleString('id-ID')}</span>
+				<span class="mt-0.5 inline-flex items-center gap-1 text-[9px] font-bold ${isAbove ? 'text-emerald-400' : 'text-rose-400'}"><i class="fa-solid ${isAbove ? 'fa-caret-up' : 'fa-caret-down'}"></i>${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%</span>
+			</div>`;
+	};
+
+	const tiles = [
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-circle-dollar-to-slot',
+			iconClass: 'text-blue-400',
+			label: 'Harga',
+			valueHtml: `<span class="text-blue-400">Rp${price.toLocaleString('id-ID')}</span> <span class="text-[11px] font-bold ${changeClass}">(${change >= 0 ? '+' : ''}${change}%)</span>`,
+			badgeHtml: `<span class="rounded border border-blue-500/30 bg-blue-500/10 px-1.5 py-0.5 text-[9px] font-extrabold text-blue-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>`
+		}),
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-chart-column',
+			iconClass: 'text-sky-400',
+			label: 'Volume Transaksi',
+			valueHtml: `${(stockData.currentLot || 0).toLocaleString('id-ID')} Lot`
+		}),
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-sack-dollar',
+			iconClass: 'text-emerald-400',
+			label: 'Valuasi Transaksi',
+			valueHtml: formatValuationIDR(stockData.currentValuation)
+		}),
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-user-secret',
+			iconClass: 'text-fuchsia-400',
+			label: 'Estimasi AVG Bandar',
+			valueHtml: `<span class="text-fuchsia-400">Rp ${bandarAvg.toLocaleString('id-ID')}</span>`,
+			badgeHtml: `<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${bandarGap >= 0 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/30 bg-rose-500/10 text-rose-400'}">Harga ${bandarGap >= 0 ? '+' : ''}${bandarGap.toFixed(1)}%</span>`
+		}),
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-chart-line',
+			iconClass: 'text-cyan-400',
+			label: 'Posisi Tren MA5 / MA10 / MA20',
+			valueHtml: `<span class="text-[11px] font-bold text-slate-300">Rp ${stockData.ma5.toLocaleString('id-ID')} / ${stockData.ma10.toLocaleString('id-ID')} / ${stockData.ma20.toLocaleString('id-ID')}</span>`,
+			extraHtml: `<div class="mt-2 grid grid-cols-3 gap-2">${maChip('MA5', stockData.ma5)}${maChip('MA10', stockData.ma10)}${maChip('MA20', stockData.ma20)}</div>`,
+			wide: true
+		}),
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-sliders',
+			iconClass: 'text-amber-400',
+			label: 'Rasio Volume vs Rerata Harian',
+			valueHtml: `<span class="${isVolSpike ? 'text-emerald-400' : 'text-slate-200'}">${volRatio}x ${isVolSpike ? '(Spike Active)' : '(Normal)'}</span>`,
+			extraHtml: `
+				<div class="relative mt-2.5">
+					<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+						<div class="ff-bar-fill h-full rounded-full ${isVolSpike ? 'bg-emerald-400' : 'bg-amber-400'}" style="--ff-pos:${volBarPos}%"></div>
+					</div>
+					<span class="absolute top-0 h-1.5 w-px bg-slate-400/70" style="left:37.5%" title="Ambang spike 1.5x"></span>
+				</div>
+				<div class="mt-1 flex justify-between text-[9px] text-slate-400"><span>0x</span><span>Ambang spike 1.5x</span><span>4x+</span></div>`
+		}),
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-arrow-right-arrow-left',
+			iconClass: 'text-indigo-400',
+			label: 'Estimasi Asing Flow',
+			valueHtml: `<span class="${isNetBuyAI ? 'text-emerald-400' : 'text-rose-400'}">${isNetBuyAI ? '+' : '-'}${netFlowTextAI}</span>`,
+			badgeHtml: `<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${isNetBuyAI ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400' : 'border-rose-500/30 bg-rose-500/15 text-rose-400'}">${isNetBuyAI ? 'NET BUY' : 'NET SELL'}</span>`
+		}),
+		buildAIEvidenceTile({
+			icon: 'fa-solid fa-scale-balanced',
+			iconClass: 'text-violet-400',
+			label: 'Valuasi Matrix (52W)',
+			valueHtml: `<span class="${valEvalAI.textClass}">${valPos.toFixed(1)}%</span> <span class="text-[11px] font-bold text-slate-400">dari rentang 52W</span>`,
+			badgeHtml: `<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${valEvalAI.badgeClass}">${valEvalAI.status}</span>`,
+			extraHtml: `
+				<div class="relative mt-3">
+					<div class="h-1.5 rounded-full bg-gradient-to-r from-emerald-500/50 via-slate-700 to-rose-500/50"></div>
+					<span class="ff-marker" style="--ff-pos:${valPos}%;--ff-rgb:${valRgb}"></span>
+				</div>
+				<div class="mt-1.5 flex justify-between text-[9px] text-slate-400"><span>Murah (Low 52W)</span><span>Mahal (High 52W)</span></div>`
+		})
+	];
+
+	return `<div class="ff-animate contents">${tiles.join('')}</div>`;
+}
+
+// Komentar: Membuat papan rekomendasi aksi beserta Power Meter Volume (bar beranimasi dengan ujung berkedip).
+function buildAIActionBoardHtml({ actionLabel, actionColor, actionDesc, bandarStatus, bandarColor, bandarBarColor }) {
+	return `
+		<div class="rounded-xl border border-slate-800/80 bg-slate-950/40 p-3.5">
+			<div class="mb-1.5 flex items-center justify-between gap-2">
+				<span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">Rekomendasi Aksi</span>
+				<span class="rounded-lg border px-2.5 py-1 text-[10px] font-extrabold lg:text-[11px] ${actionColor}">${actionLabel}</span>
+			</div>
+			<p class="text-[11px] leading-relaxed text-slate-300 lg:text-xs">${actionDesc}</p>
 		</div>
-	`;
-	document.getElementById('aiBuktiUtamaList').innerHTML = `
-		<li class="h-6 skeleton rounded w-full"></li>
-		<li class="h-6 skeleton rounded w-full"></li>
-		<li class="h-6 skeleton rounded w-full"></li>
-		<li class="h-6 skeleton rounded w-full"></li>
-	`;
-	document.getElementById('mapSupport1').innerHTML = `<span class="inline-block w-20 h-4 skeleton rounded"></span>`;
-	document.getElementById('mapResist1').innerHTML = `<span class="inline-block w-20 h-4 skeleton rounded"></span>`;
-	document.getElementById('mapTP').innerHTML = `<span class="inline-block w-20 h-4 skeleton rounded"></span>`;
-	document.getElementById('mapSL').innerHTML = `<span class="inline-block w-20 h-4 skeleton rounded"></span>`;
-	document.getElementById('tpBarSL').innerHTML = `<span class="inline-block w-12 h-3 skeleton rounded"></span>`;
-	document.getElementById('tpBarCurrent').innerHTML = `<span class="inline-block w-16 h-3 skeleton rounded"></span>`;
-	document.getElementById('tpBarTP').innerHTML = `<span class="inline-block w-12 h-3 skeleton rounded"></span>`;
-	document.getElementById('tpProgressBar').style.width = '0%';
-	document.getElementById('tpProgressPercent').innerText = `Menghitung posisi teknikal...`;
+		<div class="rounded-xl border border-slate-800/80 bg-slate-950/40 p-3.5">
+			<div class="mb-2 flex items-center justify-between gap-2">
+				<span class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+					<span class="h-2 w-2 animate-ping rounded-full bg-emerald-400"></span>Power Meter Volume
+				</span>
+				<span class="text-[10px] font-extrabold lg:text-[11px] ${bandarColor}">${bandarStatus}</span>
+			</div>
+			<div class="relative h-3 w-full overflow-hidden rounded-full border border-slate-700/80 bg-slate-950/40 p-0.5 shadow-inner">
+				<div id="bandarProgressBar" class="relative flex h-full items-center justify-end rounded-full bg-gradient-to-r ${bandarBarColor} transition-all duration-1000 ease-out" style="width: 0%">
+					<div class="mr-0.5 h-2 w-2 animate-ping rounded-full bg-white shadow-[0_0_10px_#ffffff]"></div>
+				</div>
+			</div>
+			<div class="mt-1.5 flex justify-between text-[9px] font-bold text-slate-400">
+				<span>Distribusi</span>
+				<span>Netral</span>
+				<span>Akumulasi</span>
+			</div>
+		</div>`;
+}
+
+// Komentar: Menggambar grafik tangga harga Trading Map (SL, zona Entry, harga saat ini, zona Resistance, TP1, TP2) dalam skala proporsional.
+function renderAITradingMapChart({ price, sl, sup1, sup2, res1, res2, tp1, tp2 }) {
+	const box = document.getElementById('aiTradingMapChart');
+	if (!box) return;
+
+	const values = [price, sl, sup1, sup2, res1, res2, tp1, tp2].filter(Number.isFinite);
+	const rawMin = Math.min(...values);
+	const rawMax = Math.max(...values);
+	const padding = ((rawMax - rawMin) || 1) * 0.05;
+	const low = rawMin - padding;
+	const high = rawMax + padding;
+	const pos = (value) => Math.max(0, Math.min(100, ((value - low) / (high - low)) * 100));
+
+	const zone = (from, to, className) => {
+		const start = pos(Math.min(from, to));
+		const width = Math.max(1.5, pos(Math.max(from, to)) - start);
+		return `<div class="absolute inset-y-0 ${className}" style="left:${start}%;width:${width}%"></div>`;
+	};
+
+	const palette = {
+		rose: { text: 'text-rose-400', bg: 'bg-rose-400' },
+		amber: { text: 'text-amber-400', bg: 'bg-amber-400' },
+		blue: { text: 'text-blue-400', bg: 'bg-blue-400' },
+		emerald: { text: 'text-emerald-400', bg: 'bg-emerald-400' },
+		cyan: { text: 'text-cyan-300', bg: 'bg-cyan-300' }
+	};
+
+	const markers = [
+		{ label: 'SL', value: formatAIPrice(sl), at: sl, tone: 'rose' },
+		{ label: 'Entry', value: `${formatAIPrice(sup1)} - ${formatAIPrice(sup2)}`, at: (sup1 + sup2) / 2, tone: 'amber' },
+		{ label: 'Harga', value: formatAIPrice(price), at: price, tone: 'cyan' },
+		{ label: 'Resist', value: `${formatAIPrice(res1)} - ${formatAIPrice(res2)}`, at: (res1 + res2) / 2, tone: 'blue' },
+		{ label: 'TP1', value: formatAIPrice(tp1), at: tp1, tone: 'emerald' },
+		{ label: 'TP2', value: formatAIPrice(tp2), at: tp2, tone: 'emerald' }
+	].sort((a, b) => a.at - b.at);
+
+	// Lane label bergantian (atas 1, bawah 1, atas 2, bawah 2) agar label berdekatan tidak saling menimpa.
+	const lanes = [
+		{ side: 'top', offset: 26 },
+		{ side: 'bottom', offset: 26 },
+		{ side: 'top', offset: 62 },
+		{ side: 'bottom', offset: 62 }
+	];
+
+	const markerHtml = markers.map((marker, index) => {
+		const tone = palette[marker.tone];
+		const lane = lanes[index % lanes.length];
+		const left = pos(marker.at);
+		const labelLeft = Math.max(11, Math.min(89, left));
+		const isTop = lane.side === 'top';
+
+		return `
+			<span class="absolute w-px ${tone.bg} opacity-60" style="left:${left}%;${isTop ? `bottom:50%;height:${lane.offset}px` : `top:50%;height:${lane.offset}px`}"></span>
+			<div class="absolute flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded bg-slate-900/80 px-1 leading-tight" style="left:${labelLeft}%;${isTop ? `bottom:calc(50% + ${lane.offset}px)` : `top:calc(50% + ${lane.offset}px)`}">
+				<span class="text-[9px] font-extrabold uppercase tracking-wide ${tone.text}">${marker.label}</span>
+				<span class="text-[10px] font-bold text-slate-200">${marker.value}</span>
+			</div>`;
+	}).join('');
+
+	const pricePos = pos(price);
+	box.innerHTML = `
+		<div class="ff-animate relative mb-1 h-44 w-full">
+			<div class="absolute inset-x-0 top-1/2 h-3.5 -translate-y-1/2 overflow-hidden rounded-full border border-slate-800 bg-gradient-to-r from-rose-500/25 via-slate-800/60 to-emerald-500/25">
+				${zone(sup1, sup2, 'bg-amber-400/40')}
+				${zone(res1, res2, 'bg-blue-400/40')}
+			</div>
+			${markerHtml}
+			<span class="ff-marker" style="--ff-pos:${pricePos}%;--ff-rgb:103,232,249"></span>
+		</div>
+		<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[9px] font-bold text-slate-400">
+			<span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-sm bg-amber-400/60"></span>Zona Entry</span>
+			<span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-sm bg-blue-400/60"></span>Zona Resistance</span>
+			<span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-cyan-300"></span>Harga Saat Ini</span>
+		</div>`;
+}
+
+// Komentar: Membuat diagram pohon skenario (harga saat ini bercabang ke target, retest, dan invalidasi) dalam skala harga.
+function buildAIScenarioTree({ price, sup1, sup2, tp2, sl }) {
+	const width = 330;
+	const height = 150;
+	const startX = 40;
+	const endX = 236;
+	const top = 24;
+	const bottom = 124;
+	const high = Math.max(tp2, price, sup2);
+	const low = Math.min(sl, price, sup1);
+	const y = (value) => bottom - ((value - low) / ((high - low) || 1)) * (bottom - top);
+
+	const startY = y(price);
+	const ends = [
+		{ tag: '(a)', title: 'Bullish', value: `TP2 ${formatAIPrice(tp2)}`, y: y(tp2), color: '#34d399' },
+		{ tag: '(b)', title: 'Retest', value: `${formatAIPrice(sup1)}-${formatAIPrice(sup2)}`, y: y((sup1 + sup2) / 2), color: '#fbbf24' },
+		{ tag: '(c)', title: 'Invalidasi', value: `SL ${formatAIPrice(sl)}`, y: y(sl), color: '#fb7185' }
+	];
+
+	// Jaga jarak minimal antar label agar tidak bertumpuk.
+	const minGap = 26;
+	const labelYs = ends.map(item => item.y);
+	for (let i = 1; i < labelYs.length; i++) {
+		if (labelYs[i] - labelYs[i - 1] < minGap) labelYs[i] = labelYs[i - 1] + minGap;
+	}
+	const overflow = labelYs[labelYs.length - 1] - (height - 12);
+	if (overflow > 0) {
+		for (let i = labelYs.length - 1; i >= 0; i--) {
+			labelYs[i] -= overflow;
+			if (i > 0 && labelYs[i] - labelYs[i - 1] < minGap) labelYs[i - 1] = labelYs[i] - minGap;
+		}
+	}
+
+	const paths = ends.map((item, index) => `
+		<path d="M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}" fill="none" stroke="${item.color}" stroke-width="2" stroke-linecap="round" stroke-dasharray="${index === 1 ? '4 3' : '0'}" opacity="0.9"></path>
+		<circle cx="${endX}" cy="${item.y.toFixed(1)}" r="4" fill="${item.color}"></circle>
+		<text x="${endX + 10}" y="${(labelYs[index] - 2).toFixed(1)}" font-size="9" font-weight="700" fill="${item.color}">${item.tag} ${item.title}</text>
+		<text x="${endX + 10}" y="${(labelYs[index] + 9).toFixed(1)}" font-size="9" fill="currentColor" fill-opacity="0.85">${item.value}</text>`).join('');
+
+	return `
+		<div class="text-slate-300">
+			<svg viewBox="0 0 ${width} ${height}" class="h-auto w-full" role="img" aria-label="Diagram skenario pergerakan harga">
+				${paths}
+				<circle cx="${startX}" cy="${startY.toFixed(1)}" r="5" fill="#67e8f9"></circle>
+				<circle cx="${startX}" cy="${startY.toFixed(1)}" r="9" fill="none" stroke="#67e8f9" stroke-opacity="0.35"></circle>
+				<text x="${startX}" y="${(startY - 14).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#67e8f9">Harga ${formatAIPrice(price)}</text>
+			</svg>
+		</div>`;
+}
+
+// Komentar: Menyusun tiga skenario pergerakan harga (konfirmasi bullish, retest, invalidasi) beserta diagram pohon skenarionya.
+function buildAIScenarioHtml({ price, sup1, sup2, res1, tp2, sl }) {
+	const card = (icon, tone, title, bodyHtml) => `
+		<div class="flex gap-3 rounded-xl border p-3 ${tone.card}">
+			<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs ${tone.chip}"><i class="${icon}"></i></span>
+			<div class="min-w-0">
+				<span class="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider ${tone.title}">${title}</span>
+				<p class="text-[11px] leading-relaxed text-slate-200 lg:text-xs">${bodyHtml}</p>
+			</div>
+		</div>`;
+
+	const tones = {
+		bull: { card: 'border-emerald-500/20 bg-emerald-500/5', chip: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400', title: 'text-emerald-400' },
+		neutral: { card: 'border-amber-500/20 bg-amber-500/5', chip: 'border-amber-500/30 bg-amber-500/10 text-amber-400', title: 'text-amber-400' },
+		bear: { card: 'border-rose-500/20 bg-rose-500/5', chip: 'border-rose-500/30 bg-rose-500/10 text-rose-400', title: 'text-rose-400' }
+	};
+
+	return `
+		${buildAIScenarioTree({ price, sup1, sup2, tp2, sl })}
+		<div class="space-y-2">
+			${card('fa-solid fa-arrow-trend-up', tones.bull, '(a) Konfirmasi Bullish', `Jika harga bertahan di atas support Rp ${sup2.toLocaleString('id-ID')} dengan volume stabil, target uji resistance berada di Rp ${res1.toLocaleString('id-ID')}. Penembusan resistance dapat memicu akselerasi ke TP2 Rp ${tp2.toLocaleString('id-ID')}.`)}
+			${card('fa-solid fa-rotate', tones.neutral, '(b) Consolidate / Retest', `Apabila terjadi tekanan koreksi, perhatikan reaksi akumulasi pada rentang Rp ${sup1.toLocaleString('id-ID')} - Rp ${sup2.toLocaleString('id-ID')}.`)}
+			${card('fa-solid fa-ban', tones.bear, '(c) Batas Invalidasi', `Penembusan di bawah Stop Loss Rp ${sl.toLocaleString('id-ID')} membatalkan struktur bullish short-term dan berisiko melanjutkan penurunan.`)}
+		</div>`;
+}
+
+// Komentar: Menyusun kesimpulan AI: kotak area akumulasi, rasio Risk/Reward (bar risiko vs reward), batas risiko, dan catatan teks.
+function buildAIConclusionHtml({ price, sup1, sup2, tp2, sl, rrrRatioVal }) {
+	const risk = Math.max(1, price - sl);
+	const reward = Math.max(0, tp2 - price);
+	const riskShare = (risk / (risk + reward)) * 100;
+
+	const note = (html) => `
+		<li class="flex items-start gap-2 text-[11px] leading-relaxed text-slate-300 lg:text-xs">
+			<i class="fa-solid fa-circle-check mt-0.5 text-[11px] text-blue-400"></i>
+			<span>${html}</span>
+		</li>`;
+
+	return `
+		<div class="grid grid-cols-1 gap-2.5">
+			<div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+				<span class="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-300"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i>Area Akumulasi Optimal</span>
+				<span class="text-xs font-extrabold text-amber-400 lg:text-sm">Rp ${sup1.toLocaleString('id-ID')} - Rp ${sup2.toLocaleString('id-ID')}</span>
+			</div>
+			<div class="rounded-xl border border-slate-800/80 bg-slate-950/40 p-3">
+				<div class="mb-2 flex items-center justify-between gap-2">
+					<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-300"><i class="fa-solid fa-scale-unbalanced text-[11px] text-cyan-400"></i>Rasio Risk / Reward</span>
+					<span class="text-xs font-extrabold text-cyan-300 lg:text-sm">1 : ${rrrRatioVal}</span>
+				</div>
+				<div class="ff-animate relative">
+					<div class="flex h-2.5 overflow-hidden rounded-full bg-slate-800">
+						<div class="ff-seg bg-rose-400" style="--ff-pos:${riskShare}%"></div>
+						<div class="ff-seg bg-emerald-400" style="--ff-pos:${100 - riskShare}%"></div>
+					</div>
+					<span class="ff-dot bg-slate-100" style="--ff-pos:${riskShare}%;--ff-rgb:103,232,249"></span>
+				</div>
+				<div class="mt-1.5 flex justify-between text-[9px] font-bold">
+					<span class="text-rose-400">Risiko Rp ${formatAIPrice(risk)}</span>
+					<span class="text-emerald-400">Reward Rp ${formatAIPrice(reward)}</span>
+				</div>
+			</div>
+			<div class="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3">
+				<span class="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-300"><i class="fa-solid fa-shield-halved text-[11px] text-rose-400"></i>Batas Risiko (Stop Loss)</span>
+				<span class="text-xs font-extrabold text-rose-400 lg:text-sm">&lt; Rp ${sl.toLocaleString('id-ID')}</span>
+			</div>
+		</div>
+		<ul class="space-y-1.5 border-t border-slate-800/80 pt-3">
+			${note(`Area akumulasi optimal disarankan pada rentang support <strong class="text-slate-200">Rp ${sup1.toLocaleString('id-ID')} - Rp ${sup2.toLocaleString('id-ID')}</strong>.`)}
+			${note(`Proyeksi Rasio Risk/Reward (RRR) pada harga saat ini adalah <strong class="text-slate-200">1 : ${rrrRatioVal}</strong>.`)}
+			${note(`Selalu pasang pembatas risiko di bawah <strong class="text-slate-200">Rp ${sl.toLocaleString('id-ID')}</strong> untuk menjaga keterpaparan modal dari kecenderungan volatilitas pasar.`)}
+		</ul>`;
+}
+
+// Komentar: Menyusun kartu berita relevan (kategori, sumber, waktu, dan judul yang dapat diklik).
+function buildAINewsHtml(items) {
+	return items.slice(0, 4).map((item) => {
+		const category = typeof classifyNewsItem === 'function' ? classifyNewsItem(item.title) : 'NEWS';
+		const meta = (typeof NEWS_CATEGORY_META !== 'undefined' && NEWS_CATEGORY_META[category]) ? NEWS_CATEGORY_META[category] : null;
+		const timeText = (typeof formatNewsRelativeTime === 'function' && item.timestamp) ? formatNewsRelativeTime(item.timestamp, item.date) : item.date;
+		const badge = meta
+			? `<span class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide ${meta.badgeClass}"><i class="${meta.icon} text-[9px]"></i>${meta.label}</span>`
+			: '';
+
+		return `
+			<a href="${escapeAIHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="fund-fade group block rounded-xl border border-slate-800/80 bg-slate-950/40 p-3 transition hover:border-slate-600 hover:bg-slate-900/70">
+				<div class="mb-1.5 flex items-center justify-between gap-2">
+					${badge}
+					<span class="truncate text-[10px] text-slate-400" title="${escapeAIHtml(item.date)}">${escapeAIHtml(item.source)} &middot; ${escapeAIHtml(timeText)}</span>
+				</div>
+				<p class="line-clamp-3 text-[11px] font-semibold leading-relaxed text-slate-200 transition-colors group-hover:text-white lg:text-xs">${escapeAIHtml(item.title)}</p>
+			</a>`;
+	}).join('');
+}
+
+// Komentar: Menampilkan kerangka berkilau (skeleton loading) selama analisis AI Signal dihitung.
+function showAISkeletonLoading() {
+	const skeletonLine = (width = 'w-full') => `<div class="fund-shimmer h-3 ${width}"></div>`;
+
+	const setHtml = (id, html) => {
+		const el = document.getElementById(id);
+		if (el) el.innerHTML = html;
+	};
+
+	setHtml('aiVerdikText', '<div class="fund-shimmer h-6 w-32"></div>');
+	setHtml('aiScoreBadge', '<span class="text-xs font-bold text-slate-400">...</span>');
+	renderAIScoreRing(0);
+	setHtml('aiVerdikDesc', `<div class="space-y-2">${skeletonLine()}${skeletonLine('w-11/12')}${skeletonLine('w-3/4')}</div>`);
+	setHtml('aiTradingMapChart', '<div class="fund-shimmer h-44 w-full"></div>');
+	setHtml('aiBuktiUtamaList', Array.from({ length: 4 }, () => '<div class="fund-shimmer h-16"></div>').join(''));
+	setHtml('aiSkenarioBox', '<div class="fund-shimmer h-40 w-full"></div>');
+	setHtml('aiKesimpulanText', '<div class="fund-shimmer h-40 w-full"></div>');
+	['mapSupport1', 'mapResist1', 'mapTP', 'mapSL'].forEach(id => setHtml(id, '<div class="fund-shimmer h-4 w-24"></div>'));
+	setHtml('tpBarSL', '<span class="fund-shimmer inline-block h-3 w-12 align-middle"></span>');
+	setHtml('tpBarCurrent', '<span class="fund-shimmer inline-block h-3 w-16 align-middle"></span>');
+	setHtml('tpBarTP', '<span class="fund-shimmer inline-block h-3 w-12 align-middle"></span>');
+
+	const progressBar = document.getElementById('tpProgressBar');
+	if (progressBar) progressBar.style.width = '0%';
+	const progressPercent = document.getElementById('tpProgressPercent');
+	if (progressPercent) progressPercent.innerText = 'Menghitung posisi teknikal...';
 }
 
 // Komentar: Menghasilkan proyeksi dan sinyal trading AI berdasarkan indikator teknikal saat ini.
@@ -3612,8 +4013,8 @@ function renderAISignalUI(ticker, stockData, isCached) {
 	let price = stockData ? roundToBEITick(stockData.price) : 100;
 	let score = 3;
 	let verdik = "NETRAL";
-	let verdikClass = "font-bold text-amber-400 text-sm lg:text-base";
-	let scoreClass = "font-bold bg-slate-800 text-amber-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+	let verdikClass = "text-base font-extrabold tracking-tight text-amber-400 lg:text-lg";
+	let scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-amber-400 lg:text-base";
 
 	if (stockData) {
 		renderAraArbUI(stockData.prevClose);
@@ -3625,44 +4026,45 @@ function renderAISignalUI(ticker, stockData, isCached) {
 		if (stockData.price > stockData.ma20 && stockData.changePct > 4 && stockData.volRatio >= 2) {
 			score = 5;
 			verdik = "STRONG BULLISH BREAKOUT";
-			verdikClass = "font-bold text-emerald-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-emerald-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "text-base font-extrabold tracking-tight text-emerald-400 lg:text-lg";
+			scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-emerald-400 lg:text-base";
 		} else if (stockData.price > stockData.ma20 && stockData.changePct > 1 && stockData.volRatio >= 2) {
 			score = 4;
 			verdik = "BULLISH ACCUMULATION";
-			verdikClass = "font-bold text-emerald-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-emerald-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "text-base font-extrabold tracking-tight text-emerald-400 lg:text-lg";
+			scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-emerald-400 lg:text-base";
 		} else if (stockData.price > stockData.ma10 && stockData.changePct > 1 && stockData.volRatio >= 1) {
 			score = 4;
 			verdik = "BULLISH ACCUMULATION";
-			verdikClass = "font-bold text-emerald-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-emerald-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "text-base font-extrabold tracking-tight text-emerald-400 lg:text-lg";
+			scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-emerald-400 lg:text-base";
 		} else if (stockData.price > stockData.ma10 && stockData.changePct >= -2 && stockData.changePct <= 2) {
 			score = 3;
 			verdik = "KONSOLIDASI";
-			verdikClass = "font-bold text-amber-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-amber-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "text-base font-extrabold tracking-tight text-amber-400 lg:text-lg";
+			scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-amber-400 lg:text-base";
 		} else if (stockData.price > stockData.ma5 && stockData.changePct >= -4 && stockData.changePct <= 2) {
 			score = 3;
 			verdik = "KONSOLIDASI";
-			verdikClass = "font-bold text-amber-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-amber-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "text-base font-extrabold tracking-tight text-amber-400 lg:text-lg";
+			scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-amber-400 lg:text-base";
 		} else if (stockData.price < stockData.ma20 && stockData.changePct < -4) {
 			score = 1;
 			verdik = "SELLING PRESSURE";
-			verdikClass = "font-bold text-rose-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-rose-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "text-base font-extrabold tracking-tight text-rose-400 lg:text-lg";
+			scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-rose-400 lg:text-base";
 		} else if (stockData.price < stockData.ma10 && stockData.changePct >= -8 && stockData.changePct <= 1) {
 			score = 2;
 			verdik = "BEARISH CORRECTION";
-			verdikClass = "font-bold text-rose-400 text-sm lg:text-base";
-			scoreClass = "font-bold bg-slate-800 text-rose-400 px-2.5 py-0.5 rounded text-xs lg:text-sm border border-slate-700";
+			verdikClass = "text-base font-extrabold tracking-tight text-rose-400 lg:text-lg";
+			scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-rose-400 lg:text-base";
 		}
 
 		verdikEl.innerText = verdik;
 		verdikEl.className = verdikClass;
 		scoreEl.innerText = `${score}/5`;
 		scoreEl.className = scoreClass;
+	renderAIScoreRing(score, scoreClass.includes('emerald') ? 'emerald' : (scoreClass.includes('rose') ? 'rose' : 'amber'));
 
 		const trendText = stockData.changePct >= 0 ? `menguat +${stockData.changePct}%` : `terkoreksi ${stockData.changePct}%`;
 		const volText = isVolSpike
@@ -3675,11 +4077,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			? "Posisi harga berada <strong class='text-rose-400'>dibawah MA10 & MA20</strong>, mengindikasikan tekanan jual jangka pendek yang intensif dan kurva pergerakan dalam fase penurunan beruntun (*downtrend*)."
 			: "Pergerakan harga berada dalam zona konsolidasi dinamis antar garis rata-rata, mengisyaratkan perebutan momentum antara kubu *bulls* dan *bears*.";
 
-		descEl.innerHTML = `
-			<p class="leading-relaxed"><strong class="text-slate-200"><u>Mengapa?</u></strong> Saham <strong class="text-emerald-400 font-bold">${ticker}</strong> saat ini diperdagangkan pada level harga Rp ${price.toLocaleString('id-ID')} (${trendText}). ${maAlignText}</p>
-			<p class="leading-relaxed pt-1.5 border-t border-slate-900/60"><strong class="text-slate-200"><u>Analisis Likuiditas & Volume</u>:</strong> Terdeteksi bahwa ${volText}. Tingkat aktivitas volume ini mengonfirmasi kekuatan partisipasi institusi atau pelaku pasar utama dalam mendukung pergerakan harga hari ini.</p>
-			<p class="leading-relaxed pt-1.5 border-t border-slate-900/60"><strong class="text-slate-200"><u>Rentang Volatilitas 20 Hari</u>:</strong> Pergerakan saham ${ticker} bergerak dalam koridor rentang antara Rp ${stockData.low20.toLocaleString('id-ID')} <strong class="text-amber-400">(Low MA20)</strong> hingga Rp ${stockData.high20.toLocaleString('id-ID')} <strong class="text-emerald-400">(High MA20)</strong>.</p>
-		`;
+		descEl.innerHTML = buildAIInsightCards({ ticker, price, trendText, maAlignText, volText, stockData });
 
 		const flowDataAI = stockData.foreignFlow || (typeof calculateRealisticForeignFlow === 'function'
 			? calculateRealisticForeignFlow(stockData)
@@ -3701,64 +4099,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				positionPct: 50
 			};
 
-		buktiEl.innerHTML = `
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-circle-dollar-to-slot text-sm"></i> Harga: 
-					<strong class="text-blue-400 font-bold">Rp${price.toLocaleString('id-ID')}</strong> 
-					(${stockData.changePct >= 0 ? '+' : ''}${stockData.changePct}%)
-				</span>
-				<span class="text-[10px] lg:text-[11px] text-blue-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>
-			</li>
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-chart-column text-sm"></i> Volume Transaksi:
-				</span>
-				<span class="text-slate-200 font-bold">${(stockData.currentLot || 0).toLocaleString('id-ID')} Lot</span>
-			</li>
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-chart-column text-sm"></i> Valuasi Transaksi:
-				</span>
-				<span class="text-slate-200 font-bold">${formatValuationIDR(stockData.currentValuation)}</span>
-			</li>
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-user-secret text-sm"></i> Estimasi AVG Bandar:
-				</span>
-				<span class="text-fuchsia-400 font-bold">Rp ${(stockData.bandarAvgPrice || price).toLocaleString('id-ID')}</span>
-			</li>
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-chart-line text-sm"></i> Posisi Tren MA5 / MA10 / MA20:
-				</span>
-				<span class="text-slate-200 font-bold">Rp ${stockData.ma5.toLocaleString('id-ID')} / ${stockData.ma10.toLocaleString('id-ID')} / ${stockData.ma20.toLocaleString('id-ID')}</span>
-			</li>
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-sliders text-sm"></i> Rasio Volume vs Rerata Harian:
-				</span>
-				<span class="font-bold ${isVolSpike ? 'text-emerald-400' : 'text-slate-200'}">${stockData.volRatio}x ${isVolSpike ? '(Spike Active)' : '(Normal)'}</span>
-			</li>
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-arrow-right-arrow-left text-sm"></i> Estimasi Asing Flow:
-				</span>
-				<span class="font-bold ${isNetBuyAI ? 'text-emerald-400' : 'text-rose-400'} flex items-center gap-1.5">
-					<span class="text-[9px] px-1.5 py-0.5 rounded border ${isNetBuyAI ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' : 'bg-rose-500/15 border-rose-500/30 text-rose-400'}">${isNetBuyAI ? 'NET BUY' : 'NET SELL'}</span>
-					<span>${isNetBuyAI ? '+' : '-'}${netFlowTextAI}</span>
-				</span>
-			</li>
-			<li class="flex justify-between items-center bg-slate-900/60 p-2 rounded border border-slate-800/80">
-				<span class="flex items-center gap-1.5">
-					<i class="fa-solid fa-scale-balanced text-sm"></i> Valuasi Matrix (52W):
-				</span>
-				<span class="font-bold ${valEvalAI.textClass} flex items-center gap-1.5">
-					<span class="text-[9px] px-1.5 py-0.5 rounded border ${valEvalAI.badgeClass}">${valEvalAI.status}</span>
-					<span>(${valEvalAI.positionPct.toFixed(1)}%)</span>
-				</span>
-			</li>
-		`;
+		buktiEl.innerHTML = buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyAI, netFlowTextAI, valEvalAI });
 
 		let actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-compass text-[11px]'></i> NETRAL</span>";
 		let actionColor = "text-amber-400 bg-amber-500/10 border-amber-500/30";
@@ -3854,36 +4195,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 
 		const actionBoardEl = document.getElementById('aiActionBoard');
 		if (actionBoardEl) {
-			actionBoardEl.innerHTML = `
-				<div class="flex items-center justify-between mb-1">
-					<span class="text-[10px] lg:text-[11px] font-bold text-slate-200 uppercase tracking-wider">Rekomendasi Aksi:</span>
-					<span class="font-bold border px-2 py-0.5 rounded text-[10px] lg:text-[11px] ${actionColor}">${actionLabel}</span>
-				</div>
-				<p class="text-[10px] lg:text-[11px] text-slate-200 leading-relaxed">${actionDesc}</p>
-				
-				<div class="mt-3 pt-3 border-t border-slate-800/80">
-					<div class="flex justify-between items-center mb-1.5">
-						<span class="text-[10px] lg:text-[11px] font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-							<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> POWER METER VOLUME:
-						</span>
-						<span class="font-bold text-[10px] lg:text-[11px] ${bandarColor}">${bandarStatus}</span>
-					</div>
-					
-					<!-- Perubahan Animasi Progress Bar -->
-					<div class="w-full bg-slate-950/10 rounded-full h-3 border border-slate-700/80 overflow-hidden relative p-0.5 shadow-inner">
-						<div id="bandarProgressBar" class="bg-gradient-to-r ${bandarBarColor} h-full rounded-full transition-all duration-1000 ease-out relative flex items-center justify-end" style="width: 0%">
-							<!-- Titik kelap-kelip di ujung -->
-							<div class="w-2 h-2 mr-0.5 bg-white rounded-full shadow-[0_0_10px_#ffffff] animate-ping"></div>
-						</div>
-					</div>
-					
-					<div class="flex justify-between text-[8px] lg:text-[9px] text-slate-300 mt-1 font-bold">
-						<span>Distribusi</span>
-						<span>Netral</span>
-						<span>Akumulasi</span>
-					</div>
-				</div>
-			`;
+			actionBoardEl.innerHTML = buildAIActionBoardHtml({ actionLabel, actionColor, actionDesc, bandarStatus, bandarColor, bandarBarColor });
 			actionBoardEl.classList.remove('hidden');
 
 			setTimeout(() => {
@@ -3897,6 +4209,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 	} else {
 		verdikEl.innerText = "NETRAL-SELEKTIF?";
 		scoreEl.innerText = "-/-";
+		renderAIScoreRing(0);
 		descEl.innerText = `Menganalisis pergerakan teknikal saham ${ticker} berbasis indikator grafik TradingView. Silakan evaluasi struktur pola harga harian sebelum melakukan transaksi....`;
 	}
 
@@ -3933,18 +4246,12 @@ function renderAISignalUI(ticker, stockData, isCached) {
 
 	document.getElementById('tpProgressPercent').innerText = `Posisi: ${calculatedProgress}% dari Rentang SL - TP2`;
 
-	document.getElementById('aiSkenarioBox').innerHTML = `
-		<p><strong>(a) Konfirmasi Bullish:</strong> Jika harga bertahan di atas support Rp ${sup2.toLocaleString('id-ID')} dengan volume stabil, target uji resistance berada di Rp ${res1.toLocaleString('id-ID')}. Penembusan resistance dapat memicu akselerasi ke TP2 Rp ${tp2.toLocaleString('id-ID')}.</p>
-		<p><strong>(b) Consolidate / Retest:</strong> Apabila terjadi tekanan koreksi, perhatikan reaksi akumulasi pada rentang Rp ${sup1.toLocaleString('id-ID')} - Rp ${sup2.toLocaleString('id-ID')}.</p>
-		<p><strong>(c) Batas Invalidasi:</strong> Penembusan di bawah Stop Loss Rp ${sl.toLocaleString('id-ID')} membatalkan struktur bullish short-term dan berisiko melanjutkan penurunan.</p>
-	`;
+	renderAITradingMapChart({ price, sl, sup1, sup2, res1, res2, tp1, tp2 });
+
+	document.getElementById('aiSkenarioBox').innerHTML = buildAIScenarioHtml({ price, sup1, sup2, res1, tp2, sl });
 
 	const rrrRatioVal = ((tp2 - price) / Math.max(1, (price - sl))).toFixed(2);
-	kesimpulanEl.innerHTML = `
-		<p>• Area akumulasi optimal disarankan pada rentang support <strong>Rp ${sup1.toLocaleString('id-ID')} - Rp ${sup2.toLocaleString('id-ID')}</strong>.</p>
-		<p>• Proyeksi Rasio Risk/Reward (RRR) pada harga saat ini adalah <strong>1 : ${rrrRatioVal}</strong>.</p>
-		<p>• Selalu pasang pembatas risiko di bawah <strong>Rp ${sl.toLocaleString('id-ID')}</strong> untuk menjaga keterpaparan modal dari kecenderungan volatilitas pasar.</p>
-	`;
+	kesimpulanEl.innerHTML = buildAIConclusionHtml({ price, sup1, sup2, tp2, sl, rrrRatioVal });
 
 	// Mengisi otomatis form Smart RRR saat AI Signal di-generate
 	document.getElementById('rrrEntry').value = sup1; // Mengikuti Entry tertinggi
@@ -5268,24 +5575,28 @@ function parseRSSXmlItems(xmlText) {
 	}).filter(entry => entry.title.length > 0);
 }
 
-// Komentar: Menarik ringkasan berita terbaru emiten untuk disisipkan ke panel konteks AI.
+// Komentar: Memuat berita terbaru emiten untuk panel Berita Relevan AI Signal (tampilan kartu dengan kategori dan tautan).
 async function fetchStockNewsForAI(ticker) {
 	const aiNewsList = document.getElementById('aiBeritaList');
 	if (!aiNewsList) return;
 
+	const message = (icon, toneClass, html) => `
+		<div class="flex items-start gap-2.5 rounded-xl border border-dashed border-slate-800 bg-slate-950/30 p-3 text-[11px] leading-relaxed ${toneClass} lg:text-xs">
+			<i class="${icon} mt-0.5 text-sm"></i>
+			<span>${html}</span>
+		</div>`;
+
+	aiNewsList.innerHTML = '<div class="fund-shimmer h-16"></div><div class="fund-shimmer h-16"></div>';
+
 	try {
 		const items = await fetchGoogleNewsRSS(`${ticker} saham IDX`, 'ai_news');
-		if (items.length > 0) {
-			let beritaHTML = '';
-			items.slice(0, 4).forEach(item => {
-				beritaHTML += `<div class="bg-slate-900/50 p-2 rounded border border-slate-800/80">• <strong>${item.source} (${item.date}):</strong> ${item.title}</div>`;
-			});
-			aiNewsList.innerHTML = beritaHTML;
+		if (items && items.length > 0) {
+			aiNewsList.innerHTML = buildAINewsHtml(items);
 		} else {
-			aiNewsList.innerHTML = `<div>Belum ada rilis berita khusus untuk saham ${ticker} saat ini.</div>`;
+			aiNewsList.innerHTML = message('fa-regular fa-folder-open', 'text-slate-300', `Belum ada rilis berita khusus untuk saham <strong class="text-slate-200">${escapeAIHtml(ticker)}</strong> saat ini.`);
 		}
-	} catch (e) {
-		aiNewsList.innerHTML = `<div>Belum ada rilis berita terkini. Gunakan indikator teknikal pada chart.</div>`;
+	} catch (error) {
+		aiNewsList.innerHTML = message('fa-regular fa-newspaper', 'text-slate-300', 'Belum ada rilis berita terkini. Gunakan indikator teknikal pada chart.');
 	}
 }
 
@@ -10635,7 +10946,7 @@ function openEditAlertModal(targetTicker = null) {
 			price = roundToBEITick(stockRef.price);
 			const fibo = getDynamicFiboLevels(stockRef.high20, stockRef.low20, price);
 
-			entry = roundToBEITick(fibo.entryLow * 0.99, 'floor');
+			entry = roundToBEITick(fibo.entryLow * 0.99, 'floor'); //97
 			resist = fibo.res1;
 			sl = roundToBEITick(fibo.sl * 0.96, 'floor');
 			tp = roundToBEITick(fibo.res1 * 1.02, 'ceil');
