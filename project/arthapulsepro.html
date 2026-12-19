@@ -2,7 +2,7 @@
 <html lang="id" class="dark">
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 	<title>ArthaPulse Pro - Mobile Financial Hub & Pocket Manager</title>
 	<meta property="og:title" content="ArthaPulse Pro">
 	<meta property="og:description" content="Mobile Financial Hub & Pocket Manager">
@@ -26,16 +26,25 @@
 							850: '#0f172a',
 							950: '#060b16',
 						}
+					},
+					/* Ukuran teks bawaan Tailwind dikalikan skala dari pengaturan ukuran font (15px = 1x) */
+					fontSize: {
+						'xs': ['calc(0.75rem * var(--app-font-scale, 1))', { lineHeight: 'calc(1rem * var(--app-font-scale, 1))' }],
+						'sm': ['calc(0.875rem * var(--app-font-scale, 1))', { lineHeight: 'calc(1.25rem * var(--app-font-scale, 1))' }],
+						'base': ['calc(1rem * var(--app-font-scale, 1))', { lineHeight: 'calc(1.5rem * var(--app-font-scale, 1))' }],
+						'lg': ['calc(1.125rem * var(--app-font-scale, 1))', { lineHeight: 'calc(1.75rem * var(--app-font-scale, 1))' }],
+						'xl': ['calc(1.25rem * var(--app-font-scale, 1))', { lineHeight: 'calc(1.75rem * var(--app-font-scale, 1))' }],
+						'2xl': ['calc(1.5rem * var(--app-font-scale, 1))', { lineHeight: 'calc(2rem * var(--app-font-scale, 1))' }]
 					}
 				}
 			}
 		}
 	</script>
 
-	<!-- Google Fonts: Albert Sans (Default), Red Hat Display, Onest, Bricolage Grotesque, Geist, Urbanist -->
+	<!-- Google Fonts: Figtree (Default), Nunito, Source Serif 4, JetBrains Mono, Archivo, Poppins -->
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700;800&family=Bricolage+Grotesque:wght@300;400;500;600;700;800&family=Geist:wght@300;400;500;600;700;800&family=Onest:wght@300;400;500;600;700;800&family=Red+Hat+Display:wght@300;400;500;600;700;800&family=Urbanist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Figtree:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800&family=Source+Serif+4:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 	<!-- Font Awesome 6.5.2 & Chart.js CDN -->
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -48,9 +57,11 @@
 			--app-accent-light: rgba(59, 130, 246, 0.14);
 			--app-accent-border: rgba(59, 130, 246, 0.32);
 			--app-accent-text: #60a5fa;
-			--app-font-family: 'Albert Sans';
+			--app-font-family: 'Figtree';
 			--app-font-weight: 400;
 			--app-font-weight-bold: 600;
+			--app-font-scale: 1;
+			--app-icon-stroke: 0em;
 		}
 
 		/* Universal Typography & Numeric Font Application (Preserving Font Awesome 6 Icons) */
@@ -82,6 +93,22 @@
 			font-family: "Font Awesome 6 Brands" !important;
 			font-weight: 400 !important;
 		}
+
+		/* Ikon mengikuti ukuran (lewat font-size induk) dan ketebalan font (lewat garis tepi tipis) */
+		.fa-solid,
+		.fas,
+		.fa-regular,
+		.far,
+		.fa-brands,
+		.fab {
+			-webkit-text-stroke: var(--app-icon-stroke, 0em) currentColor;
+		}
+
+		/* Ukuran teks arbitrary (text-[Npx]) ikut skala ukuran font */
+		.text-\[8px\] { font-size: calc(8px * var(--app-font-scale, 1)) !important; }
+		.text-\[9px\] { font-size: calc(9px * var(--app-font-scale, 1)) !important; }
+		.text-\[10px\] { font-size: calc(10px * var(--app-font-scale, 1)) !important; }
+		.text-\[11px\] { font-size: calc(11px * var(--app-font-scale, 1)) !important; }
 
 		b,
 		strong,
@@ -283,7 +310,7 @@
 		}
 		.cd-chev {
 			flex-shrink: 0;
-			font-size: 10px;
+			font-size: calc(10px * var(--app-font-scale, 1));
 			color: #94a3b8;
 			transition: transform 0.2s ease, color 0.2s ease;
 		}
@@ -330,7 +357,7 @@
 			gap: 8px;
 			padding: 8px 10px;
 			border-radius: 10px;
-			font-size: 12px;
+			font-size: calc(12px * var(--app-font-scale, 1));
 			line-height: 1.35;
 			color: #cbd5e1;
 			cursor: pointer;
@@ -353,7 +380,7 @@
 		}
 		.cd-check {
 			flex-shrink: 0;
-			font-size: 10px;
+			font-size: calc(10px * var(--app-font-scale, 1));
 			opacity: 0;
 		}
 		.cd-item.is-selected .cd-check {
@@ -361,7 +388,7 @@
 		}
 		.cd-empty {
 			padding: 10px;
-			font-size: 12px;
+			font-size: calc(12px * var(--app-font-scale, 1));
 			color: #64748b;
 			text-align: center;
 		}
@@ -381,6 +408,66 @@
 		body.soft-light-mode .cd-item.is-selected {
 			background: var(--app-accent-light);
 			color: var(--app-accent-text);
+		}
+
+		/* Responsif: tinggi layar dinamis, area aman (notch), dan penyelarasan elemen melayang */
+		html {
+			-webkit-text-size-adjust: 100%;
+			text-size-adjust: 100%;
+		}
+		@supports (height: 100dvh) {
+			#app-body,
+			#app-shell {
+				min-height: 100dvh;
+			}
+			@media (min-width: 640px) {
+				#app-shell {
+					min-height: 94dvh;
+					max-height: 94dvh;
+				}
+			}
+		}
+		.max-h-\[82vh\] { max-height: 82vh !important; max-height: 82dvh !important; }
+		.max-h-\[85vh\] { max-height: 85vh !important; max-height: 85dvh !important; }
+		.max-h-\[88vh\] { max-height: 88vh !important; max-height: 88dvh !important; }
+		.max-h-\[90vh\] { max-height: 90vh !important; max-height: 90dvh !important; }
+		#app-shell > header {
+			padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+		}
+		nav.glass-nav {
+			padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+		}
+		.glass-card.animate-modal {
+			padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+		}
+		@media (max-width: 639px) {
+			#fab-wrapper {
+				bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+				right: max(1rem, calc((100vw - 32rem) / 2 + 1rem));
+			}
+			#toast-container {
+				right: max(1rem, calc((100vw - 32rem) / 2 + 1rem));
+			}
+		}
+		@media (max-width: 359px) {
+			#app-shell > main {
+				padding-left: 0.75rem;
+				padding-right: 0.75rem;
+			}
+		}
+		/* Menu bawah: label tidak meluber, dan skalanya dibatasi agar 6 menu tetap muat */
+		nav.glass-nav > button {
+			min-width: 0;
+		}
+		nav.glass-nav > button > span {
+			max-width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: calc(9px * min(var(--app-font-scale, 1), 1.12)) !important;
+		}
+		nav.glass-nav > button > i {
+			font-size: calc(0.875rem * min(var(--app-font-scale, 1), 1.15)) !important;
 		}
 	</style>
 </head>
@@ -1050,16 +1137,16 @@
 							</select>
 						</div>
 
-						<!-- Font Family Select (6 Modern Matching Fonts) -->
+						<!-- Font Family Select (6 Gaya Font Berbeda) -->
 						<div>
 							<label class="block text-[10px] font-medium text-slate-400 mb-1">Jenis Font Aplikasi (Semua Teks & Angka)</label>
 							<select id="setting-font-family" onchange="applyCustomTheme()" class="custom-select input-glow w-full bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-xl px-3 py-2">
-								<option value="Albert Sans" selected>Albert Sans (Modern Fintech - Bawaan)</option>
-								<option value="Red Hat Display">Red Hat Display (Bold & Friendly)</option>
-								<option value="Onest">Onest (Neutral & Clear)</option>
-								<option value="Bricolage Grotesque">Bricolage Grotesque (Expressive & Editorial)</option>
-								<option value="Geist">Geist (Precise & Technical)</option>
-								<option value="Urbanist">Urbanist (Smooth & Geometric)</option>
+								<option value="Figtree" selected>Figtree (Modern Sans - Bawaan)</option>
+								<option value="Nunito">Nunito (Rounded & Friendly)</option>
+								<option value="Source Serif 4">Source Serif 4 (Elegant Serif)</option>
+								<option value="JetBrains Mono">JetBrains Mono (Mono & Technical)</option>
+								<option value="Archivo">Archivo (Bold Grotesque)</option>
+								<option value="Poppins">Poppins (Compact & Sporty)</option>
 							</select>
 						</div>
 
@@ -1188,7 +1275,7 @@
 		</main>
 
 		<!-- FLOATING ACTION BUTTON (+ Catat) POJOK KANAN BAWAH -->
-		<div class="fixed bottom-20 right-4 sm:absolute sm:bottom-20 sm:right-4 z-40">
+		<div id="fab-wrapper" class="fixed bottom-20 right-4 sm:absolute sm:bottom-20 sm:right-4 z-40">
 			<button onclick="openTxModal()" title="Tambah Transaksi Baru" class="flex items-center gap-2 px-4 py-3 rounded-2xl accent-bg accent-bg-hover text-slate-950 font-bold text-xs shadow-xl shadow-slate-950/60 border border-white/15 transition-all hover:scale-105 active:scale-95">
 				<i class="fa-solid fa-plus text-xs"></i>
 				<span>Catat</span>
@@ -1553,12 +1640,12 @@
 		const INBOX_KEY = 'arthapulse_inbox_v6';
 
 		const VALID_FONTS = [
-			'Albert Sans',
-			'Red Hat Display',
-			'Onest',
-			'Bricolage Grotesque',
-			'Geist',
-			'Urbanist'
+			'Figtree',
+			'Nunito',
+			'Source Serif 4',
+			'JetBrains Mono',
+			'Archivo',
+			'Poppins'
 		];
 
 		// 6 Calm Palettes (Ordered: Merah Kalem, Kuning Kalem, Hijau Kalem, Biru Kalem, Ungu Kalem, Oren Kalem) + Custom
@@ -1659,10 +1746,21 @@
 			{ id: 'cat-15', name: 'Lain-lain', icon: 'box-open', image: '' }
 		];
 
+		function toLocalDateString(d = new Date()) {
+			const year = d.getFullYear();
+			const month = String(d.getMonth() + 1).padStart(2, '0');
+			const day = String(d.getDate()).padStart(2, '0');
+			return `${year}-${month}-${day}`;
+		}
+
+		function getLocalMonthString(d = new Date()) {
+			return toLocalDateString(d).slice(0, 7);
+		}
+
 		function getFormattedDate(daysAgo = 0) {
 			const d = new Date();
 			d.setDate(d.getDate() - daysAgo);
-			return d.toISOString().split('T')[0];
+			return toLocalDateString(d);
 		}
 
 		function getFormattedTime() {
@@ -1701,7 +1799,7 @@
 			themeMode: 'dark-slate',
 			accentColor: 'calm-blue',
 			customAccentHex: '#61afef',
-			fontFamily: 'Albert Sans',
+			fontFamily: 'Figtree',
 			fontSize: 15,
 			fontWeight: '400'
 		};
@@ -1847,6 +1945,15 @@
 			} catch (e) {}
 		}
 
+		function escapeHTML(value) {
+			return String(value ?? '')
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#39;');
+		}
+
 		function formatIDR(num) {
 			const n = Number(num) || 0;
 			const prefix = n < 0 ? '-Rp ' : 'Rp ';
@@ -1906,7 +2013,7 @@
 			const cat = userCategories.find(c => c && c.name && c.name.toLowerCase().trim() === safeCatName);
 			if (cat) {
 				if (cat.image) {
-					return `<img src="${cat.image}" class="w-4 h-4 object-cover rounded-full shrink-0" alt="${cat.name}">`;
+					return `<img src="${escapeHTML(cat.image)}" class="w-4 h-4 object-cover rounded-full shrink-0" alt="${escapeHTML(cat.name)}">`;
 				}
 				const faIcon = normalizeFA6Icon(cat.icon);
 				return `<i class="fa-solid fa-${faIcon} ${extraClasses} shrink-0"></i>`;
@@ -2016,10 +2123,10 @@
 							</div>
 							<div class="min-w-0">
 								<div class="flex items-center gap-1.5">
-									<h4 class="text-xs font-bold text-slate-100 truncate">${item.title}</h4>
+									<h4 class="text-xs font-bold text-slate-100 truncate">${escapeHTML(item.title)}</h4>
 									${!item.read ? '<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>' : ''}
 								</div>
-								<p class="text-[11px] text-slate-300 leading-snug mt-0.5">${item.message}</p>
+								<p class="text-[11px] text-slate-300 leading-snug mt-0.5">${escapeHTML(item.message)}</p>
 								<p class="text-[9px] text-slate-500 num-tabular mt-1">${item.date} • ${item.time}</p>
 							</div>
 						</div>
@@ -2208,7 +2315,7 @@
 					themeSettings = Object.assign(themeSettings, JSON.parse(tmData));
 				}
 				if (!VALID_FONTS.includes(themeSettings.fontFamily)) {
-					themeSettings.fontFamily = 'Albert Sans';
+					themeSettings.fontFamily = 'Figtree';
 				}
 
 				const pkData = localStorage.getItem(POCKETS_KEY);
@@ -2280,8 +2387,8 @@
 			selectFilter.innerHTML = '<option value="ALL">Semua Kategori</option>';
 
 			userCategories.forEach(cat => {
-				selectTx.innerHTML += `<option value="${cat.name}">${cat.name}</option>`;
-				selectFilter.innerHTML += `<option value="${cat.name}">${cat.name}</option>`;
+				selectTx.innerHTML += `<option value="${escapeHTML(cat.name)}">${escapeHTML(cat.name)}</option>`;
+				selectFilter.innerHTML += `<option value="${escapeHTML(cat.name)}">${escapeHTML(cat.name)}</option>`;
 			});
 		}
 
@@ -2708,11 +2815,11 @@
 			greetElem.textContent = timeGreet;
 
 			avatarContainer.innerHTML = userProfile.photo
-				? `<img src="${userProfile.photo}" class="w-full h-full object-cover">`
+				? `<img src="${escapeHTML(userProfile.photo)}" class="w-full h-full object-cover">`
 				: `<img src="arthapulse/logo.png" alt="Profil" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/80x80/0f172a/60a5fa?text=AP'">`;
 
 			settingsAvatarContainer.innerHTML = userProfile.photo
-				? `<img src="${userProfile.photo}" class="w-full h-full object-cover">`
+				? `<img src="${escapeHTML(userProfile.photo)}" class="w-full h-full object-cover">`
 				: `<img src="arthapulse/logo.png" alt="Profil" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/80x80/0f172a/60a5fa?text=AP'">`;
 
 			document.getElementById('settings-user-name').textContent = userProfile.name || 'Pengguna ArthaPulse';
@@ -2728,7 +2835,7 @@
 
 			const modalAvatar = document.getElementById('modal-avatar-preview');
 			modalAvatar.innerHTML = userProfile.photo
-				? `<img src="${userProfile.photo}" class="w-full h-full object-cover">`
+				? `<img src="${escapeHTML(userProfile.photo)}" class="w-full h-full object-cover">`
 				: `<img src="arthapulse/logo.png" alt="Profil" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/80x80/0f172a/60a5fa?text=AP'">`;
 
 			document.getElementById('profile-modal').classList.remove('hidden');
@@ -2877,8 +2984,8 @@
 				return `
 					<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs">
 						<div class="flex items-center gap-2.5 min-w-0">
-							${c.image ? `<img src="${c.image}" class="w-4 h-4 rounded-full object-cover shrink-0">` : `<i class="fa-solid fa-${faIcon} text-xs accent-text shrink-0"></i>`}
-							<span class="font-bold text-slate-200 truncate">${c.name}</span>
+							${c.image ? `<img src="${escapeHTML(c.image)}" class="w-4 h-4 rounded-full object-cover shrink-0">` : `<i class="fa-solid fa-${faIcon} text-xs accent-text shrink-0"></i>`}
+							<span class="font-bold text-slate-200 truncate">${escapeHTML(c.name)}</span>
 						</div>
 						<div class="flex items-center gap-1 shrink-0">
 							<button onclick="editCategory('${c.id}')" title="Edit Kategori" class="p-1 text-slate-500 hover:text-cyan-400 transition">
@@ -2912,7 +3019,7 @@
 		function applyCustomTheme() {
 			const mode = document.getElementById('setting-theme-mode').value;
 			const fontSelect = document.getElementById('setting-font-family');
-			const font = VALID_FONTS.includes(fontSelect.value) ? fontSelect.value : 'Albert Sans';
+			const font = VALID_FONTS.includes(fontSelect.value) ? fontSelect.value : 'Figtree';
 			const size = document.getElementById('setting-font-size').value;
 			
 			let weight = '400';
@@ -2940,6 +3047,12 @@
 			root.style.setProperty('--app-font-weight', weight);
 			root.style.setProperty('--app-font-weight-bold', boldWeight.toString());
 
+			// Skala ukuran (15px = 1x) untuk seluruh teks, angka, dan ikon; ketebalan ikon lewat garis tepi tipis
+			const fontScale = (Number(size) / 15) || 1;
+			const iconStrokeMap = { 300: '0em', 400: '0em', 500: '0.025em', 700: '0.05em' };
+			root.style.setProperty('--app-font-scale', fontScale.toFixed(4));
+			root.style.setProperty('--app-icon-stroke', iconStrokeMap[weightNum] || '0em');
+
 			document.body.style.fontFamily = `'${font}', sans-serif`;
 			document.body.style.fontSize = `${size}px`;
 			document.getElementById('setting-font-size-label').textContent = `${size}px`;
@@ -2947,6 +3060,7 @@
 			if (window.Chart) {
 				Chart.defaults.font.family = `'${font}', sans-serif`;
 				Chart.defaults.font.weight = weightNum;
+				Chart.defaults.font.size = Math.round(12 * fontScale);
 			}
 
 			document.getElementById('fw-lbl-light').className = weight === '300' ? 'accent-text font-bold' : 'text-slate-400';
@@ -2978,7 +3092,7 @@
 
 		function syncSettingsUI() {
 			document.getElementById('setting-theme-mode').value = themeSettings.themeMode || 'dark-slate';
-			const validFont = VALID_FONTS.includes(themeSettings.fontFamily) ? themeSettings.fontFamily : 'Albert Sans';
+			const validFont = VALID_FONTS.includes(themeSettings.fontFamily) ? themeSettings.fontFamily : 'Figtree';
 			document.getElementById('setting-font-family').value = validFont;
 			document.getElementById('setting-font-size').value = themeSettings.fontSize || 15;
 
@@ -3059,7 +3173,7 @@
 			document.getElementById('stat-savings-rate-badge').textContent = `${savingsRate}%`;
 			document.getElementById('stat-savings-rate').textContent = `${savingsRate}%`;
 
-			const currentMonthStr = new Date().toISOString().slice(0, 7);
+			const currentMonthStr = getLocalMonthString();
 			const monthlyExp = transactions
 				.filter(t => t.type === 'expense' && t.date.startsWith(currentMonthStr))
 				.reduce((acc, t) => acc + Number(t.amount), 0);
@@ -3149,7 +3263,7 @@
 			else score -= 25;
 
 			if (budgetLimit > 0) {
-				const currentMonthStr = new Date().toISOString().slice(0, 7);
+				const currentMonthStr = getLocalMonthString();
 				const monthlyExp = transactions
 					.filter(t => t.type === 'expense' && t.date.startsWith(currentMonthStr))
 					.reduce((acc, t) => acc + Number(t.amount), 0);
@@ -3215,10 +3329,10 @@
 							</div>
 							<div class="min-w-0 flex-1">
 								<div class="flex flex-wrap items-center gap-1.5">
-									<h4 class="text-xs font-bold text-slate-100 break-words">${t.notes || t.category}</h4>
+									<h4 class="text-xs font-bold text-slate-100 break-words">${escapeHTML(t.notes || t.category)}</h4>
 									<span class="px-1.5 py-0.2 rounded-full text-[8px] font-bold border ${badgeBg} shrink-0">${badgeLabel}</span>
 								</div>
-								<p class="text-[10px] text-slate-400 mt-0.5">${t.category} • <span class="num-tabular text-slate-500">${t.date}</span></p>
+								<p class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(t.category)} • <span class="num-tabular text-slate-500">${t.date}</span></p>
 							</div>
 						</div>
 
@@ -3277,7 +3391,7 @@
 
 				if (period === 'TODAY' && t.date !== todayStr) return false;
 				if (period === 'THIS_WEEK') {
-					const txDate = new Date(t.date);
+					const txDate = new Date(t.date + 'T00:00:00');
 					const diffDays = (now - txDate) / (1000 * 60 * 60 * 24);
 					if (diffDays > 7 || diffDays < 0) return false;
 				}
@@ -3286,7 +3400,7 @@
 				}
 				if (period === 'LAST_MONTH') {
 					const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-					const lmStr = lm.toISOString().slice(0, 7);
+					const lmStr = getLocalMonthString(lm);
 					if (!t.date.startsWith(lmStr)) return false;
 				}
 				if (period === 'THIS_YEAR') {
@@ -3320,8 +3434,8 @@
 							${renderCategoryIconHTML(t.category, t.type === 'income' ? 'text-sm text-emerald-400' : 'text-sm text-rose-400')}
 						</div>
 						<div class="min-w-0 flex-1">
-							<h4 class="text-xs font-bold text-slate-100 break-words">${t.notes || t.category}</h4>
-							<p class="text-[10px] text-slate-400 mt-0.5">${t.category} • <span class="num-tabular">${t.date}</span></p>
+							<h4 class="text-xs font-bold text-slate-100 break-words">${escapeHTML(t.notes || t.category)}</h4>
+							<p class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(t.category)} • <span class="num-tabular">${t.date}</span></p>
 						</div>
 					</div>
 
@@ -3430,7 +3544,7 @@
 			renderTransactions();
 
 			if (type === 'expense' && budgetLimit > 0) {
-				const currentMonthStr = new Date().toISOString().slice(0, 7);
+				const currentMonthStr = getLocalMonthString();
 				const monthlyExp = transactions
 					.filter(t => t.type === 'expense' && t.date.startsWith(currentMonthStr))
 					.reduce((acc, t) => acc + Number(t.amount), 0);
@@ -3507,7 +3621,7 @@
 									<i class="fa-solid fa-folder-closed text-xs"></i>
 								</div>
 								<div class="min-w-0 flex-1">
-									<h4 class="text-xs font-bold text-slate-100 break-words leading-snug">${p.name}</h4>
+									<h4 class="text-xs font-bold text-slate-100 break-words leading-snug">${escapeHTML(p.name)}</h4>
 									<p class="text-[10px] text-slate-400 num-tabular mt-0.5">Target: ${formatIDR(p.target)}</p>
 								</div>
 							</div>
@@ -3637,7 +3751,7 @@
 			const targetSelect = document.getElementById('mutation-target-pocket-id');
 			targetSelect.innerHTML = '';
 			pockets.filter(other => other.id !== p.id).forEach(other => {
-				targetSelect.innerHTML += `<option value="${other.id}">${other.name} (Saldo: ${formatIDR(other.balance)})</option>`;
+				targetSelect.innerHTML += `<option value="${escapeHTML(other.id)}">${escapeHTML(other.name)} (Saldo: ${formatIDR(other.balance)})</option>`;
 			});
 
 			setMutationType('DEPOSIT');
@@ -3778,7 +3892,7 @@
 						<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2.5 text-xs">
 							<div class="min-w-0 flex-1">
 								<span class="text-[10px] font-bold uppercase ${isIncoming ? 'text-emerald-400' : 'text-rose-400'}">${labelMap[h.type] || h.type}</span>
-								<p class="text-slate-200 font-medium break-words mt-0.5">${h.note || '-'}</p>
+								<p class="text-slate-200 font-medium break-words mt-0.5">${escapeHTML(h.note || '-')}</p>
 								<p class="text-[10px] text-slate-500 num-tabular mt-0.5">${h.date || ''}</p>
 							</div>
 							<span class="num-tabular font-bold shrink-0 ${isIncoming ? 'text-emerald-400' : 'text-rose-400'}">
@@ -4381,7 +4495,7 @@
 			const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 			const remainingDays = Math.max(1, totalDaysInMonth - now.getDate() + 1);
 
-			const currentMonthStr = now.toISOString().slice(0, 7);
+			const currentMonthStr = getLocalMonthString(now);
 			const monthlyExp = transactions
 				.filter(t => t.type === 'expense' && t.date.startsWith(currentMonthStr))
 				.reduce((acc, t) => acc + Number(t.amount), 0);
@@ -4412,7 +4526,7 @@
 			triggerHaptic(100);
 			let csv = 'ID,Jenis,Nominal,Kategori,Tanggal,Catatan\n';
 			transactions.forEach(t => {
-				csv += `"${t.id}","${t.type}","${t.amount}","${t.category}","${t.date}","${(t.notes || '').replace(/"/g, '""')}"\n`;
+				csv += `"${t.id}","${t.type}","${t.amount}","${String(t.category).replace(/"/g, '""')}","${t.date}","${(t.notes || '').replace(/"/g, '""')}"\n`;
 			});
 
 			const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -4471,7 +4585,7 @@
 						if (parsed.themeSettings) {
 							themeSettings = Object.assign(themeSettings, parsed.themeSettings);
 							if (!VALID_FONTS.includes(themeSettings.fontFamily)) {
-								themeSettings.fontFamily = 'Albert Sans';
+								themeSettings.fontFamily = 'Figtree';
 							}
 						}
 						if (parsed.userProfile) userProfile = parsed.userProfile;
@@ -4504,6 +4618,7 @@
 				}
 			};
 			reader.readAsText(file);
+			e.target.value = '';
 		}
 
 		function confirmResetData() {

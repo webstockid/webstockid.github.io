@@ -21,7 +21,7 @@
 	<!-- Font lembut & bulat (fallback: font sistem) -->
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link id="font-Figtree:wght@300;400;500;600;700;800" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+	<link id="font-Nunito:wght@300;400;500;600;700;800" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800&display=swap">
 
 	<!-- Font Awesome (ikon) -->
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -35,7 +35,7 @@
 			darkMode: 'class',
 			theme: {
 				extend: {
-					fontFamily: { sans: ['Figtree', 'ui-rounded', 'Segoe UI', 'system-ui', 'sans-serif'] },
+					fontFamily: { sans: ['Nunito', 'ui-rounded', 'Segoe UI', 'system-ui', 'sans-serif'] },
 					colors: {
 						// stone = latar & teks mode terang (krem hangat)
 						stone: { 50: '#faf8f4', 100: '#f3f0e9', 200: '#e7e2d8', 300: '#d3ccbf', 400: '#aea697', 500: '#898173', 600: '#6a6358', 700: '#524c43', 800: '#3b372f', 900: '#27241f' },
@@ -76,7 +76,7 @@
 			box-sizing: border-box;
 			--c-income: #6dbf9d;   /* warna pemasukan di grafik */
 			--c-expense: #ec9a8f;  /* warna pengeluaran di grafik */
-			--app-font: "Figtree", ui-rounded, "Segoe UI", system-ui, sans-serif;
+			--app-font: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
 			--r-card: 1.5rem;
 			--ac-50: 243 247 246;
 			--ac-100: 227 237 234;
@@ -134,8 +134,26 @@
 		/* Font yang tebal maksimalnya 700 dibantu goresan tipis agar mode Bold tetap terlihat berbeda */
 		html[data-fw="bold"] :is(.font-bold, .font-extrabold, .\!font-bold, b, strong) { -webkit-text-stroke: .35px currentColor; }
 		/* Grafik */
-		.ch-ax { font-size: 9px; font-weight: var(--fw-base); fill: currentColor; fill-opacity: .55; }
+		.ch-ax { font-size: calc(9px * var(--fscale, 1)); font-weight: var(--fw-base); fill: currentColor; fill-opacity: .55; }
 		.ch-num { font-weight: var(--fw-bold); }
+		/* Ukuran piksel tetap dibuat relatif (rem) agar ikut slider ukuran font di Pengaturan */
+		.text-\[10px\] { font-size: .625rem !important; }
+		.text-\[11px\] { font-size: .6875rem !important; }
+		.h-\[18px\] { height: 1.125rem; }
+		.w-\[18px\] { width: 1.125rem; }
+		/* Label menu bawah: skalanya dibatasi agar 5 menu tetap muat di layar kecil */
+		.nav-item { font-size: calc(11px * min(var(--fscale, 1), 1.1)) !important; }
+		/* Ketebalan font untuk ikon: ikon Font Awesome (garis tepi) dan ikon SVG (tebal garis) */
+		html { --ic-stroke: 0em; }
+		html[data-fw="bold"] { --ic-stroke: .04em; }
+		.fa-solid, .fas, .fa-regular, .far, .fa-brands, .fab { -webkit-text-stroke: var(--ic-stroke, 0em) currentColor; }
+		html[data-fw="light"] svg[viewBox="0 0 24 24"][stroke-width] { stroke-width: 1.5; }
+		html[data-fw="bold"] svg[viewBox="0 0 24 24"][stroke-width] { stroke-width: 2.6; }
+		/* Responsif: tinggi layar dinamis di browser HP dan teks tidak membesar sendiri saat layar diputar */
+		html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+		@supports (height: 100dvh) {
+			body.min-h-screen { min-height: 100dvh; }
+		}
 		.ch-hit { fill: currentColor; fill-opacity: 0; transition: fill-opacity .15s; }
 		.ch-hit:hover, .ch-hit.on { fill-opacity: .06; }
 		html.no-anim *, html.no-anim ::before, html.no-anim ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -525,12 +543,12 @@
 				fontSize: { min: 12, max: 22, step: 1, default: 16 },
 				legacySizes: { sm: 14, md: 16, lg: 18, xl: 20 },   // nilai lama sebelum memakai slider
 				fonts: {
-					figtree: { label: 'Figtree (bawaan)', stack: '"Figtree", ui-rounded, system-ui, sans-serif', google: 'Figtree:wght@300;400;500;600;700;800' },
-					urbanist: { label: 'Urbanist', stack: '"Urbanist", ui-rounded, system-ui, sans-serif', google: 'Urbanist:wght@300;400;500;600;700;800' },
-					onest: { label: 'Onest', stack: '"Onest", system-ui, sans-serif', google: 'Onest:wght@300;400;500;600;700;800' },
-					bricolage: { label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', google: 'Bricolage+Grotesque:wght@300;400;500;600;700;800' },
-					geist: { label: 'Geist', stack: '"Geist", system-ui, sans-serif', google: 'Geist:wght@300;400;500;600;700;800' },
-					hanken: { label: 'Hanken Grotesk', stack: '"Hanken Grotesk", system-ui, sans-serif', google: 'Hanken+Grotesk:wght@300;400;500;600;700;800' }
+					nunito: { label: 'Nunito (bawaan)', stack: '"Nunito", ui-rounded, system-ui, sans-serif', google: 'Nunito:wght@300;400;500;600;700;800' },
+					poppins: { label: 'Poppins', stack: '"Poppins", system-ui, sans-serif', google: 'Poppins:wght@300;400;500;600;700;800' },
+					literata: { label: 'Literata (serif)', stack: '"Literata", Georgia, "Times New Roman", serif', google: 'Literata:wght@300;400;500;600;700;800' },
+					plexmono: { label: 'IBM Plex Mono (mono)', stack: '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace', google: 'IBM+Plex+Mono:wght@300;400;500;600;700' },
+					sourcesans: { label: 'Source Sans 3', stack: '"Source Sans 3", system-ui, sans-serif', google: 'Source+Sans+3:wght@300;400;500;600;700;800' },
+					firacond: { label: 'Fira Sans Condensed (ramping)', stack: '"Fira Sans Condensed", "Arial Narrow", system-ui, sans-serif', google: 'Fira+Sans+Condensed:wght@300;400;500;600;700;800' }
 				},
 				accents: [   // h = hue (0-360), s = saturasi (%)
 					{ id: 'red', label: 'Merah Kalem', h: 4, s: 38 },
@@ -582,7 +600,7 @@
 			profile: null, profileSkipped: false, categoryIcons: {}, logo: null,
 			settings: {
 				alertsOn: true, warnAt: 80, device: false, sound: true, goalSave: 20, goalEmergency: 6, clickSound: true, haptics: true, logInbox: true, pocketSort: 'created',
-				fontSize: 16, fontFamily: 'figtree', fontWeight: 'normal', accent: 'green', accentHue: null, accentSat: null, radius: 'xl', animations: true, weekStart: 1
+				fontSize: 16, fontFamily: 'nunito', fontWeight: 'normal', accent: 'green', accentHue: null, accentSat: null, radius: 'xl', animations: true, weekStart: 1
 			},
 			month: ymd(new Date()).slice(0, 7),
 			type: 'expense', editId: null,
@@ -620,7 +638,7 @@
 				['clickSound', 'haptics', 'logInbox'].forEach((k) => { S[k] = S[k] !== false; });
 				if (!['created', 'balance', 'progress', 'recent', 'name'].includes(S.pocketSort)) S.pocketSort = 'created';
 				// Migrasi: font lama yang sudah diganti dipindah ke font bawaan baru
-				if (!Object.prototype.hasOwnProperty.call(CONFIG.appearance.fonts, S.fontFamily)) S.fontFamily = 'figtree';
+				if (!Object.prototype.hasOwnProperty.call(CONFIG.appearance.fonts, S.fontFamily)) S.fontFamily = 'nunito';
 				// Migrasi: id warna aksen lama dipetakan ke warna aksen baru
 				const oldAccents = { sage: 'green', ocean: 'blue', lavender: 'purple', peach: 'orange', rose: 'red', amber: 'yellow' };
 				if (Object.prototype.hasOwnProperty.call(oldAccents, S.accent)) S.accent = oldAccents[S.accent];
@@ -1105,6 +1123,8 @@
 		const Dropdown = {
 			current: null,
 			init(select) {
+				if (select._dd) return;   // jangan membungkus dua kali
+				const baseClass = select.className || 'input';
 				const wrap = document.createElement('div');
 				wrap.className = 'group relative';
 				select.before(wrap);
@@ -1113,7 +1133,7 @@
 				select.tabIndex = -1;
 				const btn = document.createElement('button');
 				btn.type = 'button';
-				btn.className = 'input flex items-center justify-between gap-2 text-left';
+				btn.className = `${baseClass} flex items-center justify-between gap-2 text-left`;   // tampilan select asli dipertahankan
 				btn.setAttribute('aria-haspopup', 'listbox');
 				const menu = document.createElement('ul');
 				menu.className = 'absolute left-0 right-0 top-full z-30 mt-1 hidden max-h-56 overflow-auto rounded-xl bg-white p-1 text-sm shadow-lg ring-1 ring-stone-200 dark:bg-slate-800 dark:ring-slate-700';
@@ -1146,6 +1166,13 @@
 				menu.classList.add('anim-pop');
 				wrap.dataset.open = true;
 				this.current = select;
+				// Buka ke atas bila ruang di bawah tidak cukup dan ruang di atas lebih lega
+				const rect = wrap.getBoundingClientRect(), below = window.innerHeight - rect.bottom, up = below < menu.offsetHeight + 12 && rect.top > below;
+				menu.style.top = up ? 'auto' : '';
+				menu.style.bottom = up ? '100%' : '';
+				menu.style.marginTop = up ? '0' : '';
+				menu.style.marginBottom = up ? '0.25rem' : '';
+				menu.style.transformOrigin = up ? 'bottom' : '';
 				menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
 			},
 			close() {
@@ -1399,7 +1426,7 @@
 		const Appearance = {
 			// Lightness tiap tingkat warna aksen (50 = terang, 900 = gelap)
 			shades: { 50: 96, 100: 91, 200: 83, 300: 72, 400: 57, 500: 42, 600: 35, 700: 29, 800: 24, 900: 19 },
-			defaults: { fontSize: 16, fontFamily: 'figtree', fontWeight: 'normal', accent: 'green', accentHue: null, accentSat: null, radius: 'xl', animations: true, weekStart: 1 },
+			defaults: { fontSize: 16, fontFamily: 'nunito', fontWeight: 'normal', accent: 'green', accentHue: null, accentSat: null, radius: 'xl', animations: true, weekStart: 1 },
 			// Ukuran font aktif (px), tetap valid walau data lama berupa teks (sm/md/lg/xl)
 			size() {
 				const s = state.settings, F = CONFIG.appearance.fontSize, legacy = CONFIG.appearance.legacySizes[s.fontSize];
@@ -1414,9 +1441,10 @@
 				const s = state.settings, A = CONFIG.appearance, root = document.documentElement, ac = this.accent();
 				Object.entries(this.shades).forEach(([k, l]) => root.style.setProperty(`--ac-${k}`, hslRgb(ac.h, ac.s * (l > 90 ? 0.9 : 1), l).join(' ')));
 				root.style.fontSize = `${this.size()}px`;
+				root.style.setProperty('--fscale', (this.size() / 16).toFixed(4));   // skala ukuran font (16px = 1x) untuk elemen berukuran piksel
 				root.dataset.fw = s.fontWeight || 'normal';
-				if (!A.fonts[s.fontFamily]) s.fontFamily = 'figtree';
-				const font = A.fonts[s.fontFamily] || A.fonts.figtree;
+				if (!A.fonts[s.fontFamily]) s.fontFamily = 'nunito';
+				const font = A.fonts[s.fontFamily] || A.fonts.nunito;
 				this.loadFont(font);
 				root.style.setProperty('--app-font', font.stack);
 				root.style.setProperty('--r-card', (A.radii.find((r) => r[0] === s.radius) || A.radii[0])[1]);
