@@ -3838,7 +3838,7 @@ function buildAIScenarioTree({ price, sup1, sup2, res1, tp2, sl }) {
 		const d = `M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}`;
 		const flash = useMotion
 			? `<path d="${d}" pathLength="100" fill="none" stroke="${item.color}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="12 88" stroke-dashoffset="12" style="filter:drop-shadow(0 0 4px ${item.color})">
-				<animate attributeName="stroke-dashoffset" from="12" to="-100" dur="4s" begin="${(index * 0.5).toFixed(1)}s" repeatCount="indefinite"></animate>
+				<animate attributeName="stroke-dashoffset" from="12" to="-100" dur="2s" begin="${(index * 0.5).toFixed(1)}s" repeatCount="indefinite"></animate>
 			</path>`
 			: '';
 		const label = [item.tag, item.title].filter(Boolean).join(' ');
