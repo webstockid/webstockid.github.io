@@ -32,6 +32,7 @@
 			--on-accent: #1f2430;
 			--accent-ink: color-mix(in srgb, var(--accent) 60%, #000);
 			--font: 'Figtree', sans-serif;
+			--vh: 1vh;   /* satuan tinggi layar: dvh bila didukung (tidak terpotong bilah alamat browser HP) */
 			--fs: 16px;
 			--fw: 400;
 			--fw-500: 500;   /* skala ketebalan: dihitung ulang di Theme.apply mengikuti pilihan Ketebalan font */
@@ -46,6 +47,9 @@
 			--line: #e6e8ef;
 			--chip: #eef0f6;
 			--shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 28px rgba(16, 24, 40, .07);
+		}
+		@supports (height: 1dvh) {
+			:root { --vh: 1dvh; }
 		}
 		[data-theme="dark"] {
 			--bg: #0b0d12;
@@ -68,7 +72,7 @@
 			font-weight: var(--fw);
 			background: var(--bg);
 			color: var(--text);
-			min-height: 100vh;
+			min-height: calc(100 * var(--vh));
 			display: flex;
 			flex-direction: column;
 		}
@@ -240,17 +244,17 @@
 		@media (min-width: 768px) { .panel-w { max-width: 28rem; } }
 		.page-w { max-width: 64rem; }
 		.watch-col { width: 100%; max-width: 48rem; margin-inline: auto; }
-		.watch-player { --max-h: 42vh; aspect-ratio: 16 / 9; width: min(100%, calc(var(--max-h) * 16 / 9)); }
+		.watch-player { --max-h: calc(42 * var(--vh)); aspect-ratio: 16 / 9; width: min(100%, calc(var(--max-h) * 16 / 9)); }
 		@media (min-width: 768px) {
 			.watch-col { max-width: 56rem; }
-			.watch-player { --max-h: 52vh; }
+			.watch-player { --max-h: calc(52 * var(--vh)); }
 		}
 		@media (min-width: 1280px) {
 			.page-w { max-width: 80rem; }
 			.watch-col { max-width: 64rem; }
 		}
 		@media (orientation: landscape) and (max-height: 500px) {
-			.watch-player { --max-h: 64vh; }
+			.watch-player { --max-h: calc(64 * var(--vh)); }
 		}
 
 		/* ==========================================================
@@ -268,6 +272,14 @@
 		.ctl-sec { position: absolute; inset: 0; display: grid; place-items: center; font-size: .5rem; font-weight: var(--fw-800); pointer-events: none; }
 		.ctl-badge { position: absolute; top: 0; right: -.1rem; padding: .12rem .22rem; border-radius: 9999px; background: var(--accent); color: var(--on-accent); font-size: .5rem; font-weight: var(--fw-800); line-height: 1; }
 		.ctl-badge:empty { display: none; }
+		.ctl-ab { font-size: .625rem; font-weight: var(--fw-800); letter-spacing: -.02em; line-height: 1; white-space: nowrap; pointer-events: none; }
+		.ctl[data-ab="a"] { outline: 1.5px dashed var(--accent-ink); outline-offset: -3px; }   /* titik A sudah diset, menunggu titik B */
+		#controlBar { padding-inline: max(.75rem, env(safe-area-inset-left, 0px)) max(.75rem, env(safe-area-inset-right, 0px)); }
+		/* Layar sempit: tombol sedikit dirampingkan agar 8 tombol tetap muat dalam satu baris */
+		@media (max-width: 370px) {
+			.ctl { width: 1.9rem; height: 1.9rem; }
+			.ctl-main { width: 2.4rem; height: 2.4rem; }
+		}
 		@media (min-width: 640px) {
 			.ctl { width: 2.5rem; height: 2.5rem; }
 			.ctl-main { width: 3rem; height: 3rem; }
@@ -430,6 +442,9 @@
 		<div class="glass pointer-events-auto flex items-center gap-0.5 rounded-full p-1.5 sm:gap-1.5 sm:p-2" style="box-shadow: var(--shadow); border: 1px solid var(--line)">
 			<button id="ctlRepeat" class="ctl" aria-label="Pengulangan: mati, 1x, atau terus" title="Pengulangan: mati / 1x / terus" data-icon="repeat" data-icon-size="19">
 				<span id="ctlRepeatBadge" class="ctl-badge"></span>
+			</button>
+			<button id="ctlAB" class="ctl" aria-pressed="false" aria-label="Ulangi bagian A-B: atur titik A" title="Ulangi bagian A-B: atur titik A">
+				<span id="ctlABLabel" class="ctl-ab">A-B</span>
 			</button>
 			<button id="ctlPrev" class="ctl" aria-label="Video sebelumnya" title="Video sebelumnya" data-icon="skip-prev" data-icon-size="20"></button>
 			<button id="ctlBack" class="ctl" aria-label="Mundur 10 detik" title="Mundur 10 detik" data-icon="rewind" data-icon-size="23">
@@ -621,11 +636,20 @@
 			return `${Math.floor(days / 365)} tahun`;
 		},
 		dur(iso) {
-			const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || '');
+			const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(iso || '');
 			if (!m) return '';
-			const [h, min, sec] = [m[1] || 0, m[2] || 0, m[3] || 0].map(Number);
+			const [days, hours, min, sec] = [m[1] || 0, m[2] || 0, m[3] || 0, m[4] || 0].map(Number);
+			const h = hours + days * 24;
+			if (!h && !min && !sec) return '';   // siaran langsung: belum ada durasi
 			const pad = (n) => String(n).padStart(2, '0');
 			return h ? `${h}:${pad(min)}:${pad(sec)}` : `${min}:${pad(sec)}`;
+		},
+		// Detik -> m:ss atau h:mm:ss
+		clock(sec) {
+			const t = Math.max(0, Math.floor(Number(sec) || 0));
+			const [h, m, s] = [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60];
+			const pad = (n) => String(n).padStart(2, '0');
+			return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 		},
 		ago(d) {
 			const sec = (Date.now() - new Date(d)) / 1000;
@@ -892,7 +916,7 @@
 			const unique = [...new Set(ids)];
 			if (!unique.length) return [];
 			const r = await this.get('videos', { part: 'snippet,statistics,contentDetails', id: unique.join(',') });
-			const byId = new Map(r.items.map((i) => [i.id, this.normalize(i)]));
+			const byId = new Map((r.items || []).map((i) => [i.id, this.normalize(i)]));
 			return unique.map((id) => byId.get(id)).filter(Boolean); // urutan sama dengan hasil pencarian
 		},
 
@@ -902,13 +926,13 @@
 
 		async popular(pageToken, videoCategoryId) {
 			const r = await this.get('videos', { part: 'snippet,statistics,contentDetails', chart: 'mostPopular', regionCode: CONFIG.REGION, maxResults: CONFIG.MAX_RESULTS, pageToken, videoCategoryId });
-			return Object.assign(r.items.map(this.normalize), { next: r.nextPageToken });
+			return Object.assign((r.items || []).map(this.normalize), { next: r.nextPageToken });
 		},
 
 		// Hasil berupa array video; token halaman berikutnya ada di properti `next`
 		async search(q, extra = {}) {
 			const r = await this.get('search', { part: 'snippet', type: 'video', q, maxResults: CONFIG.MAX_RESULTS, regionCode: CONFIG.REGION, relevanceLanguage: CONFIG.LANG, safeSearch: 'moderate', ...extra });
-			const list = await this.withStats(r.items.map((i) => i.id.videoId));
+			const list = await this.withStats((r.items || []).map((i) => i.id.videoId));
 			return Object.assign(list, { next: r.nextPageToken });
 		},
 
@@ -962,6 +986,9 @@
 			forward: [[700, 0, 0.04, { type: 'triangle' }], [900, 0.05, 0.04, { type: 'triangle' }], [1100, 0.1, 0.07, { type: 'triangle' }]],
 			back: [[1100, 0, 0.04, { type: 'triangle' }], [900, 0.05, 0.04, { type: 'triangle' }], [700, 0.1, 0.07, { type: 'triangle' }]],
 			repeat: [[784, 0, 0.05, { type: 'triangle' }], [587, 0.07, 0.05, { type: 'triangle' }], [784, 0.14, 0.09, { type: 'triangle' }]],
+			abA: [[988, 0, 0.07, { type: 'triangle' }]],                                                                                           // titik A diset
+			abB: [[988, 0, 0.06, { type: 'triangle' }], [1319, 0.06, 0.1, { type: 'triangle' }], [988, 0.15, 0.07, { type: 'triangle' }]],         // ulangi A-B aktif
+			abOff: [[1319, 0, 0.06, { type: 'triangle', vol: 0.035 }], [784, 0.06, 0.1, { type: 'triangle', vol: 0.035 }]],                       // ulangi A-B mati
 			on: [[587, 0, 0.06], [880, 0.06, 0.12]],                                                 // saklar aktif
 			off: [[880, 0, 0.06, { vol: 0.035 }], [587, 0.06, 0.12, { vol: 0.035 }]],               // saklar nonaktif
 			like: [[659, 0, 0.08, { type: 'triangle' }], [831, 0.07, 0.08, { type: 'triangle' }], [988, 0.14, 0.08, { type: 'triangle' }], [1319, 0.21, 0.18, { type: 'triangle' }]],
@@ -999,6 +1026,7 @@
 			if (hit('#ctlBack')) return 'back';
 			if (hit('#ctlFwd')) return 'forward';
 			if (hit('#ctlRepeat')) return 'repeat';
+			if (hit('#ctlAB')) return Controls.abSound();
 			if (hit('#ctlAuto')) return s.autoNext ? 'on' : 'off';
 			const like = hit('[data-like]');
 			if (like) return like.getAttribute('aria-pressed') === 'true' ? 'unlike' : 'like'; // status sebelum diubah
@@ -1079,6 +1107,8 @@
 		savedAt: 0,
 		state: -1,      // status pemutar: 1 memutar, 2 jeda, 3 buffering, 0 selesai, 5 / -1 belum mulai
 		time: 0,        // posisi putar terakhir (detik)
+		timeAt: 0,      // kapan `time` terakhir diperbarui (performance.now)
+		rate: 1,        // kecepatan putar yang dilaporkan pemutar
 		currentId: null,
 
 		// enablejsapi=1 agar pemutar menerima perintah; autoplay=0 + start= untuk standby di posisi terakhir
@@ -1088,7 +1118,10 @@
 			this.currentId = id;
 			this.state = -1;
 			this.time = start;
+			this.timeAt = performance.now();
+			this.rate = 1;
 			Controls.armRepeat();
+			Controls.resetAB();
 			Controls.sync();
 			$('#player').src = `${this.ORIGIN}/embed/${id}?autoplay=${autoplay ? 1 : 0}&rel=0&playsinline=1&enablejsapi=1${begin}${origin}`;
 		},
@@ -1097,9 +1130,14 @@
 		track(info = {}) {
 			const before = this.state;
 			if (typeof info.playerState === 'number') this.state = info.playerState;
-			if (typeof info.currentTime === 'number' && [1, 2, 3].includes(this.state)) this.time = info.currentTime;
+			if (typeof info.currentTime === 'number' && [1, 2, 3].includes(this.state)) {
+				this.time = info.currentTime;
+				this.timeAt = performance.now();
+			}
+			if (typeof info.playbackRate === 'number' && info.playbackRate > 0) this.rate = info.playbackRate;
 			if (this.state !== before) Controls.sync();
 			if (this.state === 0 && before !== 0) Controls.ended();
+			Controls.abTick();
 
 			const last = Store.data.last;
 			if (!last || last.id !== this.currentId) return;
@@ -1122,15 +1160,25 @@
 			this.state = playing ? 2 : 1;
 		},
 
-		// Maju/mundur relatif terhadap posisi terakhir yang dilaporkan pemutar
-		seekBy(seconds) {
-			this.time = Math.max(0, this.time + seconds);
+		// Posisi putar saat ini; saat memutar, diperkirakan dari laporan terakhir agar tetap akurat di antara dua pesan
+		now() {
+			if (this.state !== 1) return this.time;
+			return this.time + ((performance.now() - this.timeAt) / 1000) * this.rate;
+		},
+
+		seekTo(seconds) {
+			this.time = Math.max(0, seconds);
+			this.timeAt = performance.now();
 			this.command('seekTo', [this.time, true]);
 		},
 
+		// Maju/mundur relatif terhadap posisi terakhir yang dilaporkan pemutar
+		seekBy(seconds) {
+			this.seekTo(this.time + seconds);
+		},
+
 		replay() {
-			this.time = 0;
-			this.command('seekTo', [0, true]);
+			this.seekTo(0);
 			this.command('playVideo');
 		},
 
@@ -1165,6 +1213,11 @@
 	const Controls = {
 		hideTimer: null,
 		repeatLeft: 0, // sisa pengulangan untuk mode "1x"
+		AB_MIN: 1,     // jarak minimal titik A ke titik B (detik)
+		ab: { phase: 'off', a: 0, b: 0 },   // 'off' -> 'a' (titik A diset) -> 'on' (ulangi A-B aktif)
+		abTimer: null,
+		abCooldown: 0, // jeda singkat setelah lompat ke A agar pesan lama dari pemutar tidak memicu lompat ganda
+		abRejected: false,
 
 		init() {
 			const on = (id, handler) => $(`#${id}`).addEventListener('click', handler);
@@ -1174,6 +1227,7 @@
 			on('ctlBack', () => Player.seekBy(-10));
 			on('ctlFwd', () => Player.seekBy(10));
 			on('ctlRepeat', () => this.cycleRepeat());
+			on('ctlAB', () => this.cycleAB());
 			on('ctlAuto', () => this.toggleAuto());
 			this.watchScroll();
 			this.sync();
@@ -1205,6 +1259,19 @@
 			$('#ctlRepeatBadge').textContent = { off: '', once: '1x', loop: '\u221e' }[repeat];
 			$('#ctlAuto').dataset.on = String(autoNext);
 			$('#ctlAuto').setAttribute('aria-pressed', String(autoNext));
+
+			const { phase, a, b } = this.ab;
+			const abLabel = {
+				off: 'Ulangi bagian A-B: atur titik A',
+				a: `Titik A ${Fmt.clock(a)}: atur titik B`,
+				on: `Ulangi ${Fmt.clock(a)} sampai ${Fmt.clock(b)}: tekan untuk mematikan`,
+			}[phase];
+			$('#ctlAB').dataset.on = String(phase !== 'off');
+			$('#ctlAB').dataset.ab = phase;
+			$('#ctlAB').setAttribute('aria-pressed', String(phase === 'on'));
+			$('#ctlAB').setAttribute('aria-label', abLabel);
+			$('#ctlAB').title = abLabel;
+			$('#ctlABLabel').textContent = phase === 'a' ? 'A-' : 'A-B';
 		},
 
 		toggle() {
@@ -1230,6 +1297,67 @@
 			UI.toast(s.autoNext ? 'Putar otomatis ke video berikutnya: aktif' : 'Putar otomatis: nonaktif');
 		},
 
+		// Ulangi A-B: tekan 1x = titik A, 2x = titik B (mulai mengulang), 3x = matikan
+		cycleAB() {
+			const ab = this.ab;
+			const now = Player.now();
+			this.abRejected = false;
+			if (ab.phase === 'off') {
+				ab.a = now;
+				ab.phase = 'a';
+				UI.toast(`Titik A: ${Fmt.clock(ab.a)}. Tekan lagi untuk titik B`);
+			} else if (ab.phase === 'a') {
+				if (now - ab.a < this.AB_MIN) {
+					this.abRejected = true;
+					UI.toast('Titik B harus setelah titik A');
+					return;
+				}
+				ab.b = now;
+				ab.phase = 'on';
+				clearInterval(this.abTimer);
+				this.abTimer = setInterval(() => this.abTick(), 100);
+				this.jumpToA();
+				UI.toast(`Ulangi A-B: ${Fmt.clock(ab.a)} - ${Fmt.clock(ab.b)}`);
+			} else {
+				this.resetAB();
+				UI.toast('Ulangi A-B dimatikan');
+			}
+			this.sync();
+		},
+
+		// Nada tombol A-B mengikuti status setelah ditekan (atau nada peringatan bila titik B ditolak)
+		abSound() {
+			if (this.abRejected) {
+				this.abRejected = false;
+				return 'warn';
+			}
+			return { off: 'abOff', a: 'abA', on: 'abB' }[this.ab.phase];
+		},
+
+		// Lompat ke titik A dan lanjut memutar
+		jumpToA() {
+			this.abCooldown = performance.now() + 800;
+			Player.seekTo(this.ab.a);
+			Player.command('playVideo');
+			Player.state = 1;
+			this.sync();
+		},
+
+		// Dicek tiap 100 ms dan setiap ada laporan waktu dari pemutar: sampai titik B, kembali ke A
+		abTick() {
+			const ab = this.ab;
+			if (ab.phase !== 'on' || Player.state !== 1 || performance.now() < this.abCooldown) return;
+			if (Player.now() >= ab.b - 0.05) this.jumpToA();
+		},
+
+		// Matikan A-B tanpa pesan (dipakai juga saat video baru dimuat)
+		resetAB() {
+			clearInterval(this.abTimer);
+			this.abTimer = null;
+			this.ab.phase = 'off';
+			this.sync();
+		},
+
 		// Dipanggil setiap video baru dimuat: pengulangan "1x" siap dipakai lagi
 		armRepeat() {
 			this.repeatLeft = Store.data.settings.repeat === 'once' ? 1 : 0;
@@ -1237,6 +1365,7 @@
 
 		// Dipanggil sekali saat video selesai: ulang sesuai mode, atau lanjut ke video berikutnya
 		ended() {
+			if (this.ab.phase === 'on') return this.jumpToA();   // video habis sebelum titik B terlewati: tetap ulang dari A
 			const s = Store.data.settings;
 			if (s.repeat === 'loop' || (s.repeat === 'once' && this.repeatLeft > 0)) {
 				if (s.repeat === 'once') { // pengulangan 1x sudah terpakai
