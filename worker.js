@@ -1,23 +1,35 @@
 // ============================================================================
-// STOCK ID CLOUDFLARE WORKER - HIGH PERFORMANCE & RESILIENT MARKET PROXY
-// Cache Terpadu 5 Menit (24 Jam) + Baseline 1 Bulan + Subrequest-Safe Batch
+// STOCK ID CLOUDFLARE WORKER - LIVE 3 MENIT + AUTO-SNAPSHOT SELURUH TICKER.JS
+// Cron 3 menit -> baca ticker.js -> tarik Yahoo -> simpan ke KV (shard) -> dilayani instan
 // ============================================================================
 
 const memoryCache = new Map();
 const inFlightRequests = new Map();
 const rateLimitMap = new Map();
+const shardMemory = new Map();
+let indexMemory = null;
 
 const ALLOWED_HOSTNAME = 'webstockid.github.io';
-const RATE_LIMIT_WINDOW = 60 * 1000;	// Jendela waktu 1 menit
-const MAX_REQUESTS_PER_MIN = 150;		// 150 req/menit per IP (aman untuk batch 15 emiten)
-const MAX_BATCH_SYMBOLS = 15;			// Maksimal 15 emiten per batch (aman batas 50 subrequest CF)
-const FETCH_TIMEOUT_MS = 8000;			// Timeout upstream 8 detik
+const TICKER_SOURCE_URL = 'https://webstockid.github.io/ticker.js';	// Sesuaikan jika ticker.js ada di sub-folder repo
 
-const CACHE_FRESH_SECONDS = 300;		// 5 menit (aktif 24 jam penuh)
-const CACHE_STALE_SECONDS = 600;		// Toleransi Stale-While-Revalidate 10 menit
+const RATE_LIMIT_WINDOW = 60 * 1000;
+const MAX_REQUESTS_PER_MIN = 150;
+const MAX_BATCH_SYMBOLS = 15;
+const FETCH_TIMEOUT_MS = 8000;
+
+const FRESH_OPEN_SECONDS = 180;			// Pasar buka: data maksimal 3 menit
+const GRACE_OPEN_SECONDS = 60;			// Toleransi jeda cron saat pasar buka
+const FRESH_CLOSED_SECONDS = 1800;		// Pasar tutup: data tidak berubah, cache lebih lama
 
 const DEFAULT_INTERVAL = '15m';
-const DEFAULT_RANGE = '1mo';			// 1 bulan (~20-22 hari bursa) untuk akurasi MA20 & Vol Ratio
+const DEFAULT_RANGE = '1mo';
+
+const SHARD_SIZE = 10;					// 10 emiten per key KV (hemat subrequest & write)
+const SUBREQUEST_BUDGET = 950;			// Batas aman 1000 subrequest/invokasi (Workers Paid)
+const KV_TTL_SECONDS = 86400;
+const TICKER_LIST_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const INDEX_MEMORY_MS = 60 * 1000;
+const SHARD_MEMORY_MS = 20 * 1000;
 
 const ALLOWED_INTERVALS = new Set(['1m', '2m', '5m', '15m', '30m', '60m', '1h', '1d', '1wk']);
 const ALLOWED_RANGES = new Set(['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y']);
@@ -28,7 +40,11 @@ const USER_AGENTS = [
 	'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36'
 ];
 
-// Mengecek status jam bursa BEI (WIB) untuk header informasi & konfigurasi cache 5 menit 24 jam
+// ----------------------------------------------------------------------------
+// HELPER UMUM
+// ----------------------------------------------------------------------------
+
+// Status jam bursa BEI (WIB) + konfigurasi TTL live
 function getMarketSessionConfig() {
 	const parts = new Intl.DateTimeFormat('en-GB', {
 		timeZone: 'Asia/Jakarta',
@@ -40,31 +56,37 @@ function getMarketSessionConfig() {
 
 	const partMap = Object.fromEntries(parts.map(p => [p.type, p.value]));
 	const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(partMap.weekday);
-	const totalMinutes = (parseInt(partMap.hour, 10) * 60) + parseInt(partMap.minute, 10);
+	const totalMinutes = (parseInt(partMap.hour, 10) % 24) * 60 + parseInt(partMap.minute, 10);
 
-	// Jam bursa BEI aktif: Senin - Jumat, 08:55 - 16:20 WIB
-	const isOpen = isWeekday && totalMinutes >= 535 && totalMinutes <= 980;
+	const isOpen = isWeekday && totalMinutes >= 535 && totalMinutes <= 980;			// 08:55 - 16:20
+	const inCronWindow = isWeekday && totalMinutes >= 535 && totalMinutes <= 990;	// +10 menit untuk snapshot penutupan
 
 	return {
 		session: isOpen ? 'OPEN' : 'CLOSED',
-		freshSeconds: CACHE_FRESH_SECONDS,
-		staleSeconds: CACHE_STALE_SECONDS
+		isOpen,
+		inCronWindow,
+		freshSeconds: isOpen ? FRESH_OPEN_SECONDS : FRESH_CLOSED_SECONDS,
+		graceSeconds: isOpen ? GRACE_OPEN_SECONDS : FRESH_CLOSED_SECONDS
 	};
 }
 
-// Validasi Origin/Referer secara ketat berdasarkan hostname persis
+// Browser tidak boleh menahan data saat pasar buka agar selalu live
+function buildCacheControl(marketConfig) {
+	return marketConfig.isOpen
+		? 'public, max-age=0, must-revalidate'
+		: 'public, max-age=300';
+}
+
 function isValidOrigin(request) {
 	const rawOrigin = request.headers.get('Origin') || request.headers.get('Referer');
 	if (!rawOrigin) return false;
 	try {
-		const parsed = new URL(rawOrigin);
-		return parsed.hostname === ALLOWED_HOSTNAME;
+		return new URL(rawOrigin).hostname === ALLOWED_HOSTNAME;
 	} catch {
 		return false;
 	}
 }
 
-// Sanitasi simbol emiten agar aman dari injeksi URL
 function sanitizeSymbol(raw) {
 	if (!raw || typeof raw !== 'string') return null;
 	const clean = raw.trim().toUpperCase();
@@ -72,7 +94,6 @@ function sanitizeSymbol(raw) {
 	return clean;
 }
 
-// Rate limiter per IP dengan pembersihan otomatis
 function checkRateLimit(clientIP) {
 	const now = Date.now();
 	const entry = rateLimitMap.get(clientIP);
@@ -91,9 +112,28 @@ function checkRateLimit(clientIP) {
 	return true;
 }
 
-// Fetch ke Yahoo Finance dengan failover cerdas query1 -> query2 & timeout
-async function fetchFromYahooWithFailover(symbol, interval, range) {
-	const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
+function chunkArray(list, size) {
+	const chunks = [];
+	for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
+	return chunks;
+}
+
+function jsonResponse(body, status, headers) {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: { ...headers, 'Content-Type': 'application/json' }
+	});
+}
+
+// ----------------------------------------------------------------------------
+// FETCH YAHOO FINANCE
+// ----------------------------------------------------------------------------
+
+// Mode live (pengguna): failover query1 -> query2. Mode cron: 1x percobaan agar hemat subrequest.
+async function fetchYahooText(symbol, interval, range, allowFailover = true) {
+	const hosts = allowFailover
+		? ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']
+		: ['query1.finance.yahoo.com'];
 	const randomUA = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
 	let lastError = null;
 
@@ -109,11 +149,8 @@ async function fetchFromYahooWithFailover(symbol, interval, range) {
 				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
 			});
 
-			if (res.ok) {
-				return await res.json();
-			}
+			if (res.ok) return await res.text();
 			lastError = new Error(`Upstream ${host} status ${res.status}`);
-			// Jika 404 (ticker tidak ditemukan) atau 429 (rate limit), hentikan retry agar hemat subrequest
 			if (res.status === 404 || res.status === 429) break;
 		} catch (err) {
 			lastError = err;
@@ -123,36 +160,178 @@ async function fetchFromYahooWithFailover(symbol, interval, range) {
 	throw lastError || new Error('Gagal terhubung ke sumber data bursa.');
 }
 
-// Pipeline pengambilan data 1 emiten (Memory Cache -> SWR -> Edge Cache -> Deduplicated Fetch)
-async function getTickerData(symbol, interval, range, workerOrigin, ctx, marketConfig, forceFresh = false) {
+async function fetchFromYahooWithFailover(symbol, interval, range) {
+	return JSON.parse(await fetchYahooText(symbol, interval, range, true));
+}
+
+// ----------------------------------------------------------------------------
+// DAFTAR TICKER (DIBACA OTOMATIS DARI ticker.js)
+// ----------------------------------------------------------------------------
+
+function extractTickerArray(sourceText, arrayName) {
+	const match = sourceText.match(new RegExp(`const\\s+${arrayName}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*;`));
+	if (!match) return [];
+	return [...match[1].matchAll(/["']([A-Za-z0-9.-]{1,15})["']/g)].map(m => m[1].toUpperCase());
+}
+
+function toYahooSymbol(ticker) {
+	return ticker.endsWith('.JK') ? ticker : `${ticker}.JK`;
+}
+
+// Ambil daftar emiten (reguler + waran) dari ticker.js, simpan di KV agar tahan jika GitHub Pages gagal
+async function loadTickerSymbols(env) {
+	let stored = null;
+	try {
+		stored = await env.STOCK_KV.get('tickers:v1', 'json');
+	} catch {
+		stored = null;
+	}
+
+	if (stored && Array.isArray(stored.symbols) && Date.now() - stored.updatedAt < TICKER_LIST_MAX_AGE_MS) {
+		return stored.symbols;
+	}
+
+	try {
+		const res = await fetch(`${TICKER_SOURCE_URL}?t=${Date.now()}`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+		if (!res.ok) throw new Error(`ticker.js status ${res.status}`);
+		const text = await res.text();
+
+		const merged = [
+			...extractTickerArray(text, 'radarWatchlist'),
+			...extractTickerArray(text, 'warrantWatchlist')
+		].map(sanitizeSymbol).filter(Boolean).map(toYahooSymbol);
+
+		const symbols = [...new Set(merged)].sort();
+		if (symbols.length === 0) throw new Error('Daftar ticker kosong.');
+
+		await env.STOCK_KV.put('tickers:v1', JSON.stringify({ updatedAt: Date.now(), symbols }), { expirationTtl: KV_TTL_SECONDS * 7 });
+		return symbols;
+	} catch {
+		return stored && Array.isArray(stored.symbols) ? stored.symbols : [];
+	}
+}
+
+// ----------------------------------------------------------------------------
+// CRON: SNAPSHOT SELURUH EMITEN KE KV (SETIAP 3 MENIT)
+// ----------------------------------------------------------------------------
+
+async function runScheduledRefresh(env, force = false) {
+	const marketConfig = getMarketSessionConfig();
+	if (!env.STOCK_KV || (!force && !marketConfig.inCronWindow)) return;
+
+	const symbols = await loadTickerSymbols(env);
+	if (symbols.length === 0) return;
+
+	const shards = chunkArray(symbols, SHARD_SIZE);
+	const indexMap = {};
+	shards.forEach((list, shardNo) => list.forEach(sym => { indexMap[sym] = shardNo; }));
+
+	let usedSubrequests = 4;	// tickers get + (ticker.js fetch) + index put + cadangan
+	let nextShard = 0;
+
+	async function processShard(shardNo) {
+		const list = shards[shardNo];
+		const cost = list.length + 1;
+		if (usedSubrequests + cost > SUBREQUEST_BUDGET) return;
+		usedSubrequests += cost;
+
+		const parts = [];
+		await Promise.all(list.map(async (sym) => {
+			try {
+				const text = await fetchYahooText(sym, DEFAULT_INTERVAL, DEFAULT_RANGE, false);
+				if (text.includes('"result":[')) parts.push(`${JSON.stringify(sym)}:${text}`);
+			} catch {
+				// Emiten gagal dilewati; pengguna akan memicu fetch live untuk emiten ini
+			}
+		}));
+
+		if (parts.length === 0) return;
+		const payload = `{"t":${Date.now()},"d":{${parts.join(',')}}}`;
+		await env.STOCK_KV.put(`shard:${shardNo}`, payload, { expirationTtl: KV_TTL_SECONDS });
+	}
+
+	async function poolWorker() {
+		while (nextShard < shards.length) {
+			const current = nextShard++;
+			await processShard(current);
+		}
+	}
+
+	await Promise.all([poolWorker(), poolWorker(), poolWorker()]);
+	await env.STOCK_KV.put('index:v1', JSON.stringify({ updatedAt: Date.now(), total: symbols.length, map: indexMap }), { expirationTtl: KV_TTL_SECONDS });
+}
+
+// ----------------------------------------------------------------------------
+// BACA SNAPSHOT KV
+// ----------------------------------------------------------------------------
+
+async function loadIndex(env) {
+	if (indexMemory && Date.now() - indexMemory.at < INDEX_MEMORY_MS) return indexMemory.value;
+	let value = null;
+	try {
+		value = await env.STOCK_KV.get('index:v1', 'json');
+	} catch {
+		value = null;
+	}
+	indexMemory = { at: Date.now(), value };
+	return value;
+}
+
+function loadShard(env, shardNo) {
+	const key = `shard:${shardNo}`;
+	const hit = shardMemory.get(key);
+	if (hit && Date.now() - hit.at < SHARD_MEMORY_MS) return hit.promise;
+
+	const promise = env.STOCK_KV.get(key, 'json').catch(() => null);
+	shardMemory.set(key, { at: Date.now(), promise });
+	return promise;
+}
+
+async function getSymbolFromSnapshot(env, symbol, maxAgeMs) {
+	if (!env.STOCK_KV) return null;
+	const index = await loadIndex(env);
+	const shardNo = index && index.map ? index.map[symbol] : undefined;
+	if (shardNo === undefined) return null;
+
+	const shard = await loadShard(env, shardNo);
+	if (!shard || !shard.d || Date.now() - shard.t > maxAgeMs) return null;
+	return shard.d[symbol] || null;
+}
+
+// ----------------------------------------------------------------------------
+// PIPELINE DATA 1 EMITEN: Memory -> Snapshot KV -> Edge Cache -> Live Fetch
+// ----------------------------------------------------------------------------
+
+async function getTickerData(symbol, interval, range, workerOrigin, ctx, marketConfig, forceFresh, env) {
 	const cacheKeyId = `${symbol}:${interval}:${range}`;
 	const now = Date.now();
 	const freshMs = marketConfig.freshSeconds * 1000;
-	const staleMs = marketConfig.staleSeconds * 1000;
+	const maxAgeMs = freshMs + (marketConfig.graceSeconds * 1000);
+	const isDefaultSeries = interval === DEFAULT_INTERVAL && range === DEFAULT_RANGE;
 
 	if (!forceFresh) {
-		// 1. Cek In-Memory Cache (5 menit 24 jam)
+		// 1. In-Memory (isolate)
 		const memEntry = memoryCache.get(cacheKeyId);
 		if (memEntry) {
-			const age = now - memEntry.timestamp;
-			if (age < freshMs) {
+			if (now - memEntry.timestamp < freshMs) {
 				return { data: memEntry.data, cacheStatus: 'HIT-MEMORY' };
-			}
-			if (age < staleMs) {
-				ctx.waitUntil(
-					refreshAndStoreData(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig).catch(() => {})
-				);
-				return { data: memEntry.data, cacheStatus: 'STALE-MEMORY' };
 			}
 			memoryCache.delete(cacheKeyId);
 		}
 
-		// 2. Cek Cloudflare Edge Cache (Key dinormalisasi tanpa header browser)
-		const cache = caches.default;
-		const normalizedUrl = `${workerOrigin}/__cache/v3?symbol=${encodeURIComponent(symbol)}&interval=${interval}&range=${range}`;
-		const edgeCacheKey = new Request(normalizedUrl, { method: 'GET' });
-		const edgeRes = await cache.match(edgeCacheKey);
+		// 2. Snapshot KV hasil cron 3 menit (hanya seri default 15m / 1mo)
+		if (isDefaultSeries) {
+			const snapshot = await getSymbolFromSnapshot(env, symbol, maxAgeMs);
+			if (snapshot) {
+				memoryCache.set(cacheKeyId, { timestamp: now, data: snapshot });
+				return { data: snapshot, cacheStatus: 'HIT-SNAPSHOT' };
+			}
+		}
 
+		// 3. Edge Cache (untuk interval/range non-default)
+		const cache = caches.default;
+		const edgeCacheKey = new Request(`${workerOrigin}/__cache/v4?symbol=${encodeURIComponent(symbol)}&interval=${interval}&range=${range}`, { method: 'GET' });
+		const edgeRes = await cache.match(edgeCacheKey);
 		if (edgeRes) {
 			const data = await edgeRes.json();
 			memoryCache.set(cacheKeyId, { timestamp: now, data });
@@ -160,7 +339,7 @@ async function getTickerData(symbol, interval, range, workerOrigin, ctx, marketC
 		}
 	}
 
-	// 3. Request Coalescing: Gabungkan request kembar yang masuk bersamaan
+	// 4. Live fetch + request coalescing
 	if (inFlightRequests.has(cacheKeyId)) {
 		const data = await inFlightRequests.get(cacheKeyId);
 		return { data, cacheStatus: 'COALESCED' };
@@ -171,38 +350,34 @@ async function getTickerData(symbol, interval, range, workerOrigin, ctx, marketC
 
 	try {
 		const data = await fetchPromise;
-		return { data, cacheStatus: forceFresh ? 'BYPASS-REFRESH' : 'MISS' };
+		return { data, cacheStatus: forceFresh ? 'BYPASS-REFRESH' : 'MISS-LIVE' };
 	} finally {
 		inFlightRequests.delete(cacheKeyId);
 	}
 }
 
-// Mengambil data baru dari upstream lalu menyimpannya ke Memory & Edge Cache (5 menit)
 async function refreshAndStoreData(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig) {
 	const data = await fetchFromYahooWithFailover(symbol, interval, range);
 
-	// Batasi ukuran memoryCache agar memori isolate tetap ringan
 	if (memoryCache.size > 1500) {
-		const oldestKey = memoryCache.keys().next().value;
-		memoryCache.delete(oldestKey);
+		memoryCache.delete(memoryCache.keys().next().value);
 	}
 	memoryCache.set(cacheKeyId, { timestamp: Date.now(), data });
 
-	const cache = caches.default;
-	const normalizedUrl = `${workerOrigin}/__cache/v3?symbol=${encodeURIComponent(symbol)}&interval=${interval}&range=${range}`;
-	const edgeCacheKey = new Request(normalizedUrl, { method: 'GET' });
-
-	const responseToCache = new Response(JSON.stringify(data), {
+	const edgeCacheKey = new Request(`${workerOrigin}/__cache/v4?symbol=${encodeURIComponent(symbol)}&interval=${interval}&range=${range}`, { method: 'GET' });
+	await caches.default.put(edgeCacheKey, new Response(JSON.stringify(data), {
 		status: 200,
 		headers: {
 			'Content-Type': 'application/json',
 			'Cache-Control': `public, max-age=${marketConfig.freshSeconds}, s-maxage=${marketConfig.freshSeconds}`
 		}
-	});
-
-	await cache.put(edgeCacheKey, responseToCache);
+	}));
 	return data;
 }
+
+// ----------------------------------------------------------------------------
+// ENTRY POINT
+// ----------------------------------------------------------------------------
 
 export default {
 	async fetch(request, env, ctx) {
@@ -218,33 +393,20 @@ export default {
 			'Vary': 'Origin'
 		};
 
-		// 1. Preflight CORS
 		if (request.method === 'OPTIONS') {
 			return new Response(null, { status: 204, headers: corsHeaders });
 		}
 
-		// 2. Hanya izinkan metode GET
 		if (request.method !== 'GET') {
-			return new Response(JSON.stringify({ error: 'Metode tidak diizinkan.' }), {
-				status: 405,
-				headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-			});
+			return jsonResponse({ error: 'Metode tidak diizinkan.' }, 405, corsHeaders);
 		}
 
-		// 3. Validasi Domain Ketat
 		if (!isValidOrigin(request)) {
-			return new Response(JSON.stringify({ error: 'Akses Ditolak: Origin tidak valid.' }), {
-				status: 403,
-				headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-			});
+			return jsonResponse({ error: 'Akses Ditolak: Origin tidak valid.' }, 403, corsHeaders);
 		}
 
-		// 4. Rate Limiting per IP
 		if (!checkRateLimit(clientIP)) {
-			return new Response(JSON.stringify({ error: 'Terlalu banyak permintaan. Tunggu sebentar.' }), {
-				status: 429,
-				headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '15' }
-			});
+			return jsonResponse({ error: 'Terlalu banyak permintaan. Tunggu sebentar.' }, 429, { ...corsHeaders, 'Retry-After': '15' });
 		}
 
 		const url = new URL(request.url);
@@ -254,10 +416,9 @@ export default {
 		const range = ALLOWED_RANGES.has(rawRange) ? rawRange : DEFAULT_RANGE;
 		const forceFresh = url.searchParams.get('fresh') === '1' || url.searchParams.get('nocache') === '1';
 		const marketConfig = getMarketSessionConfig();
+		const cacheControl = buildCacheControl(marketConfig);
 
-		// ====================================================================
-		// MODE A: BATCH MULTI-SYMBOL (?symbols=BBCA.JK,BBRI.JK,TLKM.JK)
-		// ====================================================================
+		// MODE A: BATCH MULTI-SYMBOL (?symbols=BBCA.JK,BBRI.JK)
 		const batchParam = url.searchParams.get('symbols');
 		if (batchParam) {
 			const uniqueSymbols = [...new Set(
@@ -265,10 +426,7 @@ export default {
 			)].slice(0, MAX_BATCH_SYMBOLS);
 
 			if (uniqueSymbols.length === 0) {
-				return new Response(JSON.stringify({ error: 'Daftar simbol tidak valid.' }), {
-					status: 400,
-					headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-				});
+				return jsonResponse({ error: 'Daftar simbol tidak valid.' }, 400, corsHeaders);
 			}
 
 			const results = {};
@@ -277,9 +435,9 @@ export default {
 			await Promise.all(
 				uniqueSymbols.map(async (sym) => {
 					try {
-						const res = await getTickerData(sym, interval, range, url.origin, ctx, marketConfig, forceFresh);
+						const res = await getTickerData(sym, interval, range, url.origin, ctx, marketConfig, forceFresh, env);
 						results[sym] = res.data;
-						if (res.cacheStatus !== 'MISS' && res.cacheStatus !== 'BYPASS-REFRESH') hitCount++;
+						if (res.cacheStatus.startsWith('HIT') || res.cacheStatus === 'COALESCED') hitCount++;
 					} catch (err) {
 						results[sym] = { error: err.message };
 					}
@@ -297,7 +455,7 @@ export default {
 				headers: {
 					...corsHeaders,
 					'Content-Type': 'application/json',
-					'Cache-Control': `public, max-age=${marketConfig.freshSeconds}, s-maxage=${marketConfig.freshSeconds}`,
+					'Cache-Control': cacheControl,
 					'X-Cache-Status': `BATCH-${hitCount}/${uniqueSymbols.length}`,
 					'X-Market-Session': marketConfig.session,
 					'X-Response-Time': `${Date.now() - startTime}ms`
@@ -305,39 +463,33 @@ export default {
 			});
 		}
 
-		// ====================================================================
 		// MODE B: SINGLE SYMBOL (?symbol=BBCA.JK)
-		// ====================================================================
 		const symbol = sanitizeSymbol(url.searchParams.get('symbol') || 'MDIA.JK');
 		if (!symbol) {
-			return new Response(JSON.stringify({ error: 'Format kode saham tidak valid.' }), {
-				status: 400,
-				headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-			});
+			return jsonResponse({ error: 'Format kode saham tidak valid.' }, 400, corsHeaders);
 		}
 
 		try {
-			const { data, cacheStatus } = await getTickerData(symbol, interval, range, url.origin, ctx, marketConfig, forceFresh);
+			const { data, cacheStatus } = await getTickerData(symbol, interval, range, url.origin, ctx, marketConfig, forceFresh, env);
 
 			return new Response(JSON.stringify(data), {
 				status: 200,
 				headers: {
 					...corsHeaders,
 					'Content-Type': 'application/json',
-					'Cache-Control': `public, max-age=${marketConfig.freshSeconds}, s-maxage=${marketConfig.freshSeconds}`,
+					'Cache-Control': cacheControl,
 					'X-Cache-Status': cacheStatus,
 					'X-Market-Session': marketConfig.session,
 					'X-Response-Time': `${Date.now() - startTime}ms`
 				}
 			});
 		} catch (error) {
-			return new Response(JSON.stringify({
-				error: 'Gagal mengambil data dari bursa.',
-				details: error.message
-			}), {
-				status: 502,
-				headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-			});
+			return jsonResponse({ error: 'Gagal mengambil data dari bursa.', details: error.message }, 502, corsHeaders);
 		}
+	},
+
+	// Dipanggil otomatis oleh Cron Trigger (tanpa perlu dipicu pengguna)
+	async scheduled(event, env, ctx) {
+		ctx.waitUntil(runScheduledRefresh(env));
 	}
 };

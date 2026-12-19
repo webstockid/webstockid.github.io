@@ -137,7 +137,8 @@ if (typeof getAllCombinedTickers !== 'function') {
 // ==========================================
 // 3. SISTEM CACHE 5 MENIT (24 JAM) & UTILITAS MATEMATIKA/UI DASAR
 // ==========================================
-const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 5 menit (aktif penuh 24 jam)
+//const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 5 menit (aktif penuh 24 jam)
+const STOCK_CACHE_TTL_MS = 3 * 60 * 1000; // Cache terpadu 3 menit (live saat pasar buka)
 const NEWS_CACHE_TTL_MS = 10 * 60 * 1000;
 
 // Komentar: Mengecek status jam operasional utama Bursa Efek Indonesia (09:00 - 16:00 WIB).
@@ -3838,7 +3839,7 @@ function buildAIScenarioTree({ price, sup1, sup2, res1, tp2, sl }) {
 		const d = `M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}`;
 		const flash = useMotion
 			? `<path d="${d}" pathLength="100" fill="none" stroke="${item.color}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="12 88" stroke-dashoffset="12" style="filter:drop-shadow(0 0 4px ${item.color})">
-				<animate attributeName="stroke-dashoffset" from="12" to="-100" dur="2s" begin="${(index * 0.5).toFixed(1)}s" repeatCount="indefinite"></animate>
+				<animate attributeName="stroke-dashoffset" from="12" to="-100" dur="3s" begin="${(index * 0.5).toFixed(1)}s" repeatCount="indefinite"></animate>
 			</path>`
 			: '';
 		const label = [item.tag, item.title].filter(Boolean).join(' ');
@@ -12879,7 +12880,8 @@ async function checkWhaleAlertRealtime(ticker, stockData) {
 	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
 
 	// Sistem Cache 5 menit sekali selama 24 jam penuh untuk mengambil data worker dengan cepat
-	const FIVE_MINUTES = 5 * 60 * 1000;
+	//const FIVE_MINUTES = 5 * 60 * 1000;
+	const FIVE_MINUTES = 3 * 60 * 1000;
 	const cacheKey = `stock_cache_${cleanTicker}`;
 	let latestData = null;
 
@@ -13718,7 +13720,8 @@ function loadDeviceSystemInfo() {
 // ==========================================
 // Komentar: Menjalankan proses Start background auto cache.
 function startBackgroundAutoCache() {
-	const FIVE_MINUTES = 5 * 60 * 1000;
+	//const FIVE_MINUTES = 5 * 60 * 1000;
+	const FIVE_MINUTES = 3 * 60 * 1000;
 	// Komentar: Fungsi untuk Menjalankan background mengambil data.
 	const runBackgroundFetch = () => {
 		if (window.Worker) {
@@ -13828,7 +13831,7 @@ function initMainApp() {
 	startBackgroundAutoCache();
 	setInterval(() => {
 		ptRefreshPortoPrices(true);
-	}, 300000);
+	}, 180000);
 }
 
 if (document.readyState === 'loading') {
