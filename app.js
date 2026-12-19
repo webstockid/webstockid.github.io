@@ -3640,13 +3640,14 @@ function buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyA
 			label: 'Rasio Volume vs Rerata Harian',
 			valueHtml: `<span class="${isVolSpike ? 'text-emerald-400' : 'text-slate-200'}">${volRatio}x ${isVolSpike ? '(Spike Active)' : '(Normal)'}</span>`,
 			extraHtml: `
-				<div class="relative mt-2.5">
+				<div class="relative mt-3">
 					<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
 						<div class="ff-bar-fill h-full rounded-full ${isVolSpike ? 'bg-emerald-400' : 'bg-amber-400'}" style="--ff-pos:${volBarPos}%"></div>
 					</div>
 					<span class="absolute top-0 h-1.5 w-px bg-slate-400/70" style="left:37.5%" title="Ambang spike 1.5x"></span>
+					<span class="ff-marker" style="--ff-pos:${volBarPos}%;--ff-rgb:${isVolSpike ? '52,211,153' : '251,191,36'}"></span>
 				</div>
-				<div class="mt-1 flex justify-between text-[9px] text-slate-400"><span>0x</span><span>Ambang spike 1.5x</span><span>4x+</span></div>`
+				<div class="mt-1.5 flex justify-between text-[9px] text-slate-400"><span>0x</span><span>Ambang spike 1.5x</span><span>4x+</span></div>`
 		}),
 		buildAIEvidenceTile({
 			icon: 'fa-solid fa-arrow-right-arrow-left',
@@ -3708,6 +3709,7 @@ function renderAITradingMapChart({ price, sl, sup1, sup2, res1, res2, tp1, tp2 }
 	const box = document.getElementById('aiTradingMapChart');
 	if (!box) return;
 
+	const CHART_WIDTH_PX = 300; // Perkiraan lebar area grafik (konservatif, ukuran ponsel) untuk menghitung tabrakan label.
 	const values = [price, sl, sup1, sup2, res1, res2, tp1, tp2].filter(Number.isFinite);
 	const rawMin = Math.min(...values);
 	const rawMax = Math.max(...values);
@@ -3739,72 +3741,92 @@ function renderAITradingMapChart({ price, sl, sup1, sup2, res1, res2, tp1, tp2 }
 		{ label: 'TP2', value: formatAIPrice(tp2), at: tp2, tone: 'emerald' }
 	].sort((a, b) => a.at - b.at);
 
-	// Lane label bergantian (atas 1, bawah 1, atas 2, bawah 2) agar label berdekatan tidak saling menimpa.
+	// Empat lane label (atas 1, bawah 1, atas 2, bawah 2); tiap label memakai lane pertama yang tidak bertabrakan secara horizontal.
 	const lanes = [
-		{ side: 'top', offset: 26 },
-		{ side: 'bottom', offset: 26 },
-		{ side: 'top', offset: 62 },
-		{ side: 'bottom', offset: 62 }
+		{ side: 'top', offset: 38 },
+		{ side: 'bottom', offset: 38 },
+		{ side: 'top', offset: 92 },
+		{ side: 'bottom', offset: 92 }
 	];
+	const laneRightEdge = lanes.map(() => -Infinity);
 
-	const markerHtml = markers.map((marker, index) => {
+	markers.forEach((marker) => {
+		const charCount = Math.max(marker.label.length, marker.value.length);
+		const widthPx = charCount * 6.8 + 18;
+		const halfPct = (widthPx / 2 / CHART_WIDTH_PX) * 100;
+
+		marker.left = pos(marker.at);
+		marker.labelLeft = Math.max(halfPct, Math.min(100 - halfPct, marker.left));
+		const leftPx = (marker.labelLeft / 100) * CHART_WIDTH_PX - widthPx / 2;
+
+		let laneIndex = laneRightEdge.findIndex(edge => leftPx >= edge + 8);
+		if (laneIndex < 0) laneIndex = laneRightEdge.indexOf(Math.min(...laneRightEdge));
+
+		marker.lane = lanes[laneIndex];
+		laneRightEdge[laneIndex] = leftPx + widthPx;
+	});
+
+	const stemsHtml = markers.map((marker) => {
 		const tone = palette[marker.tone];
-		const lane = lanes[index % lanes.length];
-		const left = pos(marker.at);
-		const labelLeft = Math.max(11, Math.min(89, left));
-		const isTop = lane.side === 'top';
+		const isTop = marker.lane.side === 'top';
+		return `<span class="absolute w-px ${tone.bg} opacity-50" style="left:${marker.left}%;${isTop ? 'bottom' : 'top'}:50%;height:${marker.lane.offset}px"></span>`;
+	}).join('');
 
+	const labelsHtml = markers.map((marker) => {
+		const tone = palette[marker.tone];
+		const isTop = marker.lane.side === 'top';
 		return `
-			<span class="absolute w-px ${tone.bg} opacity-60" style="left:${left}%;${isTop ? `bottom:50%;height:${lane.offset}px` : `top:50%;height:${lane.offset}px`}"></span>
-			<div class="absolute flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded bg-slate-900/80 px-1 leading-tight" style="left:${labelLeft}%;${isTop ? `bottom:calc(50% + ${lane.offset}px)` : `top:calc(50% + ${lane.offset}px)`}">
-				<span class="text-[9px] font-extrabold uppercase tracking-wide ${tone.text}">${marker.label}</span>
-				<span class="text-[10px] font-bold text-slate-200">${marker.value}</span>
+			<div class="absolute flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-md border border-slate-800/80 bg-slate-900/90 px-1.5 py-0.5 leading-tight shadow-sm" style="left:${marker.labelLeft}%;${isTop ? 'bottom' : 'top'}:calc(50% + ${marker.lane.offset}px)">
+				<span class="text-[10px] font-extrabold uppercase tracking-wide ${tone.text}">${marker.label}</span>
+				<span class="text-[11px] font-bold text-slate-100">${marker.value}</span>
 			</div>`;
 	}).join('');
 
-	const pricePos = pos(price);
 	box.innerHTML = `
-		<div class="ff-animate relative mb-1 h-44 w-full">
-			<div class="absolute inset-x-0 top-1/2 h-3.5 -translate-y-1/2 overflow-hidden rounded-full border border-slate-800 bg-gradient-to-r from-rose-500/25 via-slate-800/60 to-emerald-500/25">
+		<div class="ff-animate relative mb-2 h-64 w-full lg:h-72">
+			<div class="absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 overflow-hidden rounded-full border border-slate-800 bg-gradient-to-r from-rose-500/25 via-slate-800/60 to-emerald-500/25">
 				${zone(sup1, sup2, 'bg-amber-400/40')}
 				${zone(res1, res2, 'bg-blue-400/40')}
 			</div>
-			${markerHtml}
-			<span class="ff-marker" style="--ff-pos:${pricePos}%;--ff-rgb:103,232,249"></span>
+			${stemsHtml}
+			${labelsHtml}
+			<span class="ff-marker" style="--ff-pos:${pos(price)}%;--ff-rgb:103,232,249"></span>
 		</div>
-		<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[9px] font-bold text-slate-400">
+		<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] font-bold text-slate-400">
 			<span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-sm bg-amber-400/60"></span>Zona Entry</span>
 			<span class="flex items-center gap-1.5"><span class="h-2 w-3 rounded-sm bg-blue-400/60"></span>Zona Resistance</span>
 			<span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-cyan-300"></span>Harga Saat Ini</span>
 		</div>`;
 }
 
-// Komentar: Membuat diagram pohon skenario (harga saat ini bercabang ke target, retest, dan invalidasi) dalam skala harga.
-function buildAIScenarioTree({ price, sup1, sup2, tp2, sl }) {
+// Komentar: Membuat diagram pohon skenario (harga saat ini bercabang ke target, resist, retest, dan invalidasi) dengan kilatan cahaya yang berjalan di tiap garis.
+function buildAIScenarioTree({ price, sup1, sup2, res1, tp2, sl }) {
 	const width = 330;
-	const height = 150;
+	const height = 190;
 	const startX = 40;
 	const endX = 236;
-	const top = 24;
-	const bottom = 124;
-	const high = Math.max(tp2, price, sup2);
+	const top = 28;
+	const bottom = 156;
+	const high = Math.max(tp2, price, res1, sup2);
 	const low = Math.min(sl, price, sup1);
 	const y = (value) => bottom - ((value - low) / ((high - low) || 1)) * (bottom - top);
+	const useMotion = !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 	const startY = y(price);
 	const ends = [
-		{ tag: '(a)', title: 'Bullish', value: `TP2 ${formatAIPrice(tp2)}`, y: y(tp2), color: '#34d399' },
-		{ tag: '(b)', title: 'Retest', value: `${formatAIPrice(sup1)}-${formatAIPrice(sup2)}`, y: y((sup1 + sup2) / 2), color: '#fbbf24' },
-		{ tag: '(c)', title: 'Invalidasi', value: `SL ${formatAIPrice(sl)}`, y: y(sl), color: '#fb7185' }
-	];
+		{ tag: '(a)', title: 'Bullish', value: `TP2 ${formatAIPrice(tp2)}`, y: y(tp2), color: '#34d399', dashed: false },
+		{ tag: '', title: 'Resist', value: formatAIPrice(res1), y: y(res1), color: '#60a5fa', dashed: true },
+		{ tag: '(b)', title: 'Retest', value: `${formatAIPrice(sup1)}-${formatAIPrice(sup2)}`, y: y((sup1 + sup2) / 2), color: '#fbbf24', dashed: true },
+		{ tag: '(c)', title: 'Invalidasi', value: `SL ${formatAIPrice(sl)}`, y: y(sl), color: '#fb7185', dashed: false }
+	].sort((a, b) => a.y - b.y);
 
 	// Jaga jarak minimal antar label agar tidak bertumpuk.
-	const minGap = 26;
+	const minGap = 28;
 	const labelYs = ends.map(item => item.y);
 	for (let i = 1; i < labelYs.length; i++) {
 		if (labelYs[i] - labelYs[i - 1] < minGap) labelYs[i] = labelYs[i - 1] + minGap;
 	}
-	const overflow = labelYs[labelYs.length - 1] - (height - 12);
+	const overflow = labelYs[labelYs.length - 1] - (height - 14);
 	if (overflow > 0) {
 		for (let i = labelYs.length - 1; i >= 0; i--) {
 			labelYs[i] -= overflow;
@@ -3812,11 +3834,22 @@ function buildAIScenarioTree({ price, sup1, sup2, tp2, sl }) {
 		}
 	}
 
-	const paths = ends.map((item, index) => `
-		<path d="M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}" fill="none" stroke="${item.color}" stroke-width="2" stroke-linecap="round" stroke-dasharray="${index === 1 ? '4 3' : '0'}" opacity="0.9"></path>
-		<circle cx="${endX}" cy="${item.y.toFixed(1)}" r="4" fill="${item.color}"></circle>
-		<text x="${endX + 10}" y="${(labelYs[index] - 2).toFixed(1)}" font-size="9" font-weight="700" fill="${item.color}">${item.tag} ${item.title}</text>
-		<text x="${endX + 10}" y="${(labelYs[index] + 9).toFixed(1)}" font-size="9" fill="currentColor" fill-opacity="0.85">${item.value}</text>`).join('');
+	const paths = ends.map((item, index) => {
+		const d = `M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}`;
+		const flash = useMotion
+			? `<path d="${d}" pathLength="100" fill="none" stroke="${item.color}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="12 88" stroke-dashoffset="12" style="filter:drop-shadow(0 0 4px ${item.color})">
+				<animate attributeName="stroke-dashoffset" from="12" to="-100" dur="4s" begin="${(index * 0.5).toFixed(1)}s" repeatCount="indefinite"></animate>
+			</path>`
+			: '';
+		const label = [item.tag, item.title].filter(Boolean).join(' ');
+
+		return `
+			<path d="${d}" fill="none" stroke="${item.color}" stroke-width="2" stroke-linecap="round" stroke-dasharray="${item.dashed ? '4 3' : '0'}" opacity="0.9"></path>
+			${flash}
+			<circle cx="${endX}" cy="${item.y.toFixed(1)}" r="4" fill="${item.color}"></circle>
+			<text x="${endX + 10}" y="${(labelYs[index] - 2).toFixed(1)}" font-size="9" font-weight="700" fill="${item.color}">${label}</text>
+			<text x="${endX + 10}" y="${(labelYs[index] + 9).toFixed(1)}" font-size="9" fill="currentColor" fill-opacity="0.85">${item.value}</text>`;
+	}).join('');
 
 	return `
 		<div class="text-slate-300">
@@ -3847,7 +3880,7 @@ function buildAIScenarioHtml({ price, sup1, sup2, res1, tp2, sl }) {
 	};
 
 	return `
-		${buildAIScenarioTree({ price, sup1, sup2, tp2, sl })}
+		${buildAIScenarioTree({ price, sup1, sup2, res1, tp2, sl })}
 		<div class="space-y-2">
 			${card('fa-solid fa-arrow-trend-up', tones.bull, '(a) Konfirmasi Bullish', `Jika harga bertahan di atas support Rp ${sup2.toLocaleString('id-ID')} dengan volume stabil, target uji resistance berada di Rp ${res1.toLocaleString('id-ID')}. Penembusan resistance dapat memicu akselerasi ke TP2 Rp ${tp2.toLocaleString('id-ID')}.`)}
 			${card('fa-solid fa-rotate', tones.neutral, '(b) Consolidate / Retest', `Apabila terjadi tekanan koreksi, perhatikan reaksi akumulasi pada rentang Rp ${sup1.toLocaleString('id-ID')} - Rp ${sup2.toLocaleString('id-ID')}.`)}
@@ -3936,7 +3969,7 @@ function showAISkeletonLoading() {
 	setHtml('aiScoreBadge', '<span class="text-xs font-bold text-slate-400">...</span>');
 	renderAIScoreRing(0);
 	setHtml('aiVerdikDesc', `<div class="space-y-2">${skeletonLine()}${skeletonLine('w-11/12')}${skeletonLine('w-3/4')}</div>`);
-	setHtml('aiTradingMapChart', '<div class="fund-shimmer h-44 w-full"></div>');
+	setHtml('aiTradingMapChart', '<div class="fund-shimmer h-64 w-full lg:h-72"></div>');
 	setHtml('aiBuktiUtamaList', Array.from({ length: 4 }, () => '<div class="fund-shimmer h-16"></div>').join(''));
 	setHtml('aiSkenarioBox', '<div class="fund-shimmer h-40 w-full"></div>');
 	setHtml('aiKesimpulanText', '<div class="fund-shimmer h-40 w-full"></div>');
