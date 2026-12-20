@@ -3841,7 +3841,7 @@ function buildAIScenarioTree({ price, sup1, sup2, res1, tp2, sl }) {
 
 	const paths = ends.map((item, index) => {
 		const d = `M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}`;
-				// Komentar: Kilatan berupa titik bulat yang meluncur halus (easing) di sepanjang garis, tanpa filter drop-shadow agar ringan.
+		// Komentar: Kilatan berupa titik bulat yang meluncur halus (easing) di sepanjang garis, tanpa filter drop-shadow agar ringan.
 		const flashDur = '3.4s';
 		const flashBegin = `${(index * 0.5).toFixed(1)}s`;
 		const flash = useMotion
@@ -7481,11 +7481,13 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 					<span class="w-6 shrink-0 text-center text-[11px] font-extrabold text-slate-500">#${rank}</span>
 					${buildStockLogoHtml(stock.ticker, 'h-10 w-10')}
 					<div class="min-w-0">
-						<span class="block text-sm font-extrabold text-slate-200 lg:text-base">$${stock.ticker}</span>
-						<span class="block truncate text-[11px] text-slate-300">
-							Rp ${Number(stock.price || 0).toLocaleString('id-ID')}
-							<span class="font-bold ${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${change >= 0 ? '+' : ''}${change.toFixed(2)}%)</span>
-						</span>
+						<div class="flex flex-wrap items-center gap-2">
+							<span class="text-sm font-extrabold tracking-tight text-slate-200 lg:text-base">$${stock.ticker}</span>
+							<span class="rounded-md border border-blue-500/25 bg-blue-500/10 px-2 py-0.5 text-xs font-bold text-blue-400">Rp ${Number(stock.price || 0).toLocaleString('id-ID')}</span>
+						</div>
+						<div class="mt-1 text-[10px] text-slate-300">
+							Perubahan: <strong class="${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</strong>
+						</div>
 					</div>
 				</div>
 				<span class="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${theme.badge}">
