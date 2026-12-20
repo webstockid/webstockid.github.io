@@ -137,8 +137,7 @@ if (typeof getAllCombinedTickers !== 'function') {
 // ==========================================
 // 3. SISTEM CACHE 5 MENIT (24 JAM) & UTILITAS MATEMATIKA/UI DASAR
 // ==========================================
-//const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 5 menit (aktif penuh 24 jam)
-const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 3 menit (live saat pasar buka)
+const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 5 menit (aktif penuh 24 jam)
 const NEWS_CACHE_TTL_MS = 10 * 60 * 1000;
 
 // Komentar: Mengecek status jam operasional utama Bursa Efek Indonesia (09:00 - 16:00 WIB).
@@ -12880,7 +12879,6 @@ async function checkWhaleAlertRealtime(ticker, stockData) {
 	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
 
 	// Sistem Cache 5 menit sekali selama 24 jam penuh untuk mengambil data worker dengan cepat
-	//const FIVE_MINUTES = 5 * 60 * 1000;
 	const FIVE_MINUTES = 5 * 60 * 1000;
 	const cacheKey = `stock_cache_${cleanTicker}`;
 	let latestData = null;
@@ -13830,7 +13828,7 @@ function initMainApp() {
 	startBackgroundAutoCache();
 	setInterval(() => {
 		ptRefreshPortoPrices(true);
-	}, 180000);
+	}, 300000);
 }
 
 if (document.readyState === 'loading') {
