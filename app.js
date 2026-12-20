@@ -13722,47 +13722,76 @@ function loadDeviceSystemInfo() {
 // 28. BACKGROUND AUTO-CACHE, ARSIP KODE & INISIALISASI UTAMA APLIKASI
 // ==========================================
 // Komentar: Menjalankan proses Start background auto cache.
+// Komentar: Menjalankan proses Start background auto cache.
 function startBackgroundAutoCache() {
-	const FIVE_MINUTES = 5 * 60 * 1000;
+	const THREE_MINUTES = 3 * 60 * 1000;
+	const INITIAL_DELAY_MS = 4000;			// Beri waktu render awal selesai sebelum proses latar belakang berjalan
+	let isRunning = false;
+	let closedMarketRunDone = false;
+
 	// Komentar: Fungsi untuk Menjalankan background mengambil data.
 	const runBackgroundFetch = () => {
-		if (window.Worker) {
-			const bgWorker = new Worker('data-worker.js');
-			bgWorker.onmessage = function(e) {
-				const { status, ticker, rawData } = e.data;
-				if (status === 'success' && rawData) {
-					const parsedData = parseYahooDataGlobal(rawData, ticker);
-					if (parsedData) {
-						setCachedStockData(ticker, parsedData);
-						checkPriceAlertsRealtime(ticker, parsedData.price);
-						checkWhaleAlertRealtime(ticker, parsedData);
-						checkPaperTradeAutoSellRealtime(ticker, parsedData.price);
-					}
-				} else if (status === 'done') {
-					bgWorker.terminate();
-				}
-			};
+		if (!window.Worker || isRunning) return;
 
-			let activeTickers = new Set();
-			if (typeof currentTicker !== 'undefined') activeTickers.add(currentTicker);
-			for (let i = 0; i < localStorage.length; i++) {
-				const key = localStorage.key(i);
-				if (key && key.startsWith('alerts_')) {
-					const t = key.replace('alerts_', '');
-					try {
-						const alerts = JSON.parse(localStorage.getItem(key));
-						if (alerts.some(a => typeof a === 'object' ? a.active && !a.triggered : true)) activeTickers.add(t);
-					} catch(err) {}
-				}
+		const marketOpen = isMarketOpen();
+		// Komentar: Di luar jam bursa data tidak berubah, cukup isi cache yang kosong satu kali per sesi.
+		if (!marketOpen && closedMarketRunDone) return;
+
+		// Komentar: Saham prioritas (saham aktif & alert harga) selalu diperbarui saat bursa buka.
+		const priorityTickers = new Set();
+		if (typeof currentTicker !== 'undefined') priorityTickers.add(currentTicker);
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i);
+			if (key && key.startsWith('alerts_')) {
+				const t = key.replace('alerts_', '');
+				try {
+					const alerts = JSON.parse(localStorage.getItem(key));
+					if (alerts.some(a => typeof a === 'object' ? a.active && !a.triggered : true)) priorityTickers.add(t);
+				} catch(err) {}
 			}
-			if (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist)) {
-				uniqueRadarWatchlist.forEach(t => activeTickers.add(t));
-			}
-			bgWorker.postMessage({ tickers: Array.from(activeTickers) });
 		}
+
+		// Komentar: Hanya emiten yang cache-nya kosong / kedaluwarsa yang diambil ulang.
+		const targets = new Set();
+		priorityTickers.forEach(t => {
+			if (marketOpen || !getCachedStockData(t)) targets.add(t);
+		});
+		if (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist)) {
+			uniqueRadarWatchlist.forEach(t => {
+				if (!getCachedStockData(t)) targets.add(t);
+			});
+		}
+
+		if (!marketOpen) closedMarketRunDone = true;
+		if (targets.size === 0) return;
+
+		isRunning = true;
+		const bgWorker = new Worker('data-worker.js');
+		const finishRun = () => {
+			isRunning = false;
+			bgWorker.terminate();
+		};
+
+		bgWorker.onmessage = function(e) {
+			const { status, ticker, rawData } = e.data;
+			if (status === 'success' && rawData) {
+				const parsedData = parseYahooDataGlobal(rawData, ticker);
+				if (parsedData) {
+					setCachedStockData(ticker, parsedData);
+					checkPriceAlertsRealtime(ticker, parsedData.price);
+					checkWhaleAlertRealtime(ticker, parsedData);
+					checkPaperTradeAutoSellRealtime(ticker, parsedData.price);
+				}
+			} else if (status === 'done') {
+				finishRun();
+			}
+		};
+		bgWorker.onerror = finishRun;
+		bgWorker.postMessage({ tickers: Array.from(targets) });
 	};
-	runBackgroundFetch();
-	setInterval(runBackgroundFetch, FIVE_MINUTES);
+
+	setTimeout(runBackgroundFetch, INITIAL_DELAY_MS);
+	setInterval(runBackgroundFetch, THREE_MINUTES);
 }
 
 // Komentar: Membaca parameter ?ticker= dari URL untuk menentukan emiten awal.
