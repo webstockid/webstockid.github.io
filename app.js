@@ -134,10 +134,10 @@ if (typeof getAllCombinedTickers !== 'function') {
 	};
 }
 
+// 3. SISTEM CACHE 3 MENIT (JAM BURSA) & UTILITAS MATEMATIKA/UI DASAR
 // ==========================================
-// 3. SISTEM CACHE 5 MENIT (24 JAM) & UTILITAS MATEMATIKA/UI DASAR
-// ==========================================
-const STOCK_CACHE_TTL_MS = 5 * 60 * 1000; // Cache terpadu 5 menit (aktif penuh 24 jam)
+const STOCK_CACHE_TTL_MS = 3 * 60 * 1000;			// Cache 3 menit saat bursa buka (sinkron dengan Cron worker)
+const STOCK_CACHE_TTL_CLOSED_MS = 30 * 60 * 1000;	// Di luar jam bursa: pakai cache instan 30 menit
 const NEWS_CACHE_TTL_MS = 10 * 60 * 1000;
 
 // Komentar: Mengecek status jam operasional utama Bursa Efek Indonesia (09:00 - 16:00 WIB).
@@ -150,10 +150,15 @@ function isMarketOpen() {
 	return hours >= 9 && hours < 16;
 }
 
-// Komentar: Mengecek apakah timestamp cache masih berada dalam masa berlaku 5 menit (24 jam).
+// Komentar: Mengambil masa berlaku cache sesuai status bursa (3 menit saat buka, 30 menit saat tutup).
+function getStockCacheTtlMs() {
+	return isMarketOpen() ? STOCK_CACHE_TTL_MS : STOCK_CACHE_TTL_CLOSED_MS;
+}
+
+// Komentar: Mengecek apakah timestamp cache masih berlaku (3 menit saat bursa buka, 30 menit saat tutup).
 function isCacheValid5Min(timestamp) {
 	if (!timestamp || typeof timestamp !== 'number') return false;
-	return (Date.now() - timestamp) < STOCK_CACHE_TTL_MS;
+	return (Date.now() - timestamp) < getStockCacheTtlMs();
 }
 
 // Komentar: Membersihkan data cache saham, asing flow, BSJP, whale, dan berita yang sudah kedaluwarsa dari LocalStorage.
