@@ -411,29 +411,42 @@ async function refreshAndStoreData(symbol, interval, range, workerOrigin, cacheK
 
 
 // ============================================================================
-// SNAPSHOT 3 MENIT (CRON) - Prefetch seluruh emiten ticker.js ke Cloudflare KV
+// SNAPSHOT 3 MENIT (CRON) - Pengumpulan data seluruh emiten ticker.js ke Cloudflare D1
+// Tabel: chunks (data per 15 emiten) & meta (daftar emiten). Aman untuk Workers Free.
 // ============================================================================
 const TICKER_SOURCE_URL = `https://${ALLOWED_HOSTNAME}/ticker.js`;	// Lokasi ticker.js di GitHub Pages
 const TICKER_ARRAY_NAMES = ['radarWatchlist', 'warrantWatchlist'];
 
-const SNAPSHOT_INDEX_KEY = 'snap:index';
-const SNAPSHOT_CHUNK_PREFIX = 'snap:chunk:';
-const SNAPSHOT_CHUNK_SIZE = 15;				// 15 emiten per kunci KV (sejajar dengan batch client)
-const SNAPSHOT_KV_TTL_SECONDS = 7 * 24 * 60 * 60;	// Data bertahan 7 hari (aman untuk libur panjang)
-const SNAPSHOT_REFRESH_SECONDS = 180;			// Refresh 3 menit saat bursa buka
-const SNAPSHOT_MAX_AGE_OPEN_MS = 8 * 60 * 1000;		// Jika cron macet, data > 8 menit dianggap basi saat bursa buka
-const SNAPSHOT_CONCURRENCY = 8;				// Jumlah request paralel ke Yahoo per proses cron
-const SNAPSHOT_YAHOO_BUDGET = 800;			// Batas subrequest Yahoo per proses cron (Workers Paid: 1000)
+// Daftar Cron Trigger (UTC). Harus SAMA PERSIS dengan yang didaftarkan di dashboard.
+// 02:00-09:59 UTC = 09:00-16:59 WIB, Senin-Jumat. Tiap trigger menggarap 3 chunk (45 emiten) per menit.
+const CRON_SLOTS = [
+	'* 2-9 * * 1-5',
+	'*/1 2-9 * * 1-5',
+	'* 2-9 * * MON-FRI',
+	'*/1 2-9 * * MON-FRI',
+	'0-59 2-9 * * 1-5'
+];
 
-const CLOSED_FRESH_SECONDS = 1800;			// Bursa tutup: cache instan 30 menit
+const CHUNK_SIZE = 15;						// 15 emiten per baris D1 (sejajar batch client)
+const CHUNKS_PER_RUN = 3;					// 3 x 15 = 45 emiten per eksekusi (batas Free: 50 subrequest eksternal)
+const SNAPSHOT_YAHOO_BUDGET = 48;				// Batas subrequest Yahoo per eksekusi cron
+const SNAPSHOT_CONCURRENCY = 6;					// Batas koneksi keluar bersamaan di Workers
+const UNIVERSE_REFRESH_MS = 6 * 60 * 60 * 1000;			// Daftar emiten disinkronkan dari ticker.js tiap 6 jam
+const UNIVERSE_MEMORY_TTL_MS = 5 * 60 * 1000;			// Daftar emiten di memori isolate (hemat query D1)
+const SNAPSHOT_REFRESH_SECONDS = 180;				// Target pembaruan 3 menit saat bursa buka
+const LIVE_FALLBACK_WHEN_NO_DATA = true;				// true: emiten yang belum pernah terkumpul diambil live 1 kali (isi awal)
+
+const CLOSED_FRESH_SECONDS = 1800;				// Bursa tutup: cache instan 30 menit
 const CLOSED_STALE_SECONDS = 7200;
-const BROWSER_MAX_AGE_OPEN = 60;			// Browser cache 1 menit saat bursa buka (agar tetap terasa live)
+const BROWSER_MAX_AGE_OPEN = 60;				// Browser cache 1 menit saat bursa buka
 const BROWSER_MAX_AGE_CLOSED = 300;
 
-const MARKET_OPEN_MINUTE = 9 * 60;			// 09:00 WIB
-const MARKET_CLOSE_MINUTE = 16 * 60 + 5;		// 16:05 WIB (toleransi 5 menit untuk data penutupan)
+const MARKET_OPEN_MINUTE = 9 * 60;				// 09:00 WIB
+const MARKET_CLOSE_MINUTE = 17 * 60;				// 17:00 WIB
 
-// Status bursa BEI (Senin-Jumat, 09:00-16:00 WIB) beserta konfigurasi cache-nya
+let universeCache = { loadedAt: 0, list: [], pos: new Map() };
+
+// Status bursa (Senin-Jumat, 09:00-17:00 WIB) beserta konfigurasi cache-nya
 function getMarketStatus(date = new Date()) {
 	const parts = new Intl.DateTimeFormat('en-GB', {
 		timeZone: 'Asia/Jakarta',
@@ -446,7 +459,7 @@ function getMarketStatus(date = new Date()) {
 	const partMap = Object.fromEntries(parts.map(p => [p.type, p.value]));
 	const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(partMap.weekday);
 	const totalMinutes = ((parseInt(partMap.hour, 10) % 24) * 60) + parseInt(partMap.minute, 10);
-	const isOpen = isWeekday && totalMinutes >= MARKET_OPEN_MINUTE && totalMinutes <= MARKET_CLOSE_MINUTE;
+	const isOpen = isWeekday && totalMinutes >= MARKET_OPEN_MINUTE && totalMinutes < MARKET_CLOSE_MINUTE;
 
 	return {
 		isOpen,
@@ -486,14 +499,37 @@ async function loadTickerUniverse() {
 	return [...universe].sort();
 }
 
-// Mengacak urutan emiten agar jika budget habis, yang tertinggal selalu berbeda tiap proses
-function shuffleList(list) {
-	const arr = [...list];
-	for (let i = arr.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		[arr[i], arr[j]] = [arr[j], arr[i]];
+// Daftar emiten untuk proses cron: dari D1 (meta) jika masih baru, selain itu sinkron ulang dari ticker.js
+async function refreshUniverse(env) {
+	const row = await env.STOCK_DB.prepare('SELECT v, updated_at FROM meta WHERE k = ?').bind('universe').first();
+	if (row && row.v && (Date.now() - row.updated_at) < UNIVERSE_REFRESH_MS) return row.v.split(',');
+
+	try {
+		const list = await loadTickerUniverse();
+		if (list.length > 0) {
+			await env.STOCK_DB
+				.prepare('INSERT OR REPLACE INTO meta (k, v, updated_at) VALUES (?, ?, ?)')
+				.bind('universe', list.join(','), Date.now())
+				.run();
+			return list;
+		}
+	} catch {
+		// Gagal sinkron: pakai daftar lama jika ada
 	}
-	return arr;
+	return row && row.v ? row.v.split(',') : [];
+}
+
+// Daftar emiten + posisi (untuk menentukan chunk) dari memori isolate / D1
+async function getUniverseIndex(env) {
+	if (universeCache.list.length > 0 && (Date.now() - universeCache.loadedAt) < UNIVERSE_MEMORY_TTL_MS) {
+		return universeCache;
+	}
+	const row = await env.STOCK_DB.prepare('SELECT v FROM meta WHERE k = ?').bind('universe').first();
+	if (row && row.v) {
+		const list = row.v.split(',');
+		universeCache = { loadedAt: Date.now(), list, pos: new Map(list.map((symbol, i) => [symbol, i])) };
+	}
+	return universeCache;
 }
 
 // Menjalankan pekerjaan dengan batas paralel tertentu
@@ -508,7 +544,7 @@ async function runWithConcurrency(items, limit, task) {
 	await Promise.all(runners);
 }
 
-// Fetch 1 emiten ke Yahoo untuk snapshot, dengan penghitung budget subrequest
+// Fetch 1 emiten ke Yahoo; mengembalikan TEKS JSON mentah (tanpa parse, hemat CPU Free 10 ms)
 async function fetchSnapshotSymbol(symbol, budget) {
 	const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
 	const randomUA = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
@@ -530,9 +566,10 @@ async function fetchSnapshotSymbol(symbol, budget) {
 			});
 
 			if (res.ok) {
-				const data = await res.json();
-				if (data && data.chart && Array.isArray(data.chart.result) && data.chart.result.length) return data;
-				throw new Error('Respons Yahoo kosong');
+				let text = await res.text();
+				if (!text.includes('"result":[{')) throw new Error('Respons Yahoo kosong');
+				if (text.indexOf('\n') !== -1) text = text.replace(/\r?\n/g, '');
+				return text;
 			}
 			lastError = new Error(`Upstream ${host} status ${res.status}`);
 			if (res.status === 404 || res.status === 429) break;
@@ -543,89 +580,129 @@ async function fetchSnapshotSymbol(symbol, budget) {
 	throw lastError || new Error('Gagal terhubung ke sumber data bursa.');
 }
 
-// Proses cron: ambil semua emiten (acak) lalu simpan ke KV per chunk
-async function runScheduledSnapshot(env, scheduledTime) {
-	if (!env.STOCK_KV) return;
-	if (!getMarketStatus(new Date(scheduledTime)).isOpen) return;
-
-	const symbols = await loadTickerUniverse();
-	if (symbols.length === 0) return;
-
-	const chunkOf = {};
-	symbols.forEach((symbol, i) => {
-		chunkOf[symbol] = Math.floor(i / SNAPSHOT_CHUNK_SIZE);
-	});
-	const chunkCount = Math.ceil(symbols.length / SNAPSHOT_CHUNK_SIZE);
-
-	// 1. Ambil data terbaru secara acak dengan paralel terbatas
-	const fresh = {};
-	const budget = { used: 0, max: SNAPSHOT_YAHOO_BUDGET };
-
-	await runWithConcurrency(shuffleList(symbols), SNAPSHOT_CONCURRENCY, async (symbol) => {
-		if (budget.used >= budget.max) return;
-		try {
-			fresh[symbol] = { t: Date.now(), d: await fetchSnapshotSymbol(symbol, budget) };
-		} catch {
-			// Gagal: data lama (jika ada) dipertahankan pada tahap penyimpanan
-		}
-	});
-
-	if (Object.keys(fresh).length === 0) return;
-
-	// 2. Simpan per chunk; emiten yang gagal dilengkapi dari data lama agar tidak hilang
-	for (let id = 0; id < chunkCount; id++) {
-		const chunkKey = `${SNAPSHOT_CHUNK_PREFIX}${id}`;
-		const members = symbols.slice(id * SNAPSHOT_CHUNK_SIZE, (id + 1) * SNAPSHOT_CHUNK_SIZE);
-		const missing = members.filter(symbol => !fresh[symbol]);
-		const items = {};
-
-		members.forEach(symbol => {
-			if (fresh[symbol]) items[symbol] = fresh[symbol];
-		});
-
-		if (missing.length > 0) {
-			const old = await env.STOCK_KV.get(chunkKey, { type: 'json' });
-			missing.forEach(symbol => {
-				if (old && old.items && old.items[symbol]) items[symbol] = old.items[symbol];
-			});
-		}
-
-		if (Object.keys(items).length === 0) continue;
-		await env.STOCK_KV.put(chunkKey, JSON.stringify({ updatedAt: Date.now(), items }), {
-			expirationTtl: SNAPSHOT_KV_TTL_SECONDS
-		});
-	}
-
-	await env.STOCK_KV.put(SNAPSHOT_INDEX_KEY, JSON.stringify({ updatedAt: Date.now(), chunks: chunkOf }), {
-		expirationTtl: SNAPSHOT_KV_TTL_SECONDS
-	});
+// Membaca baris chunk dari D1 berdasarkan daftar id
+async function readChunkRows(env, chunkIds) {
+	if (chunkIds.length === 0) return [];
+	const placeholders = chunkIds.map(() => '?').join(',');
+	const { results } = await env.STOCK_DB
+		.prepare(`SELECT id, symbols, times, payload, updated_at FROM chunks WHERE id IN (${placeholders})`)
+		.bind(...chunkIds)
+		.all();
+	return results || [];
 }
 
-// Membaca snapshot untuk daftar simbol yang diminta (hasil: { 'BBCA.JK': { t, d } })
-async function readSnapshot(env, symbols) {
-	const index = await env.STOCK_KV.get(SNAPSHOT_INDEX_KEY, { type: 'json', cacheTtl: 60 });
-	if (!index || !index.chunks) return {};
+// Memecah 1 baris chunk menjadi daftar { symbol, time, text }
+function parseChunkRow(row) {
+	const symbols = row.symbols.split(',');
+	const times = row.times.split(',');
+	const pieces = row.payload.split('\n');
+	return symbols.map((symbol, i) => ({
+		symbol,
+		time: Number(times[i]) || 0,
+		text: pieces[i] || ''
+	}));
+}
 
-	const chunkIds = [...new Set(
-		symbols.map(symbol => index.chunks[symbol]).filter(id => id !== undefined)
-	)];
+// Proses cron: tiap eksekusi mengambil 3 chunk (bergiliran) lalu menyimpannya ke D1
+async function runScheduledSnapshot(env, event) {
+	if (!env.STOCK_DB) return;
+	if (!getMarketStatus(new Date(event.scheduledTime)).isOpen) return;
 
-	const chunks = await Promise.all(
-		chunkIds.map(id => env.STOCK_KV.get(`${SNAPSHOT_CHUNK_PREFIX}${id}`, { type: 'json', cacheTtl: 60 }))
-	);
+	const universe = await refreshUniverse(env);
+	if (universe.length === 0) return;
 
-	const items = {};
-	for (const chunk of chunks) {
-		if (chunk && chunk.items) Object.assign(items, chunk.items);
+	// Giliran chunk ditentukan dari menit + nomor slot cron, sehingga semua eksekusi tidak saling tumpang tindih
+	const slot = Math.max(0, CRON_SLOTS.indexOf(event.cron));
+	const chunkCount = Math.ceil(universe.length / CHUNK_SIZE);
+	const minuteIndex = Math.floor(event.scheduledTime / 60000);
+	const startChunk = ((minuteIndex * CRON_SLOTS.length + slot) * CHUNKS_PER_RUN) % chunkCount;
+
+	const chunkIds = [];
+	for (let i = 0; i < CHUNKS_PER_RUN && i < chunkCount; i++) {
+		chunkIds.push((startChunk + i) % chunkCount);
 	}
-	return items;
+
+	// Data lama dipakai untuk mempertahankan emiten yang gagal diambil
+	const oldPieces = {};
+	for (const row of await readChunkRows(env, chunkIds)) {
+		parseChunkRow(row).forEach(piece => {
+			oldPieces[piece.symbol] = piece;
+		});
+	}
+
+	const targets = [];
+	chunkIds.forEach(id => {
+		universe.slice(id * CHUNK_SIZE, (id + 1) * CHUNK_SIZE).forEach(symbol => targets.push(symbol));
+	});
+
+	const fresh = {};
+	const budget = { used: 0, max: SNAPSHOT_YAHOO_BUDGET };
+	await runWithConcurrency(targets, SNAPSHOT_CONCURRENCY, async (symbol) => {
+		if (budget.used >= budget.max) return;
+		try {
+			fresh[symbol] = await fetchSnapshotSymbol(symbol, budget);
+		} catch {
+			// Gagal: data lama (jika ada) dipertahankan
+		}
+	});
+
+	const statements = [];
+	for (const id of chunkIds) {
+		const members = universe.slice(id * CHUNK_SIZE, (id + 1) * CHUNK_SIZE);
+		if (!members.some(symbol => fresh[symbol])) continue;
+
+		const now = Date.now();
+		const times = [];
+		const pieces = [];
+		for (const symbol of members) {
+			if (fresh[symbol]) {
+				times.push(now);
+				pieces.push(fresh[symbol]);
+			} else {
+				const old = oldPieces[symbol];
+				times.push(old ? old.time : 0);
+				pieces.push(old ? old.text : '');
+			}
+		}
+
+		statements.push(
+			env.STOCK_DB
+				.prepare('INSERT OR REPLACE INTO chunks (id, symbols, times, payload, updated_at) VALUES (?, ?, ?, ?, ?)')
+				.bind(id, members.join(','), times.join(','), pieces.join('\n'), now)
+		);
+	}
+
+	if (statements.length > 0) await env.STOCK_DB.batch(statements);
+}
+
+// Membaca snapshot D1 untuk daftar simbol; unknown = simbol di luar daftar ticker.js
+async function readSnapshot(env, symbols) {
+	const universe = await getUniverseIndex(env);
+	const items = {};
+	const unknown = [];
+	const chunkIds = new Set();
+
+	for (const symbol of symbols) {
+		const pos = universe.pos.get(symbol);
+		if (pos === undefined) unknown.push(symbol);
+		else chunkIds.add(Math.floor(pos / CHUNK_SIZE));
+	}
+
+	if (chunkIds.size > 0) {
+		for (const row of await readChunkRows(env, [...chunkIds])) {
+			for (const piece of parseChunkRow(row)) {
+				if (piece.text) items[piece.symbol] = piece;
+			}
+		}
+	}
+	return { items, unknown };
 }
 
 export default {
-	// Cron Trigger: dijalankan tiap 3 menit, hanya bekerja saat bursa buka
+	// Cron Trigger: tiap menit saat bursa buka, mengumpulkan data emiten secara bergiliran
 	async scheduled(event, env, ctx) {
 		ctx.waitUntil(
-			runScheduledSnapshot(env, event.scheduledTime).catch(err => console.error('Snapshot gagal:', err.message))
+			runScheduledSnapshot(env, event).catch(err => console.error('Snapshot gagal:', err.message))
 		);
 	},
 
@@ -676,13 +753,10 @@ export default {
 		const rawRange = url.searchParams.get('range') || DEFAULT_RANGE;
 		const interval = ALLOWED_INTERVALS.has(rawInterval) ? rawInterval : DEFAULT_INTERVAL;
 		const range = ALLOWED_RANGES.has(rawRange) ? rawRange : DEFAULT_RANGE;
-		const forceFresh = url.searchParams.get('fresh') === '1' || url.searchParams.get('nocache') === '1';
 		const marketConfig = getMarketStatus();
 
-		// Snapshot KV hanya berlaku untuk interval & range default dan bukan permintaan fresh
-		const canUseSnapshot = !!env.STOCK_KV && !forceFresh && interval === DEFAULT_INTERVAL && range === DEFAULT_RANGE;
-		const maxSnapshotAgeMs = marketConfig.isOpen ? SNAPSHOT_MAX_AGE_OPEN_MS : Infinity;
-
+		// Snapshot D1 hanya untuk interval & range default (data harga/volume/MA/valuasi). Grafik interval lain tetap on-demand.
+		const canUseSnapshot = !!env.STOCK_DB && interval === DEFAULT_INTERVAL && range === DEFAULT_RANGE;
 		const cacheControl = `public, max-age=${marketConfig.browserSeconds}`;
 
 		// ====================================================================
@@ -701,46 +775,53 @@ export default {
 				});
 			}
 
-			const snapshot = canUseSnapshot ? await readSnapshot(env, uniqueSymbols).catch(() => ({})) : {};
-			const results = {};
-			let hitCount = 0;
+			const snapshot = canUseSnapshot
+				? await readSnapshot(env, uniqueSymbols).catch(() => ({ items: {}, unknown: uniqueSymbols }))
+				: { items: {}, unknown: uniqueSymbols };
+
+			const rawResults = {};
+			let snapshotHits = 0;
 			let oldestSnapshotMs = 0;
 
 			await Promise.all(
 				uniqueSymbols.map(async (sym) => {
-					const snap = snapshot[sym];
-					if (snap && snap.d && (Date.now() - snap.t) <= maxSnapshotAgeMs) {
-						results[sym] = snap.d;
-						hitCount++;
-						oldestSnapshotMs = Math.max(oldestSnapshotMs, Date.now() - snap.t);
+					const piece = snapshot.items[sym];
+					if (piece) {
+						rawResults[sym] = piece.text;
+						snapshotHits++;
+						if (piece.time > 0) oldestSnapshotMs = Math.max(oldestSnapshotMs, Date.now() - piece.time);
 						return;
 					}
 
-					// Belum ada di snapshot (emiten baru / cron belum jalan): ambil langsung lalu simpan di cache
+					// Belum ada di D1: ambil langsung hanya untuk emiten di luar ticker.js / yang belum pernah terkumpul
+					const isKnownButEmpty = canUseSnapshot && !snapshot.unknown.includes(sym);
+					if (isKnownButEmpty && !LIVE_FALLBACK_WHEN_NO_DATA) {
+						rawResults[sym] = JSON.stringify({ error: 'Data sedang dikumpulkan server.' });
+						return;
+					}
+
 					try {
-						const res = await getTickerData(sym, interval, range, url.origin, ctx, marketConfig, forceFresh);
-						results[sym] = res.data;
-						if (res.cacheStatus !== 'MISS' && res.cacheStatus !== 'BYPASS-REFRESH') hitCount++;
+						const live = await getTickerData(sym, interval, range, url.origin, ctx, marketConfig, false);
+						rawResults[sym] = JSON.stringify(live.data);
 					} catch (err) {
-						results[sym] = { error: err.message };
+						rawResults[sym] = JSON.stringify({ error: err.message });
 					}
 				})
 			);
 
-			return new Response(JSON.stringify({
-				status: 'ok',
-				marketSession: marketConfig.session,
-				cacheTtlSeconds: marketConfig.freshSeconds,
-				snapshotAgeSeconds: Math.round(oldestSnapshotMs / 1000),
-				count: uniqueSymbols.length,
-				results
-			}), {
+			const resultsJson = Object.entries(rawResults)
+				.map(([sym, text]) => `${JSON.stringify(sym)}:${text}`)
+				.join(',');
+
+			const body = `{"status":"ok","marketSession":"${marketConfig.session}","cacheTtlSeconds":${marketConfig.freshSeconds},"snapshotAgeSeconds":${Math.round(oldestSnapshotMs / 1000)},"count":${uniqueSymbols.length},"results":{${resultsJson}}}`;
+
+			return new Response(body, {
 				status: 200,
 				headers: {
 					...corsHeaders,
 					'Content-Type': 'application/json',
 					'Cache-Control': cacheControl,
-					'X-Cache-Status': `BATCH-${hitCount}/${uniqueSymbols.length}`,
+					'X-Cache-Status': `SNAPSHOT-${snapshotHits}/${uniqueSymbols.length}`,
 					'X-Market-Session': marketConfig.session,
 					'X-Response-Time': `${Date.now() - startTime}ms`
 				}
@@ -759,22 +840,21 @@ export default {
 		}
 
 		try {
-			let data = null;
+			let bodyText = null;
 			let cacheStatus = 'SNAPSHOT';
 
 			if (canUseSnapshot) {
-				const snapshot = await readSnapshot(env, [symbol]).catch(() => ({}));
-				const snap = snapshot[symbol];
-				if (snap && snap.d && (Date.now() - snap.t) <= maxSnapshotAgeMs) data = snap.d;
+				const snapshot = await readSnapshot(env, [symbol]).catch(() => ({ items: {}, unknown: [symbol] }));
+				if (snapshot.items[symbol]) bodyText = snapshot.items[symbol].text;
 			}
 
-			if (!data) {
-				const live = await getTickerData(symbol, interval, range, url.origin, ctx, marketConfig, forceFresh);
-				data = live.data;
+			if (!bodyText) {
+				const live = await getTickerData(symbol, interval, range, url.origin, ctx, marketConfig, false);
+				bodyText = JSON.stringify(live.data);
 				cacheStatus = live.cacheStatus;
 			}
 
-			return new Response(JSON.stringify(data), {
+			return new Response(bodyText, {
 				status: 200,
 				headers: {
 					...corsHeaders,

@@ -12884,7 +12884,7 @@ async function checkWhaleAlertRealtime(ticker, stockData) {
 	const muteNotifSound = localStorage.getItem('stockid_notif_mute_sound') === 'true';
 
 	// Sistem Cache 5 menit sekali selama 24 jam penuh untuk mengambil data worker dengan cepat
-	const FIVE_MINUTES = 5 * 60 * 1000;
+	const FIVE_MINUTES = STOCK_CACHE_TTL_MS;
 	const cacheKey = `stock_cache_${cleanTicker}`;
 	let latestData = null;
 

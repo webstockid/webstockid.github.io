@@ -5,7 +5,7 @@ self.addEventListener('message', async function(e) {
 	const BATCH_SIZE = 15;				// Sesuai batas MAX_BATCH_SYMBOLS di Cloudflare Worker
 	const BATCH_DELAY_MS = 300;			// Jeda antar batch agar tidak membanjiri browser
 	const REQUEST_TIMEOUT_MS = 6000;
-	const SMALL_JOB_LIMIT = 30;			// Fallback darurat hanya untuk pekerjaan kecil (alert / saham aktif)
+	const SMALL_JOB_LIMIT = 0;			// Fallback darurat hanya untuk pekerjaan kecil (alert / saham aktif)
 
 	// Komentar: Fetch dengan timeout; mengembalikan null jika gagal.
 	const fetchWithTimeout = async (url) => {
