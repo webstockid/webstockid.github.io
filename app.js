@@ -3841,10 +3841,16 @@ function buildAIScenarioTree({ price, sup1, sup2, res1, tp2, sl }) {
 
 	const paths = ends.map((item, index) => {
 		const d = `M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}`;
+				// Komentar: Kilatan berupa titik bulat yang meluncur halus (easing) di sepanjang garis, tanpa filter drop-shadow agar ringan.
+		const flashDur = '3.4s';
+		const flashBegin = `${(index * 0.5).toFixed(1)}s`;
 		const flash = useMotion
-			? `<path d="${d}" pathLength="100" fill="none" stroke="${item.color}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="12 88" stroke-dashoffset="12" style="filter:drop-shadow(0 0 4px ${item.color})">
-				<animate attributeName="stroke-dashoffset" from="12" to="-100" dur="3s" begin="${(index * 0.5).toFixed(1)}s" repeatCount="indefinite"></animate>
-			</path>`
+			? `<g opacity="0">
+				<animateMotion path="${d}" dur="${flashDur}" begin="${flashBegin}" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines="0.45 0 0.2 1"></animateMotion>
+				<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="${flashDur}" begin="${flashBegin}" repeatCount="indefinite"></animate>
+				<circle r="5" fill="${item.color}" fill-opacity="0.18"></circle>
+				<circle r="2.6" fill="${item.color}"></circle>
+			</g>`
 			: '';
 		const label = [item.tag, item.title].filter(Boolean).join(' ');
 
