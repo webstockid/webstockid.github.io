@@ -1,35 +1,39 @@
 // ============================================================================
-// STOCK ID CLOUDFLARE WORKER - LIVE 3 MENIT + AUTO-SNAPSHOT SELURUH TICKER.JS
-// Cron 3 menit -> baca ticker.js -> tarik Yahoo -> simpan ke KV (shard) -> dilayani instan
+// STOCK ID CLOUDFLARE WORKER - LIVE 3 MENIT (JAM BURSA) + SNAPSHOT KV (DI LUAR JAM BURSA)
+// Bursa buka  : cron 3 menit -> snapshot KV, data maksimal ~4 menit
+// Bursa tutup : sajikan snapshot tersimpan secara instan
+// Belum ada   : sajikan cache instan lalu refresh di latar belakang agar pencarian berikutnya terbaru
 // ============================================================================
 
 const memoryCache = new Map();
 const inFlightRequests = new Map();
 const rateLimitMap = new Map();
-const shardMemory = new Map();
+const kvMemory = new Map();
 let indexMemory = null;
 
 const ALLOWED_HOSTNAME = 'webstockid.github.io';
 const TICKER_SOURCE_URL = 'https://webstockid.github.io/ticker.js';	// Sesuaikan jika ticker.js ada di sub-folder repo
+const CLOSING_CRON = '30 10 * * 1-5';									// 17:30 WIB: snapshot penutupan final
 
 const RATE_LIMIT_WINDOW = 60 * 1000;
 const MAX_REQUESTS_PER_MIN = 150;
 const MAX_BATCH_SYMBOLS = 15;
 const FETCH_TIMEOUT_MS = 8000;
 
-const FRESH_OPEN_SECONDS = 180;			// Pasar buka: data maksimal 3 menit
-const GRACE_OPEN_SECONDS = 60;			// Toleransi jeda cron saat pasar buka
-const FRESH_CLOSED_SECONDS = 1800;		// Pasar tutup: data tidak berubah, cache lebih lama
+const FRESH_OPEN_SECONDS = 180;				// Bursa buka: data maksimal 3 menit
+const GRACE_OPEN_SECONDS = 60;				// Toleransi jeda cron
+const STALE_INSTANT_MAX_SECONDS = 900;		// Bursa buka: data 4-15 menit disajikan instan + refresh latar belakang
+const EDGE_CLOSED_SECONDS = 300;			// TTL cache memory/edge untuk chart saat bursa tutup
 
 const DEFAULT_INTERVAL = '15m';
 const DEFAULT_RANGE = '1mo';
 
-const SHARD_SIZE = 10;					// 10 emiten per key KV (hemat subrequest & write)
-const SUBREQUEST_BUDGET = 950;			// Batas aman 1000 subrequest/invokasi (Workers Paid)
+const SHARD_SIZE = 10;						// 10 emiten per key KV (hemat subrequest & write)
+const SUBREQUEST_BUDGET = 950;				// Batas aman 1000 subrequest/invokasi (Workers Paid)
 const KV_TTL_SECONDS = 86400;
 const TICKER_LIST_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const INDEX_MEMORY_MS = 60 * 1000;
-const SHARD_MEMORY_MS = 20 * 1000;
+const KV_MEMORY_MS = 20 * 1000;
 
 const ALLOWED_INTERVALS = new Set(['1m', '2m', '5m', '15m', '30m', '60m', '1h', '1d', '1wk']);
 const ALLOWED_RANGES = new Set(['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y']);
@@ -44,7 +48,21 @@ const USER_AGENTS = [
 // HELPER UMUM
 // ----------------------------------------------------------------------------
 
-// Status jam bursa BEI (WIB) + konfigurasi TTL live
+// Waktu (ms) penutupan bursa terakhir: 16:00 WIB pada hari kerja terakhir yang sudah lewat
+function getLastCloseMs(nowMs) {
+	const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+	let cursor = new Date(nowMs + WIB_OFFSET_MS);
+
+	for (let i = 0; i < 8; i++) {
+		const day = cursor.getUTCDay();
+		const closeMs = Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate(), 16, 0, 0) - WIB_OFFSET_MS;
+		if (day >= 1 && day <= 5 && closeMs <= nowMs) return closeMs;
+		cursor = new Date(cursor.getTime() - 24 * 60 * 60 * 1000);
+	}
+	return 0;
+}
+
+// Status jam bursa BEI: Senin - Jumat, 09:00 - 16:00 WIB
 function getMarketSessionConfig() {
 	const parts = new Intl.DateTimeFormat('en-GB', {
 		timeZone: 'Asia/Jakarta',
@@ -58,22 +76,33 @@ function getMarketSessionConfig() {
 	const isWeekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(partMap.weekday);
 	const totalMinutes = (parseInt(partMap.hour, 10) % 24) * 60 + parseInt(partMap.minute, 10);
 
-	const isOpen = isWeekday && totalMinutes >= 535 && totalMinutes <= 980;			// 08:55 - 16:20
-	const inCronWindow = isWeekday && totalMinutes >= 535 && totalMinutes <= 990;	// +10 menit untuk snapshot penutupan
+	const isOpen = isWeekday && totalMinutes >= 540 && totalMinutes < 960;			// 09:00 - 16:00
+	const inCronWindow = isWeekday && totalMinutes >= 540 && totalMinutes <= 970;	// +10 menit untuk snapshot penutupan
 
 	return {
 		session: isOpen ? 'OPEN' : 'CLOSED',
 		isOpen,
 		inCronWindow,
-		freshSeconds: isOpen ? FRESH_OPEN_SECONDS : FRESH_CLOSED_SECONDS,
-		graceSeconds: isOpen ? GRACE_OPEN_SECONDS : FRESH_CLOSED_SECONDS
+		lastCloseMs: getLastCloseMs(Date.now()),
+		edgeSeconds: isOpen ? FRESH_OPEN_SECONDS : EDGE_CLOSED_SECONDS
 	};
 }
 
-// Browser tidak boleh menahan data saat pasar buka agar selalu live
+// Data tersimpan dianggap segar: saat buka maksimal 4 menit, saat tutup selama sudah mencakup penutupan terakhir
+function isEntryFresh(storedAt, marketConfig) {
+	if (marketConfig.isOpen) return Date.now() - storedAt < (FRESH_OPEN_SECONDS + GRACE_OPEN_SECONDS) * 1000;
+	return storedAt >= marketConfig.lastCloseMs;
+}
+
+// Data lama masih boleh disajikan instan sambil direfresh di latar belakang
+function isStaleServable(storedAt, marketConfig) {
+	if (marketConfig.isOpen) return Date.now() - storedAt < STALE_INSTANT_MAX_SECONDS * 1000;
+	return true;
+}
+
 function buildCacheControl(marketConfig) {
 	return marketConfig.isOpen
-		? 'public, max-age=0, must-revalidate'
+		? 'public, max-age=30'
 		: 'public, max-age=300';
 }
 
@@ -212,12 +241,18 @@ async function loadTickerSymbols(env) {
 }
 
 // ----------------------------------------------------------------------------
-// CRON: SNAPSHOT SELURUH EMITEN KE KV (SETIAP 3 MENIT)
+// CRON: SNAPSHOT SELURUH EMITEN KE KV
 // ----------------------------------------------------------------------------
 
 async function runScheduledRefresh(env, force = false) {
+	if (!env.STOCK_KV) return;
 	const marketConfig = getMarketSessionConfig();
-	if (!env.STOCK_KV || (!force && !marketConfig.inCronWindow)) return;
+
+	// Di luar jam cron hanya berjalan jika dipaksa (cron penutupan) atau snapshot belum pernah ada
+	if (!force && !marketConfig.inCronWindow) {
+		const existingIndex = await env.STOCK_KV.get('index:v1', 'text');
+		if (existingIndex) return;
+	}
 
 	const symbols = await loadTickerSymbols(env);
 	if (symbols.length === 0) return;
@@ -226,7 +261,7 @@ async function runScheduledRefresh(env, force = false) {
 	const indexMap = {};
 	shards.forEach((list, shardNo) => list.forEach(sym => { indexMap[sym] = shardNo; }));
 
-	let usedSubrequests = 4;	// tickers get + (ticker.js fetch) + index put + cadangan
+	let usedSubrequests = 6;	// get index, get/put tickers, fetch ticker.js, put index, cadangan
 	let nextShard = 0;
 
 	async function processShard(shardNo) {
@@ -241,7 +276,7 @@ async function runScheduledRefresh(env, force = false) {
 				const text = await fetchYahooText(sym, DEFAULT_INTERVAL, DEFAULT_RANGE, false);
 				if (text.includes('"result":[')) parts.push(`${JSON.stringify(sym)}:${text}`);
 			} catch {
-				// Emiten gagal dilewati; pengguna akan memicu fetch live untuk emiten ini
+				// Emiten gagal dilewati; akan diambil live saat pengguna mencarinya
 			}
 		}));
 
@@ -262,14 +297,14 @@ async function runScheduledRefresh(env, force = false) {
 }
 
 // ----------------------------------------------------------------------------
-// BACA SNAPSHOT KV
+// BACA DATA TERSIMPAN (SHARD CRON + KEY PER EMITEN HASIL PENCARIAN)
 // ----------------------------------------------------------------------------
 
 async function loadIndex(env) {
 	if (indexMemory && Date.now() - indexMemory.at < INDEX_MEMORY_MS) return indexMemory.value;
 	let value = null;
 	try {
-		value = await env.STOCK_KV.get('index:v1', 'json');
+		value = await env.STOCK_KV.get('index:v1', { type: 'json', cacheTtl: 60 });
 	} catch {
 		value = null;
 	}
@@ -277,101 +312,130 @@ async function loadIndex(env) {
 	return value;
 }
 
-function loadShard(env, shardNo) {
-	const key = `shard:${shardNo}`;
-	const hit = shardMemory.get(key);
-	if (hit && Date.now() - hit.at < SHARD_MEMORY_MS) return hit.promise;
+// Baca key KV dengan memo singkat agar request kembar tidak membaca KV berulang
+function readKvJson(env, key) {
+	const hit = kvMemory.get(key);
+	if (hit && Date.now() - hit.at < KV_MEMORY_MS) return hit.promise;
 
+	if (kvMemory.size > 200) kvMemory.delete(kvMemory.keys().next().value);
 	const promise = env.STOCK_KV.get(key, 'json').catch(() => null);
-	shardMemory.set(key, { at: Date.now(), promise });
+	kvMemory.set(key, { at: Date.now(), promise });
 	return promise;
 }
 
-async function getSymbolFromSnapshot(env, symbol, maxAgeMs) {
+// Ambil data emiten terbaru dari shard cron atau key per emiten, pilih yang paling baru
+async function getStoredSymbol(env, symbol, marketConfig) {
 	if (!env.STOCK_KV) return null;
+
+	let best = null;
 	const index = await loadIndex(env);
 	const shardNo = index && index.map ? index.map[symbol] : undefined;
-	if (shardNo === undefined) return null;
 
-	const shard = await loadShard(env, shardNo);
-	if (!shard || !shard.d || Date.now() - shard.t > maxAgeMs) return null;
-	return shard.d[symbol] || null;
+	if (shardNo !== undefined) {
+		const shard = await readKvJson(env, `shard:${shardNo}`);
+		if (shard && shard.d && shard.d[symbol]) best = { data: shard.d[symbol], t: shard.t };
+	}
+
+	if (!best || !isEntryFresh(best.t, marketConfig)) {
+		const single = await readKvJson(env, `sym:${symbol}`);
+		if (single && single.d && (!best || single.t > best.t)) best = { data: single.d, t: single.t };
+	}
+	return best;
 }
 
 // ----------------------------------------------------------------------------
-// PIPELINE DATA 1 EMITEN: Memory -> Snapshot KV -> Edge Cache -> Live Fetch
+// PIPELINE DATA 1 EMITEN: Memory -> KV -> (Cache Instan + Refresh Latar Belakang) -> Edge -> Live
 // ----------------------------------------------------------------------------
+
+function edgeKeyFor(workerOrigin, symbol, interval, range) {
+	return new Request(`${workerOrigin}/__cache/v5?symbol=${encodeURIComponent(symbol)}&interval=${interval}&range=${range}`, { method: 'GET' });
+}
+
+// Refresh 1 emiten dengan penggabungan request kembar
+function refreshOnce(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig, env, ctx) {
+	if (inFlightRequests.has(cacheKeyId)) return inFlightRequests.get(cacheKeyId);
+
+	const promise = refreshAndStoreData(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig, env, ctx)
+		.finally(() => inFlightRequests.delete(cacheKeyId));
+	inFlightRequests.set(cacheKeyId, promise);
+	return promise;
+}
 
 async function getTickerData(symbol, interval, range, workerOrigin, ctx, marketConfig, forceFresh, env) {
 	const cacheKeyId = `${symbol}:${interval}:${range}`;
 	const now = Date.now();
-	const freshMs = marketConfig.freshSeconds * 1000;
-	const maxAgeMs = freshMs + (marketConfig.graceSeconds * 1000);
+	const memoryTtlMs = marketConfig.edgeSeconds * 1000;
 	const isDefaultSeries = interval === DEFAULT_INTERVAL && range === DEFAULT_RANGE;
 
 	if (!forceFresh) {
 		// 1. In-Memory (isolate)
 		const memEntry = memoryCache.get(cacheKeyId);
 		if (memEntry) {
-			if (now - memEntry.timestamp < freshMs) {
+			if (now - memEntry.timestamp < memoryTtlMs) {
 				return { data: memEntry.data, cacheStatus: 'HIT-MEMORY' };
 			}
 			memoryCache.delete(cacheKeyId);
 		}
 
-		// 2. Snapshot KV hasil cron 3 menit (hanya seri default 15m / 1mo)
+		// 2. Data tersimpan di Cloudflare KV (hanya seri default 15m / 1mo)
 		if (isDefaultSeries) {
-			const snapshot = await getSymbolFromSnapshot(env, symbol, maxAgeMs);
-			if (snapshot) {
-				memoryCache.set(cacheKeyId, { timestamp: now, data: snapshot });
-				return { data: snapshot, cacheStatus: 'HIT-SNAPSHOT' };
+			const stored = await getStoredSymbol(env, symbol, marketConfig);
+			if (stored) {
+				if (isEntryFresh(stored.t, marketConfig)) {
+					memoryCache.set(cacheKeyId, { timestamp: now, data: stored.data });
+					return { data: stored.data, cacheStatus: 'HIT-SNAPSHOT' };
+				}
+				if (isStaleServable(stored.t, marketConfig)) {
+					// Cache instan: tampilkan dulu, lalu Worker mengambil data terbaru agar pencarian berikutnya sudah update
+					ctx.waitUntil(refreshOnce(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig, env, ctx).catch(() => {}));
+					return { data: stored.data, cacheStatus: 'STALE-INSTANT' };
+				}
 			}
 		}
 
-		// 3. Edge Cache (untuk interval/range non-default)
-		const cache = caches.default;
-		const edgeCacheKey = new Request(`${workerOrigin}/__cache/v4?symbol=${encodeURIComponent(symbol)}&interval=${interval}&range=${range}`, { method: 'GET' });
-		const edgeRes = await cache.match(edgeCacheKey);
+		// 3. Edge Cache (cache instan untuk chart interval/range lain)
+		const edgeRes = await caches.default.match(edgeKeyFor(workerOrigin, symbol, interval, range));
 		if (edgeRes) {
 			const data = await edgeRes.json();
 			memoryCache.set(cacheKeyId, { timestamp: now, data });
+			if (isDefaultSeries) {
+				ctx.waitUntil(refreshOnce(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig, env, ctx).catch(() => {}));
+			}
 			return { data, cacheStatus: 'HIT-EDGE' };
 		}
 	}
 
-	// 4. Live fetch + request coalescing
-	if (inFlightRequests.has(cacheKeyId)) {
-		const data = await inFlightRequests.get(cacheKeyId);
-		return { data, cacheStatus: 'COALESCED' };
-	}
-
-	const fetchPromise = refreshAndStoreData(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig);
-	inFlightRequests.set(cacheKeyId, fetchPromise);
-
-	try {
-		const data = await fetchPromise;
-		return { data, cacheStatus: forceFresh ? 'BYPASS-REFRESH' : 'MISS-LIVE' };
-	} finally {
-		inFlightRequests.delete(cacheKeyId);
-	}
+	// 4. Belum ada data sama sekali: ambil live (otomatis disimpan ke KV untuk pencarian berikutnya)
+	const data = await refreshOnce(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig, env, ctx);
+	return { data, cacheStatus: forceFresh ? 'BYPASS-REFRESH' : 'MISS-LIVE' };
 }
 
-async function refreshAndStoreData(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig) {
+// Ambil data baru dari Yahoo, simpan ke Memory, Edge Cache, dan KV per emiten (tanpa menunda respons)
+async function refreshAndStoreData(symbol, interval, range, workerOrigin, cacheKeyId, marketConfig, env, ctx) {
 	const data = await fetchFromYahooWithFailover(symbol, interval, range);
+	const storedAt = Date.now();
 
 	if (memoryCache.size > 1500) {
 		memoryCache.delete(memoryCache.keys().next().value);
 	}
-	memoryCache.set(cacheKeyId, { timestamp: Date.now(), data });
+	memoryCache.set(cacheKeyId, { timestamp: storedAt, data });
 
-	const edgeCacheKey = new Request(`${workerOrigin}/__cache/v4?symbol=${encodeURIComponent(symbol)}&interval=${interval}&range=${range}`, { method: 'GET' });
-	await caches.default.put(edgeCacheKey, new Response(JSON.stringify(data), {
-		status: 200,
-		headers: {
-			'Content-Type': 'application/json',
-			'Cache-Control': `public, max-age=${marketConfig.freshSeconds}, s-maxage=${marketConfig.freshSeconds}`
-		}
-	}));
+	ctx.waitUntil(caches.default.put(
+		edgeKeyFor(workerOrigin, symbol, interval, range),
+		new Response(JSON.stringify(data), {
+			status: 200,
+			headers: {
+				'Content-Type': 'application/json',
+				'Cache-Control': `public, max-age=${marketConfig.edgeSeconds}, s-maxage=${marketConfig.edgeSeconds}`
+			}
+		})
+	).catch(() => {}));
+
+	if (env.STOCK_KV && interval === DEFAULT_INTERVAL && range === DEFAULT_RANGE) {
+		const singleKey = `sym:${symbol}`;
+		kvMemory.delete(singleKey);
+		ctx.waitUntil(env.STOCK_KV.put(singleKey, JSON.stringify({ t: storedAt, d: data }), { expirationTtl: KV_TTL_SECONDS }).catch(() => {}));
+	}
 	return data;
 }
 
@@ -437,7 +501,7 @@ export default {
 					try {
 						const res = await getTickerData(sym, interval, range, url.origin, ctx, marketConfig, forceFresh, env);
 						results[sym] = res.data;
-						if (res.cacheStatus.startsWith('HIT') || res.cacheStatus === 'COALESCED') hitCount++;
+						if (res.cacheStatus.startsWith('HIT')) hitCount++;
 					} catch (err) {
 						results[sym] = { error: err.message };
 					}
@@ -447,7 +511,7 @@ export default {
 			return new Response(JSON.stringify({
 				status: 'ok',
 				marketSession: marketConfig.session,
-				cacheTtlSeconds: marketConfig.freshSeconds,
+				cacheTtlSeconds: marketConfig.edgeSeconds,
 				count: uniqueSymbols.length,
 				results
 			}), {
@@ -490,6 +554,6 @@ export default {
 
 	// Dipanggil otomatis oleh Cron Trigger (tanpa perlu dipicu pengguna)
 	async scheduled(event, env, ctx) {
-		ctx.waitUntil(runScheduledRefresh(env));
+		ctx.waitUntil(runScheduledRefresh(env, event.cron === CLOSING_CRON));
 	}
 };
