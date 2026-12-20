@@ -13722,24 +13722,18 @@ function loadDeviceSystemInfo() {
 // 28. BACKGROUND AUTO-CACHE, ARSIP KODE & INISIALISASI UTAMA APLIKASI
 // ==========================================
 // Komentar: Menjalankan proses Start background auto cache.
-// Komentar: Menjalankan proses Start background auto cache.
 function startBackgroundAutoCache() {
 	const THREE_MINUTES = 3 * 60 * 1000;
 	const INITIAL_DELAY_MS = 4000;			// Beri waktu render awal selesai sebelum proses latar belakang berjalan
+	const RADAR_REFRESH_EVERY_RUNS = 3;		// 0 = radar TIDAK diambil di latar belakang (data sudah dikumpulkan server). Isi 3 = tiap 9 menit.
 	let isRunning = false;
-	let closedMarketRunDone = false;
+	let runCount = 0;
 
-	// Komentar: Fungsi untuk Menjalankan background mengambil data.
-	const runBackgroundFetch = () => {
-		if (!window.Worker || isRunning) return;
-
-		const marketOpen = isMarketOpen();
-		// Komentar: Di luar jam bursa data tidak berubah, cukup isi cache yang kosong satu kali per sesi.
-		if (!marketOpen && closedMarketRunDone) return;
-
-		// Komentar: Saham prioritas (saham aktif & alert harga) selalu diperbarui saat bursa buka.
+	// Komentar: Mengumpulkan saham prioritas: saham aktif, saham beralert harga, dan posisi paper trading.
+	const collectPriorityTickers = () => {
 		const priorityTickers = new Set();
-		if (typeof currentTicker !== 'undefined') priorityTickers.add(currentTicker);
+		if (typeof currentTicker !== 'undefined' && currentTicker) priorityTickers.add(currentTicker);
+
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);
 			if (key && key.startsWith('alerts_')) {
@@ -13751,18 +13745,40 @@ function startBackgroundAutoCache() {
 			}
 		}
 
-		// Komentar: Hanya emiten yang cache-nya kosong / kedaluwarsa yang diambil ulang.
+		try {
+			const account = getPaperAccount();
+			if (account && Array.isArray(account.portfolio)) {
+				account.portfolio.forEach(item => {
+					if (item && item.ticker) priorityTickers.add(item.ticker);
+				});
+			}
+		} catch(err) {}
+
+		return priorityTickers;
+	};
+
+	// Komentar: Fungsi untuk Menjalankan background mengambil data.
+	const runBackgroundFetch = () => {
+		if (!window.Worker || isRunning) return;
+
+		const marketOpen = isMarketOpen();
+		runCount++;
+
+		// Komentar: Saham prioritas diperbarui tiap 3 menit saat bursa buka; di luar jam bursa hanya jika cache kosong.
 		const targets = new Set();
-		priorityTickers.forEach(t => {
+		collectPriorityTickers().forEach(t => {
 			if (marketOpen || !getCachedStockData(t)) targets.add(t);
 		});
-		if (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist)) {
-			uniqueRadarWatchlist.forEach(t => {
-				if (!getCachedStockData(t)) targets.add(t);
-			});
+
+		// Komentar: Radar opsional. Server Cloudflare sudah mengumpulkan semua emiten, jadi default dimatikan.
+		if (marketOpen && RADAR_REFRESH_EVERY_RUNS > 0 && !document.hidden && runCount % RADAR_REFRESH_EVERY_RUNS === 0) {
+			if (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist)) {
+				uniqueRadarWatchlist.forEach(t => {
+					if (!getCachedStockData(t)) targets.add(t);
+				});
+			}
 		}
 
-		if (!marketOpen) closedMarketRunDone = true;
 		if (targets.size === 0) return;
 
 		isRunning = true;
