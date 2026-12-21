@@ -1,6 +1,6 @@
 self.addEventListener('message', async function(e) {
 	const { tickers } = e.data;
-	const WORKER_URL = 'https://stockid-api.accespy-mail.workers.dev';
+	const WORKER_URL = 'https://stockid.accespy-mail.workers.dev';
 
 	const BATCH_SIZE = 15;				// Sesuai batas MAX_BATCH_SYMBOLS di Cloudflare Worker
 	const BATCH_DELAY_MS = 300;			// Jeda antar batch agar tidak membanjiri browser

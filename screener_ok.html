@@ -3070,7 +3070,7 @@
 		<!-- Script Fitur Watchlist Pantauan & Riwayat Simpan (Self-Contained & Terintegrasi AI Signal) -->
 		<script>
 			(function () {
-				const SWL_WORKER = typeof WORKER_URL !== "undefined" ? WORKER_URL : "https://stockid-api.accespy-mail.workers.dev";
+				const SWL_WORKER = typeof WORKER_URL !== "undefined" ? WORKER_URL : "https://stockid.accespy-mail.workers.dev";
 				const SWL_CACHE_KEY = "stockid_smart_watchlist_v4";
 				const SWL_SHOWN_KEY = "stockid_smart_watchlist_shown_v2";
 				const SWL_RAW_PREFIX = "swl_raw_chart_v2_";
@@ -5020,8 +5020,8 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 				<i class="fa-solid fa-table-columns text-xl text-slate-500 transition-transform group-hover:rotate-12"></i>
 			</button>-->
 			<!-- Tombol Whale Detector Modal (Eksisting) -->
-			<button type="button" class="animate-float group z-40 flex cursor-pointer items-center justify-center rounded-full border border-fuchsia-300/40 bg-gradient-to-tr from-fuchsia-500 to-purple-400 p-3.5 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.4)] transition hover:scale-110 active:scale-95" title="Whale Detector Radar" onclick="toggleWhaleModal()">
-				<i class="fa-solid fa-satellite-dish text-xl text-slate-300 transition-transform group-hover:rotate-12"></i>
+			<button type="button" class="animate-float group z-40 flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-fuchsia-300/30 bg-gradient-to-tr from-fuchsia-500 to-purple-400 text-slate-100 shadow-md shadow-fuchsia-950/40 transition hover:scale-105 active:scale-95" title="Whale Detector Radar" aria-label="Buka Whale Detector Radar" onclick="toggleWhaleModal()">
+				<i class="fa-solid fa-satellite-dish text-lg leading-none transition-transform group-hover:rotate-12"></i>
 			</button>
 		</div>
 
@@ -5125,13 +5125,13 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 
 		<!-- 4.7 Modal Whale Detector Radar (Smart Money Scanner) -->
 		<!-- Komentar: Overlay pemindai jejak akumulasi bandar (Smart Money) berdasarkan anomali lonjakan volume dan valuasi transaksi besar. -->
-		<div id="whaleModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center bg-slate-950/90 p-4 opacity-0 backdrop-blur-md transition-opacity duration-300">
-			<div id="whaleModalContent" class="flex max-h-[90vh] w-full max-w-4xl scale-95 transform flex-col overflow-hidden rounded-2xl border border-fuchsia-500/20 bg-slate-900/95 shadow-[0_0_50px_rgba(192,38,211,0.15)] transition-transform duration-300 ease-out">
+		<div id="whaleModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center bg-slate-950/90 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300">
+			<div id="whaleModalContent" class="flex max-h-[90vh] w-full max-w-4xl scale-95 transform flex-col overflow-hidden rounded-2xl border border-fuchsia-500/20 bg-slate-900/95 shadow-xl transition-transform duration-300 ease-out">
 				<!-- Modal Header -->
 				<div class="flex items-center justify-between border-b border-fuchsia-500/20 bg-gradient-to-r from-slate-900 via-fuchsia-950/20 to-slate-900 px-5 py-4 lg:px-6 lg:py-5">
 					<div class="flex items-center gap-4">
-						<div class="rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/10 p-2.5 shadow-[0_0_15px_rgba(192,38,211,0.2)]">
-							<i class="fa-solid fa-satellite-dish text-base animate-pulse text-fuchsia-400 lg:text-xl"></i>
+						<div class="flex h-11 w-11 items-center justify-center rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10">
+							<i class="fa-solid fa-satellite-dish text-base text-fuchsia-400 lg:text-lg"></i>
 						</div>
 						<div>
 							<h3 class="bg-gradient-to-r from-white to-fuchsia-200 bg-clip-text text-base font-extrabold tracking-tight text-transparent lg:text-lg">Whale Detector Radar</h3>
@@ -5151,7 +5151,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 								<strong class="text-fuchsia-400">Parameter Pemindaian AI:</strong> Mencari jejak institusi melalui anomali lonjakan volume &amp; valuasi ekstrim yang disertai kenaikan harga bertahap (akumulasi senyap) untuk meminimalisir risiko <i class="text-fuchsia-300">Fake Breakout</i>.
 							</div>
 						</div>
-						<button id="btnScanWhales" type="button" class="group flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-fuchsia-400/50 bg-gradient-to-r from-fuchsia-700 to-purple-600 px-6 py-3 text-xs font-bold text-slate-200 shadow-[0_0_20px_rgba(192,38,211,0.3)] transition-all hover:from-fuchsia-600 hover:to-purple-500 hover:shadow-[0_0_30px_rgba(192,38,211,0.5)] md:w-auto lg:text-sm" onclick="scanWhalesData()">
+						<button id="btnScanWhales" type="button" class="group flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-fuchsia-400/50 bg-gradient-to-r from-fuchsia-700 to-purple-600 px-6 py-3 text-xs font-bold text-slate-200 transition-colors hover:from-fuchsia-600 hover:to-purple-500 md:w-auto lg:text-sm" onclick="scanWhalesData()">
 							<i class="fa-solid fa-water text-sm group-hover:animate-bounce"></i>
 							<span>Pindai Whales Sekarang</span>
 						</button>
