@@ -13750,7 +13750,7 @@ function loadDeviceSystemInfo() {
 function startBackgroundAutoCache() {
 	const THREE_MINUTES = 3 * 60 * 1000;
 	const INITIAL_DELAY_MS = 4000;			// Beri waktu render awal selesai sebelum proses latar belakang berjalan
-	const RADAR_REFRESH_EVERY_RUNS = 3;		// 0 = radar TIDAK diambil di latar belakang (data sudah dikumpulkan server). Isi 3 = tiap 9 menit.
+	const RADAR_REFRESH_EVERY_RUNS = 0;		// 0 = radar TIDAK diambil di latar belakang (data sudah dikumpulkan server). Isi 3 = tiap 9 menit.
 	let isRunning = false;
 	let runCount = 0;
 
