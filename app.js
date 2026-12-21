@@ -3841,16 +3841,10 @@ function buildAIScenarioTree({ price, sup1, sup2, res1, tp2, sl }) {
 
 	const paths = ends.map((item, index) => {
 		const d = `M${startX} ${startY.toFixed(1)} C${startX + 80} ${startY.toFixed(1)} ${endX - 80} ${item.y.toFixed(1)} ${endX} ${item.y.toFixed(1)}`;
-		// Komentar: Kilatan berupa titik bulat yang meluncur halus (easing) di sepanjang garis, tanpa filter drop-shadow agar ringan.
-		const flashDur = '3.4s';
-		const flashBegin = `${(index * 0.5).toFixed(1)}s`;
 		const flash = useMotion
-			? `<g opacity="0">
-				<animateMotion path="${d}" dur="${flashDur}" begin="${flashBegin}" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines="0.45 0 0.2 1"></animateMotion>
-				<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="${flashDur}" begin="${flashBegin}" repeatCount="indefinite"></animate>
-				<circle r="5" fill="${item.color}" fill-opacity="0.18"></circle>
-				<circle r="2.6" fill="${item.color}"></circle>
-			</g>`
+			? `<path d="${d}" pathLength="100" fill="none" stroke="${item.color}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="12 88" stroke-dashoffset="12" style="filter:drop-shadow(0 0 4px ${item.color})">
+				<animate attributeName="stroke-dashoffset" from="12" to="-100" dur="3s" begin="${(index * 0.5).toFixed(1)}s" repeatCount="indefinite"></animate>
+			</path>`
 			: '';
 		const label = [item.tag, item.title].filter(Boolean).join(' ');
 
@@ -7481,13 +7475,11 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 					<span class="w-6 shrink-0 text-center text-[11px] font-extrabold text-slate-500">#${rank}</span>
 					${buildStockLogoHtml(stock.ticker, 'h-10 w-10')}
 					<div class="min-w-0">
-						<div class="flex flex-wrap items-center gap-2">
-							<span class="text-sm font-extrabold tracking-tight text-slate-200 lg:text-base">$${stock.ticker}</span>
-							<span class="rounded-md border border-blue-500/25 bg-blue-500/10 px-2 py-0.5 text-xs font-bold text-blue-400">Rp ${Number(stock.price || 0).toLocaleString('id-ID')}</span>
-						</div>
-						<div class="mt-1 text-[10px] text-slate-300">
-							Perubahan: <strong class="${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</strong>
-						</div>
+						<span class="block text-sm font-extrabold text-slate-200 lg:text-base">$${stock.ticker}</span>
+						<span class="block truncate text-[11px] text-slate-300">
+							Rp ${Number(stock.price || 0).toLocaleString('id-ID')}
+							<span class="font-bold ${change >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${change >= 0 ? '+' : ''}${change.toFixed(2)}%)</span>
+						</span>
 					</div>
 				</div>
 				<span class="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${theme.badge}">
@@ -12619,13 +12611,13 @@ async function scanWhalesData() {
 			return {
 				tier: 3,
 				tierName: "PAUS KUAT (STRONG WHALE)",
-				tierClass: "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400"
+				tierClass: "bg-fuchsia-500/20 border-fuchsia-500/40 text-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
 			};
 		} else if (vol > 4 && valuasi > 7000000000 && price > ma10) {
 			return {
 				tier: 2,
 				tierName: "PAUS AKUM (ACCUMULATION WHALE)",
-				tierClass: "bg-purple-500/20 border-purple-500/40 text-purple-400"
+				tierClass: "bg-purple-500/20 border-purple-500/40 text-purple-400 shadow-[0_0_10px_rgba(217,70,239,0.2)]"
 			};
 		} else if (vol > 4 && valuasi > 7000000000 && price > ma5) {
 			return {
@@ -12733,73 +12725,56 @@ async function scanWhalesData() {
 				let entryAgresif = fibo.entryHigh;
 				let entryAman = fibo.entryLow;
 
-								// Komentar: Skala indikator Whale (volume relatif & nilai transaksi) beserta labelnya.
-				const volX = Number(item.volRatio) || 0;
-				const valRp = Number(item.currentValuation) || 0;
-				const volLevel = volX >= 15 ? { label: 'Ekstrem', text: 'text-rose-400', bar: 'bg-rose-400' }
-					: volX >= 8 ? { label: 'Tinggi', text: 'text-amber-400', bar: 'bg-amber-400' }
-					: { label: 'Moderat', text: 'text-fuchsia-400', bar: 'bg-fuchsia-400' };
-				const valLevel = valRp >= 50e9 ? { label: 'Raksasa', text: 'text-rose-400', bar: 'bg-rose-400' }
-					: valRp >= 15e9 ? { label: 'Sangat Besar', text: 'text-amber-400', bar: 'bg-amber-400' }
-					: { label: 'Besar', text: 'text-violet-400', bar: 'bg-violet-400' };
-				const volPct = Math.max(6, Math.min(100, (volX / 20) * 100));
-				const valPct = Math.max(6, Math.min(100, (valRp / 60e9) * 100));
-
 				html += `
-					<div class="group relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-4 transition-colors duration-200 hover:border-fuchsia-500/40 lg:p-5">
-						<div class="flex items-start justify-between gap-3">
-							<div class="flex min-w-0 items-center gap-3">
-								<div class="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-700/80 bg-slate-800 p-1">
-									<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" alt="${item.ticker}" class="h-full w-full object-contain" onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[11px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};">
+					<div class="bg-slate-950/40 p-5 rounded-2xl border border-slate-700/50 hover:border-fuchsia-500/50 transition-all duration-300 relative group shadow-lg flex flex-col justify-between overflow-hidden">
+						<div class="absolute -top-20 -right-20 w-40 h-40 bg-fuchsia-500/10 rounded-full blur-3xl group-hover:bg-fuchsia-500/20 transition-colors pointer-events-none"></div>
+						<div class="absolute top-0 right-0 px-3 py-1.5 border-b border-l border-slate-700/60 rounded-bl-xl rounded-tr-2xl text-[9px] lg:text-[10px] font-extrabold uppercase tracking-wider ${item.whaleTierClass} shadow-sm backdrop-blur-sm z-10">
+							${item.whaleTierName}
+						</div>
+						
+						<div class="flex items-start justify-between border-b border-slate-700/60 pb-4 mb-4 mt-1 relative z-10">
+							<div class="flex items-center gap-3.5">
+								<div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden shadow-inner relative shrink-0 p-1">
+									<img src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" alt="${item.ticker}" class="w-full h-full object-contain drop-shadow-sm" onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[12px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};">
 								</div>
-								<div class="min-w-0">
-									<div class="flex flex-wrap items-center gap-2">
-										<span class="text-base font-black leading-none tracking-tight text-slate-200 lg:text-lg">${item.ticker}</span>
-										<span class="rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${item.changePct >= 0 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/30 bg-rose-500/10 text-rose-400'}">${item.changePct >= 0 ? '+' : ''}${item.changePct}%</span>
+								<div class="flex flex-col">
+									<div class="flex items-center gap-2.5">
+										<span class="font-black text-slate-200 text-lg lg:text-xl tracking-tight leading-none">${item.ticker}</span>
+										<span class="text-[10px] lg:text-[11px] ${item.changePct >= 0 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-rose-400 bg-rose-500/10 border-rose-500/30'} px-2 py-0.5 rounded-md border font-bold shadow-sm">
+											${item.changePct >= 0 ? '+' : ''}${item.changePct}%
+										</span>
 									</div>
-									<span class="mt-1 block text-[11px] text-slate-300">Rp <strong class="text-blue-400">${price.toLocaleString('id-ID')}</strong></span>
+									<div class="flex items-center gap-2 mt-1.5 text-[10px] lg:text-xs">
+										<span class="text-slate-300">Harga: <strong class="text-blue-400">Rp ${price.toLocaleString('id-ID')}</strong></span>
+										<span class="w-1 h-1 rounded-full bg-slate-600 shrink-0"></span>
+										<span class="text-slate-300">Vol: <strong class="text-fuchsia-400">${item.volRatio}x</strong></span>
+									</div>
 								</div>
-							</div>
-							<span class="shrink-0 rounded-full border px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wide lg:text-[10px] ${item.whaleTierClass}">${item.whaleTierName}</span>
-						</div>
-
-						<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-							<div>
-								<div class="mb-1.5 flex items-center justify-between gap-2 text-[10px]">
-									<span class="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-wave-square text-[11px] text-fuchsia-400"></i>Volume Whale</span>
-									<span class="font-extrabold ${volLevel.text}">${volLevel.label} &bull; ${volX}x</span>
-								</div>
-								<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
-									<div class="h-full rounded-full ${volLevel.bar}" style="width:${volPct}%"></div>
-								</div>
-								<span class="mt-1 block text-right text-[10px] text-slate-300">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
-							</div>
-							<div>
-								<div class="mb-1.5 flex items-center justify-between gap-2 text-[10px]">
-									<span class="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-coins text-[11px] text-violet-400"></i>Valuasi Whale</span>
-									<span class="font-extrabold ${valLevel.text}">${valLevel.label}</span>
-								</div>
-								<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
-									<div class="h-full rounded-full ${valLevel.bar}" style="width:${valPct}%"></div>
-								</div>
-								<span class="mt-1 block text-right text-[10px] text-slate-300">${formatValuationIDR(valRp)}</span>
 							</div>
 						</div>
-
-						<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-xs">
-							<div class="flex flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/40 p-2.5">
-								<span class="mb-1 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-wider text-slate-400"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i>Entry Agresif</span>
-								<span class="truncate text-xs font-bold text-amber-400">Rp ${entryAman.toLocaleString('id-ID')} - ${entryAgresif.toLocaleString('id-ID')}</span>
+						
+						<div class="grid grid-cols-2 gap-3 text-[10px] lg:text-xs relative z-10">
+							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-crosshairs text-[11px] text-amber-400"></i> Entry Agresif</span>
+								<span class="font-bold text-amber-400 text-xs truncate">Rp ${entryAman.toLocaleString('id-ID')} - ${entryAgresif.toLocaleString('id-ID')}</span>
 							</div>
-							<div class="flex flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/40 p-2.5">
-								<span class="mb-1 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-wider text-slate-400"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i>AVG Bandar</span>
-								<span class="truncate text-xs font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
+							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> AVG Bandar</span>
+								<span class="font-bold text-blue-400 text-xs truncate">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
+							</div>
+							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-wave-square text-[11px] text-fuchsia-400"></i> Total Volume (Lot)</span>
+								<span class="font-bold text-fuchsia-400 text-xs truncate">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
+							</div>
+							<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 flex flex-col justify-center">
+								<span class="text-slate-300 font-medium uppercase tracking-wider text-[9px] mb-1 flex items-center gap-1.5"><i class="fa-solid fa-coins text-[11px] text-violet-400"></i> Total Valuasi</span>
+								<span class="font-bold text-violet-400 text-xs truncate">${formatValuationIDR(item.currentValuation)}</span>
 							</div>
 						</div>
-
-						<button onclick="selectTickerFromRadar('${item.ticker}'); toggleWhaleModal();" class="group mt-auto flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/70 py-2.5 text-[10px] font-bold text-slate-200 transition-colors duration-200 hover:border-fuchsia-500 hover:bg-fuchsia-600 lg:text-xs">
+						
+						<button onclick="selectTickerFromRadar('${item.ticker}'); toggleWhaleModal();" class="mt-4 w-full bg-slate-800/80 hover:bg-fuchsia-600 text-slate-200 hover:text-slate-200 font-bold text-[10px] lg:text-xs py-3 rounded-xl border border-slate-700 hover:border-fuchsia-500 transition-all duration-300 flex items-center justify-center gap-2 group relative z-10 shadow-sm">
 							<span>Buka Chart & Detail AI</span>
-							<i class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1"></i>
+							<i class="fa-solid fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
 						</button>
 					</div>
 				`;
@@ -13750,7 +13725,7 @@ function loadDeviceSystemInfo() {
 function startBackgroundAutoCache() {
 	const THREE_MINUTES = 3 * 60 * 1000;
 	const INITIAL_DELAY_MS = 4000;			// Beri waktu render awal selesai sebelum proses latar belakang berjalan
-	const RADAR_REFRESH_EVERY_RUNS = 0;		// 0 = radar TIDAK diambil di latar belakang (data sudah dikumpulkan server). Isi 3 = tiap 9 menit.
+	const RADAR_REFRESH_EVERY_RUNS = 3;		// 0 = radar TIDAK diambil di latar belakang (data sudah dikumpulkan server). Isi 3 = tiap 9 menit.
 	let isRunning = false;
 	let runCount = 0;
 
