@@ -6137,15 +6137,15 @@ function renderRadarItems(dataList) {
 			statusSignal = '<i class="fa-solid fa-wave-square text-xs inline"></i> Curi Start (Whale Acc)';
 			statusClass = "from-fuchsia-600/30 to-fuchsia-500/10 border-fuchsia-500/30 text-fuchsia-400";
 			alasanTeknikal = `<strong>Anomali Volume Terdeteksi!</strong> Harga berada diatas MA5 dan saham baru naik tipis (<strong>+${changePct}%</strong>), tapi volume hari ini sudah mencapai <strong>${(item.volRatio * 100).toFixed(0)}%</strong> dari total volume seharian kemarin. Bandar terindikasi sedang kumpulin barang.`;
-		} else if (changePct > 0 && changePct < 10 && item.ma5 > item.ma20 && item.price >= item.ma5) {
+		} else if (changePct > 0 && changePct < 10 && item.volRatio >= (targetRasio * 1) && item.ma5 > item.ma20 && item.price >= item.ma5) {
 			statusSignal = '<i class="fa-solid fa-rocket text-xs inline"></i> Golden Cross Setup';
 			statusClass = "from-yellow-600/30 to-amber-500/10 border-yellow-500/30 text-yellow-400";
 			alasanTeknikal = `Sinyal perpotongan garis MA5 melintasi naik MA10/MA20 (*Golden Cross*). Pola pembalikan arah berpotensi terbentuk.`;
-		} else if (changePct > 4 && item.volRatio < (targetRasio * 1)) {
+		} else if (changePct > 5 && item.volRatio < (targetRasio * 1)) {
 			statusSignal = '<i class="fa-solid fa-triangle-exclamation text-xs inline"></i> Jebakan Batman (Fake Breakout)';
 			statusClass = "from-rose-600/30 to-rose-500/10 border-rose-500/30 text-rose-400";
 			alasanTeknikal = `<strong>Waspada!</strong> Harga naik sangat tinggi (<strong>+${changePct}%</strong>) namun tidak didukung oleh volume yang kuat (Hanya <strong>${(item.volRatio * 100).toFixed(0)}%</strong> dari volume kemarin). Kenaikan ini rawan dibanting. Hati-hati FOMO!`;
-		} else if (changePct > 1 && item.volRatio >= (targetRasio * 3)) {
+		} else if (changePct > 3 && item.volRatio >= (targetRasio * 4)) {
 			statusSignal = '<i class="fa-solid fa-bolt text-xs inline"></i> Volume Accumulation';
 			statusClass = "from-blue-600/30 to-blue-500/10 border-blue-500/30 text-blue-400";
 			alasanTeknikal = `Terjadi akumulasi volume transaksi hingga <strong>${(item.volRatio * 100).toFixed(0)}% dari total volume kemarin</strong>. Mengindikasikan partisipasi modal besar di pasar.`;
@@ -12108,6 +12108,7 @@ function renderSectorHeatmap() {
 const MACRO_WORKER_URL = 'https://stockid.accespy-mail.workers.dev';
 
 // Komentar: Konfigurasi grup Live Macro. Kurs rupiah dihitung dari pasangan USD (cross) karena simbol XXXIDR=X sering tidak tersedia.
+// Komentar: Konfigurasi grup Live Macro. Kurs rupiah dihitung dari pasangan USD (cross) karena simbol XXXIDR=X sering tidak tersedia.
 const MACRO_GROUPS = [
 	{
 		title: 'Kurs Rupiah',
@@ -12126,7 +12127,7 @@ const MACRO_GROUPS = [
 		]
 	},
 	{
-		title: 'Komoditas',
+		title: 'Komoditas Energi & Logam',
 		icon: 'fa-solid fa-gem',
 		accent: 'text-amber-400',
 		locale: 'en-US',
@@ -12134,11 +12135,33 @@ const MACRO_GROUPS = [
 			{ id: 'GC=F', name: 'Emas', sub: 'Gold / oz', icon: 'fa-solid fa-coins', prefix: '$', decimals: 2 },
 			{ id: 'SI=F', name: 'Perak', sub: 'Silver / oz', icon: 'fa-solid fa-ring', prefix: '$', decimals: 2 },
 			{ id: 'PL=F', name: 'Platinum', sub: 'Platinum / oz', icon: 'fa-solid fa-gem', prefix: '$', decimals: 2 },
+			{ id: 'PA=F', name: 'Paladium', sub: 'Palladium / oz', icon: 'fa-solid fa-gem', prefix: '$', decimals: 2 },
 			{ id: 'HG=F', name: 'Tembaga', sub: 'Copper / lb', icon: 'fa-solid fa-microchip', prefix: '$', decimals: 3 },
+			{ id: 'ALI=F', name: 'Aluminium', sub: 'Aluminum / ton', icon: 'fa-solid fa-cubes', prefix: '$', decimals: 2 },
 			{ id: 'CL=F', name: 'Minyak WTI', sub: 'Crude Oil / bbl', icon: 'fa-solid fa-droplet', prefix: '$', decimals: 2 },
 			{ id: 'BZ=F', name: 'Minyak Brent', sub: 'Brent Oil / bbl', icon: 'fa-solid fa-oil-can', prefix: '$', decimals: 2 },
 			{ id: 'NG=F', name: 'Gas Alam', sub: 'Natural Gas', icon: 'fa-solid fa-fire-flame-curved', prefix: '$', decimals: 3 },
+			{ id: 'HO=F', name: 'Minyak Pemanas', sub: 'Heating Oil / gal', icon: 'fa-solid fa-temperature-high', prefix: '$', decimals: 3 },
+			{ id: 'RB=F', name: 'Bensin RBOB', sub: 'Gasoline / gal', icon: 'fa-solid fa-gas-pump', prefix: '$', decimals: 3 },
 			{ id: 'MTF=F', alts: ['NCF=F'], name: 'Batubara', sub: 'Newcastle / ton', icon: 'fa-solid fa-industry', prefix: '$', decimals: 2 }
+		]
+	},
+	{
+		title: 'Barang Baku & Pertanian',
+		icon: 'fa-solid fa-wheat-awn',
+		accent: 'text-lime-400',
+		locale: 'en-US',
+		items: [
+			{ id: 'ZC=F', name: 'Jagung', sub: 'Corn / US cent per bushel', icon: 'fa-solid fa-wheat-awn', prefix: '', decimals: 2 },
+			{ id: 'ZW=F', name: 'Gandum', sub: 'Wheat / US cent per bushel', icon: 'fa-solid fa-wheat-awn', prefix: '', decimals: 2 },
+			{ id: 'ZS=F', name: 'Kedelai', sub: 'Soybean / US cent per bushel', icon: 'fa-solid fa-seedling', prefix: '', decimals: 2 },
+			{ id: 'ZL=F', name: 'Minyak Kedelai', sub: 'Soybean Oil / US cent per lb', icon: 'fa-solid fa-droplet', prefix: '', decimals: 2 },
+			{ id: 'ZM=F', name: 'Bungkil Kedelai', sub: 'Soybean Meal / short ton', icon: 'fa-solid fa-seedling', prefix: '$', decimals: 2 },
+			{ id: 'SB=F', name: 'Gula', sub: 'Sugar / US cent per lb', icon: 'fa-solid fa-cubes', prefix: '', decimals: 2 },
+			{ id: 'KC=F', name: 'Kopi', sub: 'Coffee / US cent per lb', icon: 'fa-solid fa-mug-hot', prefix: '', decimals: 2 },
+			{ id: 'CC=F', name: 'Kakao', sub: 'Cocoa / ton', icon: 'fa-solid fa-cookie-bite', prefix: '$', decimals: 0 },
+			{ id: 'CT=F', name: 'Kapas', sub: 'Cotton / US cent per lb', icon: 'fa-solid fa-shirt', prefix: '', decimals: 2 },
+			{ id: 'ZR=F', name: 'Beras', sub: 'Rough Rice / cwt', icon: 'fa-solid fa-bowl-rice', prefix: '$', decimals: 2 }
 		]
 	},
 	{
@@ -12155,16 +12178,67 @@ const MACRO_GROUPS = [
 		]
 	},
 	{
-		title: 'Indeks & Indikator Makro',
+		title: 'Indeks Indonesia & Indikator Makro',
 		icon: 'fa-solid fa-chart-line',
 		accent: 'text-violet-400',
 		locale: 'en-US',
 		items: [
 			{ id: '^JKSE', name: 'IHSG', sub: 'Indeks Saham Gabungan', icon: 'fa-solid fa-landmark', prefix: '', decimals: 2 },
-			{ id: '^GSPC', name: 'S&P 500', sub: 'Wall Street', icon: 'fa-solid fa-building-columns', prefix: '', decimals: 2 },
 			{ id: '^VIX', name: 'VIX', sub: 'Indeks Ketakutan', icon: 'fa-solid fa-triangle-exclamation', prefix: '', decimals: 2 },
 			{ id: 'DX-Y.NYB', name: 'Indeks Dolar', sub: 'DXY', icon: 'fa-solid fa-dollar-sign', prefix: '', decimals: 2 },
-			{ id: '^TNX', name: 'US Treasury 10Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 }
+			{ id: '^FVX', name: 'US Treasury 5Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 },
+			{ id: '^TNX', name: 'US Treasury 10Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 },
+			{ id: '^TYX', name: 'US Treasury 30Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 }
+		]
+	},
+	{
+		title: 'Indeks Bursa Asia-Pasifik',
+		icon: 'fa-solid fa-earth-asia',
+		accent: 'text-rose-400',
+		locale: 'en-US',
+		items: [
+			{ id: '^N225', name: 'Nikkei 225', sub: 'Jepang', icon: 'fa-solid fa-torii-gate', prefix: '', decimals: 2 },
+			{ id: '^HSI', name: 'Hang Seng', sub: 'Hong Kong', icon: 'fa-solid fa-city', prefix: '', decimals: 2 },
+			{ id: '000001.SS', name: 'Shanghai', sub: 'China (SSE Composite)', icon: 'fa-solid fa-building', prefix: '', decimals: 2 },
+			{ id: '399001.SZ', name: 'Shenzhen', sub: 'China (SZSE Component)', icon: 'fa-solid fa-building', prefix: '', decimals: 2 },
+			{ id: '^KS11', name: 'KOSPI', sub: 'Korea Selatan', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^TWII', name: 'TAIEX', sub: 'Taiwan', icon: 'fa-solid fa-microchip', prefix: '', decimals: 2 },
+			{ id: '^STI', name: 'STI', sub: 'Singapura', icon: 'fa-solid fa-city', prefix: '', decimals: 2 },
+			{ id: '^KLSE', name: 'KLCI', sub: 'Malaysia', icon: 'fa-solid fa-building-columns', prefix: '', decimals: 2 },
+			{ id: '^SET.BK', name: 'SET', sub: 'Thailand', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: 'PSEI.PS', name: 'PSEi', sub: 'Filipina', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^AXJO', name: 'ASX 200', sub: 'Australia', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^NSEI', name: 'Nifty 50', sub: 'India (NSE)', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^BSESN', name: 'Sensex', sub: 'India (BSE)', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 }
+		]
+	},
+	{
+		title: 'Indeks Bursa Eropa',
+		icon: 'fa-solid fa-earth-europe',
+		accent: 'text-sky-400',
+		locale: 'en-US',
+		items: [
+			{ id: '^FTSE', name: 'FTSE 100', sub: 'Inggris', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^GDAXI', name: 'DAX', sub: 'Jerman', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^FCHI', name: 'CAC 40', sub: 'Prancis', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^STOXX50E', name: 'Euro Stoxx 50', sub: 'Zona Euro', icon: 'fa-solid fa-euro-sign', prefix: '', decimals: 2 },
+			{ id: '^IBEX', name: 'IBEX 35', sub: 'Spanyol', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: 'FTSEMIB.MI', name: 'FTSE MIB', sub: 'Italia', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^AEX', name: 'AEX', sub: 'Belanda', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^SSMI', name: 'SMI', sub: 'Swiss', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 }
+		]
+	},
+	{
+		title: 'Indeks Bursa Amerika Serikat',
+		icon: 'fa-solid fa-earth-americas',
+		accent: 'text-emerald-400',
+		locale: 'en-US',
+		items: [
+			{ id: '^DJI', name: 'Dow Jones', sub: 'DJIA 30 emiten', icon: 'fa-solid fa-building-columns', prefix: '', decimals: 2 },
+			{ id: '^GSPC', name: 'S&P 500', sub: 'Wall Street', icon: 'fa-solid fa-building-columns', prefix: '', decimals: 2 },
+			{ id: '^IXIC', name: 'Nasdaq', sub: 'Nasdaq Composite', icon: 'fa-solid fa-microchip', prefix: '', decimals: 2 },
+			{ id: '^RUT', name: 'Russell 2000', sub: 'Saham kapitalisasi kecil', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
+			{ id: '^NYA', name: 'NYSE Composite', sub: 'Bursa New York', icon: 'fa-solid fa-city', prefix: '', decimals: 2 }
 		]
 	}
 ];

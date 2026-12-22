@@ -2469,24 +2469,18 @@
 				<!-- 3.2.14 Tab 14 (Informasi Pasar): News & Aksi Korporasi -->
 				<!-- Komentar: Menggabungkan berita pasar modal dan aksi korporasi emiten (dividen, stock split, right issue, RUPS, buyback, laporan keuangan) dalam satu linimasa dengan penanda kategori. -->
 				<div id="tabContent-news" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
-					<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between">
-						<div class="flex min-w-0 items-center gap-3">
-							<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 text-lg text-sky-400">
-								<i class="fa-solid fa-newspaper"></i>
-							</span>
-							<div class="min-w-0">
-								<h3 class="text-base font-extrabold text-slate-200">News &amp; Aksi Korporasi</h3>
-								<p class="mt-0.5 text-[11px] text-slate-300 lg:text-xs">
-									Emiten: <strong id="newsTickerLabel" class="text-sky-400">MDIA</strong>
-									<span id="newsUpdatedLabel" class="ml-1 text-slate-400"></span>
-								</p>
-							</div>
+										<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
+						<div>
+							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
+								<i class="fa-solid fa-newspaper text-base text-blue-400"></i>
+								<span>News &amp; Aksi Korporasi (<strong id="newsTickerLabel" class="text-blue-400">MDIA</strong>)</span>
+							</h3>
+							<p class="mt-1 text-xs text-slate-300">
+								Berita pasar modal dan aksi korporasi emiten dalam satu linimasa.
+								<span id="newsUpdatedLabel" class="ml-1 text-slate-400"></span>
+							</p>
 						</div>
-						<!--<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-sky-400 transition hover:bg-slate-700 sm:w-auto" onclick="fetchStockNews(currentTicker, true)">
-							<i class="fa-solid fa-rotate-right text-xs"></i>
-							<span>Segarkan</span>
-						</button>-->
-						<button type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="fetchStockNews(currentTicker, true)">
+						<button id="btnRefreshNews" type="button" class="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-blue-500 bg-blue-600 px-6 py-2.5 font-bold text-slate-100 shadow-lg shadow-blue-700/20 transition hover:bg-blue-500 sm:w-auto" onclick="fetchStockNews(currentTicker, true)">
 							<i class="fa-solid fa-play text-sm"></i>
 							<span>Muat Ulang Data</span>
 						</button>
