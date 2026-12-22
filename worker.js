@@ -7,7 +7,7 @@ const memoryCache = new Map();
 const inFlightRequests = new Map();
 const rateLimitMap = new Map();
 
-const ALLOWED_HOSTNAME = 'webstockid.github.io';
+const ALLOWED_HOSTNAME = 'stockid.web.id';
 const RATE_LIMIT_WINDOW = 60 * 1000;	// Jendela waktu 1 menit
 const MAX_REQUESTS_PER_MIN = 150;		// 150 req/menit per IP (aman untuk batch 15 emiten)
 const MAX_BATCH_SYMBOLS = 15;			// Maksimal 15 emiten per batch (aman batas 50 subrequest CF)
