@@ -607,6 +607,9 @@ function calculateDaysLeft(expiredDateStr) {
 	return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 }
 
+// Komentar: Batas harian default untuk fitur yang dibatasi 100x per hari.
+const FEATURE_DAILY_LIMIT = 100;
+
 // Komentar: Mengambil batas pemakaian harian fitur berdasarkan jenis token VIP.
 function getDailyLimits(token) {
 	if (!token) return null;
@@ -616,16 +619,32 @@ function getDailyLimits(token) {
 
 	const defaultLimits = {
 		search: 100,
-		radar: 50,
-		customRadar: 50,
-		bsjpRadar: 50,
-		whaleRadar: 50,
-		peer: 50
+		radar: 100,
+		customRadar: 100,
+		bsjpRadar: 100,
+		whaleRadar: 100,
+		peer: 100,
+		foreignFlow: FEATURE_DAILY_LIMIT,
+		valuation: FEATURE_DAILY_LIMIT,
+		backtest: FEATURE_DAILY_LIMIT,
+		warrant: FEATURE_DAILY_LIMIT,
+		news: FEATURE_DAILY_LIMIT,
+		fundamental: FEATURE_DAILY_LIMIT,
+		insider: FEATURE_DAILY_LIMIT
 	};
 
 	if (limits) {
 		try {
-			return JSON.parse(limits);
+			const parsed = JSON.parse(limits);
+			// Limit hari ini yang tersimpan sebelum fitur baru ditambahkan dilengkapi dengan nilai default
+			const missingKeys = Object.keys(defaultLimits).filter(name => parsed[name] === undefined);
+			if (missingKeys.length > 0) {
+				missingKeys.forEach(name => {
+					parsed[name] = defaultLimits[name];
+				});
+				localStorage.setItem(key, JSON.stringify(parsed));
+			}
+			return parsed;
 		} catch (e) {
 			return defaultLimits;
 		}
@@ -639,6 +658,23 @@ function getDailyLimits(token) {
 		localStorage.setItem(key, JSON.stringify(defaultLimits));
 		return defaultLimits;
 	}
+}
+
+// Komentar: Memblokir aksi jika limit harian fitur habis; mengembalikan true bila aksi boleh dilanjutkan.
+function guardFeatureLimit(feature, label) {
+	if (checkAndUpdateLimit(feature, false)) return true;
+
+	showToast(`Limit harian ${label} Kamu telah habis (${FEATURE_DAILY_LIMIT}x/hari).`, 'error');
+	if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
+	return false;
+}
+
+// Komentar: Menjaga lencana sisa limit tetap muncul dan akurat saat isi tombol diganti oleh status memuat atau cooldown.
+function keepLimitBadgeAlive(element) {
+	if (!element || element.dataset.limitBadgeWatch) return;
+
+	element.dataset.limitBadgeWatch = '1';
+	new MutationObserver(() => updateDashboardLimitsUI()).observe(element, { childList: true });
 }
 
 // Komentar: Mengecek ketersediaan batas (limit) harian pengguna dan memotongnya jika digunakan.
@@ -749,6 +785,23 @@ function updateDashboardLimitsUI() {
 
 	// F. Whale Detector Radar
 	applyBadgeToElement(document.getElementById('btnScanWhales'), limits.whaleRadar);
+	
+	
+	// G. Fitur dengan limit harian 100x
+	const featureBadgeTargets = [
+		[document.getElementById('btnStartForeignFlow'), limits.foreignFlow],
+		[document.querySelector("#tabContent-valuation button[onclick='runValuationScreener()']"), limits.valuation],
+		[document.querySelector("#tabContent-backtest button[onclick='runBacktestEngine()']"), limits.backtest],
+		[document.getElementById('btnScanWarrant'), limits.warrant],
+		[typeof getNewsRefreshButton === 'function' ? getNewsRefreshButton() : null, limits.news],
+		[document.getElementById('btnRefreshFundamental'), limits.fundamental],
+		[document.querySelector("#tabContent-insider button[onclick='handleInsiderSearch()']"), limits.insider]
+	];
+
+	featureBadgeTargets.forEach(([element, count]) => {
+		applyBadgeToElement(element, count);
+		keepLimitBadgeAlive(element);
+	});
 
 }
 
@@ -5497,6 +5550,7 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 
 	const refreshBtn = document.getElementById('btnRefreshFundamental');
 	if (forceRefresh && refreshBtn && refreshBtn.disabled) return;
+	if (forceRefresh && !guardFeatureLimit('fundamental', 'Fundamental')) return;
 	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-sm text-blue-400"></i><span>Memuat...</span>');
 
 	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
@@ -5551,6 +5605,7 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 		fundamentalCache.set(cleanTicker, { data, timestamp: Date.now(), ttl: hasStatements ? FUNDAMENTAL_CACHE_TTL_MS : 2 * 60 * 1000 });
 		fundamentalState.data = data;
 		renderFundamentalContent();
+		if (forceRefresh) deductFeatureLimit('fundamental');
 		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (error) {
 		console.error('[Fundamental] Gagal memuat atau merender:', error);
@@ -5962,6 +6017,7 @@ async function fetchStockNews(ticker, forceRefresh = false) {
 
 	const refreshBtn = getNewsRefreshButton();
 	if (forceRefresh && refreshBtn && refreshBtn.disabled) return;
+	if (forceRefresh && !guardFeatureLimit('news', 'News')) return;
 	if (forceRefresh) lockActionButton(refreshBtn, '<i class="fa-solid fa-circle-notch animate-spin text-sm text-blue-400"></i><span>Memuat...</span>');
 
 	const cleanTicker = normalizeTickerSymbol(ticker) || ticker;
@@ -6013,6 +6069,7 @@ async function fetchStockNews(ticker, forceRefresh = false) {
 			const timeText = new Date(newsFeedState.loadedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 			updatedLabel.textContent = `· ${newsFeedState.items.length} item · diperbarui ${timeText}`;
 		}
+		if (forceRefresh && newsFeedState.items.length > 0) deductFeatureLimit('news');
 		if (newsFeedState.items.length > 0 && typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (e) {
 		if (token !== newsFeedState.token) return;
@@ -7709,7 +7766,9 @@ async function loadForeignFlowData(forceRefresh = false) {
 		}
 		return [];
 	}
-
+	
+	if (!guardFeatureLimit('foreignFlow', 'Asing Flow')) return [];
+	
 	foreignFlowScanInProgress = true;
 	isForeignFlowLoading = true;
 	setForeignFlowButtonsState('scanning');
@@ -7781,7 +7840,8 @@ async function loadForeignFlowData(forceRefresh = false) {
 	} catch (e) {
 		console.warn('[Asing Flow] Gagal menyimpan cache:', e);
 	}
-
+	
+	deductFeatureLimit('foreignFlow');
 	if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	return foreignFlowCacheItems;
 }
@@ -8223,7 +8283,8 @@ async function runValuationScreener() {
 		container.innerHTML = `<div class="text-center py-6 text-slate-300 text-sm md:col-span-2">Tidak ada emiten di uniqueRadarWatchlist.</div>`;
 		return;
 	}
-
+	
+	if (!guardFeatureLimit('valuation', 'Valuasi Matrix')) return;
 	isValuationLoading = true;
 
 	if (btn) {
@@ -8291,8 +8352,9 @@ async function runValuationScreener() {
 
 		if (items.length === 0) {
 			container.innerHTML = `<div class="text-center py-6 text-rose-400 text-sm md:col-span-2">Data valuasi belum tersedia saat ini.</div>`;
-		} else if (typeof AudioFX !== 'undefined') {
-			AudioFX.playSuccess();
+		} else {
+			deductFeatureLimit('valuation');
+			if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 		}
 	} catch (err) {
 		console.error('Error runValuationScreener:', err);
@@ -9135,7 +9197,8 @@ async function runBacktestEngine() {
 		curi_start: 'Curi Start (Whale Acc)'
 	};
 	const strategyTitle = strategyLabels[strategy] || strategy.replace('_', ' ').toUpperCase();
-
+	
+	if (!guardFeatureLimit('backtest', 'Backtest')) return;
 	lockActionButton(btn, '<i class="fa-solid fa-circle-notch text-sm animate-spin"></i><span>Menguji Historis...</span>');
 
 	container.innerHTML = `
@@ -9363,7 +9426,8 @@ async function runBacktestEngine() {
 				</div>
 			</div>
 		`;
-
+		
+		deductFeatureLimit('backtest');
 		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (error) {
 		console.error('Backtest Error:', error);
@@ -9953,7 +10017,8 @@ async function loadWarrantData(customQuery = '') {
 		renderWarrantEmpty([], query);
 		return;
 	}
-
+	
+	if (!guardFeatureLimit('warrant', 'Waran Tracker')) return;
 	isScanningWarrants = true;
 	setWarrantButtonState('scanning');
 	updateWarrantProgress(2, `Menyiapkan <strong class="text-blue-400">${candidates.length}</strong> kandidat waran...`);
@@ -10022,6 +10087,7 @@ async function loadWarrantData(customQuery = '') {
 		if (failedChunks > 0 && typeof showToast === 'function') {
 			showToast(`${failedChunks} potongan data gagal dimuat. Hasil mungkin belum lengkap.`, 'error');
 		}
+		deductFeatureLimit('warrant');
 		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (error) {
 		console.error('[Waran] Pemindaian gagal:', error);
@@ -11921,7 +11987,8 @@ async function handleInsiderSearch() {
 		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 		return;
 	}
-
+	
+	if (!guardFeatureLimit('insider', 'Insider')) return;
 	const institutionName = selectEl.dataset.label || cikNumber;
 	const resultContainer = document.getElementById('insiderResultContainer');
 	const statusMessage = document.getElementById('insiderStatusMessage');
@@ -12038,6 +12105,7 @@ async function handleInsiderSearch() {
 		document.getElementById('insiderReportDate').innerText = reportDate || 'N/A';
 
 		renderFMPTable(portfolioData.slice(0, 50));
+		deductFeatureLimit('insider');
 		if (typeof AudioFX !== 'undefined') AudioFX.playSuccess();
 	} catch (error) {
 		statusMessage.innerHTML = `<div class="text-rose-400 font-bold flex flex-col items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-xl"></i> Gagal Mengakses SEC EDGAR</div><div class="text-xs text-slate-300 mt-1 px-4 text-center">${error.message}</div>`;
