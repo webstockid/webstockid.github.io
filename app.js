@@ -150,15 +150,41 @@ function isMarketOpen() {
 	return hours >= 9 && hours < 16;
 }
 
-// Komentar: Mengambil masa berlaku cache sesuai status bursa (3 menit saat buka, 30 menit saat tutup).
-function getStockCacheTtlMs() {
-	return isMarketOpen() ? STOCK_CACHE_TTL_MS : STOCK_CACHE_TTL_CLOSED_MS;
+// Komentar: Jendela data live bursa BEI (Senin-Jumat, 09:00-17:00 WIB), sinkron dengan jadwal pengumpulan Cloudflare Worker.
+function isStockDataLiveWindow(nowMs = Date.now()) {
+	const wibDate = new Date(new Date(nowMs).toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	const day = wibDate.getDay();
+	if (day === 0 || day === 6) return false;
+	const hours = wibDate.getHours();
+	return hours >= 9 && hours < 17;
 }
 
-// Komentar: Mengecek apakah timestamp cache masih berlaku (3 menit saat bursa buka, 30 menit saat tutup).
-function isCacheValid5Min(timestamp) {
+// Komentar: Menghitung batas data final sesi bursa terakhir (hari bursa terakhir pukul 16:30 WIB) dalam milidetik.
+function getLastSessionFinalDataMs(nowMs = Date.now()) {
+	const now = new Date(nowMs);
+	const wibNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+	const offsetMs = now.getTime() - wibNow.getTime();
+	const cursor = new Date(wibNow);
+	cursor.setHours(16, 30, 0, 0);
+
+	while (cursor.getTime() > wibNow.getTime() || cursor.getDay() === 0 || cursor.getDay() === 6) {
+		cursor.setDate(cursor.getDate() - 1);
+	}
+	return cursor.getTime() + offsetMs;
+}
+
+// Komentar: Cache data saham berlaku 3 menit saat bursa buka; di luar jam bursa data terakhir tetap dipakai selama berasal dari sesi terakhir.
+function isCacheValid5Min(timestamp, nowMs = Date.now()) {
 	if (!timestamp || typeof timestamp !== 'number') return false;
-	return (Date.now() - timestamp) < getStockCacheTtlMs();
+	if (isStockDataLiveWindow(nowMs)) return (nowMs - timestamp) < STOCK_CACHE_TTL_MS;
+	return timestamp >= getLastSessionFinalDataMs(nowMs);
+}
+
+// Komentar: Masa berlaku cache berbasis waktu untuk data global (marquee): 3 menit saat jam bursa, 30 menit di luar jam bursa.
+function isTimedCacheValid(timestamp) {
+	if (!timestamp || typeof timestamp !== 'number') return false;
+	const ttl = isStockDataLiveWindow() ? STOCK_CACHE_TTL_MS : STOCK_CACHE_TTL_CLOSED_MS;
+	return (Date.now() - timestamp) < ttl;
 }
 
 // Komentar: Membersihkan data cache saham, asing flow, BSJP, whale, dan berita yang sudah kedaluwarsa dari LocalStorage.
@@ -171,11 +197,15 @@ function cleanExpiredCache() {
 				key.startsWith('stock_cache_') ||
 				key === 'stockid_foreign_flow_cache_v4' ||
 				key === 'stockid_bsjp_worker_cache' ||
-				key === 'stockid_whale_worker_cache' ||
-				key === 'stockid_global_market_marquee_v1'
+				key === 'stockid_whale_worker_cache'
 			) {
 				const item = JSON.parse(localStorage.getItem(key));
 				if (!item || !isCacheValid5Min(item.timestamp)) {
+					localStorage.removeItem(key);
+				}
+			} else if (key === 'stockid_global_market_marquee_v1') {
+				const item = JSON.parse(localStorage.getItem(key));
+				if (!item || !isTimedCacheValid(item.timestamp)) {
 					localStorage.removeItem(key);
 				}
 			} else if (key.startsWith('news_cache_') || key.startsWith('ai_news_cache_') || key.startsWith('corp_cache_')) {
@@ -1698,7 +1728,90 @@ function parseYahooChartResult(rawTicker, rawJson) {
 	});
 }
 
-// Komentar: Mengambil data 1 emiten secara real-time dengan prioritas cache 5 menit (24 jam) sebelum memanggil worker.
+// Komentar: Pengaturan pengambilan data massal untuk fitur scan / pindai.
+const STOCK_QUEUE_WINDOW_MS = 25;				// Permintaan emiten yang datang berdekatan digabung menjadi satu request
+const STOCK_BATCH_CONCURRENCY = 4;				// Jumlah request batch paralel saat scan
+const STOCK_BATCH_TIMEOUT_MS = 15000;			// Batas waktu 1 request batch
+const SCAN_FETCH_MISSING_FROM_SERVER = true;		// true: emiten tanpa cache diambil dari snapshot server; false: scan hanya memakai cache
+const stockFetchQueue = new Map();
+let stockFetchQueueTimer = null;
+let lastStockFetchErrorToastAt = 0;
+
+// Komentar: Menampilkan notifikasi gagal muat maksimal sekali per 4 detik agar tidak menumpuk saat scan.
+function notifyStockFetchError(ticker) {
+	const now = Date.now();
+	if (typeof showToast !== 'function' || (now - lastStockFetchErrorToastAt) < 4000) return;
+
+	lastStockFetchErrorToastAt = now;
+	showToast(`Saham $${ticker} gagal dimuat: data belum tersedia dari server.`, 'error');
+}
+
+// Komentar: Meminta 1 potongan emiten (maksimal 15) ke Worker; mengembalikan peta simbol Yahoo ke data mentah.
+async function requestStockChunk(chunk) {
+	const yahooSymbols = chunk.map(t => toYahooTickerSymbol(t)).join(',');
+	const requestUrl = `${WORKER_URL}?symbols=${encodeURIComponent(yahooSymbols)}`;
+
+	let batchPromise = activeBatchRequests.get(requestUrl);
+	if (!batchPromise) {
+		batchPromise = fetchWithTimeout(requestUrl, {}, STOCK_BATCH_TIMEOUT_MS)
+			.then(res => {
+				if (!res.ok) throw new Error(`Batch HTTP ${res.status}`);
+				return res.json();
+			})
+			.finally(() => activeBatchRequests.delete(requestUrl));
+		activeBatchRequests.set(requestUrl, batchPromise);
+	}
+
+	const payload = await batchPromise;
+	return payload && payload.results && typeof payload.results === 'object' ? payload.results : null;
+}
+
+// Komentar: Mengurai data mentah 1 emiten lalu menyimpannya ke cache; mengembalikan null jika tidak valid.
+function parseAndCacheStockItem(ticker, rawItem) {
+	if (!rawItem || rawItem.error) return null;
+
+	const parsed = parseYahooChartResult(ticker, rawItem);
+	if (parsed) saveStockToGlobalCache(ticker, parsed);
+	return parsed;
+}
+
+// Komentar: Mengirim seluruh antrian emiten sebagai request batch (maksimal 15 emiten per request).
+function flushStockFetchQueue() {
+	stockFetchQueueTimer = null;
+	const pending = [...stockFetchQueue.entries()];
+	stockFetchQueue.clear();
+
+	for (let i = 0; i < pending.length; i += WORKER_BATCH_LIMIT) {
+		const chunkEntries = pending.slice(i, i + WORKER_BATCH_LIMIT);
+		const chunkTickers = chunkEntries.map(([ticker]) => ticker);
+
+		requestStockChunk(chunkTickers)
+			.then(results => {
+				chunkEntries.forEach(([ticker, waiters]) => {
+					const rawItem = results ? results[toYahooTickerSymbol(ticker)] : null;
+					const parsed = parseAndCacheStockItem(ticker, rawItem);
+					waiters.forEach(resolve => resolve(parsed));
+				});
+			})
+			.catch(() => {
+				chunkEntries.forEach(([, waiters]) => waiters.forEach(resolve => resolve(null)));
+			});
+	}
+}
+
+// Komentar: Memasukkan 1 emiten ke antrian batch; permintaan dalam jeda singkat digabung menjadi satu request.
+function queueStockFetch(ticker) {
+	return new Promise(resolve => {
+		if (!stockFetchQueue.has(ticker)) stockFetchQueue.set(ticker, []);
+		stockFetchQueue.get(ticker).push(resolve);
+
+		if (!stockFetchQueueTimer) {
+			stockFetchQueueTimer = setTimeout(flushStockFetchQueue, STOCK_QUEUE_WINDOW_MS);
+		}
+	});
+}
+
+// Komentar: Mengambil data 1 emiten dengan prioritas cache lokal; jika belum ada, diambil dari snapshot server lewat antrian batch.
 async function fetchRealtimeStockData(rawTicker, forceRefresh = false, silent = false) {
 	if (!rawTicker) return null;
 	const cleanTicker = normalizeTickerSymbol(rawTicker);
@@ -1708,42 +1821,24 @@ async function fetchRealtimeStockData(rawTicker, forceRefresh = false, silent = 
 		if (cached && cached.price) return cached;
 	}
 
-	const yahooSymbol = toYahooTickerSymbol(cleanTicker);
 	const requestKey = `single_${cleanTicker}`;
-
 	if (pendingFetchRequests.has(requestKey)) {
 		return pendingFetchRequests.get(requestKey);
 	}
 
-	const fetchPromise = (async () => {
-		try {
-			const response = await fetch(`${WORKER_URL}?symbol=${encodeURIComponent(yahooSymbol)}`);
-			if (!response.ok) {
-				throw new Error(`HTTP ${response.status}`);
-			}
-
-			const rawJson = await response.json();
-			const parsedStock = parseYahooChartResult(cleanTicker, rawJson);
-
-			if (parsedStock) {
-				saveStockToGlobalCache(cleanTicker, parsedStock);
-			}
+	const fetchPromise = queueStockFetch(cleanTicker)
+		.then(parsedStock => {
+			if (!parsedStock && !silent) notifyStockFetchError(cleanTicker);
 			return parsedStock;
-		} catch (error) {
-			if (!silent && typeof showToast === 'function') {
-				showToast(`Saham $${cleanTicker} gagal dimuat: ${error.message}`, 'error');
-			}
-			return null;
-		} finally {
-			pendingFetchRequests.delete(requestKey);
-		}
-	})();
+		})
+		.finally(() => pendingFetchRequests.delete(requestKey));
 
 	pendingFetchRequests.set(requestKey, fetchPromise);
 	return fetchPromise;
 }
 
-// Komentar: Mengambil hingga 15 emiten sekaligus dalam 1 kali request ke endpoint ?symbols= Cloudflare Worker (patuh cache 5 menit / 24 jam).
+// Komentar: Mengambil banyak emiten untuk scan: cache lokal dipakai lebih dulu, sisanya diambil paralel per 15 emiten dari snapshot server.
+// Catatan: forceRefresh diabaikan karena cache sudah berumur maksimal 3 menit (sama dengan siklus pembaruan server).
 async function fetchBatchRealtimeStockData(tickers = [], forceRefresh = false, silent = true) {
 	if (!Array.isArray(tickers) || tickers.length === 0) return [];
 
@@ -1754,68 +1849,35 @@ async function fetchBatchRealtimeStockData(tickers = [], forceRefresh = false, s
 	const finalMap = new Map();
 	const toFetch = [];
 
-	// 1. Cek cache lokal (5 menit / 24 jam) terlebih dahulu jika tidak dipaksa refresh
 	for (const ticker of cleanList) {
-		if (!forceRefresh && typeof getCachedStockData === 'function') {
-			const cached = getCachedStockData(ticker);
-			if (cached && cached.price) {
-				finalMap.set(ticker, cached);
-				continue;
-			}
+		const cached = typeof getCachedStockData === 'function' ? getCachedStockData(ticker) : null;
+		if (cached && cached.price) {
+			finalMap.set(ticker, cached);
+		} else {
+			toFetch.push(ticker);
 		}
-		toFetch.push(ticker);
 	}
 
-	if (toFetch.length === 0) {
-		return cleanList.map(t => finalMap.get(t)).filter(Boolean);
-	}
+	if (toFetch.length > 0 && SCAN_FETCH_MISSING_FROM_SERVER) {
+		const chunks = [];
+		for (let i = 0; i < toFetch.length; i += WORKER_BATCH_LIMIT) {
+			chunks.push(toFetch.slice(i, i + WORKER_BATCH_LIMIT));
+		}
 
-	// 2. Pecah menjadi potongan maksimal 15 emiten sesuai batas subrequest Cloudflare Worker
-	for (let i = 0; i < toFetch.length; i += WORKER_BATCH_LIMIT) {
-		const chunk = toFetch.slice(i, i + WORKER_BATCH_LIMIT);
-		const yahooSymbols = chunk.map(t => toYahooTickerSymbol(t)).join(',');
-		const requestUrl = `${WORKER_URL}?symbols=${encodeURIComponent(yahooSymbols)}`;
+		let cursor = 0;
+		const runners = Array.from({ length: Math.min(STOCK_BATCH_CONCURRENCY, chunks.length) }, async () => {
+			while (cursor < chunks.length) {
+				const chunk = chunks[cursor++];
+				const results = await requestStockChunk(chunk).catch(() => null);
+				if (!results) continue;
 
-		try {
-			let batchPromise = activeBatchRequests.get(requestUrl);
-			if (!batchPromise) {
-				batchPromise = fetch(requestUrl).then(async (res) => {
-					if (!res.ok) throw new Error(`Batch HTTP ${res.status}`);
-					return res.json();
-				});
-				activeBatchRequests.set(requestUrl, batchPromise);
-			}
-
-			const payload = await batchPromise;
-			activeBatchRequests.delete(requestUrl);
-
-			if (payload && payload.results && typeof payload.results === 'object') {
 				for (const ticker of chunk) {
-					const symKey = toYahooTickerSymbol(ticker);
-					const rawItem = payload.results[symKey];
-					if (rawItem && !rawItem.error) {
-						const parsed = parseYahooChartResult(ticker, rawItem);
-						if (parsed) {
-							saveStockToGlobalCache(ticker, parsed);
-							finalMap.set(ticker, parsed);
-						}
-					}
-				}
-			} else {
-				throw new Error('Format respon batch tidak dikenali.');
-			}
-		} catch (batchErr) {
-			activeBatchRequests.delete(requestUrl);
-			// Fallback otomatis ke mode single-request jika endpoint batch gagal
-			const fallbackResults = await Promise.all(
-				chunk.map(ticker => fetchRealtimeStockData(ticker, forceRefresh, silent))
-			);
-			for (const item of fallbackResults) {
-				if (item && item.ticker) {
-					finalMap.set(item.ticker, item);
+					const parsed = parseAndCacheStockItem(ticker, results[toYahooTickerSymbol(ticker)]);
+					if (parsed) finalMap.set(ticker, parsed);
 				}
 			}
-		}
+		});
+		await Promise.all(runners);
 	}
 
 	return cleanList.map(t => finalMap.get(t)).filter(Boolean);
