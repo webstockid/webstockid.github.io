@@ -607,35 +607,34 @@ function calculateDaysLeft(expiredDateStr) {
 	return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 }
 
-// Komentar: Batas harian default untuk fitur yang dibatasi 100x per hari.
-const FEATURE_DAILY_LIMIT = 100;
+// Komentar: Satu sumber batas harian default untuk semua fitur (ubah angkanya di sini bila perlu).
+const DAILY_LIMIT_DEFAULTS = {
+	search: 100,
+	radar: 50,
+	customRadar: 50,
+	bsjpRadar: 50,
+	whaleRadar: 50,
+	peer: 50,
+	foreignFlow: 100,
+	valuation: 100,
+	backtest: 100,
+	warrant: 100,
+	news: 100,
+	fundamental: 100,
+	insider: 100
+};
 
 // Komentar: Mengambil batas pemakaian harian fitur berdasarkan jenis token VIP.
 function getDailyLimits(token) {
 	if (!token) return null;
 	const dateStr = new Date().toLocaleDateString('id-ID');
 	const key = `stockid_limits_${token}_${dateStr}`;
-	let limits = localStorage.getItem(key);
+	const storedLimits = localStorage.getItem(key);
+	const defaultLimits = { ...DAILY_LIMIT_DEFAULTS };
 
-	const defaultLimits = {
-		search: 100,
-		radar: 100,
-		customRadar: 100,
-		bsjpRadar: 100,
-		whaleRadar: 100,
-		peer: 100,
-		foreignFlow: FEATURE_DAILY_LIMIT,
-		valuation: FEATURE_DAILY_LIMIT,
-		backtest: FEATURE_DAILY_LIMIT,
-		warrant: FEATURE_DAILY_LIMIT,
-		news: FEATURE_DAILY_LIMIT,
-		fundamental: FEATURE_DAILY_LIMIT,
-		insider: FEATURE_DAILY_LIMIT
-	};
-
-	if (limits) {
+	if (storedLimits) {
 		try {
-			const parsed = JSON.parse(limits);
+			const parsed = JSON.parse(storedLimits);
 			// Limit hari ini yang tersimpan sebelum fitur baru ditambahkan dilengkapi dengan nilai default
 			const missingKeys = Object.keys(defaultLimits).filter(name => parsed[name] === undefined);
 			if (missingKeys.length > 0) {
@@ -648,23 +647,23 @@ function getDailyLimits(token) {
 		} catch (e) {
 			return defaultLimits;
 		}
-	} else {
-		for (let i = localStorage.length - 1; i >= 0; i--) {
-			const k = localStorage.key(i);
-			if (k && k.startsWith(`stockid_limits_${token}_`) && k !== key) {
-				localStorage.removeItem(k);
-			}
-		}
-		localStorage.setItem(key, JSON.stringify(defaultLimits));
-		return defaultLimits;
 	}
+
+	for (let i = localStorage.length - 1; i >= 0; i--) {
+		const k = localStorage.key(i);
+		if (k && k.startsWith(`stockid_limits_${token}_`) && k !== key) {
+			localStorage.removeItem(k);
+		}
+	}
+	localStorage.setItem(key, JSON.stringify(defaultLimits));
+	return defaultLimits;
 }
 
 // Komentar: Memblokir aksi jika limit harian fitur habis; mengembalikan true bila aksi boleh dilanjutkan.
 function guardFeatureLimit(feature, label) {
 	if (checkAndUpdateLimit(feature, false)) return true;
 
-	showToast(`Limit harian ${label} Kamu telah habis (${FEATURE_DAILY_LIMIT}x/hari).`, 'error');
+	showToast(`Limit harian ${label} Kamu telah habis (${DAILY_LIMIT_DEFAULTS[feature]}x/hari).`, 'error');
 	if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
 	return false;
 }
@@ -2641,11 +2640,7 @@ async function searchStock(bypassCooldown = false) {
 	if (input) {
 		if (searchInput) searchInput.value = input;
 
-		if (!checkAndUpdateLimit('search', false)) {
-			showToast("Limit harian pencarian saham Kamu telah habis (50x/hari).", "error");
-			if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-			return;
-		}
+		if (!guardFeatureLimit('search', 'Pencarian Saham')) return;
 
 		const stockData = await fetchRealtimeStockData(input, false);
 		if (!stockData || !stockData.price) {
@@ -6097,11 +6092,7 @@ window.setNewsFilter = setNewsFilter;
 async function startRadarProcess() {
 	if (isRadarScanning) return;
 
-	if (!checkAndUpdateLimit('radar', false)) {
-		showToast("Limit harian Radar Saham Kamu telah habis (20x/hari).", "error");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
+	if (!guardFeatureLimit('radar', 'Radar Saham')) return;
 
 	isRadarScanning = true;
 
@@ -6432,12 +6423,7 @@ async function runCustomScreener() {
 	const btn = document.getElementById('btnRunCustomScreener');
 	if (btn && btn.disabled) return;
 
-	// Pada runCustomScreener() — perbaiki pengecekan RSI & pesan limit 20x/hari:
-	if (!checkAndUpdateLimit('customRadar', false)) {
-		showToast("Limit harian Custom Radar Kamu telah habis (20x/hari).", "error");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
+	if (!guardFeatureLimit('customRadar', 'Custom Radar')) return;
 
 	if (btn) {
 		btn.disabled = true;
@@ -6709,11 +6695,7 @@ async function startBSJPProcess() {
 		return;
 	}
 
-	if (!checkAndUpdateLimit('bsjpRadar', false)) {
-		showToast("Limit harian BSJP Radar Kamu telah habis (20x/hari).", "error");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
+	if (!guardFeatureLimit('bsjpRadar', 'BSJP Radar')) return;
 
 	isBSJPScanning = true;
 
@@ -8624,11 +8606,7 @@ async function loadPeerAnalysisByPrice(targetTicker, isManualRefresh = false) {
 	if (isManualRefresh && btn) {
 		if (btn.disabled) return;
 
-		if (!checkAndUpdateLimit('peer', false)) {
-			showToast("Limit harian Peer Komparasi Kamu telah habis (25x/hari).", "error");
-			if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-			return;
-		}
+		if (!guardFeatureLimit('peer', 'Peer Komparasi')) return;
 
 		btn.disabled = true;
 		btn.className = "w-full sm:w-auto bg-slate-800 border border-slate-700 text-slate-200 font-bold px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 shrink-0 cursor-not-allowed";
@@ -12720,11 +12698,7 @@ async function scanWhalesData() {
 		return;
 	}
 
-	if (!checkAndUpdateLimit('whaleRadar', false)) {
-		showToast("Limit harian Whale Detector Kamu telah habis (20x/hari).", "error");
-		if (typeof AudioFX !== 'undefined') AudioFX.playAlert();
-		return;
-	}
+	if (!guardFeatureLimit('whaleRadar', 'Whale Detector Radar')) return;
 
 	isWhaleScanning = true;
 

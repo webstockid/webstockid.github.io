@@ -20,7 +20,7 @@ const members = [{
 				history: [2, 12]
 			}, {
 				nama: "Mas. Yayat",
-				whatsapp: "82967078794",
+				whatsapp: "886967078794",
 				expired: "2027-03-08",
 				history: [12]
 			}, {
@@ -185,12 +185,12 @@ const members = [{
 				history: [1, 6]
 			}, {
 				nama: "Mba. Puspita",
-				whatsapp: "082146281427",
+				whatsapp: "085789569657",
 				expired: "2026-12-31",
 				history: [3, 6]
 			}, {
 				nama: "Mba. Putri",
-				whatsapp: "081554559971",
+				whatsapp: "085111359971",
 				expired: "2026-11-09",
 				history: [2, 2, 1, 3]
 			}, {
@@ -240,7 +240,7 @@ const members = [{
 				history: [1]
 			}, {
 				nama: "Mas. Dwiky",
-				whatsapp: "081163836288",
+				whatsapp: "08116383088",
 				expired: "2026-10-23",
 				history: [1, 1, 2, 3]
 			}, {
@@ -600,7 +600,7 @@ const members = [{
 				history: [1]
 			}, {
 				nama: "Mas. Ulil",
-				whatsapp: "085624417898",
+				whatsapp: "085715197697",
 				expired: "2026-09-23",
 				history: [1, 1, 1]
 			}, {
