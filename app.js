@@ -12980,12 +12980,24 @@ async function scanWhalesData() {
 						</div>
 
 						<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+							<div>
+								<div class="mb-1.5 flex items-center justify-between gap-2 text-[10px]">
+									<span class="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-wave-square text-[11px] text-fuchsia-400"></i>Volume Whale</span>
+									<span class="font-extrabold ${volLevel.text}">${volLevel.label} &bull; ${volX}x</span>
+								</div>
 								<div class="relative h-1.5 rounded-full bg-slate-800">
 									<div class="h-full rounded-full ${volLevel.bar}" style="width:${volPct}%"></div>
 									<span class="absolute top-1/2 flex h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2" style="left:${volPct}%">
 										<span class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 ${volLevel.bar}"></span>
 										<span class="relative inline-flex h-2.5 w-2.5 animate-pulse rounded-full ring-2 ring-slate-900 ${volLevel.bar}"></span>
 									</span>
+								</div>
+								<span class="mt-1 block text-right text-[10px] text-slate-300">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
+							</div>
+							<div>
+								<div class="mb-1.5 flex items-center justify-between gap-2 text-[10px]">
+									<span class="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-coins text-[11px] text-violet-400"></i>Valuasi Whale</span>
+									<span class="font-extrabold ${valLevel.text}">${valLevel.label}</span>
 								</div>
 								<div class="relative h-1.5 rounded-full bg-slate-800">
 									<div class="h-full rounded-full ${valLevel.bar}" style="width:${valPct}%"></div>
@@ -12994,6 +13006,8 @@ async function scanWhalesData() {
 										<span class="relative inline-flex h-2.5 w-2.5 animate-pulse rounded-full ring-2 ring-slate-900 ${valLevel.bar}"></span>
 									</span>
 								</div>
+								<span class="mt-1 block text-right text-[10px] text-slate-300">${formatValuationIDR(valRp)}</span>
+							</div>
 						</div>
 
 						<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-xs">
