@@ -568,6 +568,22 @@ function showToast(message, type = 'success', duration = 5000, onClickCallback =
 	}, duration);
 }
 
+// Komentar: Menampilkan judul emiten modern: logo emiten, chip bursa (IDX), dan kode saham.
+function renderStockTitle(ticker) {
+	const titleEl = document.getElementById('stockTitle');
+	if (!titleEl) return;
+
+	const [exchange, code] = toTradingViewSymbol(ticker).split(':');
+	titleEl.innerHTML = `
+		<span class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-extrabold tracking-widest text-emerald-400 lg:text-xs">${exchange}</span>
+		<span>${code || ticker}</span>`;
+
+	const logoEl = document.getElementById('stockHeaderLogo');
+	if (logoEl && typeof buildStockLogoHtml === 'function') {
+		logoEl.innerHTML = buildStockLogoHtml(ticker, 'h-12 w-12');
+	}
+}
+
 // Komentar: Menyalin tautan saham aktif ke clipboard untuk dibagikan.
 function shareStockUrl() {
 	const shareUrl = `${window.location.origin}${window.location.pathname}?ticker=${currentTicker}`;
@@ -2719,7 +2735,7 @@ async function searchStock(bypassCooldown = false) {
 			if (el) el.innerText = val;
 		};
 
-		setTxt('stockTitle', toTradingViewSymbol(currentTicker));
+		renderStockTitle(currentTicker);
 		setTxt('aiHeaderTicker', `[${currentTicker}] — KONDISI TEKNIKAL`);
 		setTxt('newsTickerLabel', currentTicker);
 		setTxt('fundTickerLabel', currentTicker);
@@ -10261,7 +10277,38 @@ function exportJournalToCSV() {
 	AudioFX.playSuccess();
 }
 
-// Komentar: Mengalihkan mode tampilan jurnal antara bentuk tabel rincian atau papan Kanban.
+// Komentar: Kelas tombol mode tampilan Journal (aktif / tidak aktif).
+const JOURNAL_VIEW_BTN_ACTIVE = 'flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-[11px] font-bold text-slate-950 transition';
+const JOURNAL_VIEW_BTN_IDLE = 'flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[11px] font-bold text-slate-300 transition hover:text-slate-100';
+
+// Komentar: Gaya badge status plan pada tabel dan papan Kanban.
+const JOURNAL_STATUS_META = {
+	OPEN: { label: 'OPEN', badge: 'border-amber-500/30 bg-amber-500/10 text-amber-400', dot: 'bg-amber-400', accent: 'border-l-amber-400/70' },
+	WIN: { label: 'WIN (TP)', badge: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400', dot: 'bg-emerald-400', accent: 'border-l-emerald-400/70' },
+	LOSS: { label: 'LOSS (SL)', badge: 'border-rose-500/30 bg-rose-500/10 text-rose-400', dot: 'bg-rose-400', accent: 'border-l-rose-400/70' }
+};
+
+// Komentar: Membuat tombol aksi kecil berbentuk ikon untuk mengubah status plan jurnal.
+function buildJournalActionButton(id, status, label, icon, tone) {
+	return `<button type="button" onclick="updateJournalStatus(${id}, '${status}')" title="${label}" class="flex h-7 w-7 items-center justify-center rounded-lg border text-[10px] transition ${tone}"><i class="fa-solid ${icon}"></i></button>`;
+}
+
+// Komentar: Menyusun grup tombol aksi (WIN, LOSS, OPEN, hapus) untuk satu entri jurnal.
+function buildJournalActions(item) {
+	const winTone = 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950';
+	const lossTone = 'border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-slate-100';
+	const openTone = 'border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500 hover:text-slate-950';
+
+	return `
+		<div class="flex items-center justify-center gap-1.5">
+			${item.status !== 'OPEN' ? buildJournalActionButton(item.id, 'OPEN', 'Kembalikan ke Open', 'fa-rotate-left', openTone) : ''}
+			${item.status !== 'WIN' ? buildJournalActionButton(item.id, 'WIN', 'Tandai Win (TP)', 'fa-check', winTone) : ''}
+			${item.status !== 'LOSS' ? buildJournalActionButton(item.id, 'LOSS', 'Tandai Loss (SL)', 'fa-xmark', lossTone) : ''}
+			<button type="button" onclick="deleteJournalItem(${item.id})" title="Hapus" class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800/70 text-[10px] text-slate-400 transition hover:border-rose-500/40 hover:text-rose-400"><i class="fa-solid fa-trash-can"></i></button>
+		</div>`;
+}
+
+// Komentar: Berpindah antara tampilan Tabel dan Kanban Board pada Journal Trading.
 function switchJournalView(view) {
 	currentJournalView = view;
 	const tv = document.getElementById('journalTableView');
@@ -10272,19 +10319,19 @@ function switchJournalView(view) {
 	if (view === 'table') {
 		tv.classList.remove('hidden');
 		kv.classList.add('hidden');
-		btnT.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
-		btnK.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
+		btnT.className = JOURNAL_VIEW_BTN_ACTIVE;
+		btnK.className = JOURNAL_VIEW_BTN_IDLE;
 	} else {
 		tv.classList.add('hidden');
 		kv.classList.remove('hidden');
-		btnK.className = "px-3 py-1 text-[10px] font-bold rounded bg-emerald-500 text-slate-950 transition";
-		btnT.className = "px-3 py-1 text-[10px] font-bold rounded text-slate-300 hover:text-slate-200 transition";
+		btnK.className = JOURNAL_VIEW_BTN_ACTIVE;
+		btnT.className = JOURNAL_VIEW_BTN_IDLE;
 		renderKanbanBoard();
 	}
 	AudioFX.playClick();
 }
 
-// Komentar: Membangun ulang struktur baris tabel untuk menampilkan riwayat jurnal.
+// Komentar: Membangun ulang statistik dan struktur baris tabel untuk menampilkan riwayat jurnal.
 function renderJournalTable() {
 	const body = document.getElementById('journalTableBody');
 	const journal = getJournalData();
@@ -10300,47 +10347,49 @@ function renderJournalTable() {
 	document.getElementById('journalWinCount').innerText = winCount;
 	document.getElementById('journalLossCount').innerText = lossCount;
 
-	if (journal.length === 0) {
-		body.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td></tr>`;
-		return;
-	}
+	const winRateBar = document.getElementById('journalWinRateBar');
+	if (winRateBar) winRateBar.style.width = `${winRate}%`;
 
 	if (currentJournalView === 'kanban') renderKanbanBoard();
 
-	let rows = '';
-	journal.forEach(item => {
-		let statusBadge = '<span class="text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded text-[10px]">OPEN</span>';
-		if (item.status === 'WIN') statusBadge = '<span class="text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">WIN (TP)</span>';
-		if (item.status === 'LOSS') statusBadge = '<span class="text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded text-[10px]">LOSS (SL)</span>';
-
-		rows += `
-			<tr class="hover:bg-slate-800/40">
-				<td class="p-3.5 text-slate-300">${item.date}</td>
-				<td class="p-3.5 font-bold">
-					<div class="flex items-center gap-2">
-						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-							<img 
-								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
-								alt="${item.ticker}" 
-								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
-							>
-						</div>
-						<span class="text-slate-200">&dollar;${item.ticker}</span>
+	if (journal.length === 0) {
+		body.innerHTML = `
+			<tr>
+				<td colspan="8" class="px-6 py-12 text-center">
+					<div class="mx-auto flex max-w-sm flex-col items-center gap-3">
+						<span class="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800/60 text-slate-400"><i class="fa-solid fa-book-bookmark"></i></span>
+						<p class="text-sm font-semibold text-slate-300">Belum ada Trading Plan tersimpan</p>
+						<p class="text-[11px] leading-relaxed text-slate-500">Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR untuk mencatat rencana trading pertama Anda.</p>
 					</div>
 				</td>
-				<td class="p-3.5 text-amber-400">Rp ${item.entry.toLocaleString('id-ID')}</td>
-				<td class="p-3.5 text-rose-400">Rp ${item.sl.toLocaleString('id-ID')}</td>
-				<td class="p-3.5 text-emerald-400">Rp ${item.tp.toLocaleString('id-ID')}</td>
-				<td class="p-3.5 text-sky-400">${item.rrr}</td>
-				<td class="p-3.5">${statusBadge}</td>
-				<td class="p-3.5 text-center space-x-1">
-					<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[9px] bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 font-bold px-2 py-1 rounded-md border border-emerald-500/30 transition">WIN</button>
-					<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[9px] bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-slate-200 font-bold px-2 py-1 rounded-md border border-rose-500/30 transition">LOSS</button>
-					<button onclick="deleteJournalItem(${item.id})" class="text-[9px] bg-slate-800 text-slate-300 hover:text-rose-400 px-2 py-1 rounded-md transition">✕</button>
+			</tr>`;
+		return;
+	}
+
+	let rows = '';
+	journal.forEach(item => {
+		const meta = JOURNAL_STATUS_META[item.status] || JOURNAL_STATUS_META.OPEN;
+
+		rows += `
+			<tr class="transition-colors hover:bg-slate-800/40">
+				<td class="px-4 py-3 text-slate-400">${item.date}</td>
+				<td class="px-4 py-3">
+					<div class="flex items-center gap-2.5">
+						${buildStockLogoHtml(item.ticker, 'h-8 w-8')}
+						<span class="font-extrabold text-slate-100">&dollar;${item.ticker}</span>
+					</div>
 				</td>
-			</tr>
-		`;
+				<td class="px-4 py-3 font-semibold text-amber-400">Rp ${item.entry.toLocaleString('id-ID')}</td>
+				<td class="px-4 py-3 font-semibold text-rose-400">Rp ${item.sl.toLocaleString('id-ID')}</td>
+				<td class="px-4 py-3 font-semibold text-emerald-400">Rp ${item.tp.toLocaleString('id-ID')}</td>
+				<td class="px-4 py-3"><span class="rounded-md bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-400">${item.rrr}</span></td>
+				<td class="px-4 py-3">
+					<span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${meta.badge}">
+						<span class="h-1.5 w-1.5 rounded-full ${meta.dot}"></span>${meta.label}
+					</span>
+				</td>
+				<td class="px-4 py-3">${buildJournalActions(item)}</td>
+			</tr>`;
 	});
 	body.innerHTML = rows;
 }
@@ -10369,47 +10418,36 @@ function renderKanbanBoard() {
 	let countOpen = 0, countWin = 0, countLoss = 0;
 
 	journal.forEach(item => {
+		const meta = JOURNAL_STATUS_META[item.status] || JOURNAL_STATUS_META.OPEN;
 		const cardHTML = `
-			<div draggable="true" ondragstart="dragJournalCard(event, ${item.id})" class="bg-slate-900 border border-slate-800 p-3 rounded-xl cursor-grab active:cursor-grabbing hover:border-slate-700 transition space-y-2 shadow-sm">
-				<div class="flex items-center justify-between">
+			<div draggable="true" ondragstart="dragJournalCard(event, ${item.id})" class="cursor-grab space-y-3 rounded-xl border border-l-2 border-slate-800 bg-slate-900 p-3 transition hover:border-slate-700 active:cursor-grabbing ${meta.accent}">
+				<div class="flex items-center justify-between gap-2">
 					<div class="flex items-center gap-2">
-						<div class="w-5 h-5 rounded-md bg-slate-800 border border-slate-700/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-							<img 
-								src="https://assets.stockbit.com/logos/companies/${item.ticker}.png" 
-								alt="${item.ticker}" 
-								class="w-full h-full object-contain drop-shadow-sm" 
-								onerror="this.onerror=null; this.src='https://s3-symbol-logo.tradingview.com/idx/${item.ticker.toLowerCase()}.svg'; this.onerror=function(){this.outerHTML='<span class=\\'text-[8px] font-black text-slate-300 tracking-wider\\'>${item.ticker.substring(0,3)}</span>';};"
-							>
-						</div>
-						<span class="font-bold text-slate-200 text-xs">&dollar;${item.ticker}</span>
+						${buildStockLogoHtml(item.ticker, 'h-8 w-8')}
+						<span class="text-sm font-extrabold text-slate-100">&dollar;${item.ticker}</span>
 					</div>
-					<span class="text-[9px] text-slate-300">${item.date}</span>
+					<span class="text-[10px] text-slate-400">${item.date}</span>
 				</div>
-				<div class="grid grid-cols-3 gap-1 text-[10px] text-slate-200 bg-slate-950/10 p-2 rounded border border-slate-900 text-center">
-					<div class="text-amber-400"><span class="text-[7px] text-amber-400 block">ENTRY</span>Rp ${item.entry.toLocaleString('id-ID')}</div>
-					<div class="text-rose-400"><span class="text-[7px] text-rose-400 block">SL</span>Rp ${item.sl.toLocaleString('id-ID')}</div>
-					<div class="text-emerald-400"><span class="text-[7px] text-emerald-400 block">TP</span>Rp ${item.tp.toLocaleString('id-ID')}</div>
+				<div class="grid grid-cols-3 gap-1.5 text-center">
+					<div class="rounded-lg bg-amber-500/10 px-1 py-1.5"><span class="block text-[8px] font-bold tracking-wider text-amber-400/80">ENTRY</span><span class="text-[11px] font-bold text-amber-400">${item.entry.toLocaleString('id-ID')}</span></div>
+					<div class="rounded-lg bg-rose-500/10 px-1 py-1.5"><span class="block text-[8px] font-bold tracking-wider text-rose-400/80">SL</span><span class="text-[11px] font-bold text-rose-400">${item.sl.toLocaleString('id-ID')}</span></div>
+					<div class="rounded-lg bg-emerald-500/10 px-1 py-1.5"><span class="block text-[8px] font-bold tracking-wider text-emerald-400/80">TP</span><span class="text-[11px] font-bold text-emerald-400">${item.tp.toLocaleString('id-ID')}</span></div>
 				</div>
-				<div class="flex items-center justify-between pt-1">
-					<span class="text-[9px] text-sky-400 font-bold">RRR: ${item.rrr}</span>
-					<div class="flex items-center gap-1">
-						${item.status !== 'OPEN' ? `<button onclick="updateJournalStatus(${item.id}, 'OPEN')" class="text-[8px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded font-bold transition">Open</button>` : ''}
-						${item.status !== 'WIN' ? `<button onclick="updateJournalStatus(${item.id}, 'WIN')" class="text-[8px] bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold transition">WIN</button>` : ''}
-						${item.status !== 'LOSS' ? `<button onclick="updateJournalStatus(${item.id}, 'LOSS')" class="text-[8px] bg-rose-500/20 hover:bg-rose-500 hover:text-slate-200 text-rose-400 px-1.5 py-0.5 rounded font-bold transition">LOSS</button>` : ''}
-						<button onclick="deleteJournalItem(${item.id})" class="text-[8px] text-slate-500 hover:text-rose-400 px-1 py-0.5 transition" title="Hapus">✕</button>
-					</div>
+				<div class="flex items-center justify-between">
+					<span class="rounded-md bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-400">RRR ${item.rrr}</span>
+					${buildJournalActions(item)}
 				</div>
-			</div>
-		`;
+			</div>`;
 
 		if (item.status === 'WIN') { htmlWin += cardHTML; countWin++; }
 		else if (item.status === 'LOSS') { htmlLoss += cardHTML; countLoss++; }
 		else { htmlOpen += cardHTML; countOpen++; }
 	});
 
-	colOpen.innerHTML = htmlOpen || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Tidak ada plan open.</div>`;
-	colWin.innerHTML = htmlWin || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Belum ada take profit.</div>`;
-	colLoss.innerHTML = htmlLoss || `<div class="text-center text-slate-500 text-[10px] py-16 italic">Belum ada stop loss.</div>`;
+	const emptyState = (text) => `<div class="rounded-xl border border-dashed border-slate-800 py-14 text-center text-[11px] italic text-slate-500">${text}</div>`;
+	colOpen.innerHTML = htmlOpen || emptyState('Tidak ada plan open.');
+	colWin.innerHTML = htmlWin || emptyState('Belum ada take profit.');
+	colLoss.innerHTML = htmlLoss || emptyState('Belum ada stop loss.');
 
 	document.getElementById('kanbanCountOpen').innerText = countOpen;
 	document.getElementById('kanbanCountWin').innerText = countWin;
@@ -12942,26 +12980,20 @@ async function scanWhalesData() {
 						</div>
 
 						<div class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-							<div>
-								<div class="mb-1.5 flex items-center justify-between gap-2 text-[10px]">
-									<span class="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-wave-square text-[11px] text-fuchsia-400"></i>Volume Whale</span>
-									<span class="font-extrabold ${volLevel.text}">${volLevel.label} &bull; ${volX}x</span>
-								</div>
-								<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+								<div class="relative h-1.5 rounded-full bg-slate-800">
 									<div class="h-full rounded-full ${volLevel.bar}" style="width:${volPct}%"></div>
+									<span class="absolute top-1/2 flex h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2" style="left:${volPct}%">
+										<span class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 ${volLevel.bar}"></span>
+										<span class="relative inline-flex h-2.5 w-2.5 animate-pulse rounded-full ring-2 ring-slate-900 ${volLevel.bar}"></span>
+									</span>
 								</div>
-								<span class="mt-1 block text-right text-[10px] text-slate-300">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
-							</div>
-							<div>
-								<div class="mb-1.5 flex items-center justify-between gap-2 text-[10px]">
-									<span class="flex items-center gap-1.5 font-semibold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-coins text-[11px] text-violet-400"></i>Valuasi Whale</span>
-									<span class="font-extrabold ${valLevel.text}">${valLevel.label}</span>
-								</div>
-								<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+								<div class="relative h-1.5 rounded-full bg-slate-800">
 									<div class="h-full rounded-full ${valLevel.bar}" style="width:${valPct}%"></div>
+									<span class="absolute top-1/2 flex h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2" style="left:${valPct}%">
+										<span class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 ${valLevel.bar}"></span>
+										<span class="relative inline-flex h-2.5 w-2.5 animate-pulse rounded-full ring-2 ring-slate-900 ${valLevel.bar}"></span>
+									</span>
 								</div>
-								<span class="mt-1 block text-right text-[10px] text-slate-300">${formatValuationIDR(valRp)}</span>
-							</div>
 						</div>
 
 						<div class="grid grid-cols-2 gap-2.5 text-[10px] lg:text-xs">
@@ -14039,7 +14071,7 @@ function initMainApp() {
 		if (el) el.innerText = val;
 	};
 
-	setTxt('stockTitle', toTradingViewSymbol(currentTicker));
+	renderStockTitle(currentTicker);
 	setTxt('aiHeaderTicker', `[${currentTicker}] — KONDISI TEKNIKAL`);
 	setTxt('newsTickerLabel', currentTicker);
 	setTxt('fundTickerLabel', currentTicker);

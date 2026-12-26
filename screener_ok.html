@@ -931,6 +931,17 @@
 				background: #334155;
 				border-radius: 9999px;
 			}
+			/* Komentar: Gaya header emiten. Selektor ID dipakai agar tetap berlaku saat JS mengganti class badge status pasar. */
+						#stockHeader {
+							background-image: radial-gradient(120% 160% at 0% 0%, rgba(16, 185, 129, 0.1), transparent 55%), linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(2, 6, 23, 0.98));
+						}
+						#marketStatusBadge {
+							padding: 0.45rem 0.95rem;
+							border-radius: 9999px;
+							font-weight: 700;
+							letter-spacing: 0.02em;
+							white-space: nowrap;
+						}
 		</style>
 	</head>
 
@@ -1081,24 +1092,30 @@
 				<!-- 3.1.1 Panel Kiri (8 Kolom): Header Emiten, Export Card, Bagikan, Status Live & Grafik Utama KLineChart -->
 				<!-- Komentar: Menampilkan judul emiten aktif, tombol ekspor kartu trading, tombol salin tautan, badge status jam bursa, dan chart interaktif KLineChart. -->
 				<section class="space-y-4 lg:col-span-8">
-					<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 lg:p-5">
-						<div>
-							<h2 id="stockTitle" class="flex items-center gap-2 text-2xl font-bold text-slate-200 lg:text-3xl">IDX:MDIA</h2>
-							<p id="chartSubtitle" class="mt-0.5 text-xs text-slate-200 lg:text-sm">Bursa Efek Indonesia • 1-Day Chart</p>
-						</div>
-						<div class="flex items-center gap-2">
-							<button id="btnExportCard" type="button" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-400 shadow-lg shadow-emerald-500/10 transition hover:bg-emerald-500 hover:text-slate-950 lg:px-4 lg:text-sm" onclick="exportTradingCard()">
-								<i class="fa-solid fa-download text-xs lg:text-sm"></i>
-								<span>Export Card</span>
-							</button>
-							<button type="button" class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-emerald-400 transition hover:bg-slate-700 lg:px-4 lg:text-sm" onclick="shareStockUrl()">
-								<i class="fa-solid fa-share-nodes text-xs lg:text-sm"></i>
-								<span>Bagikan</span>
-							</button>
-							<span id="marketStatusBadge" class="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400 lg:px-4 lg:text-sm">
-								<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
-								<span>Market Live</span>
-							</span>
+					<div id="stockHeader" class="relative overflow-hidden rounded-2xl border border-slate-800 p-4 lg:p-5">
+						<span class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent"></span>
+						<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+							<div class="flex min-w-0 items-center gap-3.5">
+								<div id="stockHeaderLogo" class="shrink-0"></div>
+								<div class="min-w-0">
+									<h2 id="stockTitle" class="flex flex-wrap items-center gap-2 text-2xl font-extrabold leading-none tracking-tight text-slate-100 lg:text-3xl">IDX:MDIA</h2>
+									<p id="chartSubtitle" class="mt-1.5 text-xs text-slate-400 lg:text-sm">Bursa Efek Indonesia • 1-Day Chart</p>
+								</div>
+							</div>
+							<div class="flex flex-wrap items-center gap-2 md:justify-end">
+								<button id="btnExportCard" type="button" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:brightness-110 active:scale-95 lg:text-sm" onclick="exportTradingCard()">
+									<i class="fa-solid fa-download text-xs lg:text-sm"></i>
+									<span>Export Card</span>
+								</button>
+								<button type="button" class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300 active:scale-95 lg:text-sm" onclick="shareStockUrl()">
+									<i class="fa-solid fa-share-nodes text-xs lg:text-sm"></i>
+									<span>Bagikan</span>
+								</button>
+								<span id="marketStatusBadge" class="flex items-center gap-1.5 border border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-400 lg:text-sm">
+									<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
+									<span>Market Live</span>
+								</span>
+							</div>
 						</div>
 					</div>
 					<div class="flex h-[540px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-2 shadow-xl lg:h-[560px] lg:p-3 2xl:h-[620px]">
@@ -1848,92 +1865,124 @@
 
 				<!-- 3.2.10 Tab 10 (Manajemen Trade): Journal Trading & Kanban Board -->
 				<!-- Komentar: Mencatat dan mengevaluasi trading plan (Open, Win/TP, Loss/SL) dalam tampilan Tabel maupun Kanban Board drag-and-drop serta ekspor CSV. -->
-				<div id="tabContent-journal" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
-					<div class="grid grid-cols-2 gap-3 text-center md:grid-cols-4">
-						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
-							<span class="block text-[10px] font-bold uppercase text-slate-300">Total Planned Trade</span>
-							<span id="journalTotalCount" class="text-lg font-bold text-slate-200">0</span>
+								<div id="tabContent-journal" class="hidden min-h-[300px] space-y-4 text-xs lg:text-sm">
+					<!-- Ringkasan statistik jurnal -->
+					<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+						<div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+							<div class="flex items-center justify-between gap-2">
+								<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Planned Trade</span>
+								<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-400"><i class="fa-solid fa-book-open text-sm"></i></span>
+							</div>
+							<span id="journalTotalCount" class="mt-2 block text-2xl font-extrabold text-slate-100">0</span>
+							<span class="mt-0.5 block text-[10px] text-slate-500">Seluruh rencana trading</span>
 						</div>
-						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
-							<span class="block text-[10px] font-bold uppercase text-slate-300">Win Rate</span>
-							<span id="journalWinRate" class="text-lg font-bold text-emerald-400">0%</span>
+						<div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+							<div class="flex items-center justify-between gap-2">
+								<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Win Rate</span>
+								<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400"><i class="fa-solid fa-bullseye text-sm"></i></span>
+							</div>
+							<span id="journalWinRate" class="mt-2 block text-2xl font-extrabold text-emerald-400">0%</span>
+							<div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
+								<div id="journalWinRateBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700" style="width: 0%"></div>
+							</div>
 						</div>
-						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
-							<span class="block text-[10px] font-bold uppercase text-slate-300">Successful TP</span>
-							<span id="journalWinCount" class="text-lg font-bold text-emerald-300">0</span>
+						<div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+							<div class="flex items-center justify-between gap-2">
+								<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Successful TP</span>
+								<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300"><i class="fa-solid fa-flag-checkered text-sm"></i></span>
+							</div>
+							<span id="journalWinCount" class="mt-2 block text-2xl font-extrabold text-emerald-300">0</span>
+							<span class="mt-0.5 block text-[10px] text-slate-500">Target tercapai</span>
 						</div>
-						<div class="rounded-xl border border-slate-800 bg-slate-950/10 p-3.5">
-							<span class="block text-[10px] font-bold uppercase text-slate-300">Hit Stop Loss</span>
-							<span id="journalLossCount" class="text-lg font-bold text-rose-400">0</span>
+						<div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+							<div class="flex items-center justify-between gap-2">
+								<span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hit Stop Loss</span>
+								<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-400"><i class="fa-solid fa-shield-halved text-sm"></i></span>
+							</div>
+							<span id="journalLossCount" class="mt-2 block text-2xl font-extrabold text-rose-400">0</span>
+							<span class="mt-0.5 block text-[10px] text-slate-500">Risiko terkendali</span>
 						</div>
 					</div>
-					<div class="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/10 p-3.5 sm:flex-row sm:items-center">
+
+					<!-- Toolbar: mode tampilan, export CSV, hapus semua -->
+					<div class="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:flex-row sm:items-center">
 						<div class="flex items-center gap-3">
-							<span class="text-xs font-bold text-slate-200">Mode Tampilan:</span>
-							<div class="flex rounded-lg border border-slate-800 bg-slate-900 p-1">
-								<button id="journalBtnTable" type="button" class="rounded px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">Tabel</button>
-								<button id="journalBtnKanban" type="button" class="rounded px-3 py-1 text-[10px] font-bold text-slate-950 transition" onclick="switchJournalView('kanban')">Kanban Board</button>
+							<span class="text-xs font-bold text-slate-300">Mode Tampilan</span>
+							<div class="flex rounded-xl border border-slate-800 bg-slate-950/60 p-1">
+								<button id="journalBtnTable" type="button" class="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-[11px] font-bold text-slate-950 transition" onclick="switchJournalView('table')">
+									<i class="fa-solid fa-table-list text-[10px]"></i>
+									<span>Tabel</span>
+								</button>
+								<button id="journalBtnKanban" type="button" class="flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[11px] font-bold text-slate-300 transition hover:text-slate-100" onclick="switchJournalView('kanban')">
+									<i class="fa-solid fa-table-columns text-[10px]"></i>
+									<span>Kanban Board</span>
+								</button>
 							</div>
 						</div>
 						<div class="flex items-center gap-2">
-							<button type="button" class="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/20 px-3 py-1.5 text-[10px] font-bold text-emerald-400 transition hover:bg-emerald-500 hover:text-slate-950 sm:flex-initial" onclick="exportJournalToCSV()">
+							<button type="button" class="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-[11px] font-bold text-emerald-400 transition hover:bg-emerald-500 hover:text-slate-950 sm:flex-initial" onclick="exportJournalToCSV()">
 								<i class="fa-solid fa-file-csv text-xs"></i>
 								<span>Export CSV (.csv)</span>
 							</button>
-							<button type="button" class="flex-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[10px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-200 sm:flex-initial" onclick="clearJournalHistory()">Hapus Semua</button>
+							<button type="button" class="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-[11px] font-bold text-rose-400 transition hover:bg-rose-500 hover:text-slate-100 sm:flex-initial" onclick="clearJournalHistory()">
+								<i class="fa-solid fa-trash-can text-xs"></i>
+								<span>Hapus Semua</span>
+							</button>
 						</div>
 					</div>
+
 					<!-- Tampilan Tabel Journal -->
-					<div id="journalTableView" class="scrollbar-thin overflow-x-auto rounded-xl border border-slate-800 shadow-inner">
-						<table class="w-full min-w-[750px] whitespace-nowrap text-left text-xs text-slate-200">
-							<thead class="border-b border-slate-800 bg-slate-950/10 text-[10px] font-bold uppercase text-slate-300">
+					<div id="journalTableView" class="scrollbar-thin overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/50">
+						<table class="w-full min-w-[780px] whitespace-nowrap text-left text-xs text-slate-200">
+							<thead class="border-b border-slate-800 bg-slate-950/40 text-[10px] font-bold uppercase tracking-wider text-slate-400">
 								<tr>
-									<th class="p-3.5">Tanggal</th>
-									<th class="p-3.5">Emiten</th>
-									<th class="p-3.5">Entry</th>
-									<th class="p-3.5">Stop Loss</th>
-									<th class="p-3.5">Take Profit</th>
-									<th class="p-3.5">Rasio RRR</th>
-									<th class="p-3.5">Status Plan</th>
-									<th class="p-3.5 text-center">Tindakan</th>
+									<th class="px-4 py-3.5">Tanggal</th>
+									<th class="px-4 py-3.5">Emiten</th>
+									<th class="px-4 py-3.5">Entry</th>
+									<th class="px-4 py-3.5">Stop Loss</th>
+									<th class="px-4 py-3.5">Take Profit</th>
+									<th class="px-4 py-3.5">Rasio RRR</th>
+									<th class="px-4 py-3.5">Status Plan</th>
+									<th class="px-4 py-3.5 text-center">Tindakan</th>
 								</tr>
 							</thead>
-							<tbody id="journalTableBody" class="divide-y divide-slate-800/80 bg-slate-900/60">
+							<tbody id="journalTableBody" class="divide-y divide-slate-800/70">
 								<tr>
-									<td colspan="8" class="p-6 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td>
+									<td colspan="8" class="px-6 py-12 text-center text-slate-300">Belum ada Trading Plan tersimpan. Gunakan tombol "Simpan ke Journal" di kalkulator Smart RRR.</td>
 								</tr>
 							</tbody>
 						</table>
 					</div>
+
 					<!-- Tampilan Kanban Board -->
 					<div id="journalKanbanView" class="hidden grid grid-cols-1 gap-4 pt-1 md:grid-cols-3">
-						<div class="flex min-h-[400px] flex-col rounded-xl border border-slate-800 bg-slate-950/10 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'OPEN')">
-							<div class="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
-								<span class="flex items-center gap-1.5 text-xs font-bold uppercase text-amber-400">
+						<div class="flex min-h-[400px] flex-col rounded-2xl border border-slate-800 border-t-2 border-t-amber-400/70 bg-slate-900/50 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'OPEN')">
+							<div class="mb-3 flex items-center justify-between pb-1">
+								<span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-amber-400">
 									<span class="h-2 w-2 animate-pulse rounded-full bg-amber-400"></span>
-									<span>OPEN PLAN</span>
+									<span>Open Plan</span>
 								</span>
-								<span id="kanbanCountOpen" class="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">0</span>
+								<span id="kanbanCountOpen" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">0</span>
 							</div>
 							<div id="kanbanColOpen" class="scrollbar-thin flex-1 space-y-2.5 overflow-y-auto pr-1"></div>
 						</div>
-						<div class="flex min-h-[400px] flex-col rounded-xl border border-slate-800 bg-slate-950/10 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'WIN')">
-							<div class="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
-								<span class="flex items-center gap-1.5 text-xs font-bold uppercase text-emerald-400">
+						<div class="flex min-h-[400px] flex-col rounded-2xl border border-slate-800 border-t-2 border-t-emerald-400/70 bg-slate-900/50 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'WIN')">
+							<div class="mb-3 flex items-center justify-between pb-1">
+								<span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-emerald-400">
 									<span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-									<span>WIN / TAKE PROFIT</span>
+									<span>Win / Take Profit</span>
 								</span>
-								<span id="kanbanCountWin" class="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">0</span>
+								<span id="kanbanCountWin" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">0</span>
 							</div>
 							<div id="kanbanColWin" class="scrollbar-thin flex-1 space-y-2.5 overflow-y-auto pr-1"></div>
 						</div>
-						<div class="flex min-h-[400px] flex-col rounded-xl border border-slate-800 bg-slate-950/10 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'LOSS')">
-							<div class="mb-3 flex items-center justify-between border-b border-slate-800 pb-2">
-								<span class="flex items-center gap-1.5 text-xs font-bold uppercase text-rose-400">
+						<div class="flex min-h-[400px] flex-col rounded-2xl border border-slate-800 border-t-2 border-t-rose-400/70 bg-slate-900/50 p-3.5" ondragover="allowDrop(event)" ondrop="dropJournalCard(event, 'LOSS')">
+							<div class="mb-3 flex items-center justify-between pb-1">
+								<span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-rose-400">
 									<span class="h-2 w-2 rounded-full bg-rose-400"></span>
-									<span>LOSS / STOP LOSS</span>
+									<span>Loss / Stop Loss</span>
 								</span>
-								<span id="kanbanCountLoss" class="rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-200">0</span>
+								<span id="kanbanCountLoss" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">0</span>
 							</div>
 							<div id="kanbanColLoss" class="scrollbar-thin flex-1 space-y-2.5 overflow-y-auto pr-1"></div>
 						</div>
