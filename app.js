@@ -4643,22 +4643,40 @@ const FUNDAMENTAL_LOAD_STEPS = [
 	{ key: 'quarterly', label: 'Laporan keuangan kuartalan' }
 ];
 
-// Komentar: Daftar item laporan keuangan Yahoo Finance yang diminta beserta nama alias internalnya.
-const FUNDAMENTAL_FIELD_ALIAS = {
-	TotalRevenue: 'revenue',
-	GrossProfit: 'grossProfit',
-	OperatingIncome: 'operatingIncome',
-	NetIncomeCommonStockholders: 'netIncome',
-	BasicEPS: 'eps',
-	TotalAssets: 'totalAssets',
-	TotalLiabilitiesNetMinorityInterest: 'totalLiabilities',
-	StockholdersEquity: 'equity',
-	TotalDebt: 'totalDebt',
-	CashAndCashEquivalents: 'cash',
-	OperatingCashFlow: 'operatingCashFlow',
-	FreeCashFlow: 'freeCashFlow',
-	OrdinarySharesNumber: 'shares'
+// Komentar: Daftar item laporan keuangan Yahoo Finance per alias internal; nama pertama diprioritaskan, berikutnya menjadi cadangan bila data kosong.
+const FUNDAMENTAL_FIELD_SOURCES = {
+	revenue: ['TotalRevenue', 'OperatingRevenue'],
+	costOfRevenue: ['CostOfRevenue', 'ReconciledCostOfRevenue'],
+	grossProfit: ['GrossProfit'],
+	operatingIncome: ['OperatingIncome', 'TotalOperatingIncomeAsReported', 'EBIT'],
+	pretaxIncome: ['PretaxIncome'],
+	netIncome: ['NetIncomeCommonStockholders', 'NetIncome', 'NetIncomeIncludingNoncontrollingInterests', 'NetIncomeContinuousOperations'],
+	eps: ['BasicEPS', 'DilutedEPS'],
+	totalAssets: ['TotalAssets'],
+	totalLiabilities: ['TotalLiabilitiesNetMinorityInterest'],
+	equity: ['StockholdersEquity', 'CommonStockEquity'],
+	totalDebt: ['TotalDebt'],
+	cash: ['CashAndCashEquivalents'],
+	operatingCashFlow: ['OperatingCashFlow'],
+	freeCashFlow: ['FreeCashFlow'],
+	shares: ['OrdinarySharesNumber', 'ShareIssued', 'BasicAverageShares', 'DilutedAverageShares']
 };
+
+// Komentar: Peta nama field Yahoo ke alias internal beserta urutan prioritasnya (dibangun otomatis dari daftar di atas).
+const FUNDAMENTAL_FIELD_ALIAS = {};
+const FUNDAMENTAL_FIELD_RANK = {};
+Object.entries(FUNDAMENTAL_FIELD_SOURCES).forEach(([alias, fields]) => {
+	fields.forEach((field, rank) => {
+		FUNDAMENTAL_FIELD_ALIAS[field] = alias;
+		FUNDAMENTAL_FIELD_RANK[field] = rank;
+	});
+});
+
+// Komentar: Periode laporan dianggap berisi data jika memuat salah satu field jangkar ini.
+const FUNDAMENTAL_ANCHOR_FIELDS = ['revenue', 'netIncome', 'totalAssets', 'eps', 'operatingIncome', 'pretaxIncome'];
+
+// Komentar: Item laba rugi yang boleh dilengkapi dari penjumlahan 4 kuartal bila data tahunannya kosong.
+const FUNDAMENTAL_FLOW_FIELDS = ['revenue', 'grossProfit', 'operatingIncome', 'pretaxIncome', 'netIncome', 'eps'];
 
 const FUNDAMENTAL_COLORS = {
 	blue: '#60a5fa',
@@ -4802,29 +4820,98 @@ async function fetchFundamentalFromApi(ticker) {
 	}
 }
 
-// Komentar: Menggabungkan hasil timeseries Yahoo menjadi daftar periode laporan (urut dari terlama ke terbaru).
+// Komentar: Menggabungkan hasil timeseries Yahoo menjadi daftar periode laporan (urut dari terlama ke terbaru); nama field cadangan dipakai bila field utama kosong.
 function mergeFundamentalPeriods(results, prefix) {
 	const periods = new Map();
+	const usedRanks = new Map();
 
 	results.forEach((item) => {
 		const typeName = item?.meta?.type?.[0];
 		if (!typeName || !typeName.startsWith(prefix)) return;
 
-		const alias = FUNDAMENTAL_FIELD_ALIAS[typeName.slice(prefix.length)];
+		const field = typeName.slice(prefix.length);
+		const alias = FUNDAMENTAL_FIELD_ALIAS[field];
 		const rows = item[typeName];
 		if (!alias || !Array.isArray(rows)) return;
 
 		rows.forEach((row) => {
 			const raw = row?.reportedValue?.raw;
-			if (!row?.asOfDate || typeof raw !== 'number') return;
+			if (!row?.asOfDate || typeof raw !== 'number' || !Number.isFinite(raw)) return;
+
 			if (!periods.has(row.asOfDate)) periods.set(row.asOfDate, { date: row.asOfDate, currency: row.currencyCode });
+
+			const rankKey = `${row.asOfDate}|${alias}`;
+			const rank = FUNDAMENTAL_FIELD_RANK[field];
+			if (usedRanks.has(rankKey) && usedRanks.get(rankKey) <= rank) return;
+
+			usedRanks.set(rankKey, rank);
 			periods.get(row.asOfDate)[alias] = raw;
 		});
 	});
 
 	return [...periods.values()]
 		.sort((a, b) => a.date.localeCompare(b.date))
-		.filter(period => ['revenue', 'netIncome', 'totalAssets'].some(key => period[key] !== undefined));
+		.filter(period => FUNDAMENTAL_ANCHOR_FIELDS.some(key => period[key] !== undefined));
+}
+
+// Komentar: Melengkapi data yang kosong: laba kotor dari pendapatan - HPP, EPS dari laba bersih / jumlah saham, dan data tahunan dari penjumlahan 4 kuartal.
+function completeFundamentalStatements(annualInput, quarterlyInput) {
+	const isNum = (value) => typeof value === 'number' && Number.isFinite(value);
+	const clone = (list) => (Array.isArray(list) ? list : []).map(period => ({ ...period }));
+	const annual = clone(annualInput);
+	const quarterly = clone(quarterlyInput);
+	const everyPeriod = [...annual, ...quarterly];
+	const DAY_MS = 86400000;
+
+	// Komentar: Mengambil jumlah saham dari periode terdekat bila periode ini tidak memilikinya.
+	const sharesNear = (date) => {
+		const target = new Date(date).getTime();
+		let best = null;
+		let bestGap = Infinity;
+		everyPeriod.forEach((period) => {
+			if (!isNum(period.shares) || period.shares <= 0) return;
+			const gap = Math.abs(new Date(period.date).getTime() - target);
+			if (gap < bestGap) {
+				bestGap = gap;
+				best = period.shares;
+			}
+		});
+		return best;
+	};
+
+	const derive = (period) => {
+		if (!isNum(period.grossProfit) && isNum(period.revenue) && isNum(period.costOfRevenue)) {
+			period.grossProfit = period.revenue - period.costOfRevenue;
+		}
+		if (!isNum(period.eps) && isNum(period.netIncome)) {
+			const shares = (isNum(period.shares) && period.shares > 0) ? period.shares : sharesNear(period.date);
+			if (shares) {
+				period.eps = period.netIncome / shares;
+				period.epsDerived = true;
+			}
+		}
+	};
+
+	everyPeriod.forEach(derive);
+
+	annual.forEach((period) => {
+		const end = new Date(period.date).getTime();
+		const quarters = quarterly.filter((item) => {
+			const time = new Date(item.date).getTime();
+			return time <= end + 15 * DAY_MS && time > end - 340 * DAY_MS;
+		});
+		if (quarters.length !== 4) return;
+
+		FUNDAMENTAL_FLOW_FIELDS.forEach((field) => {
+			if (isNum(period[field]) || !quarters.every(item => isNum(item[field]))) return;
+
+			period[field] = quarters.reduce((sum, item) => sum + item[field], 0);
+			if (field === 'eps') period.epsDerived = true;
+		});
+	});
+
+	everyPeriod.forEach(derive);
+	return { annual, quarterly };
 }
 
 // Komentar: Mengambil laporan keuangan tahunan atau kuartalan dari endpoint fundamentals-timeseries Yahoo Finance.
@@ -5076,11 +5163,11 @@ function buildFundamentalBarChart(labels, series, formatter) {
 	return `<svg viewBox="0 0 ${layout.width} ${layout.height}" class="h-auto w-full" role="img">${grid}${bars}${xLabels}</svg>`;
 }
 
-// Komentar: Membuat grafik garis (SVG) multi-seri dengan titik data dan animasi gambar garis.
+// Komentar: Membuat grafik garis (SVG) multi-seri dengan titik data dan animasi gambar garis; seri dengan 1 titik tetap ditampilkan sebagai titik bernilai.
 function buildFundamentalLineChart(labels, series, formatter, withArea = false) {
 	const layout = { width: 520, height: 220, padLeft: 46, padRight: 14, padTop: 12, padBottom: 26 };
 	const allValues = series.flatMap(item => item.values);
-	if (allValues.filter(Number.isFinite).length < 2) return '';
+	if (allValues.filter(Number.isFinite).length < 1) return '';
 
 	const { grid, xLabels, yOf, groupWidth } = buildFundamentalAxes(labels, allValues, formatter, layout);
 	const xOf = (index) => layout.padLeft + groupWidth * index + groupWidth / 2;
@@ -5090,17 +5177,23 @@ function buildFundamentalLineChart(labels, series, formatter, withArea = false) 
 		const points = item.values
 			.map((value, index) => Number.isFinite(value) ? { x: xOf(index), y: yOf(value), value, label: labels[index] } : null)
 			.filter(Boolean);
-		if (points.length < 2) return '';
+		if (points.length === 0) return '';
 
 		const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
-		const area = withArea
+		const area = (withArea && points.length >= 2)
 			? `<path d="${path} L${points[points.length - 1].x.toFixed(1)} ${zeroY.toFixed(1)} L${points[0].x.toFixed(1)} ${zeroY.toFixed(1)} Z" fill="${item.color}" fill-opacity="0.12"></path>`
 			: '';
+		const line = points.length >= 2
+			? `<path class="fund-line" pathLength="1" d="${path}" fill="none" stroke="${item.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation-delay:${seriesIndex * 120}ms"></path>`
+			: '';
 		const dots = points.length <= 16
-			? points.map(point => `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="2.6" fill="${item.color}"><title>${escapeFundamentalHtml(item.name)} ${escapeFundamentalHtml(point.label)}: ${formatter(point.value, true)}</title></circle>`).join('')
+			? points.map(point => `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="${points.length === 1 ? 3.6 : 2.6}" fill="${item.color}"><title>${escapeFundamentalHtml(item.name)} ${escapeFundamentalHtml(point.label)}: ${formatter(point.value, true)}</title></circle>`).join('')
+			: '';
+		const singleLabel = points.length === 1
+			? `<text x="${points[0].x.toFixed(1)}" y="${(points[0].y - 8).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="${item.color}">${formatter(points[0].value, true)}</text>`
 			: '';
 
-		return `${area}<path class="fund-line" pathLength="1" d="${path}" fill="none" stroke="${item.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation-delay:${seriesIndex * 120}ms"></path>${dots}`;
+		return `${area}${line}${dots}${singleLabel}`;
 	}).join('');
 
 	return `<svg viewBox="0 0 ${layout.width} ${layout.height}" class="h-auto w-full" role="img">${grid}${lines}${xLabels}</svg>`;
@@ -5115,7 +5208,7 @@ function buildFundamentalChartCard(title, icon, iconClass, subtitle, series, cha
 
 	const body = chartHtml
 		? `<div class="text-slate-400">${chartHtml}</div>`
-		: '<div class="flex h-40 items-center justify-center text-[11px] text-slate-400">Data belum tersedia untuk periode ini.</div>';
+		: '<div class="flex h-40 items-center justify-center text-[11px] text-slate-400">Data belum tersedia untuk periode ini. Coba ganti ke periode Tahunan atau Kuartalan.</div>';
 
 	return `
 		<div class="fund-fade rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm ${extraClass}">
@@ -5303,7 +5396,10 @@ function renderFundamentalContent() {
 	const data = fundamentalState.data;
 	if (!content || !data) return;
 
-	const period = fundamentalState.period;
+	// Komentar: Beralih otomatis ke periode lain bila periode terpilih tidak memiliki data laporan.
+	let period = fundamentalState.period;
+	if (period === 'annual' && data.annual.length === 0 && data.quarterly.length > 0) period = 'quarterly';
+	else if (period === 'quarterly' && data.quarterly.length === 0 && data.annual.length > 0) period = 'annual';
 	const metrics = buildFundamentalMetrics(data);
 	const hasStatements = data.annual.length > 0 || data.quarterly.length > 0;
 	const periods = period === 'annual' ? data.annual.slice(-5) : data.quarterly.slice(-8);
@@ -5324,11 +5420,13 @@ function renderFundamentalContent() {
 	const marginSeries = [
 		{ name: 'Margin Kotor', color: C.blue, values: valuesOf(ratio('grossProfit', 'revenue')) },
 		{ name: 'Margin Operasi', color: C.amber, values: valuesOf(ratio('operatingIncome', 'revenue')) },
+		{ name: 'Margin Sebelum Pajak', color: C.cyan, values: valuesOf(ratio('pretaxIncome', 'revenue')) },
 		{ name: 'Margin Bersih', color: C.emerald, values: valuesOf(ratio('netIncome', 'revenue')) }
 	].filter(item => item.values.some(Number.isFinite));
 	const balanceSeries = [{ name: 'Aset', color: C.blue, values: valuesOf(p => p.totalAssets) }, { name: 'Liabilitas', color: C.rose, values: valuesOf(p => p.totalLiabilities) }, { name: 'Ekuitas', color: C.emerald, values: valuesOf(p => p.equity) }];
 	const cashSeries = [{ name: 'Kas Operasional', color: C.cyan, values: valuesOf(p => p.operatingCashFlow) }, { name: 'Free Cash Flow', color: C.violet, values: valuesOf(p => p.freeCashFlow) }];
 	const epsSeries = [{ name: 'EPS', color: C.amber, values: valuesOf(p => p.eps) }];
+	const epsSubtitle = periods.some(p => p.epsDerived) ? 'Dalam Rupiah per lembar saham (sebagian dihitung dari laba bersih dibagi jumlah saham)' : 'Dalam Rupiah per lembar saham';
 
 	const dividendByYear = new Map();
 	(data.history?.dividends || []).forEach((item) => {
@@ -5664,14 +5762,15 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 		}
 
 		const stockRef = (typeof globalStockData !== 'undefined' && globalStockData && normalizeTickerSymbol(globalStockData.ticker || '') === cleanTicker) ? globalStockData : null;
+		const completed = completeFundamentalStatements(bundle.annual, bundle.quarterly);
 		const data = {
 			ticker: cleanTicker,
-			annual: bundle.annual,
-			quarterly: bundle.quarterly,
+			annual: completed.annual,
+			quarterly: completed.quarterly,
 			history: bundle.history,
 			source: bundle.source,
 			price: Number(stockRef?.price) || bundle.history?.lastPrice || 0,
-			currency: bundle.annual[bundle.annual.length - 1]?.currency || bundle.quarterly[bundle.quarterly.length - 1]?.currency || bundle.history?.currency || 'IDR'
+			currency: completed.annual[completed.annual.length - 1]?.currency || completed.quarterly[completed.quarterly.length - 1]?.currency || bundle.history?.currency || 'IDR'
 		};
 
 		const hasStatements = bundle.annual.length > 0 || bundle.quarterly.length > 0;
