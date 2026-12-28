@@ -6358,7 +6358,7 @@ function renderRadarItems(dataList) {
 		const currentHour = new Date().getHours();
 		let targetRasio = currentHour < 11 ? 0.5 : (currentHour < 14 ? 0.8 : 1.2);
 
-		if (changePct > 0 && changePct < 5 && item.volRatio >= (targetRasio * 4) && item.price >= item.ma5) {
+		if (changePct > 0 && changePct < 5 && item.volRatio >= (targetRasio * 5) && item.price >= item.ma5) {
 			statusSignal = '<i class="fa-solid fa-wave-square text-xs inline"></i> Curi Start (Whale Acc)';
 			statusClass = "from-fuchsia-600/30 to-fuchsia-500/10 border-fuchsia-500/30 text-fuchsia-400";
 			alasanTeknikal = `<strong>Anomali Volume Terdeteksi!</strong> Harga berada diatas MA5 dan saham baru naik tipis (<strong>+${changePct}%</strong>), tapi volume hari ini sudah mencapai <strong>${(item.volRatio * 100).toFixed(0)}%</strong> dari total volume seharian kemarin. Bandar terindikasi sedang kumpulin barang.`;
@@ -6370,7 +6370,7 @@ function renderRadarItems(dataList) {
 			statusSignal = '<i class="fa-solid fa-triangle-exclamation text-xs inline"></i> Jebakan Batman (Fake Breakout)';
 			statusClass = "from-rose-600/30 to-rose-500/10 border-rose-500/30 text-rose-400";
 			alasanTeknikal = `<strong>Waspada!</strong> Harga naik sangat tinggi (<strong>+${changePct}%</strong>) namun tidak didukung oleh volume yang kuat (Hanya <strong>${(item.volRatio * 100).toFixed(0)}%</strong> dari volume kemarin). Kenaikan ini rawan dibanting. Hati-hati FOMO!`;
-		} else if (changePct > 3 && item.volRatio >= (targetRasio * 4)) {
+		} else if (changePct > 3 && item.volRatio >= (targetRasio * 5)) {
 			statusSignal = '<i class="fa-solid fa-bolt text-xs inline"></i> Volume Accumulation';
 			statusClass = "from-blue-600/30 to-blue-500/10 border-blue-500/30 text-blue-400";
 			alasanTeknikal = `Terjadi akumulasi volume transaksi hingga <strong>${(item.volRatio * 100).toFixed(0)}% dari total volume kemarin</strong>. Mengindikasikan partisipasi modal besar di pasar.`;
