@@ -136,7 +136,7 @@ if (typeof getAllCombinedTickers !== 'function') {
 
 // 3. SISTEM CACHE 3 MENIT (JAM BURSA) & UTILITAS MATEMATIKA/UI DASAR
 // ==========================================
-const STOCK_CACHE_TTL_MS = 3 * 60 * 1000;			// Cache 3 menit saat bursa buka (sinkron dengan Cron worker)
+const STOCK_CACHE_TTL_MS = 4 * 60 * 1000;			// Cache 3 menit saat bursa buka (sinkron dengan Cron worker)
 const STOCK_CACHE_TTL_CLOSED_MS = 30 * 60 * 1000;	// Di luar jam bursa: pakai cache instan 30 menit
 const NEWS_CACHE_TTL_MS = 10 * 60 * 1000;
 
@@ -152,10 +152,10 @@ function isMarketOpen() {
 
 // Komentar: Jendela data live bursa BEI (Senin-Jumat, 09:00-17:00 WIB), sinkron dengan jadwal pengumpulan Cloudflare Worker.
 function isStockDataLiveWindow(nowMs = Date.now()) {
-	const wibDate = new Date(new Date(nowMs).toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-	const day = wibDate.getDay();
+	const wib = new Date(nowMs + 7 * 3600000);
+	const day = wib.getUTCDay();
 	if (day === 0 || day === 6) return false;
-	const hours = wibDate.getHours();
+	const hours = wib.getUTCHours();
 	return hours >= 9 && hours < 17;
 }
 
@@ -259,6 +259,8 @@ function setCachedStockData(ticker, data) {
 	try {
 		localStorage.setItem(cacheKey, JSON.stringify(cachePayload));
 	} catch (e) {
+		if (now - (setCachedStockData.lastClean || 0) < 60000) return;
+		setCachedStockData.lastClean = now;
 		cleanExpiredCache();
 		try {
 			localStorage.setItem(cacheKey, JSON.stringify(cachePayload));
@@ -1440,7 +1442,8 @@ function initGlobalButtonGradientObserver() {
 			}
 		}
 		if (shouldUpdate && typeof applyGlobalButtonGradients === 'function') {
-			setTimeout(applyGlobalButtonGradients, 1000);
+			clearTimeout(observer.timer);
+			observer.timer = setTimeout(applyGlobalButtonGradients, 1000);
 		}
 	});
 
@@ -1638,9 +1641,7 @@ function parseYahooChartResult(rawTicker, rawJson) {
 		const o = (typeof opens[i] === 'number' && opens[i] > 0) ? opens[i] : c;
 		const v = (typeof volumes[i] === 'number' && volumes[i] >= 0) ? volumes[i] : 0;
 
-		const wibDateStr = new Date(timestamps[i] * 1000).toLocaleDateString('en-CA', {
-			timeZone: 'Asia/Jakarta'
-		});
+		const wibDateStr = Math.floor((timestamps[i] + 25200) / 86400);
 
 		const candle = { ts: timestamps[i], date: wibDateStr, open: o, high: h, low: l, close: c, volume: v };
 		validCandles.push(candle);
@@ -1740,7 +1741,7 @@ function parseYahooChartResult(rawTicker, rawJson) {
 		low20Raw,
 		fiftyTwoWeekHighRaw: Number(meta.fiftyTwoWeekHigh || 0),
 		fiftyTwoWeekLowRaw: Number(meta.fiftyTwoWeekLow || 0),
-		historicalPrices: validCandles.map(c => c.close)
+		historicalPrices: validCandles.slice(-120).map(c => c.close)
 	});
 }
 
@@ -1887,6 +1888,7 @@ async function fetchBatchRealtimeStockData(tickers = [], forceRefresh = false, s
 				const results = await requestStockChunk(chunk).catch(() => null);
 				if (!results) continue;
 
+				await new Promise(r => setTimeout(r, 0));
 				for (const ticker of chunk) {
 					const parsed = parseAndCacheStockItem(ticker, results[toYahooTickerSymbol(ticker)]);
 					if (parsed) finalMap.set(ticker, parsed);
@@ -6899,78 +6901,27 @@ async function startBSJPProcess() {
 	};
 
 	try {
-		const bsjpCache = getBSJPWorkerCache();
-		const stockPoolMap = new Map();
+		const pool = new Map();
+		const readCache = () => shuffledWatchlist.forEach(t => {
+			const item = getCachedStockData(t);
+			if (item && item.price) pool.set(t, item);
+		});
+		readCache();
 
-		if (bsjpCache && Array.isArray(bsjpCache.stocks)) {
-			bsjpCache.stocks.forEach(item => {
-				if (item && item.ticker && item.price) {
-					stockPoolMap.set(item.ticker, item);
-				}
-			});
-		}
-
-		// Gunakan cache lokal 5 menit (aktif 24 jam penuh) sebelum memanggil worker
-		for (const ticker of shuffledWatchlist) {
-			if (!stockPoolMap.has(ticker)) {
-				const cachedItem = getCachedStockData(ticker);
-				if (cachedItem && cachedItem.price) {
-					stockPoolMap.set(ticker, cachedItem);
-				}
+		// Cache belum terisi (baru dibuka): ambil dari server, dibatasi 10 detik
+		if (pool.size < shuffledWatchlist.length * 0.5) {
+			const deadline = Date.now() + 10000;
+			const missing = shuffledWatchlist.filter(t => !pool.has(t));
+			for (let k = 0; k < missing.length && Date.now() < deadline; k += 60) {
+				await Promise.race([
+					fetchBatchRealtimeStockData(missing.slice(k, k + 60)),
+					new Promise(r => setTimeout(r, Math.max(0, deadline - Date.now())))
+				]);
 			}
+			readCache();
 		}
 
-		for (const item of stockPoolMap.values()) {
-			if (isMatchBSJPCriteria(item)) {
-				if (!bsjpCandidates.some(c => c.ticker === item.ticker)) {
-					bsjpCandidates.push(item);
-				}
-			}
-		}
-
-		const needWorkerFetch = !bsjpCache || (!bsjpCache.isComplete && bsjpCandidates.length < 6);
-
-		if (needWorkerFetch) {
-			const remainingWatchlist = shuffledWatchlist.filter(t => !stockPoolMap.has(t));
-			const BATCH_SIZE = WORKER_BATCH_LIMIT;
-			let isAllScanned = remainingWatchlist.length === 0;
-
-			for (let i = 0; i < remainingWatchlist.length; i += BATCH_SIZE) {
-				const batch = remainingWatchlist.slice(i, i + BATCH_SIZE);
-				const fetchedData = await fetchBatchRealtimeStockData(
-					batch,
-					false,
-					true
-				);
-
-				for (const item of fetchedData) {
-					if (!item || !item.price) continue;
-					stockPoolMap.set(item.ticker, item);
-
-					if (isMatchBSJPCriteria(item)) {
-						if (!bsjpCandidates.some(c => c.ticker === item.ticker)) {
-							bsjpCandidates.push(item);
-						}
-					}
-				}
-
-				if (i + BATCH_SIZE >= remainingWatchlist.length) {
-					isAllScanned = true;
-				}
-
-				await new Promise(resolve => setTimeout(resolve, 40));
-
-				if (bsjpCandidates.length >= 12) {
-					break;
-				}
-			}
-
-			setBSJPWorkerCache(
-				Array.from(stockPoolMap.values()),
-				isAllScanned,
-				bsjpCache ? bsjpCache.timestamp : null
-			);
-		}
+		bsjpCandidates = [...pool.values()].filter(isMatchBSJPCriteria);
 
 		if (bsjpCandidates.length === 0) {
 			container.innerHTML = `<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-900/30">Belum ada saham yang memenuhi syarat ketat BSJP pada sesi ini. (Limit tidak dikurangi)</div>`;
@@ -14071,91 +14022,83 @@ function loadDeviceSystemInfo() {
 // ==========================================
 // Komentar: Menjalankan proses Start background auto cache.
 function startBackgroundAutoCache() {
-	const THREE_MINUTES = 3 * 60 * 1000;
-	const INITIAL_DELAY_MS = 4000;			// Beri waktu render awal selesai sebelum proses latar belakang berjalan
-	const RADAR_REFRESH_EVERY_RUNS = 0;		// 0 = radar TIDAK diambil di latar belakang (data sudah dikumpulkan server). Isi 3 = tiap 9 menit.
+	if (!window.Worker) return;
+	const CYCLE_MS = 3 * 60 * 1000;
+	const MAX_WHALE_ALERTS = 5;			// Cegah banjir notifikasi per siklus
+	const bgWorker = new Worker('data-worker.js');
+	const queue = [];
+	let whales = [];
 	let isRunning = false;
-	let runCount = 0;
+	let isDraining = false;
+	let fetchDone = false;
+	let lastRun = 0;
 
-	// Komentar: Mengumpulkan saham prioritas: saham aktif, saham beralert harga, dan posisi paper trading.
-	const collectPriorityTickers = () => {
-		const priorityTickers = new Set();
-		if (typeof currentTicker !== 'undefined' && currentTicker) priorityTickers.add(currentTicker);
-
+	// Saham aktif, ber-alert, dan posisi paper trading
+	const priorityTickers = () => {
+		const set = new Set([currentTicker]);
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);
-			if (key && key.startsWith('alerts_')) {
-				const t = key.replace('alerts_', '');
-				try {
-					const alerts = JSON.parse(localStorage.getItem(key));
-					if (alerts.some(a => typeof a === 'object' ? a.active && !a.triggered : true)) priorityTickers.add(t);
-				} catch(err) {}
-			}
+			if (key && key.startsWith('alerts_')) set.add(key.slice(7));
 		}
-
-		try {
-			const account = getPaperAccount();
-			if (account && Array.isArray(account.portfolio)) {
-				account.portfolio.forEach(item => {
-					if (item && item.ticker) priorityTickers.add(item.ticker);
-				});
-			}
-		} catch(err) {}
-
-		return priorityTickers;
+		(getPaperAccount()?.portfolio || []).forEach(p => set.add(p.ticker));
+		return [...set].filter(Boolean);
 	};
 
-	// Komentar: Fungsi untuk Menjalankan background mengambil data.
-	const runBackgroundFetch = () => {
-		if (!window.Worker || isRunning) return;
-
-		const marketOpen = isMarketOpen();
-		runCount++;
-
-		// Komentar: Saham prioritas diperbarui tiap 3 menit saat bursa buka; di luar jam bursa hanya jika cache kosong.
-		const targets = new Set();
-		collectPriorityTickers().forEach(t => {
-			if (marketOpen || !getCachedStockData(t)) targets.add(t);
-		});
-
-		// Komentar: Radar opsional. Server Cloudflare sudah mengumpulkan semua emiten, jadi default dimatikan.
-		if (marketOpen && RADAR_REFRESH_EVERY_RUNS > 0 && !document.hidden && runCount % RADAR_REFRESH_EVERY_RUNS === 0) {
-			if (typeof uniqueRadarWatchlist !== 'undefined' && Array.isArray(uniqueRadarWatchlist)) {
-				uniqueRadarWatchlist.forEach(t => {
-					if (!getCachedStockData(t)) targets.add(t);
-				});
-			}
-		}
-
-		if (targets.size === 0) return;
-
+	const run = () => {
+		if (isRunning || Date.now() - lastRun < CYCLE_MS - 5000) return;
+		const tickers = isStockDataLiveWindow()
+			? [...new Set([...priorityTickers(), ...getAllCombinedTickers()])]
+			: priorityTickers().filter(t => !getCachedStockData(t));
+		if (tickers.length === 0) return;
 		isRunning = true;
-		const bgWorker = new Worker('data-worker.js');
-		const finishRun = () => {
-			isRunning = false;
-			bgWorker.terminate();
-		};
-
-		bgWorker.onmessage = function(e) {
-			const { status, ticker, rawData } = e.data;
-			if (status === 'success' && rawData) {
-				const parsedData = parseYahooDataGlobal(rawData, ticker);
-				if (parsedData) {
-					setCachedStockData(ticker, parsedData);
-					checkPriceAlertsRealtime(ticker, parsedData.price);
-					checkWhaleAlertRealtime(ticker, parsedData);
-					checkPaperTradeAutoSellRealtime(ticker, parsedData.price);
-				}
-			} else if (status === 'done') {
-				finishRun();
-			}
-		};
-		bgWorker.onerror = finishRun;
-		bgWorker.postMessage({ tickers: Array.from(targets) });
+		fetchDone = false;
+		lastRun = Date.now();
+		bgWorker.postMessage({ type: 'fetch', tickers });
 	};
 
-	setTimeout(runBackgroundFetch, INITIAL_DELAY_MS);
-	setInterval(runBackgroundFetch, THREE_MINUTES);
+	const finishCycle = async () => {
+		const found = whales.sort((a, b) => b.currentValuation - a.currentValuation);
+		whales = [];
+		let sent = 0;
+		for (const item of found) {
+			if (sent >= MAX_WHALE_ALERTS) break;
+			const key = `whale_alert_${item.ticker}`;
+			const before = localStorage.getItem(key);
+			await checkWhaleAlertRealtime(item.ticker, item);
+			if (localStorage.getItem(key) !== before) sent++;
+		}
+		isRunning = false;
+	};
+
+	// Olah antrian sedikit demi sedikit (maks 8 ms) agar UI tetap responsif
+	const drain = () => {
+		const start = performance.now();
+		while (queue.length && performance.now() - start < 8) {
+			const { ticker, rawData } = queue.shift();
+			try {
+				const data = parseAndCacheStockItem(ticker, rawData);
+				if (!data) continue;
+				checkPriceAlertsRealtime(ticker, data.price);
+				checkPaperTradeAutoSellRealtime(ticker, data.price);
+				if (data.price > 0 && data.volRatio > 2 && data.currentValuation > 3e9 && data.changePct >= -2 && data.changePct <= 3) whales.push(data);
+			} catch (err) {
+				console.warn('Gagal mengolah', ticker, err);
+			}
+		}
+		isDraining = queue.length > 0;
+		if (isDraining) setTimeout(drain, 16);
+		else if (fetchDone) { fetchDone = false; finishCycle(); }
+	};
+
+	bgWorker.onmessage = (e) => {
+		if (e.data.status === 'tick') return run();
+		if (e.data.status === 'batch') queue.push(...e.data.items);
+		if (e.data.status === 'done') fetchDone = true;
+		if (!isDraining) { isDraining = true; setTimeout(drain, 0); }
+	};
+	bgWorker.onerror = () => { isRunning = false; };
+	document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+	setTimeout(run, 4000);
 }
 
 // Komentar: Membaca parameter ?ticker= dari URL untuk menentukan emiten awal.
