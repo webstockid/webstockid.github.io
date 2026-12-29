@@ -9,7 +9,7 @@ const rateLimitMap = new Map();
 
 const ALLOWED_HOSTNAME = 'stockid.web.id';
 const RATE_LIMIT_WINDOW = 60 * 1000;	// Jendela waktu 1 menit
-const MAX_REQUESTS_PER_MIN = 150;		// 150 req/menit per IP (aman untuk batch 15 emiten)
+const MAX_REQUESTS_PER_MIN = 200;		// 150 req/menit per IP (aman untuk batch 15 emiten)
 const MAX_BATCH_SYMBOLS = 15;			// Maksimal 15 emiten per batch (aman batas 50 subrequest CF)
 const FETCH_TIMEOUT_MS = 8000;			// Timeout upstream 8 detik
 
@@ -554,6 +554,36 @@ export default {
 		const cacheControl = `public, max-age=${marketConfig.browserSeconds}`;
 
 		// ====================================================================
+		// MODE NEWS (?news=kata+kunci): RSS diambil server agar tidak bergantung pada proxy publik
+		// ====================================================================
+		const newsQuery = (url.searchParams.get('news') || '').slice(0, 150);
+		if (newsQuery) {
+			const q = encodeURIComponent(newsQuery);
+			const feeds = [
+				`https://news.google.com/rss/search?q=${q}&hl=id&gl=ID&ceid=ID:id`,
+				`https://www.bing.com/news/search?q=${q}&format=rss`
+			];
+			for (const feed of feeds) {
+				try {
+					const res = await fetch(feed, {
+						headers: { 'User-Agent': USER_AGENTS[0] },
+						signal: AbortSignal.timeout(4000),
+						cf: { cacheTtlByStatus: { '200-299': 600, '300-599': 0 } }
+					});
+					const xml = res.ok ? await res.text() : '';
+					if (xml.includes('<item')) {
+						return new Response(xml, {
+							headers: { ...corsHeaders, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' }
+						});
+					}
+				} catch {
+					// Lanjut ke sumber berikutnya
+				}
+			}
+			return new Response('Berita tidak tersedia', { status: 502, headers: corsHeaders });
+		}
+
+		// ====================================================================
 		// MODE A: BATCH MULTI-SYMBOL (?symbols=BBCA.JK,BBRI.JK,TLKM.JK)
 		// ====================================================================
 		const batchParam = url.searchParams.get('symbols');
@@ -574,6 +604,7 @@ export default {
 				: { items: {}, unknown: uniqueSymbols };
 
 			const rawResults = {};
+			const times = {};
 			let snapshotHits = 0;
 			let oldestSnapshotMs = 0;
 
@@ -582,6 +613,7 @@ export default {
 					const piece = snapshot.items[sym];
 					if (piece) {
 						rawResults[sym] = piece.text;
+						times[sym] = piece.time;
 						snapshotHits++;
 						if (piece.time > 0) oldestSnapshotMs = Math.max(oldestSnapshotMs, Date.now() - piece.time);
 						return;
@@ -607,7 +639,7 @@ export default {
 				.map(([sym, text]) => `${JSON.stringify(sym)}:${text}`)
 				.join(',');
 
-			const body = `{"status":"ok","marketSession":"${marketConfig.session}","cacheTtlSeconds":${marketConfig.freshSeconds},"snapshotAgeSeconds":${Math.round(oldestSnapshotMs / 1000)},"count":${uniqueSymbols.length},"results":{${resultsJson}}}`;
+			const body = `{"status":"ok","marketSession":"${marketConfig.session}","cacheTtlSeconds":${marketConfig.freshSeconds},"snapshotAgeSeconds":${Math.round(oldestSnapshotMs / 1000)},"count":${uniqueSymbols.length},"times":${JSON.stringify(times)},"results":{${resultsJson}}}`;
 
 			return new Response(body, {
 				status: 200,

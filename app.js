@@ -138,7 +138,7 @@ if (typeof getAllCombinedTickers !== 'function') {
 // ==========================================
 const STOCK_CACHE_TTL_MS = 4 * 60 * 1000;			// Cache 3 menit saat bursa buka (sinkron dengan Cron worker)
 const STOCK_CACHE_TTL_CLOSED_MS = 30 * 60 * 1000;	// Di luar jam bursa: pakai cache instan 30 menit
-const NEWS_CACHE_TTL_MS = 10 * 60 * 1000;
+const NEWS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;	// Cache lama dipakai bila feed gagal
 
 // Komentar: Mengecek status jam operasional utama Bursa Efek Indonesia (09:00 - 16:00 WIB).
 function isMarketOpen() {
@@ -301,56 +301,19 @@ function roundToBEITick(price, mode = 'round') {
 function calculateARA_ARB(prevClose) {
 	if (!prevClose || prevClose <= 0) return null;
 
-	let araRaw = 0;
-	let arbRaw = 0;
-	let araLimitPct = 0;
-	let arbLimitPct = 0;
+	// SK BEI Kep-00186/BEI/12-2026 (berlaku s.d. 30 Juni 2027, ARB 7% sama dengan aturan akhir 2026).
+	// Papan Utama, Pengembangan, Ekonomi Baru. Papan Akselerasi & Pemantauan Khusus berbeda.
+	const araPct = prevClose <= 10 ? 0 : prevClose <= 200 ? 0.35 : prevClose <= 5000 ? 0.25 : 0.20;
+	const arbPct = prevClose < 15 ? 0 : 0.07;		// Di bawah Rp15: batas nominal Rp1
 
-	let isAraNominal = false;
-	let isArbNominal = false;
-
-	// Peraturan Auto Rejection Simetris BEI & Papan Pemantauan Khusus (FCA)
-	if (prevClose >= 1 && prevClose <= 10) {
-		// Khusus saham FCA harga Rp 1 - Rp 10 (Mutlak Rp 1)
-		araRaw = prevClose + 1;
-		arbRaw = Math.max(1, prevClose - 1);
-		isAraNominal = true;
-		isArbNominal = true;
-	} else if (prevClose > 10 && prevClose < 50) {
-		// Khusus saham FCA harga Rp 11 - Rp 49 (Limit 10%)
-		araLimitPct = 0.10;
-		arbLimitPct = 0.10;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
-	} else if (prevClose >= 50 && prevClose <= 200) {
-		// Papan Reguler/Pengembangan harga Rp 50 - Rp 200 (Simetris 35%)
-		araLimitPct = 0.35;
-		arbLimitPct = 0.35;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
-	} else if (prevClose > 200 && prevClose <= 5000) {
-		// Papan Reguler/Pengembangan harga > Rp 200 - Rp 5.000 (Simetris 25%)
-		araLimitPct = 0.25;
-		arbLimitPct = 0.25;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
-	} else if (prevClose > 5000) {
-		// Papan Reguler/Pengembangan harga > Rp 5.000 (Simetris 20%)
-		araLimitPct = 0.20;
-		arbLimitPct = 0.20;
-		araRaw = prevClose + (prevClose * araLimitPct);
-		arbRaw = prevClose - (prevClose * arbLimitPct);
-	}
-
-	// Format teks presentase atau nominal untuk UI
-	const araText = isAraNominal ? "Rp 1" : `${(araLimitPct * 100).toFixed(0)}%`;
-	const arbText = isArbNominal ? "Rp 1" : `${(arbLimitPct * 100).toFixed(0)}%`;
+	const ara = araPct ? roundToBEITick(prevClose * (1 + araPct), 'floor') : prevClose + 1;
+	const arb = arbPct ? roundToBEITick(prevClose * (1 - arbPct), 'ceil') : Math.max(1, prevClose - 1);
 
 	return {
-		ara: roundToBEITick(araRaw, 'floor'),
-		arb: Math.max(1, roundToBEITick(arbRaw, 'ceil')), // Memastikan harga tidak tembus ke angka 0
-		araText: araText,
-		arbText: arbText
+		ara,
+		arb,
+		araText: araPct ? `${Math.round(araPct * 100)}%` : 'Rp 1',
+		arbText: arbPct ? `${Math.round(arbPct * 100)}%` : 'Rp 1'
 	};
 }
 
@@ -1780,7 +1743,13 @@ async function requestStockChunk(chunk) {
 	}
 
 	const payload = await batchPromise;
-	return payload && payload.results && typeof payload.results === 'object' ? payload.results : null;
+	const results = payload && payload.results && typeof payload.results === 'object' ? payload.results : null;
+	if (results && payload.times) {
+		Object.entries(results).forEach(([symbol, item]) => {
+			if (item) item.dataTime = payload.times[symbol];
+		});
+	}
+	return results;
 }
 
 // Komentar: Mengurai data mentah 1 emiten lalu menyimpannya ke cache; mengembalikan null jika tidak valid.
@@ -1788,8 +1757,16 @@ function parseAndCacheStockItem(ticker, rawItem) {
 	if (!rawItem || rawItem.error) return null;
 
 	const parsed = parseYahooChartResult(ticker, rawItem);
-	if (parsed) saveStockToGlobalCache(ticker, parsed);
+	if (parsed) {
+		parsed.dataTime = rawItem.dataTime || Date.now();
+		saveStockToGlobalCache(ticker, parsed);
+	}
 	return parsed;
+}
+
+// Komentar: Alert & auto-sell hanya boleh memakai data berumur maksimal 10 menit saat bursa buka.
+function isDataFresh(data) {
+	return !isStockDataLiveWindow() || Date.now() - (data?.dataTime || 0) <= 10 * 60 * 1000;
 }
 
 // Komentar: Mengirim seluruh antrian emiten sebagai request batch (maksimal 15 emiten per request).
@@ -4158,8 +4135,10 @@ async function generateAISignal(ticker, isManualSearch = false) {
 	if (cachedData) {
 		globalStockData = cachedData;
 		renderAISignalUI(cleanTicker, cachedData, true);
-		checkPriceAlertsRealtime(cleanTicker, cachedData.price);
-		checkWhaleAlertRealtime(cleanTicker, cachedData);
+		if (isDataFresh(cachedData)) {
+			checkPriceAlertsRealtime(cleanTicker, cachedData.price);
+			checkWhaleAlertRealtime(cleanTicker, cachedData);
+		}
 		return;
 	}
 
@@ -4168,6 +4147,8 @@ async function generateAISignal(ticker, isManualSearch = false) {
 	const stockData = await fetchRealtimeStockData(cleanTicker, false);
 	if (stockData && stockData.ticker === cleanTicker) {
 		globalStockData = stockData;
+	}
+	if (stockData && stockData.ticker === cleanTicker && isDataFresh(stockData)) {
 		checkPriceAlertsRealtime(cleanTicker, stockData.price);
 		checkWhaleAlertRealtime(cleanTicker, stockData);
 	}
@@ -4189,6 +4170,11 @@ function renderAISignalUI(ticker, stockData, isCached) {
 	let scoreClass = "absolute inset-0 flex items-center justify-center text-sm font-extrabold text-amber-400 lg:text-base";
 
 	if (stockData) {
+		const stampEl = document.getElementById('aiDateStamp');
+		if (stampEl && stockData.dataTime) {
+			const stamp = new Date(stockData.dataTime).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+			stampEl.innerText = `Data: ${stamp}${isDataFresh(stockData) ? '' : ' (tertunda)'}`;
+		}
 		renderAraArbUI(stockData.prevClose);
 		const isAboveMA5 = stockData.price > stockData.ma5;
 		const isAboveMA10 = stockData.price > stockData.ma10;
@@ -5874,7 +5860,7 @@ async function fetchStockNewsForAI(ticker) {
 }
 
 // Komentar: Mengambil feed RSS secara paralel dari berbagai proxy/API (rss2json, allorigins, codetabs, corsproxy) dengan fallback Bing News.
-async function fetchGoogleNewsRSS(query, cacheType = 'news') {
+async function fetchGoogleNewsRSS(query, cacheType = 'news', forceRefresh = false) {
 	const cacheKey = `${cacheType}_cache_${query.replace(/[^a-zA-Z0-9]/g, '_')}`;
 	const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
@@ -5882,7 +5868,7 @@ async function fetchGoogleNewsRSS(query, cacheType = 'news') {
 		const cachedRaw = localStorage.getItem(cacheKey);
 		if (cachedRaw) {
 			const cache = JSON.parse(cachedRaw);
-			if (Date.now() - cache.timestamp < FIFTEEN_MINUTES && Array.isArray(cache.data) && cache.data.length > 0) {
+			if (!forceRefresh && Date.now() - cache.timestamp < FIFTEEN_MINUTES && Array.isArray(cache.data) && cache.data.length > 0) {
 				return cache.data;
 			}
 		}
@@ -5946,15 +5932,25 @@ async function fetchGoogleNewsRSS(query, cacheType = 'news') {
 	const googleRssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=id&gl=ID&ceid=ID:id`;
 	const bingRssUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss`;
 
+	const fetchFromWorker = async () => {
+		const res = await fetchWithTimeout(`${WORKER_URL}?news=${encodeURIComponent(query)}`, {}, 10000);
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+		const items = parseRSSXmlItems(await res.text());
+		if (items.length === 0) throw new Error('Feed kosong');
+		return items;
+	};
+
 	let parsedItems = [];
 	try {
-		parsedItems = await fetchFromFeedUrl(googleRssUrl);
-	} catch (googleErr) {
+		parsedItems = await fetchFromWorker()
+			.catch(() => fetchFromFeedUrl(googleRssUrl))
+			.catch(() => fetchFromFeedUrl(bingRssUrl));
+	} catch (err) {
 		try {
-			parsedItems = await fetchFromFeedUrl(bingRssUrl);
-		} catch (bingErr) {
-			throw new Error("Koneksi feed berita sedang sibuk/dibatasi. Silakan klik tombol muat ulang.");
-		}
+			const old = JSON.parse(localStorage.getItem(cacheKey));
+			if (old?.data?.length) return old.data;
+		} catch (e) {}
+		throw new Error('Koneksi feed berita sedang sibuk/dibatasi. Silakan klik tombol muat ulang.');
 	}
 
 	if (parsedItems.length > 0) {
@@ -6204,21 +6200,13 @@ async function fetchStockNews(ticker, forceRefresh = false) {
 		{ type: 'corp', query: `${cleanTicker} saham laporan keuangan OR akuisisi OR "tender offer" OR "aksi korporasi"` }
 	];
 
-	if (forceRefresh) {
-		sources.forEach(({ type, query }) => {
-			try {
-				localStorage.removeItem(`${type}_cache_${query.replace(/[^a-zA-Z0-9]/g, '_')}`);
-			} catch (e) {}
-		});
-	}
-
 	newsFeedState = { ...newsFeedState, ticker: cleanTicker, items: [], filter: 'ALL' };
 	renderNewsSkeleton(container);
 	renderNewsFilterBar();
 	if (updatedLabel) updatedLabel.textContent = '· memuat...';
 
 	try {
-		const settled = await Promise.allSettled(sources.map(({ type, query }) => fetchGoogleNewsRSS(query, type)));
+		const settled = await Promise.allSettled(sources.map(({ type, query }) => fetchGoogleNewsRSS(query, type, forceRefresh)));
 		if (token !== newsFeedState.token) return;
 
 		const fulfilled = settled.filter(result => result.status === 'fulfilled');
@@ -14077,7 +14065,7 @@ function startBackgroundAutoCache() {
 			const { ticker, rawData } = queue.shift();
 			try {
 				const data = parseAndCacheStockItem(ticker, rawData);
-				if (!data) continue;
+				if (!data || !isDataFresh(data)) continue;
 				checkPriceAlertsRealtime(ticker, data.price);
 				checkPaperTradeAutoSellRealtime(ticker, data.price);
 				if (data.price > 0 && data.volRatio > 2 && data.currentValuation > 3e9 && data.changePct >= -2 && data.changePct <= 3) whales.push(data);

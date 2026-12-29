@@ -16,10 +16,11 @@ self.addEventListener('message', async (e) => {
 		try {
 			const res = await fetch(`${WORKER_URL}?symbols=${encodeURIComponent(symbols)}`, { signal: controller.signal });
 			if (res.ok) {
-				const { results = {} } = await res.json();
+				const { results = {}, times = {} } = await res.json();
 				const items = batch
 					.map(ticker => ({ ticker, rawData: results[`${ticker}.JK`] }))
 					.filter(x => x.rawData && !x.rawData.error);
+				items.forEach(x => { x.rawData.dataTime = times[`${x.ticker}.JK`]; });
 				self.postMessage({ status: 'batch', items });
 			}
 		} catch (err) {
