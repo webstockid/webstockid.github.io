@@ -397,6 +397,146 @@ function parseChunkRow(row) {
 	}));
 }
 
+// ====================================================================
+// WEB PUSH: NOTIF WHALE SAAT APLIKASI DITUTUP
+// ====================================================================
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+const PUSH_PER_RUN = 4;			// Sisa jatah subrequest paket gratis
+const MAX_SUBSCRIBERS = 100;
+let pushTablesReady = false;
+
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const textB64 = (obj) => b64url(new TextEncoder().encode(JSON.stringify(obj)));
+const wibDay = (ms) => Math.floor((ms / 1000 + 25200) / 86400);
+
+async function ensurePushTables(env) {
+	if (pushTablesReady) return;
+	await env.STOCK_DB.batch([
+		env.STOCK_DB.prepare('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, last_ts INTEGER NOT NULL)'),
+		env.STOCK_DB.prepare('CREATE TABLE IF NOT EXISTS whale_events (symbol TEXT, day INTEGER, ts INTEGER, price REAL, vol REAL, chg REAL, PRIMARY KEY (symbol, day))')
+	]);
+	pushTablesReady = true;
+}
+
+// Kunci VAPID dibuat otomatis sekali, lalu disimpan di D1
+async function getVapidKeys(env) {
+	const read = () => env.STOCK_DB.prepare('SELECT v FROM meta WHERE k = ?').bind('vapid').first();
+	let row = await read();
+	if (!row) {
+		const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+		const keys = {
+			pub: b64url(await crypto.subtle.exportKey('raw', pair.publicKey)),
+			jwk: await crypto.subtle.exportKey('jwk', pair.privateKey)
+		};
+		await env.STOCK_DB.prepare('INSERT OR IGNORE INTO meta (k, v, updated_at) VALUES (?, ?, ?)').bind('vapid', JSON.stringify(keys), Date.now()).run();
+		row = await read();
+	}
+	return JSON.parse(row.v);
+}
+
+// Push tanpa isi (tanpa enkripsi payload): service worker mengambil datanya sendiri
+async function sendPush(endpoint, keys) {
+	const data = `${textB64({ typ: 'JWT', alg: 'ES256' })}.${textB64({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 3600, sub: `https://${ALLOWED_HOSTNAME}` })}`;
+	const key = await crypto.subtle.importKey('jwk', keys.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+	const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(data));
+	return fetch(endpoint, {
+		method: 'POST',
+		headers: { Authorization: `vapid t=${data}.${b64url(signature)}, k=${keys.pub}`, TTL: '600', Urgency: 'high' }
+	});
+}
+
+// Kriteria sama dengan aplikasi: volume > 2x, valuasi > 3 M, perubahan -2% s.d. +3%
+function detectWhale(text, now) {
+	const result = JSON.parse(text).chart.result[0];
+	const quote = result.indicators.quote[0];
+	const sessions = [];
+	(result.timestamp || []).forEach((ts, i) => {
+		const close = quote.close[i];
+		if (!(close > 0)) return;
+		const volume = quote.volume[i] || 0;
+		const value = ((quote.high[i] || close) + (quote.low[i] || close) + close) / 3 * volume;
+		const day = wibDay(ts * 1000);
+		let last = sessions[sessions.length - 1];
+		if (!last || last.day !== day) sessions.push(last = { day, close, volume: 0, value: 0 });
+		last.close = close;
+		last.volume += volume;
+		last.value += value;
+	});
+	const today = sessions.pop();
+	if (!today || today.day !== wibDay(now) || sessions.length === 0) return null;
+	const traded = sessions.filter(s => s.volume > 0);
+	if (traded.length === 0) return null;
+	const avgVolume = traded.reduce((sum, s) => sum + s.volume, 0) / traded.length;
+	const price = result.meta.regularMarketPrice || today.close;
+	const prev = sessions[sessions.length - 1].close;
+	const vol = today.volume / avgVolume;
+	const chg = (price - prev) / prev * 100;
+	return vol > 2 && today.value > 3e9 && chg >= -2 && chg <= 3 ? { price, vol, chg, day: today.day } : null;
+}
+
+async function runWhalePush(env, fresh, symbols, used) {
+	await ensurePushTables(env);
+	const now = Date.now();
+	const inserts = [];
+	for (const symbol of symbols) {
+		if (!fresh[symbol]) continue;
+		try {
+			const w = detectWhale(fresh[symbol], now);
+			if (w) inserts.push(env.STOCK_DB.prepare('INSERT OR IGNORE INTO whale_events VALUES (?, ?, ?, ?, ?, ?)').bind(symbol.replace('.JK', ''), w.day, now, w.price, w.vol, w.chg));
+		} catch {
+			// Data emiten ini rusak: lewati
+		}
+	}
+	if (inserts.length > 0) await env.STOCK_DB.batch(inserts);
+
+	const room = Math.min(PUSH_PER_RUN, 48 - used);
+	const latest = (await env.STOCK_DB.prepare('SELECT MAX(ts) AS ts FROM whale_events').first())?.ts || 0;
+	if (room <= 0 || latest < now - 10 * 60 * 1000) return;
+
+	const { results } = await env.STOCK_DB.prepare('SELECT endpoint FROM push_subs WHERE last_ts < ? ORDER BY last_ts LIMIT ?').bind(latest, room).all();
+	if (!results?.length) return;
+	const keys = await getVapidKeys(env);
+	for (const { endpoint } of results) {
+		try {
+			const res = await sendPush(endpoint, keys);
+			const sql = res.status === 404 || res.status === 410
+				? env.STOCK_DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(endpoint)
+				: env.STOCK_DB.prepare('UPDATE push_subs SET last_ts = ? WHERE endpoint = ?').bind(latest, endpoint);
+			if (!res.ok) console.warn('Push status', res.status);
+			await sql.run();
+		} catch (err) {
+			console.warn('Push gagal:', err.message);
+		}
+	}
+}
+
+// GET ?push=key | ?push=events, POST ?push=subscribe
+async function handlePush(request, env, action, headers) {
+	const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+	if (!env.STOCK_DB) return json({ error: 'D1 belum terpasang' }, 500);
+	await ensurePushTables(env);
+
+	if (action === 'key') return json({ key: (await getVapidKeys(env)).pub });
+	if (action === 'events') {
+		const { results } = await env.STOCK_DB.prepare('SELECT symbol, price, vol, chg FROM whale_events WHERE ts > ? ORDER BY ts DESC LIMIT 5').bind(Date.now() - 15 * 60 * 1000).all();
+		return json({ events: results || [] });
+	}
+	if (action === 'subscribe' && request.method === 'POST') {
+		let url;
+		try {
+			url = new URL((await request.json()).endpoint);
+		} catch {
+			return json({ error: 'Data tidak valid' }, 400);
+		}
+		if (url.protocol !== 'https:' || !PUSH_HOSTS.test(url.hostname) || url.href.length > 1000) return json({ error: 'Endpoint ditolak' }, 400);
+		const count = await env.STOCK_DB.prepare('SELECT COUNT(*) AS n FROM push_subs').first();
+		if (count.n >= MAX_SUBSCRIBERS) return json({ error: 'Kuota pelanggan penuh' }, 429);
+		await env.STOCK_DB.prepare('INSERT OR IGNORE INTO push_subs VALUES (?, ?)').bind(url.href, Date.now()).run();
+		return json({ ok: true });
+	}
+	return json({ error: 'Aksi tidak dikenal' }, 400);
+}
+
 // Proses cron: tiap eksekusi mengambil 3 chunk (bergiliran) lalu menyimpannya ke D1
 async function runScheduledSnapshot(env, event) {
 	if (!env.STOCK_DB) return;
@@ -467,6 +607,9 @@ async function runScheduledSnapshot(env, event) {
 	}
 
 	if (statements.length > 0) await env.STOCK_DB.batch(statements);
+
+	// Cek Whale pada 1 chunk saja per eksekusi agar hemat CPU
+	await runWhalePush(env, fresh, universe.slice(startChunk * CHUNK_SIZE, (startChunk + 1) * CHUNK_SIZE), budget.used);
 }
 
 // Membaca snapshot D1 untuk daftar simbol; unknown = simbol di luar daftar ticker.js
@@ -507,7 +650,7 @@ export default {
 
 		const corsHeaders = {
 			'Access-Control-Allow-Origin': allowedOrigin,
-			'Access-Control-Allow-Methods': 'GET, OPTIONS',
+			'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 			'Access-Control-Allow-Headers': 'Content-Type, X-Requested-With, Authorization',
 			'Access-Control-Max-Age': '86400',
 			'Vary': 'Origin'
@@ -519,7 +662,8 @@ export default {
 		}
 
 		// 2. Hanya izinkan metode GET
-		if (request.method !== 'GET') {
+		const pushAction = new URL(request.url).searchParams.get('push');
+		if (request.method !== 'GET' && !(request.method === 'POST' && pushAction === 'subscribe')) {
 			return new Response(JSON.stringify({ error: 'Metode tidak diizinkan.' }), {
 				status: 405,
 				headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -541,6 +685,8 @@ export default {
 				headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '15' }
 			});
 		}
+
+		if (pushAction) return handlePush(request, env, pushAction, corsHeaders);
 
 		const url = new URL(request.url);
 		const rawInterval = url.searchParams.get('interval') || DEFAULT_INTERVAL;

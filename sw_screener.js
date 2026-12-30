@@ -2,7 +2,7 @@
 // SERVICE WORKER - STOCK ID SCREENER (PWA, PUSH & APP BADGE)
 // ============================================================
 
-const CACHE_NAME = 'stockid-screener-v2.08';
+const CACHE_NAME = 'stockid-screener-v2.09';
 const DEFAULT_URL = 'screener_ok.html';
 const DEFAULT_ICON = 'stockid_gambar/192x192.png';
 const FALLBACK_ICON = 'stockid_gambar/512x512.png';
@@ -85,7 +85,36 @@ self.addEventListener('fetch', (event) => {
 });
 
 // 4. PUSH EVENT: Menerima sinyal Whales / Lonjakan Volume saat browser/aplikasi ditutup total
+const WORKER_URL = 'https://stockid.accespy-mail.workers.dev';
+
+// Push tanpa isi dari server: ambil daftar Whale lalu tampilkan
+async function showWhaleEvents() {
+	let events = [];
+	try {
+		events = (await (await fetch(`${WORKER_URL}?push=events`, { cache: 'no-store' })).json()).events || [];
+	} catch (err) {
+		// Gagal mengambil: tetap tampilkan notif umum di bawah
+	}
+	const show = (title, body, ticker) => self.registration.showNotification(title, {
+		body,
+		icon: DEFAULT_ICON,
+		badge: DEFAULT_ICON,
+		tag: `stockid-alert-${ticker || 'whale'}`,
+		data: { ticker, url: ticker ? `${DEFAULT_URL}?ticker=${ticker}` : DEFAULT_URL }
+	});
+	if (events.length === 0) return show('🐳 STOCK ID WHALE RADAR', 'Ada sinyal Whale baru. Buka aplikasi untuk melihat.', '');
+	await Promise.all(events.map(e => show(
+		`🐳 Whale: $${e.symbol}`,
+		`Rp ${e.price.toLocaleString('id-ID')} (${e.chg.toFixed(2)}%), volume ${Math.round(e.vol * 100)}% dari rata-rata`,
+		e.symbol
+	)));
+}
+
 self.addEventListener('push', (event) => {
+	if (!event.data) {
+		event.waitUntil(showWhaleEvents());
+		return;
+	}
 	let payload = {
 		title: '🐋 Whale & Volume Spike Detected!',
 		body: 'Terdeteksi akumulasi bandar & lonjakan volume pada saham pantauan.',

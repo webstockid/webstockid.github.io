@@ -3720,11 +3720,10 @@ function buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyA
 			badgeHtml: `<span class="rounded border border-blue-500/30 bg-blue-500/10 px-1.5 py-0.5 text-[9px] font-extrabold text-blue-400">${isCached ? 'Cache Instant' : 'Live Data'}</span>`
 		}),
 		buildAIEvidenceTile({
-			icon: 'fa-solid fa-user-secret',
-			iconClass: 'text-fuchsia-400',
-			label: 'AVG Bandar',
-			valueHtml: `<span class="text-fuchsia-400">Rp ${bandarAvg.toLocaleString('id-ID')}</span>`,
-			badgeHtml: `<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${bandarGap >= 0 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/30 bg-rose-500/10 text-rose-400'}">Harga ${bandarGap >= 0 ? '+' : ''}${bandarGap.toFixed(1)}%</span>`
+			icon: 'fa-solid fa-chart-column',
+			iconClass: 'text-sky-400',
+			label: 'Volume Transaksi',
+			valueHtml: `${(stockData.currentLot || 0).toLocaleString('id-ID')} Lot`
 		}),
 		buildAIEvidenceTile({
 			icon: 'fa-solid fa-sack-dollar',
@@ -3733,10 +3732,11 @@ function buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyA
 			valueHtml: formatValuationIDR(stockData.currentValuation)
 		}),
 		buildAIEvidenceTile({
-			icon: 'fa-solid fa-chart-column',
-			iconClass: 'text-sky-400',
-			label: 'Volume Transaksi',
-			valueHtml: `${(stockData.currentLot || 0).toLocaleString('id-ID')} Lot`
+			icon: 'fa-solid fa-user-secret',
+			iconClass: 'text-fuchsia-400',
+			label: 'Estimasi AVG Bandar',
+			valueHtml: `<span class="text-fuchsia-400">Rp ${bandarAvg.toLocaleString('id-ID')}</span>`,
+			badgeHtml: `<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${bandarGap >= 0 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/30 bg-rose-500/10 text-rose-400'}">Harga ${bandarGap >= 0 ? '+' : ''}${bandarGap.toFixed(1)}%</span>`
 		}),
 		'</div>',
 		buildAIEvidenceTile({
@@ -10861,11 +10861,37 @@ async function sendTelegramAlert(message) {
 }
 
 // Komentar: Mendesak pengguna untuk memberikan izin penampilan notifikasi pop-up di browser.
+// Komentar: Mendaftarkan perangkat ke Web Push agar notif Whale tetap masuk saat aplikasi ditutup.
+async function subscribeWebPush() {
+	try {
+		if (!('PushManager' in window) || Notification.permission !== 'granted') return;
+		const registration = await navigator.serviceWorker.ready;
+		let subscription = await registration.pushManager.getSubscription();
+		if (!subscription) {
+			const { key } = await (await fetch(`${WORKER_URL}?push=key`)).json();
+			const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+			subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+		}
+		const res = await fetch(`${WORKER_URL}?push=subscribe`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ endpoint: subscription.endpoint })
+		});
+		if (!res.ok) console.warn('Daftar Web Push ditolak:', res.status);
+	} catch (err) {
+		console.warn('Web Push gagal:', err);
+	}
+}
+window.addEventListener('load', () => {
+	if ('Notification' in window && 'serviceWorker' in navigator) subscribeWebPush();
+});
+
 function requestNotificationPermission() {
 	if (!("Notification" in window)) return showToast("Browser Kamu tidak mendukung Web Push Notification.");
 	Notification.requestPermission().then(permission => {
 		checkNotificationStatus();
 		if (permission === "granted") {
+			subscribeWebPush();
 			sendBrowserPushNotification("Stock ID Screener Alert", `System push notification berhasil diaktifkan!`);
 			AudioFX.playSuccess();
 		} else if (permission === "denied") {
@@ -14065,9 +14091,10 @@ function startBackgroundAutoCache() {
 	const drain = () => {
 		const start = performance.now();
 		while (queue.length && performance.now() - start < 8) {
-			const { ticker, rawData } = queue.shift();
+			const { ticker, rawData, data: ready } = queue.shift();
 			try {
-				const data = parseAndCacheStockItem(ticker, rawData);
+				const data = ready || parseAndCacheStockItem(ticker, rawData);
+				if (ready) saveStockToGlobalCache(ticker, ready);
 				if (!data || !isDataFresh(data)) continue;
 				checkPriceAlertsRealtime(ticker, data.price);
 				checkPaperTradeAutoSellRealtime(ticker, data.price);
