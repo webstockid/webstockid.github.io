@@ -3677,12 +3677,12 @@ function buildAIInsightCards({ ticker, price, trendText, maAlignText, volText, s
 // Komentar: Membuat satu kotak bukti/katalis teknikal (ikon, label, nilai, badge, dan visual tambahan).
 function buildAIEvidenceTile({ icon, iconClass, label, valueHtml, badgeHtml = '', extraHtml = '', wide = false }) {
 	return `
-		<div class="fund-fade rounded-xl border border-slate-800/80 bg-slate-950/40 p-3 ${wide ? 'sm:col-span-2' : ''}">
-			<div class="mb-1.5 flex items-center justify-between gap-2">
+		<div class="fund-fade min-w-0 rounded-xl border border-slate-800/80 bg-slate-950/40 p-3 ${wide ? 'sm:col-span-2' : ''}">
+			<div class="mb-1.5 flex flex-wrap items-center justify-between gap-1">
 				<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="${icon} text-[11px] ${iconClass}"></i>${label}</span>
 				${badgeHtml}
 			</div>
-			<div class="text-xs font-extrabold text-slate-200 lg:text-sm">${valueHtml}</div>
+			<div class="break-words text-xs font-extrabold text-slate-200 lg:text-sm">${valueHtml}</div>
 			${extraHtml}
 		</div>`;
 }
@@ -3710,6 +3710,8 @@ function buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyA
 	};
 
 	const tiles = [
+		// Grid 2x2: Harga, Volume, Valuasi, Avg Bandar
+		'<div class="col-span-full grid grid-cols-2 gap-2.5">',
 		buildAIEvidenceTile({
 			icon: 'fa-solid fa-circle-dollar-to-slot',
 			iconClass: 'text-blue-400',
@@ -3736,6 +3738,7 @@ function buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyA
 			valueHtml: `<span class="text-fuchsia-400">Rp ${bandarAvg.toLocaleString('id-ID')}</span>`,
 			badgeHtml: `<span class="rounded border px-1.5 py-0.5 text-[9px] font-extrabold ${bandarGap >= 0 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/30 bg-rose-500/10 text-rose-400'}">Harga ${bandarGap >= 0 ? '+' : ''}${bandarGap.toFixed(1)}%</span>`
 		}),
+		'</div>',
 		buildAIEvidenceTile({
 			icon: 'fa-solid fa-chart-line',
 			iconClass: 'text-cyan-400',
