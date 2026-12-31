@@ -558,6 +558,11 @@ async function handleVip(request, env, action, headers) {
 			q('CREATE TABLE IF NOT EXISTS vip_devices (token TEXT, device TEXT, session TEXT, PRIMARY KEY (token, device))'),
 			q('CREATE TABLE IF NOT EXISTS vip_usage (token TEXT, day TEXT, feature TEXT, used INTEGER NOT NULL, PRIMARY KEY (token, day, feature))')
 		]);
+		try {
+			await q('ALTER TABLE vip_tokens ADD COLUMN started TEXT').run();
+		} catch {
+			// Kolom sudah ada
+		}
 		vipReady = true;
 	}
 	let body;
@@ -571,18 +576,30 @@ async function handleVip(request, env, action, headers) {
 
 	if (action === 'admin') {
 		if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 12 || body.key !== env.ADMIN_KEY) return json({ error: 'Kunci admin salah' }, 401);
-		const days = Math.min(Math.max(parseInt(body.days, 10) || 30, 1), 3650);
-		const addDays = (from) => new Date(Date.parse(from) + days * 86400000).toISOString().slice(0, 10);
+		const amount = Math.min(Math.max(parseInt(body.amount, 10) || 1, 1), 3650);
+		// Tambah hari / minggu / bulan dari sebuah tanggal (YYYY-MM-DD)
+		const addPeriod = (from) => {
+			const date = new Date(`${from}T00:00:00Z`);
+			if (body.unit === 'month') {
+				const day = date.getUTCDate();
+				date.setUTCMonth(date.getUTCMonth() + Math.min(amount, 120));
+				if (date.getUTCDate() !== day) date.setUTCDate(0);	// 31 Jan + 1 bulan = akhir Feb
+			} else {
+				date.setUTCDate(date.getUTCDate() + amount * (body.unit === 'week' ? 7 : 1));
+			}
+			return date.toISOString().slice(0, 10);
+		};
 		if (body.cmd === 'add') {
 			if (body.manual && !/^[A-Z0-9_-]{6,40}$/.test(token)) return json({ error: 'Kode manual 6-40 karakter: huruf, angka, - atau _' }, 400);
 			const code = body.manual ? token : `SID-${randomHex(5).toUpperCase()}`;
 			if (await q('SELECT 1 FROM vip_tokens WHERE token = ?', code).first()) return json({ error: 'Token sudah ada' }, 409);
-			await q('INSERT INTO vip_tokens (token, expires, unlimited, max_devices) VALUES (?, ?, ?, ?)', code, addDays(todayWib()), body.unlimited ? 1 : 0, DEFAULT_MAX_DEVICES).run();
+			await q('INSERT INTO vip_tokens (token, expires, unlimited, max_devices, started) VALUES (?, ?, ?, ?, ?)', code, addPeriod(todayWib()), body.unlimited ? 1 : 0, DEFAULT_MAX_DEVICES, todayWib()).run();
 		} else if (body.cmd === 'extend') {
-			const row = await q('SELECT expires FROM vip_tokens WHERE token = ?', token).first();
+			const row = await q('SELECT expires, started FROM vip_tokens WHERE token = ?', token).first();
 			if (!row) return json({ error: 'Token tidak ditemukan' }, 404);
 			const from = row.expires > todayWib() ? row.expires : todayWib();
-			await q('UPDATE vip_tokens SET expires = ? WHERE token = ?', addDays(from), token).run();
+			const started = row.expires > todayWib() && row.started ? row.started : todayWib();
+			await q('UPDATE vip_tokens SET expires = ?, started = ? WHERE token = ?', addPeriod(from), started, token).run();
 		} else if (body.cmd === 'limit') {
 			await q('UPDATE vip_tokens SET unlimited = 1 - unlimited WHERE token = ?', token).run();
 		} else if (body.cmd === 'toggle') {

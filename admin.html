@@ -4,70 +4,231 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="robots" content="noindex">
+	<meta name="theme-color" content="#0b0f19">
 	<title>Admin Token VIP</title>
 	<style>
-		body { margin: 0 auto; max-width: 480px; padding: 16px; background: #0b0f19; color: #e2e8f0; font-family: sans-serif; }
-		input, button, select { font: inherit; padding: 8px; margin: 4px 4px 4px 0; border-radius: 8px; border: 1px solid #334155; background: #111827; color: inherit; }
-		article { border: 1px solid #334155; border-radius: 12px; padding: 10px; margin-top: 10px; }
+		:root { color-scheme: dark; --bg: #0b0f19; --card: #121a2b; --line: #243049; --text: #e2e8f0; --mute: #8b9ab4; --ok: #10b981; --warn: #f59e0b; --bad: #f43f5e; }
+		* { box-sizing: border-box; }
+		body { margin: 0 auto; max-width: 520px; padding: 16px; background: var(--bg); color: var(--text); font: 14px system-ui, sans-serif; }
+		input, button { font: inherit; color: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 10px 12px; }
+		input { width: 100%; }
+		button { cursor: pointer; transition: transform .15s, border-color .2s; }
+		button:active { transform: scale(.96); }
+		button:hover, input:focus { border-color: var(--ok); outline: none; }
+		.primary { background: var(--ok); border-color: var(--ok); color: #04150f; font-weight: 700; }
+		.danger { color: var(--bad); }
+		.row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+		.row > * { flex: 1; min-width: 0; }
+		.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 12px; }
+		.anim { animation: up .35s ease both; }
+		.head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+		.code { font: 700 16px ui-monospace, monospace; overflow-wrap: anywhere; }
+		.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+		.mute { color: var(--mute); font-size: 12px; margin-top: 6px; }
+		.bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+		.bar i { display: block; height: 100%; border-radius: inherit; background: currentColor; animation: fill .9s ease both; }
+		.card .row button { font-size: 12px; padding: 7px; flex: 1 1 30%; }
+		.dd { position: relative; }
+		.dd > button { width: 100%; display: flex; justify-content: space-between; gap: 6px; }
+		.dd ul { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px #0009; animation: up .18s ease; }
+		.dd li button { width: 100%; border: 0; text-align: left; }
+		.dd li button[aria-selected="true"] { color: var(--ok); font-weight: 700; }
+		.overlay { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; padding: 16px; z-index: 10; }
+		.overlay .card { width: 100%; max-width: 360px; margin: 0; animation: up .25s ease; }
+		#toast { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; background: var(--card); border: 1px solid var(--ok); border-radius: 10px; padding: 10px 16px; z-index: 20; }
+		[hidden] { display: none !important; }
+		@keyframes up { from { opacity: 0; transform: translateY(10px); } }
+		@keyframes fill { from { width: 0; } }
+		@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 	</style>
 </head>
 <body>
-	<h2>Token VIP</h2>
-	<input id="key" type="password" placeholder="Kunci admin">
-	<button id="load">Muat</button>
-	<hr>
-	<div>
-		<label><input type="radio" name="mode" value="acak" checked>Kode acak</label>
-		<label><input type="radio" name="mode" value="manual">Buat manual</label>
+	<div class="head">
+		<h2>🔑 Token VIP</h2>
+		<button id="out" hidden>Keluar</button>
 	</div>
-	<input id="token" placeholder="Ketik kode token" disabled>
-	<input id="days" type="number" value="30" min="1" placeholder="Jumlah hari">
-	<select id="limit">
-		<option value="">Normal (100x/hari)</option>
-		<option value="1">Unlimited</option>
-	</select>
-	<button id="add">Tambah</button>
-	<div id="list"></div>
+
+	<form id="login" class="card anim">
+		<input id="key" type="password" placeholder="Kunci admin" autocomplete="current-password" required>
+		<div class="row"><button class="primary">Masuk</button></div>
+	</form>
+
+	<main id="app" hidden>
+		<section class="card anim">
+			<div class="row"><div id="mode"></div><div id="limit"></div></div>
+			<div class="row"><input id="token" placeholder="Ketik kode token" hidden></div>
+			<div class="row"><input id="amount" type="number" min="1" value="30" inputmode="numeric"><div id="unit"></div></div>
+			<div class="row"><button id="add" class="primary">+ Tambah Token</button></div>
+		</section>
+		<div class="row"><input id="search" type="search" placeholder="Cari kode token…"></div>
+		<div class="row"><div id="status"></div><div id="category"></div></div>
+		<div id="count" class="mute"></div>
+		<div id="list"></div>
+	</main>
+
+	<div id="modal" class="overlay" hidden>
+		<div class="card">
+			<strong id="title"></strong>
+			<div id="extra" class="row"><input id="extAmount" type="number" min="1" value="1" inputmode="numeric"><div id="extUnit"></div></div>
+			<div class="row"><button id="no">Batal</button><button id="yes" class="primary">Ya</button></div>
+		</div>
+	</div>
+	<div id="toast" hidden></div>
+
 	<script>
 		const WORKER_URL = 'https://stockid.accespy-mail.workers.dev';
+		const STORE = 'stockid_admin_key';
 		const $ = (id) => document.getElementById(id);
+		const esc = (v) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+		let key = localStorage.getItem(STORE) || '';
+		let tokens = [];
 
-		async function run(cmd, token) {
-			const manual = document.querySelector('[name=mode]:checked').value === 'manual';
-			const body = { key: $('key').value, cmd, token, manual, days: $('days').value, unlimited: !!$('limit').value };
+		// Dropdown kustom
+		function dropdown(id, options, onChange) {
+			const root = $(id);
+			let value = options[0][0];
+			root.className = 'dd';
+			root.innerHTML = `<button type="button" aria-expanded="false"><span></span>▾</button><ul hidden>${options.map(([v, t]) => `<li><button type="button" data-v="${v}">${t}</button></li>`).join('')}</ul>`;
+			const [button, list] = root.children;
+			const set = (v) => {
+				value = v;
+				button.firstChild.textContent = options.find(o => o[0] === v)[1];
+				list.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+			};
+			const open = (yes) => {
+				list.hidden = !yes;
+				button.setAttribute('aria-expanded', yes);
+			};
+			button.onclick = () => open(list.hidden);
+			list.onclick = (e) => {
+				if (!e.target.dataset.v) return;
+				set(e.target.dataset.v);
+				open(false);
+				onChange?.(value);
+			};
+			document.addEventListener('click', (e) => { if (!root.contains(e.target)) open(false); });
+			root.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+			set(value);
+			return { get value() { return value; } };
+		}
+
+		const units = [['day', 'Hari'], ['week', 'Minggu'], ['month', 'Bulan']];
+		const mode = dropdown('mode', [['acak', 'Kode acak'], ['manual', 'Buat manual']], v => { $('token').hidden = v !== 'manual'; });
+		const limit = dropdown('limit', [['normal', 'Normal 100x'], ['unlimited', 'Unlimited']]);
+		const unit = dropdown('unit', units);
+		const extUnit = dropdown('extUnit', [['month', 'Bulan'], ['week', 'Minggu'], ['day', 'Hari']]);
+		const status = dropdown('status', [['all', 'Semua status'], ['aktif', 'Aktif'], ['hampir', 'Hampir habis'], ['habis', 'Kedaluwarsa'], ['cabut', 'Dicabut']], () => render(true));
+		const category = dropdown('category', [['all', 'Semua kategori'], ['normal', 'Normal 100x'], ['unlimited', 'Unlimited']], () => render(true));
+
+		function toast(text) {
+			$('toast').textContent = text;
+			$('toast').hidden = false;
+			clearTimeout(toast.timer);
+			toast.timer = setTimeout(() => { $('toast').hidden = true; }, 3000);
+		}
+
+		// Konfirmasi kustom; mengembalikan true bila disetujui
+		function ask(title, withDuration = false) {
+			$('title').textContent = title;
+			$('extra').hidden = !withDuration;
+			$('modal').hidden = false;
+			return new Promise(resolve => {
+				const close = (answer) => { $('modal').hidden = true; resolve(answer); };
+				$('yes').onclick = () => close(true);
+				$('no').onclick = () => close(false);
+				$('modal').onclick = (e) => { if (e.target === $('modal')) close(false); };
+			});
+		}
+
+		function showLogin(yes) {
+			$('login').hidden = !yes;
+			$('app').hidden = $('out').hidden = yes;
+		}
+
+		function logout() {
+			localStorage.removeItem(STORE);
+			key = '';
+			tokens = [];
+			$('list').replaceChildren();
+			showLogin(true);
+		}
+
+		async function run(cmd, extra = {}) {
 			try {
-				const res = await fetch(`${WORKER_URL}?vip=admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+				const res = await fetch(`${WORKER_URL}?vip=admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, cmd, ...extra }) });
 				const data = await res.json();
-				if (!res.ok) return alert(data.error);
-				render(data.tokens);
+				if (res.status === 401) logout();
+				if (!res.ok) return toast(data.error);
+				tokens = data.tokens;
+				localStorage.setItem(STORE, key);
+				showLogin(false);
+				render(cmd === 'list');
+				if (cmd !== 'list') toast('Berhasil');
+				return true;
 			} catch (e) {
-				alert('Gagal terhubung ke server');
+				toast('Gagal terhubung ke server');
 			}
 		}
 
-		function render(tokens) {
-			$('list').replaceChildren(...tokens.map(t => {
-				const card = document.createElement('article');
-				const info = document.createElement('div');
-				info.textContent = `${t.token} | s.d. ${t.expires} | ${t.devices}/${t.max_devices} HP | ${t.active ? 'aktif' : 'DICABUT'} | ${t.unlimited ? 'unlimited' : '100x/hari'}`;
-				card.append(info);
-				[['extend', 'Perpanjang'], ['limit', t.unlimited ? 'Jadikan 100x' : 'Jadikan Unlimited'], ['toggle', t.active ? 'Cabut' : 'Aktifkan'], ['reset', 'Reset HP'], ['delete', 'Hapus']].forEach(([cmd, label]) => {
-					const button = document.createElement('button');
-					button.textContent = label;
-					button.onclick = () => {
-						if (cmd !== 'delete' || confirm(`Hapus ${t.token}?`)) run(cmd, t.token);
-					};
-					card.append(button);
-				});
-				return card;
-			}));
+		function info(t) {
+			const today = Date.parse(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
+			const left = Math.round((Date.parse(t.expires) - today) / 86400000);
+			// Tanpa tanggal mulai (token lama): skala 30 hari
+			const total = t.started ? Math.max(1, Math.round((Date.parse(t.expires) - Date.parse(t.started)) / 86400000)) : 30;
+			const state = !t.active ? 'cabut' : left < 0 ? 'habis' : left <= 7 ? 'hampir' : 'aktif';
+			return { left, state, percent: Math.max(0, Math.min(100, left / total * 100)) };
 		}
 
-		$('load').onclick = () => run('list');
-		$('add').onclick = () => run('add', $('token').value);
-		document.querySelectorAll('[name=mode]').forEach(radio => {
-			radio.onchange = () => { $('token').disabled = radio.value !== 'manual'; };
-		});
+		function render(animate) {
+			const text = $('search').value.trim().toUpperCase();
+			const shown = tokens.filter(t => {
+				const { state } = info(t);
+				const matchStatus = status.value === 'all' || status.value === state || (status.value === 'aktif' && state === 'hampir');
+				const matchCategory = category.value === 'all' || (category.value === 'unlimited') === !!t.unlimited;
+				return t.token.includes(text) && matchStatus && matchCategory;
+			});
+			$('count').textContent = `${shown.length} dari ${tokens.length} token`;
+			$('list').innerHTML = shown.map((t, i) => {
+				const { left, state, percent } = info(t);
+				const [label, color] = { aktif: ['Aktif', 'ok'], hampir: ['Hampir habis', 'warn'], habis: ['Kedaluwarsa', 'bad'], cabut: ['Dicabut', 'bad'] }[state];
+				const button = (cmd, name, cls = '') => `<button data-cmd="${cmd}" class="${cls}">${name}</button>`;
+				return `<article class="card ${animate ? 'anim' : ''}" data-token="${esc(t.token)}" style="animation-delay:${Math.min(i, 10) * 40}ms">
+					<div class="head"><span class="code">${esc(t.token)}</span><span class="badge" style="color:var(--${color})">${label}</span></div>
+					<div class="mute">${left < 0 ? 'Habis' : `Sisa ${left} hari`} · s.d. ${esc(t.expires)} · ${t.devices}/${t.max_devices} HP · ${t.unlimited ? 'Unlimited' : '100x/hari'}</div>
+					<div class="bar" style="color:var(--${color})"><i style="width:${percent}%"></i></div>
+					<div class="row">${button('extend', 'Perpanjang')}${button('limit', t.unlimited ? 'Jadikan 100x' : 'Unlimited')}${button('toggle', t.active ? 'Cabut' : 'Aktifkan')}${button('reset', 'Reset HP')}${button('delete', 'Hapus', 'danger')}</div>
+				</article>`;
+			}).join('');
+		}
+
+		$('list').onclick = async (e) => {
+			const cmd = e.target.dataset.cmd;
+			if (!cmd) return;
+			const token = e.target.closest('article').dataset.token;
+			const active = tokens.find(t => t.token === token)?.active;
+			const question = { delete: `Hapus token ${token}?`, reset: `Reset HP untuk ${token}?`, toggle: active ? `Cabut token ${token}?` : '' }[cmd];
+			if (question && !await ask(question)) return;
+			if (cmd !== 'extend') return run(cmd, { token });
+			if (await ask(`Perpanjang ${token}`, true)) run(cmd, { token, amount: $('extAmount').value, unit: extUnit.value });
+		};
+
+		$('login').onsubmit = (e) => {
+			e.preventDefault();
+			key = $('key').value;
+			$('key').value = '';
+			run('list');
+		};
+		$('add').onclick = async () => {
+			const manual = mode.value === 'manual';
+			if (await run('add', { token: $('token').value, manual, amount: $('amount').value, unit: unit.value, unlimited: limit.value === 'unlimited' })) $('token').value = '';
+		};
+		$('search').oninput = () => render(false);
+		$('out').onclick = logout;
+
+		if (key) {
+			showLogin(false);
+			run('list');
+		}
 	</script>
 </body>
 </html>
