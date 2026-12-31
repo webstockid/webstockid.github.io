@@ -30,7 +30,7 @@
 		.card .row button { font-size: 12px; padding: 7px; flex: 1 1 30%; }
 		.dd { position: relative; }
 		.dd > button { width: 100%; display: flex; justify-content: space-between; gap: 6px; }
-		.dd ul { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px #0009; animation: up .18s ease; }
+		.dd ul { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px #0009; max-height: 220px; overflow-y: auto; animation: up .18s ease; }
 		.dd li button { width: 100%; border: 0; text-align: left; }
 		.dd li button[aria-selected="true"] { color: var(--ok); font-weight: 700; }
 		.overlay { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; padding: 16px; z-index: 10; }
@@ -58,6 +58,7 @@
 			<div class="row"><div id="mode"></div><div id="limit"></div></div>
 			<div class="row"><input id="token" placeholder="Ketik kode token" hidden></div>
 			<div class="row"><input id="amount" type="number" min="1" value="30" inputmode="numeric"><div id="unit"></div></div>
+			<div class="row"><input id="date" placeholder="DD-MM-YY" inputmode="numeric" maxlength="8" hidden></div>
 			<div class="row"><button id="add" class="primary">+ Tambah Token</button></div>
 		</section>
 		<div class="row"><input id="search" type="search" placeholder="Cari kode token…"></div>
@@ -70,6 +71,7 @@
 		<div class="card">
 			<strong id="title"></strong>
 			<div id="extra" class="row"><input id="extAmount" type="number" min="1" value="1" inputmode="numeric"><div id="extUnit"></div></div>
+			<div id="dates" class="row"><div id="dDay"></div><div id="dMonth"></div><div id="dYear"></div></div>
 			<div class="row"><button id="no">Batal</button><button id="yes" class="primary">Ya</button></div>
 		</div>
 	</div>
@@ -109,16 +111,25 @@
 			document.addEventListener('click', (e) => { if (!root.contains(e.target)) open(false); });
 			root.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
 			set(value);
-			return { get value() { return value; } };
+			return { set, get value() { return value; } };
 		}
 
 		const units = [['day', 'Hari'], ['week', 'Minggu'], ['month', 'Bulan']];
 		const mode = dropdown('mode', [['acak', 'Kode acak'], ['manual', 'Buat manual']], v => { $('token').hidden = v !== 'manual'; });
 		const limit = dropdown('limit', [['normal', 'Normal 100x'], ['unlimited', 'Unlimited']]);
-		const unit = dropdown('unit', units);
+		const unit = dropdown('unit', [...units, ['date', 'Tanggal sendiri']], v => {
+			$('date').hidden = v !== 'date';
+			$('amount').hidden = v === 'date';
+		});
 		const extUnit = dropdown('extUnit', [['month', 'Bulan'], ['week', 'Minggu'], ['day', 'Hari']]);
 		const status = dropdown('status', [['all', 'Semua status'], ['aktif', 'Aktif'], ['hampir', 'Hampir habis'], ['habis', 'Kedaluwarsa'], ['cabut', 'Dicabut']], () => render(true));
 		const category = dropdown('category', [['all', 'Semua kategori'], ['normal', 'Normal 100x'], ['unlimited', 'Unlimited']], () => render(true));
+
+		const pad = (n) => String(n).padStart(2, '0');
+		const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+		const dDay = dropdown('dDay', range(1, 31).map(n => [pad(n), n]));
+		const dMonth = dropdown('dMonth', ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'].map((name, i) => [pad(i + 1), name]));
+		const dYear = dropdown('dYear', range(2025, 2045).map(n => [String(n), n]));
 
 		function toast(text) {
 			$('toast').textContent = text;
@@ -128,9 +139,10 @@
 		}
 
 		// Konfirmasi kustom; mengembalikan true bila disetujui
-		function ask(title, withDuration = false) {
+		function ask(title, field = '') {
 			$('title').textContent = title;
-			$('extra').hidden = !withDuration;
+			$('extra').hidden = field !== 'extra';
+			$('dates').hidden = field !== 'dates';
 			$('modal').hidden = false;
 			return new Promise(resolve => {
 				const close = (answer) => { $('modal').hidden = true; resolve(answer); };
@@ -196,7 +208,7 @@
 					<div class="head"><span class="code">${esc(t.token)}</span><span class="badge" style="color:var(--${color})">${label}</span></div>
 					<div class="mute">${left < 0 ? 'Habis' : `Sisa ${left} hari`} · s.d. ${esc(t.expires)} · ${t.devices}/${t.max_devices} HP · ${t.unlimited ? 'Unlimited' : '100x/hari'}</div>
 					<div class="bar" style="color:var(--${color})"><i style="width:${percent}%"></i></div>
-					<div class="row">${button('extend', 'Perpanjang')}${button('limit', t.unlimited ? 'Jadikan 100x' : 'Unlimited')}${button('toggle', t.active ? 'Cabut' : 'Aktifkan')}${button('reset', 'Reset HP')}${button('delete', 'Hapus', 'danger')}</div>
+					<div class="row">${button('extend', 'Perpanjang')}${button('edit', 'Edit tanggal')}${button('limit', t.unlimited ? 'Jadikan 100x' : 'Unlimited')}${button('toggle', t.active ? 'Cabut' : 'Aktifkan')}${button('reset', 'Reset HP')}${button('delete', 'Hapus', 'danger')}</div>
 				</article>`;
 			}).join('');
 		}
@@ -208,8 +220,16 @@
 			const active = tokens.find(t => t.token === token)?.active;
 			const question = { delete: `Hapus token ${token}?`, reset: `Reset HP untuk ${token}?`, toggle: active ? `Cabut token ${token}?` : '' }[cmd];
 			if (question && !await ask(question)) return;
+			if (cmd === 'edit') {
+				const [year, month, day] = tokens.find(t => t.token === token).expires.split('-');
+				dYear.set(year);
+				dMonth.set(month);
+				dDay.set(day);
+				if (await ask(`Ubah masa aktif ${token} (berlaku s.d.)`, 'dates')) run(cmd, { token, date: `${dYear.value}-${dMonth.value}-${dDay.value}` });
+				return;
+			}
 			if (cmd !== 'extend') return run(cmd, { token });
-			if (await ask(`Perpanjang ${token}`, true)) run(cmd, { token, amount: $('extAmount').value, unit: extUnit.value });
+			if (await ask(`Perpanjang ${token}`, 'extra')) run(cmd, { token, amount: $('extAmount').value, unit: extUnit.value });
 		};
 
 		$('login').onsubmit = (e) => {
@@ -220,7 +240,17 @@
 		};
 		$('add').onclick = async () => {
 			const manual = mode.value === 'manual';
-			if (await run('add', { token: $('token').value, manual, amount: $('amount').value, unit: unit.value, unlimited: limit.value === 'unlimited' })) $('token').value = '';
+			let date = '';
+			if (unit.value === 'date') {
+				const match = $('date').value.trim().match(/^(\d{2})-(\d{2})-(\d{2})$/);
+				if (!match) return toast('Isi tanggal dengan format DD-MM-YY');
+				date = `20${match[3]}-${match[2]}-${match[1]}`;
+			}
+			if (await run('add', { token: $('token').value, manual, date, amount: $('amount').value, unit: unit.value, unlimited: limit.value === 'unlimited' })) $('token').value = '';
+		};
+		// Tanda "-" disisipkan otomatis saat mengetik angka
+		$('date').oninput = () => {
+			$('date').value = $('date').value.replace(/\D/g, '').slice(0, 6).replace(/(\d{2})(?=\d)/g, '$1-');
 		};
 		$('search').oninput = () => render(false);
 		$('out').onclick = logout;

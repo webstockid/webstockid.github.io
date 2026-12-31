@@ -591,15 +591,26 @@ async function handleVip(request, env, action, headers) {
 		};
 		if (body.cmd === 'add') {
 			if (body.manual && !/^[A-Z0-9_-]{6,40}$/.test(token)) return json({ error: 'Kode manual 6-40 karakter: huruf, angka, - atau _' }, 400);
+			const custom = String(body.date || '');
+			if (custom) {
+				const time = Date.parse(`${custom}T00:00:00Z`);
+				if (!/^\d{4}-\d{2}-\d{2}$/.test(custom) || Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== custom || custom < todayWib()) return json({ error: 'Tanggal tidak valid atau sudah lewat' }, 400);
+			}
 			const code = body.manual ? token : `SID-${randomHex(5).toUpperCase()}`;
 			if (await q('SELECT 1 FROM vip_tokens WHERE token = ?', code).first()) return json({ error: 'Token sudah ada' }, 409);
-			await q('INSERT INTO vip_tokens (token, expires, unlimited, max_devices, started) VALUES (?, ?, ?, ?, ?)', code, addPeriod(todayWib()), body.unlimited ? 1 : 0, DEFAULT_MAX_DEVICES, todayWib()).run();
+			await q('INSERT INTO vip_tokens (token, expires, unlimited, max_devices, started) VALUES (?, ?, ?, ?, ?)', code, custom || addPeriod(todayWib()), body.unlimited ? 1 : 0, DEFAULT_MAX_DEVICES, todayWib()).run();
 		} else if (body.cmd === 'extend') {
 			const row = await q('SELECT expires, started FROM vip_tokens WHERE token = ?', token).first();
 			if (!row) return json({ error: 'Token tidak ditemukan' }, 404);
 			const from = row.expires > todayWib() ? row.expires : todayWib();
 			const started = row.expires > todayWib() && row.started ? row.started : todayWib();
 			await q('UPDATE vip_tokens SET expires = ?, started = ? WHERE token = ?', addPeriod(from), started, token).run();
+		} else if (body.cmd === 'edit') {
+			const date = String(body.date || '');
+			const time = Date.parse(`${date}T00:00:00Z`);
+			// Tolak format salah dan tanggal yang tidak ada (mis. 31 Februari)
+			if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== date) return json({ error: 'Tanggal tidak valid' }, 400);
+			await q('UPDATE vip_tokens SET expires = ?, started = ? WHERE token = ?', date, todayWib(), token).run();
 		} else if (body.cmd === 'limit') {
 			await q('UPDATE vip_tokens SET unlimited = 1 - unlimited WHERE token = ?', token).run();
 		} else if (body.cmd === 'toggle') {
