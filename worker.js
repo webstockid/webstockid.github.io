@@ -603,14 +603,14 @@ async function handleVip(request, env, action, headers) {
 			const row = await q('SELECT expires, started FROM vip_tokens WHERE token = ?', token).first();
 			if (!row) return json({ error: 'Token tidak ditemukan' }, 404);
 			const from = row.expires > todayWib() ? row.expires : todayWib();
-			const started = row.expires > todayWib() && row.started ? row.started : todayWib();
+			const started = row.expires < todayWib() ? todayWib() : row.started;
 			await q('UPDATE vip_tokens SET expires = ?, started = ? WHERE token = ?', addPeriod(from), started, token).run();
 		} else if (body.cmd === 'edit') {
 			const date = String(body.date || '');
 			const time = Date.parse(`${date}T00:00:00Z`);
 			// Tolak format salah dan tanggal yang tidak ada (mis. 31 Februari)
 			if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== date) return json({ error: 'Tanggal tidak valid' }, 400);
-			await q('UPDATE vip_tokens SET expires = ?, started = ? WHERE token = ?', date, todayWib(), token).run();
+			await q('UPDATE vip_tokens SET started = CASE WHEN expires < ? THEN ? ELSE started END, expires = ? WHERE token = ?', todayWib(), todayWib(), date, token).run();
 		} else if (body.cmd === 'limit') {
 			await q('UPDATE vip_tokens SET unlimited = 1 - unlimited WHERE token = ?', token).run();
 		} else if (body.cmd === 'toggle') {

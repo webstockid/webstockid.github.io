@@ -5,77 +5,72 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="robots" content="noindex">
 	<meta name="theme-color" content="#0b0f19">
-	<title>Admin Token VIP</title>
-	<style>
-		:root { color-scheme: dark; --bg: #0b0f19; --card: #121a2b; --line: #243049; --text: #e2e8f0; --mute: #8b9ab4; --ok: #10b981; --warn: #f59e0b; --bad: #f43f5e; }
-		* { box-sizing: border-box; }
-		body { margin: 0 auto; max-width: 520px; padding: 16px; background: var(--bg); color: var(--text); font: 14px system-ui, sans-serif; }
-		input, button { font: inherit; color: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 10px 12px; }
-		input { width: 100%; }
-		button { cursor: pointer; transition: transform .15s, border-color .2s; }
-		button:active { transform: scale(.96); }
-		button:hover, input:focus { border-color: var(--ok); outline: none; }
-		.primary { background: var(--ok); border-color: var(--ok); color: #04150f; font-weight: 700; }
-		.danger { color: var(--bad); }
-		.row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-		.row > * { flex: 1; min-width: 0; }
-		.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 12px; }
-		.anim { animation: up .35s ease both; }
-		.head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-		.code { font: 700 16px ui-monospace, monospace; overflow-wrap: anywhere; }
-		.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
-		.mute { color: var(--mute); font-size: 12px; margin-top: 6px; }
-		.bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
-		.bar i { display: block; height: 100%; border-radius: inherit; background: currentColor; animation: fill .9s ease both; }
-		.card .row button { font-size: 12px; padding: 7px; flex: 1 1 30%; }
-		.dd { position: relative; }
-		.dd > button { width: 100%; display: flex; justify-content: space-between; gap: 6px; }
-		.dd ul { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px #0009; max-height: 220px; overflow-y: auto; animation: up .18s ease; }
-		.dd li button { width: 100%; border: 0; text-align: left; }
-		.dd li button[aria-selected="true"] { color: var(--ok); font-weight: 700; }
-		.overlay { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; padding: 16px; z-index: 10; }
-		.overlay .card { width: 100%; max-width: 360px; margin: 0; animation: up .25s ease; }
-		#toast { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; background: var(--card); border: 1px solid var(--ok); border-radius: 10px; padding: 10px 16px; z-index: 20; }
+	<title>Stock ID Admin</title>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.0/css/all.min.css">
+	<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+	<style type="text/tailwindcss">
+		:root { color-scheme: dark; }
 		[hidden] { display: none !important; }
+		.dd { @apply relative; }
+		.dd > button { @apply flex w-full items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm font-semibold; }
+		.dd ul { @apply absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-1 shadow-2xl; }
+		.dd li button { @apply w-full rounded-xl px-3 py-2 text-left text-sm aria-selected:bg-emerald-500/10 aria-selected:font-bold aria-selected:text-emerald-400; }
 		@keyframes up { from { opacity: 0; transform: translateY(10px); } }
 		@keyframes fill { from { width: 0; } }
+		.anim { animation: up .35s ease both; }
+		.fill { animation: fill .9s ease both; }
 		@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 	</style>
 </head>
-<body>
-	<div class="head">
-		<h2>🔑 Token VIP</h2>
-		<button id="out" hidden>Keluar</button>
+<body class="min-h-screen bg-[#0b0f19] text-slate-200 antialiased">
+	<header class="sticky top-0 z-30 border-b border-slate-800 bg-[#0b0f19]/90 backdrop-blur">
+		<div class="mx-auto flex max-w-xl items-center gap-3 p-4">
+			<span class="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500 text-2xl text-slate-950"><i class="fa-solid fa-biohazard"></i></span>
+			<div class="flex-1">
+				<h1 class="text-xl font-bold">STOCK ID <span class="text-emerald-400">ADMIN</span></h1>
+				<p class="text-xs font-semibold tracking-widest text-emerald-500">TOKEN VIP</p>
+			</div>
+			<button id="out" class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 font-semibold transition active:scale-95 hover:border-emerald-500" aria-label="Keluar" hidden><i class="fa-solid fa-right-from-bracket"></i></button>
+		</div>
+	</header>
+
+	<div class="mx-auto max-w-xl p-4">
+		<form id="login" class="anim rounded-3xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+			<input id="key" type="password" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0" placeholder="Kunci admin" autocomplete="current-password" required>
+			<button class="rounded-xl bg-emerald-500 px-3 py-3 font-bold text-slate-950 transition active:scale-95 w-full"><i class="fa-solid fa-lock-open mr-2"></i>Masuk</button>
+		</form>
+
+		<main id="app" class="space-y-4" hidden>
+			<section class="anim rounded-3xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+				<h2 class="font-bold"><i class="fa-solid fa-circle-plus mr-2 text-emerald-400"></i>Token baru</h2>
+				<div class="grid grid-cols-2 gap-3"><div id="mode"></div><div id="limit"></div></div>
+				<input id="token" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0" placeholder="Ketik kode token" hidden>
+				<div class="grid grid-cols-2 gap-3">
+					<input id="amount" type="number" min="1" value="30" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0">
+					<input id="date" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0" placeholder="DD-MM-YY" inputmode="numeric" maxlength="8" hidden>
+					<div id="unit"></div>
+				</div>
+				<button id="add" class="rounded-xl bg-emerald-500 px-3 py-3 font-bold text-slate-950 transition active:scale-95 w-full">Tambah Token</button>
+			</section>
+			<section class="rounded-3xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+				<input id="search" type="search" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0" placeholder="Cari nama token…">
+				<div class="grid grid-cols-2 gap-3"><div id="status"></div><div id="category"></div></div>
+				<div id="sort"></div>
+			</section>
+			<p id="count" class="text-xs text-slate-500"></p>
+			<div id="list" class="space-y-4"></div>
+		</main>
 	</div>
 
-	<form id="login" class="card anim">
-		<input id="key" type="password" placeholder="Kunci admin" autocomplete="current-password" required>
-		<div class="row"><button class="primary">Masuk</button></div>
-	</form>
-
-	<main id="app" hidden>
-		<section class="card anim">
-			<div class="row"><div id="mode"></div><div id="limit"></div></div>
-			<div class="row"><input id="token" placeholder="Ketik kode token" hidden></div>
-			<div class="row"><input id="amount" type="number" min="1" value="30" inputmode="numeric"><div id="unit"></div></div>
-			<div class="row"><input id="date" placeholder="DD-MM-YY" inputmode="numeric" maxlength="8" hidden></div>
-			<div class="row"><button id="add" class="primary">+ Tambah Token</button></div>
-		</section>
-		<div class="row"><input id="search" type="search" placeholder="Cari kode token…"></div>
-		<div class="row"><div id="status"></div><div id="category"></div></div>
-		<div id="count" class="mute"></div>
-		<div id="list"></div>
-	</main>
-
-	<div id="modal" class="overlay" hidden>
-		<div class="card">
-			<strong id="title"></strong>
-			<div id="extra" class="row"><input id="extAmount" type="number" min="1" value="1" inputmode="numeric"><div id="extUnit"></div></div>
-			<div id="dates" class="row"><div id="dDay"></div><div id="dMonth"></div><div id="dYear"></div></div>
-			<div class="row"><button id="no">Batal</button><button id="yes" class="primary">Ya</button></div>
+	<div id="modal" class="fixed inset-0 z-40 grid place-items-center bg-black/70 p-4" hidden>
+		<div class="anim w-full max-w-sm rounded-3xl border border-slate-700 bg-slate-900 p-5 space-y-4">
+			<strong id="title" class="block break-words"></strong>
+			<div id="extra" class="grid grid-cols-2 gap-3"><input id="extAmount" type="number" min="1" value="1" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0"><div id="extUnit"></div></div>
+			<div id="dates" class="grid grid-cols-3 gap-2"><div id="dDay"></div><div id="dMonth"></div><div id="dYear"></div></div>
+			<div class="grid grid-cols-2 gap-3"><button id="no" class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 font-semibold transition active:scale-95 hover:border-emerald-500">Batal</button><button id="yes" class="rounded-xl bg-emerald-500 px-3 py-3 font-bold text-slate-950 transition active:scale-95 w-full">Ya</button></div>
 		</div>
 	</div>
-	<div id="toast" hidden></div>
+	<div id="toast" class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-emerald-500 bg-slate-900 px-4 py-2 text-sm" hidden></div>
 
 	<script>
 		const WORKER_URL = 'https://stockid.accespy-mail.workers.dev';
@@ -131,6 +126,8 @@
 		const dMonth = dropdown('dMonth', ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'].map((name, i) => [pad(i + 1), name]));
 		const dYear = dropdown('dYear', range(2025, 2045).map(n => [String(n), n]));
 
+		const sort = dropdown('sort', [['long', 'Masa Aktif Terlama'], ['soon', 'Masa Aktif Tersingkat'], ['name', 'Nama A-Z']], () => render(true));
+
 		function toast(text) {
 			$('toast').textContent = text;
 			$('toast').hidden = false;
@@ -182,13 +179,66 @@
 			}
 		}
 
+		// Warna berdasarkan persentase sisa masa aktif (nama kelas lengkap agar terbaca Tailwind)
+		const TONES = [
+			[10, 'text-rose-400', 'bg-rose-500'],
+			[30, 'text-amber-400', 'bg-amber-500'],
+			[60, 'text-emerald-400', 'bg-emerald-500'],
+			[85, 'text-blue-400', 'bg-blue-500'],
+			[100, 'text-fuchsia-400', 'bg-fuchsia-500']
+		];
+		const endOf = (date) => Date.parse(`${date}T23:59:59+07:00`);
+
 		function info(t) {
 			const today = Date.parse(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
 			const left = Math.round((Date.parse(t.expires) - today) / 86400000);
-			// Tanpa tanggal mulai (token lama): skala 30 hari
-			const total = t.started ? Math.max(1, Math.round((Date.parse(t.expires) - Date.parse(t.started)) / 86400000)) : 30;
+			// Tanpa tanggal mulai (token lama): diperkirakan dari skala 365 hari
+			const total = t.started ? Math.max(1, Math.round((Date.parse(t.expires) - Date.parse(t.started)) / 86400000)) : 365;
+			const percent = Math.max(0, Math.min(100, Math.round(left / total * 100)));
 			const state = !t.active ? 'cabut' : left < 0 ? 'habis' : left <= 7 ? 'hampir' : 'aktif';
-			return { left, state, percent: Math.max(0, Math.min(100, left / total * 100)) };
+			return { left, percent, state };
+		}
+
+		function countdown(date) {
+			const s = Math.max(0, Math.floor((endOf(date) - Date.now()) / 1000));
+			return `${Math.floor(s / 86400)}H ${Math.floor(s / 3600) % 24}J ${Math.floor(s / 60) % 60}M ${s % 60}D`;
+		}
+
+		function card(t, i, animate) {
+			const { left, percent, state } = info(t);
+			const [, text, bg] = TONES.find(x => percent <= x[0]);
+			const badge = state === 'cabut' ? 'DICABUT' : state === 'habis' ? 'KEDALUWARSA' : `${left} HARI LAGI`;
+			const tone = state === 'cabut' || state === 'habis' ? 'text-rose-400' : text;
+			const row = (icon, color, label, value) => `<p><i class="fa-solid ${icon} w-6 ${color}"></i>${label}: <span class="font-semibold ${color}">${value}</span></p>`;
+			const button = (cmd, icon, name, cls = '') => `<button data-cmd="${cmd}" class="rounded-xl border border-slate-800 bg-slate-950/60 py-2 text-xs font-semibold transition active:scale-95 hover:border-emerald-500 ${cls}"><i class="fa-solid ${icon} mr-1"></i>${name}</button>`;
+			return `<article class="${animate ? 'anim' : ''} rounded-3xl border border-slate-800 bg-slate-900/60 p-5 space-y-4" data-token="${esc(t.token)}" style="animation-delay:${Math.min(i, 10) * 40}ms">
+				<div class="flex items-start gap-3">
+					<span class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-700 bg-slate-800 font-bold">${esc(t.token[0])}</span>
+					<div class="min-w-0 flex-1">
+						<button data-cmd="copy" class="max-w-full break-all text-left font-bold">${esc(t.token)} <i class="fa-regular fa-copy text-blue-400"></i></button>
+						<p class="text-xs text-slate-500">${t.unlimited ? 'VIP Unlimited' : 'VIP 100x / hari'}</p>
+					</div>
+					<span class="shrink-0 rounded-lg border border-current px-2 py-1 text-[11px] font-bold ${tone}">${badge}</span>
+				</div>
+				<div class="space-y-2 border-t border-slate-800 pt-4 text-sm">
+					${row('fa-calendar-days', 'text-orange-400', 'Expired', esc(t.expires))}
+					${row('fa-hourglass-half', 'text-amber-400', 'Sisa Waktu', `<span data-end="${esc(t.expires)}">${countdown(t.expires)}</span>`)}
+					${row('fa-mobile-screen', 'text-emerald-400', 'Perangkat', `${t.devices} / ${t.max_devices} HP`)}
+					${row('fa-layer-group', 'text-blue-400', 'Limit', t.unlimited ? 'Unlimited' : '100x per hari')}
+				</div>
+				<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+					<div class="mb-2 flex justify-between text-xs text-slate-400"><span>MASA AKTIF TOKEN${t.started ? '' : ' (PERKIRAAN)'}</span><b class="${text}">${percent}%</b></div>
+					<div class="h-2 overflow-hidden rounded-full bg-slate-800"><div class="fill h-full rounded-full ${bg}" style="width:${percent}%"></div></div>
+				</div>
+				<div class="grid grid-cols-3 gap-2">
+					${button('extend', 'fa-calendar-plus', 'Perpanjang')}
+					${button('edit', 'fa-pen-to-square', 'Edit')}
+					${button('limit', 'fa-infinity', t.unlimited ? 'Jadi 100x' : 'Unlimited')}
+					${button('toggle', t.active ? 'fa-ban' : 'fa-circle-check', t.active ? 'Cabut' : 'Aktifkan')}
+					${button('reset', 'fa-rotate', 'Reset HP')}
+					${button('delete', 'fa-trash-can', 'Hapus', 'text-rose-400')}
+				</div>
+			</article>`;
 		}
 
 		function render(animate) {
@@ -197,26 +247,27 @@
 				const { state } = info(t);
 				const matchStatus = status.value === 'all' || status.value === state || (status.value === 'aktif' && state === 'hampir');
 				const matchCategory = category.value === 'all' || (category.value === 'unlimited') === !!t.unlimited;
-				return t.token.includes(text) && matchStatus && matchCategory;
-			});
+				return t.token.toUpperCase().includes(text) && matchStatus && matchCategory;
+			}).sort((a, b) => sort.value === 'name' ? a.token.localeCompare(b.token) : sort.value === 'soon' ? a.expires.localeCompare(b.expires) : b.expires.localeCompare(a.expires));
 			$('count').textContent = `${shown.length} dari ${tokens.length} token`;
-			$('list').innerHTML = shown.map((t, i) => {
-				const { left, state, percent } = info(t);
-				const [label, color] = { aktif: ['Aktif', 'ok'], hampir: ['Hampir habis', 'warn'], habis: ['Kedaluwarsa', 'bad'], cabut: ['Dicabut', 'bad'] }[state];
-				const button = (cmd, name, cls = '') => `<button data-cmd="${cmd}" class="${cls}">${name}</button>`;
-				return `<article class="card ${animate ? 'anim' : ''}" data-token="${esc(t.token)}" style="animation-delay:${Math.min(i, 10) * 40}ms">
-					<div class="head"><span class="code">${esc(t.token)}</span><span class="badge" style="color:var(--${color})">${label}</span></div>
-					<div class="mute">${left < 0 ? 'Habis' : `Sisa ${left} hari`} · s.d. ${esc(t.expires)} · ${t.devices}/${t.max_devices} HP · ${t.unlimited ? 'Unlimited' : '100x/hari'}</div>
-					<div class="bar" style="color:var(--${color})"><i style="width:${percent}%"></i></div>
-					<div class="row">${button('extend', 'Perpanjang')}${button('edit', 'Edit tanggal')}${button('limit', t.unlimited ? 'Jadikan 100x' : 'Unlimited')}${button('toggle', t.active ? 'Cabut' : 'Aktifkan')}${button('reset', 'Reset HP')}${button('delete', 'Hapus', 'danger')}</div>
-				</article>`;
-			}).join('');
+			$('list').innerHTML = shown.map((t, i) => card(t, i, animate)).join('');
 		}
 
+		setInterval(() => document.querySelectorAll('[data-end]').forEach(el => { el.textContent = countdown(el.dataset.end); }), 1000);
+
 		$('list').onclick = async (e) => {
-			const cmd = e.target.dataset.cmd;
+			const cmd = e.target.closest('[data-cmd]')?.dataset.cmd;
 			if (!cmd) return;
 			const token = e.target.closest('article').dataset.token;
+			if (cmd === 'copy') {
+				try {
+					await navigator.clipboard.writeText(token);
+					toast('Token disalin');
+				} catch (err) {
+					toast('Gagal menyalin');
+				}
+				return;
+			}
 			const active = tokens.find(t => t.token === token)?.active;
 			const question = { delete: `Hapus token ${token}?`, reset: `Reset HP untuk ${token}?`, toggle: active ? `Cabut token ${token}?` : '' }[cmd];
 			if (question && !await ask(question)) return;
