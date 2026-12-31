@@ -537,6 +537,97 @@ async function handlePush(request, env, action, headers) {
 	return json({ error: 'Aksi tidak dikenal' }, 400);
 }
 
+// ====================================================================
+// VIP: TOKEN, BATAS PERANGKAT & LIMIT HARIAN DI SERVER
+// ====================================================================
+const VIP_LIMITS = { search: 100, radar: 100, customRadar: 100, bsjpRadar: 100, whaleRadar: 100, peer: 100, foreignFlow: 100, valuation: 100, backtest: 100, warrant: 100, news: 100, fundamental: 100, insider: 100 };
+const DEFAULT_MAX_DEVICES = 2;
+let vipReady = false;
+
+const todayWib = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+const randomHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function handleVip(request, env, action, headers) {
+	const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+	if (request.method !== 'POST' || !env.STOCK_DB) return json({ error: 'Permintaan tidak valid' }, 400);
+	const db = env.STOCK_DB;
+	const q = (sql, ...args) => db.prepare(sql).bind(...args);
+	if (!vipReady) {
+		await db.batch([
+			q('CREATE TABLE IF NOT EXISTS vip_tokens (token TEXT PRIMARY KEY, expires TEXT NOT NULL, unlimited INTEGER NOT NULL DEFAULT 0, max_devices INTEGER NOT NULL DEFAULT 2, active INTEGER NOT NULL DEFAULT 1)'),
+			q('CREATE TABLE IF NOT EXISTS vip_devices (token TEXT, device TEXT, session TEXT, PRIMARY KEY (token, device))'),
+			q('CREATE TABLE IF NOT EXISTS vip_usage (token TEXT, day TEXT, feature TEXT, used INTEGER NOT NULL, PRIMARY KEY (token, day, feature))')
+		]);
+		vipReady = true;
+	}
+	let body;
+	try {
+		body = await request.json();
+	} catch {
+		return json({ error: 'Data tidak valid' }, 400);
+	}
+	const token = String(body.token || '').trim().toUpperCase().slice(0, 40);
+	const device = String(body.device || '').slice(0, 64);
+
+	if (action === 'admin') {
+		if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 12 || body.key !== env.ADMIN_KEY) return json({ error: 'Kunci admin salah' }, 401);
+		const days = Math.min(Math.max(parseInt(body.days, 10) || 30, 1), 3650);
+		const addDays = (from) => new Date(Date.parse(from) + days * 86400000).toISOString().slice(0, 10);
+		if (body.cmd === 'add') {
+			if (body.manual && !/^[A-Z0-9_-]{6,40}$/.test(token)) return json({ error: 'Kode manual 6-40 karakter: huruf, angka, - atau _' }, 400);
+			const code = body.manual ? token : `SID-${randomHex(5).toUpperCase()}`;
+			if (await q('SELECT 1 FROM vip_tokens WHERE token = ?', code).first()) return json({ error: 'Token sudah ada' }, 409);
+			await q('INSERT INTO vip_tokens (token, expires, unlimited, max_devices) VALUES (?, ?, ?, ?)', code, addDays(todayWib()), body.unlimited ? 1 : 0, DEFAULT_MAX_DEVICES).run();
+		} else if (body.cmd === 'extend') {
+			const row = await q('SELECT expires FROM vip_tokens WHERE token = ?', token).first();
+			if (!row) return json({ error: 'Token tidak ditemukan' }, 404);
+			const from = row.expires > todayWib() ? row.expires : todayWib();
+			await q('UPDATE vip_tokens SET expires = ? WHERE token = ?', addDays(from), token).run();
+		} else if (body.cmd === 'limit') {
+			await q('UPDATE vip_tokens SET unlimited = 1 - unlimited WHERE token = ?', token).run();
+		} else if (body.cmd === 'toggle') {
+			await q('UPDATE vip_tokens SET active = 1 - active WHERE token = ?', token).run();
+		} else if (body.cmd === 'reset') {
+			await q('DELETE FROM vip_devices WHERE token = ?', token).run();
+		} else if (body.cmd === 'delete') {
+			await db.batch(['vip_tokens', 'vip_devices', 'vip_usage'].map(t => q(`DELETE FROM ${t} WHERE token = ?`, token)));
+		}
+		const { results } = await q('SELECT t.*, (SELECT COUNT(*) FROM vip_devices d WHERE d.token = t.token) AS devices FROM vip_tokens t ORDER BY expires DESC').all();
+		return json({ tokens: results || [] });
+	}
+
+	const account = await q('SELECT * FROM vip_tokens WHERE token = ?', token).first();
+	if (!account || !account.active) return json({ error: 'Akses Token tidak terdaftar / sudah dicabut!' }, 401);
+	if (account.expires < todayWib()) return json({ error: 'Akses Token ini sudah kedaluwarsa!' }, 401);
+	let row = await q('SELECT session FROM vip_devices WHERE token = ? AND device = ?', token, device).first();
+
+	if (action === 'login') {
+		if (device.length < 16) return json({ error: 'Perangkat tidak dikenali' }, 400);
+		if (!row) {
+			row = { session: randomHex(24) };
+			// Hitung dan simpan dalam satu perintah agar batas perangkat tidak bisa diserobot
+			await q('INSERT OR IGNORE INTO vip_devices SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM vip_devices WHERE token = ?) < ?', token, device, row.session, token, account.max_devices).run();
+			row = await q('SELECT session FROM vip_devices WHERE token = ? AND device = ?', token, device).first();
+			if (!row) return json({ error: `Token sudah dipakai di ${account.max_devices} perangkat. Hubungi Admin.` }, 403);
+		}
+	} else if (!row || row.session !== body.session) {
+		return json({ error: 'Sesi berakhir, silakan login ulang.' }, 401);
+	}
+
+	if (action === 'logout') {
+		await q('DELETE FROM vip_devices WHERE token = ? AND device = ?', token, device).run();
+		return json({ ok: true });
+	}
+	const day = todayWib();
+	if (action === 'use' && !account.unlimited && VIP_LIMITS[body.feature]) {
+		await q('INSERT INTO vip_usage VALUES (?, ?, ?, 1) ON CONFLICT(token, day, feature) DO UPDATE SET used = used + 1 WHERE used < ?', token, day, body.feature, VIP_LIMITS[body.feature]).run();
+	}
+	const { results } = await q('SELECT feature, used FROM vip_usage WHERE token = ? AND day = ?', token, day).all();
+	const remaining = { ...VIP_LIMITS };
+	for (const u of results || []) remaining[u.feature] = Math.max(0, VIP_LIMITS[u.feature] - u.used);
+	return json({ session: row.session, expires: account.expires, unlimited: !!account.unlimited, remaining });
+}
+
 // Proses cron: tiap eksekusi mengambil 3 chunk (bergiliran) lalu menyimpannya ke D1
 async function runScheduledSnapshot(env, event) {
 	if (!env.STOCK_DB) return;
@@ -663,7 +754,8 @@ export default {
 
 		// 2. Hanya izinkan metode GET
 		const pushAction = new URL(request.url).searchParams.get('push');
-		if (request.method !== 'GET' && !(request.method === 'POST' && pushAction === 'subscribe')) {
+		const vipAction = new URL(request.url).searchParams.get('vip');
+		if (request.method !== 'GET' && !(request.method === 'POST' && (pushAction === 'subscribe' || vipAction))) {
 			return new Response(JSON.stringify({ error: 'Metode tidak diizinkan.' }), {
 				status: 405,
 				headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -686,6 +778,7 @@ export default {
 			});
 		}
 
+		if (vipAction) return handleVip(request, env, vipAction, corsHeaders);
 		if (pushAction) return handlePush(request, env, pushAction, corsHeaders);
 
 		const url = new URL(request.url);

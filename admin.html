@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Admin Token VIP</title>
+	<style>
+		body { margin: 0 auto; max-width: 480px; padding: 16px; background: #0b0f19; color: #e2e8f0; font-family: sans-serif; }
+		input, button, select { font: inherit; padding: 8px; margin: 4px 4px 4px 0; border-radius: 8px; border: 1px solid #334155; background: #111827; color: inherit; }
+		article { border: 1px solid #334155; border-radius: 12px; padding: 10px; margin-top: 10px; }
+	</style>
+</head>
+<body>
+	<h2>Token VIP</h2>
+	<input id="key" type="password" placeholder="Kunci admin">
+	<button id="load">Muat</button>
+	<hr>
+	<div>
+		<label><input type="radio" name="mode" value="acak" checked>Kode acak</label>
+		<label><input type="radio" name="mode" value="manual">Buat manual</label>
+	</div>
+	<input id="token" placeholder="Ketik kode token" disabled>
+	<input id="days" type="number" value="30" min="1" placeholder="Jumlah hari">
+	<select id="limit">
+		<option value="">Normal (100x/hari)</option>
+		<option value="1">Unlimited</option>
+	</select>
+	<button id="add">Tambah</button>
+	<div id="list"></div>
+	<script>
+		const WORKER_URL = 'https://stockid.accespy-mail.workers.dev';
+		const $ = (id) => document.getElementById(id);
+
+		async function run(cmd, token) {
+			const manual = document.querySelector('[name=mode]:checked').value === 'manual';
+			const body = { key: $('key').value, cmd, token, manual, days: $('days').value, unlimited: !!$('limit').value };
+			try {
+				const res = await fetch(`${WORKER_URL}?vip=admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+				const data = await res.json();
+				if (!res.ok) return alert(data.error);
+				render(data.tokens);
+			} catch (e) {
+				alert('Gagal terhubung ke server');
+			}
+		}
+
+		function render(tokens) {
+			$('list').replaceChildren(...tokens.map(t => {
+				const card = document.createElement('article');
+				const info = document.createElement('div');
+				info.textContent = `${t.token} | s.d. ${t.expires} | ${t.devices}/${t.max_devices} HP | ${t.active ? 'aktif' : 'DICABUT'} | ${t.unlimited ? 'unlimited' : '100x/hari'}`;
+				card.append(info);
+				[['extend', 'Perpanjang'], ['limit', t.unlimited ? 'Jadikan 100x' : 'Jadikan Unlimited'], ['toggle', t.active ? 'Cabut' : 'Aktifkan'], ['reset', 'Reset HP'], ['delete', 'Hapus']].forEach(([cmd, label]) => {
+					const button = document.createElement('button');
+					button.textContent = label;
+					button.onclick = () => {
+						if (cmd !== 'delete' || confirm(`Hapus ${t.token}?`)) run(cmd, t.token);
+					};
+					card.append(button);
+				});
+				return card;
+			}));
+		}
+
+		$('load').onclick = () => run('list');
+		$('add').onclick = () => run('add', $('token').value);
+		document.querySelectorAll('[name=mode]').forEach(radio => {
+			radio.onchange = () => { $('token').disabled = radio.value !== 'manual'; };
+		});
+	</script>
+</body>
+</html>

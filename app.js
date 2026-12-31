@@ -560,47 +560,7 @@ function shareStockUrl() {
 // ==========================================
 // 4. SISTEM AUTENTIKASI VIP TOKEN & LIMITASI HARIAN
 // ==========================================
-const UNLIMITED_TOKENS = ["VIPKING", "SULTANVIP", "AEZAKMI"]; // 2 Token khusus tanpa limit
-
-const databaseVIP = {
-	"HARDIGANTENG": { "tanggalExpired": "2026-10-15" },
-	"DIMAS1928": { "tanggalExpired": "2040-08-01" },
-	"IRAM1827": { "tanggalExpired": "2040-01-01" },
-	"ZULIA1307": { "tanggalExpired": "2027-09-17" },
-	"ANGGORO1462": { "tanggalExpired": "2027-09-16" },
-	"ANNUR1276": { "tanggalExpired": "2027-06-20" },
-	"KAYLA1102": { "tanggalExpired": "2027-06-10" },
-	"YAYAT1502": { "tanggalExpired": "2027-03-08" },
-	"YOGA1692": { "tanggalExpired": "2027-02-28" },
-	"OFENG1730": { "tanggalExpired": "2027-01-19" },
-	"PUSPITA1083": { "tanggalExpired": "2026-12-31" },
-	"DIKA2018": { "tanggalExpired": "2026-12-30" },
-	"ARIF2196": { "tanggalExpired": "2026-12-25" },
-	"DHIO2317": { "tanggalExpired": "2026-12-23" },
-	"IZZUDIN2285": { "tanggalExpired": "2026-12-15" },
-	"ZAKI2410": { "tanggalExpired": "2026-12-08" },
-	"RAFLI2591": { "tanggalExpired": "2026-12-05" },
-	"JOKOWI4PERIODE": { "tanggalExpired": "2026-12-01" },
-	"RESKY2701": { "tanggalExpired": "2026-12-04" },
-	"AGUNG2810": { "tanggalExpired": "2026-11-30" },
-	"LUKITA2957": { "tanggalExpired": "2026-11-27" },
-	"TITO3012": { "tanggalExpired": "2026-11-15" },
-	"SARAH3175": { "tanggalExpired": "2026-11-14" },
-	"PUTRI3270": { "tanggalExpired": "2026-11-09" },
-	"AHMAD3387": { "tanggalExpired": "2026-11-09" },
-	"NANDA3489": { "tanggalExpired": "2026-11-05" },
-	"DEVAN3561": { "tanggalExpired": "2026-11-02" },
-	"IRHAM3670": { "tanggalExpired": "2026-10-24" },
-	"DWIKY3792": { "tanggalExpired": "2026-10-23" },
-	"ERICK3826": { "tanggalExpired": "2026-10-21" },
-	// Free
-	"RAFAEL": { "tanggalExpired": "2026-10-01" },
-	"FASYA7384": { "tanggalExpired": "2026-11-05" },
-	// Unlimited
-	"AEZAKMI": { "tanggalExpired": "2026-12-20" },
-	"VIPKING": { "tanggalExpired": "2040-12-31" },
-	"SULTANVIP": { "tanggalExpired": "2040-12-31" }
-};
+// Token VIP dikelola di server (lihat admin.html)
 
 // Komentar: Mengekstrak nama pengguna dari string token VIP.
 function getExtractName(token) {
@@ -621,11 +581,11 @@ function calculateDaysLeft(expiredDateStr) {
 // Komentar: Satu sumber batas harian default untuk semua fitur (ubah angkanya di sini bila perlu).
 const DAILY_LIMIT_DEFAULTS = {
 	search: 100,
-	radar: 50,
-	customRadar: 50,
-	bsjpRadar: 50,
-	whaleRadar: 50,
-	peer: 50,
+	radar: 100,
+	customRadar: 100,
+	bsjpRadar: 100,
+	whaleRadar: 100,
+	peer: 100,
 	foreignFlow: 100,
 	valuation: 100,
 	backtest: 100,
@@ -635,39 +595,66 @@ const DAILY_LIMIT_DEFAULTS = {
 	insider: 100
 };
 
-// Komentar: Mengambil batas pemakaian harian fitur berdasarkan jenis token VIP.
+// Komentar: Akun VIP divalidasi server; salinan di perangkat hanya untuk tampilan.
+function getVipAccount() {
+	try {
+		return JSON.parse(localStorage.getItem('vip_account'));
+	} catch (e) {
+		return null;
+	}
+}
+
+function isVipUnlimited() {
+	return !!getVipAccount()?.unlimited;
+}
+
+function getVipDevice() {
+	let id = localStorage.getItem('vip_device');
+	if (!id) {
+		id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+		localStorage.setItem('vip_device', id);
+	}
+	return id;
+}
+
+async function vipRequest(action, extra = {}) {
+	const body = { token: localStorage.getItem('vip_token'), session: getVipAccount()?.session, device: getVipDevice(), ...extra };
+	const res = await fetch(`${WORKER_URL}?vip=${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+	return { status: res.status, data: await res.json() };
+}
+
+// Komentar: Menyamakan masa aktif & sisa limit dengan server; keluar bila token dicabut.
+async function syncVip(action = 'check', extra = {}) {
+	if (!localStorage.getItem('vip_token')) return;
+	try {
+		const { status, data } = await vipRequest(action, extra);
+		if (status === 401 || status === 403) {
+			localStorage.removeItem('vip_token');
+			localStorage.removeItem('vip_account');
+			checkVIPAuth(false);
+			showError(data.error);
+		} else if (data.remaining) {
+			localStorage.setItem('vip_account', JSON.stringify(data));
+			updateDashboardLimitsUI();
+		}
+	} catch (e) {
+		console.warn('Sinkronisasi VIP gagal:', e);
+	}
+}
+
+// Komentar: Sisa limit harian menurut salinan terakhir dari server.
 function getDailyLimits(token) {
-	if (!token) return null;
-	const dateStr = new Date().toLocaleDateString('id-ID');
-	const key = `stockid_limits_${token}_${dateStr}`;
-	const storedLimits = localStorage.getItem(key);
-	const defaultLimits = { ...DAILY_LIMIT_DEFAULTS };
+	return token ? { ...(getVipAccount()?.remaining || {}) } : null;
+}
 
-	if (storedLimits) {
-		try {
-			const parsed = JSON.parse(storedLimits);
-			// Limit hari ini yang tersimpan sebelum fitur baru ditambahkan dilengkapi dengan nilai default
-			const missingKeys = Object.keys(defaultLimits).filter(name => parsed[name] === undefined);
-			if (missingKeys.length > 0) {
-				missingKeys.forEach(name => {
-					parsed[name] = defaultLimits[name];
-				});
-				localStorage.setItem(key, JSON.stringify(parsed));
-			}
-			return parsed;
-		} catch (e) {
-			return defaultLimits;
-		}
-	}
-
-	for (let i = localStorage.length - 1; i >= 0; i--) {
-		const k = localStorage.key(i);
-		if (k && k.startsWith(`stockid_limits_${token}_`) && k !== key) {
-			localStorage.removeItem(k);
-		}
-	}
-	localStorage.setItem(key, JSON.stringify(defaultLimits));
-	return defaultLimits;
+// Komentar: Potong satu jatah: tampilan langsung berubah, server yang mencatat.
+function consumeFeature(feature) {
+	const account = getVipAccount();
+	if (!account || account.unlimited) return;
+	if (account.remaining[feature] > 0) account.remaining[feature] -= 1;
+	localStorage.setItem('vip_account', JSON.stringify(account));
+	updateDashboardLimitsUI();
+	syncVip('use', { feature });
 }
 
 // Komentar: Memblokir aksi jika limit harian fitur habis; mengembalikan true bila aksi boleh dilanjutkan.
@@ -692,20 +679,14 @@ function checkAndUpdateLimit(feature, deductNow = true) {
 	const token = localStorage.getItem('vip_token');
 	if (!token) return false;
 
-	if (UNLIMITED_TOKENS.includes(token)) return true;
+	if (isVipUnlimited()) return true;
 
 	let limits = getDailyLimits(token);
 	if (!limits) return false;
 
 	if (limits[feature] > 0) {
 		// Jika deductNow true, potong sekarang. Jika false, hanya verifikasi apakah limit tersedia
-		if (deductNow) {
-			limits[feature] -= 1;
-			const dateStr = new Date().toLocaleDateString('id-ID');
-			const key = `stockid_limits_${token}_${dateStr}`;
-			localStorage.setItem(key, JSON.stringify(limits));
-			updateDashboardLimitsUI();
-		}
+		if (deductNow) consumeFeature(feature);
 		return true;
 	} else {
 		return false;
@@ -714,17 +695,7 @@ function checkAndUpdateLimit(feature, deductNow = true) {
 
 // Fungsi baru untuk memotong token limit secara manual saat pencarian/scan berhasil
 function deductFeatureLimit(feature) {
-	const token = localStorage.getItem('vip_token');
-	if (!token || UNLIMITED_TOKENS.includes(token)) return;
-
-	let limits = getDailyLimits(token);
-	if (limits && limits[feature] > 0) {
-		limits[feature] -= 1;
-		const dateStr = new Date().toLocaleDateString('id-ID');
-		const key = `stockid_limits_${token}_${dateStr}`;
-		localStorage.setItem(key, JSON.stringify(limits));
-		updateDashboardLimitsUI();
-	}
+	consumeFeature(feature);
 }
 
 // Komentar: Memperbarui lencana jumlah sisa token pada tombol menu fitur di antarmuka.
@@ -732,7 +703,7 @@ function updateDashboardLimitsUI() {
 	const token = localStorage.getItem('vip_token');
 	if (!token) return;
 
-	const isUnlimited = UNLIMITED_TOKENS.includes(token);
+	const isUnlimited = isVipUnlimited();
 	const limits = isUnlimited ? {} : (getDailyLimits(token) || {});
 
 	// 1. Bersihkan kontainer header lama agar area status tetap rapi
@@ -837,18 +808,18 @@ function setVipInputState(state = 'default') {
 }
 
 // Komentar: Memverifikasi status masa aktif dan hak akses token VIP pengguna.
-function checkVIPAuth() {
+function checkVIPAuth(sync = true) {
 	const savedToken = localStorage.getItem('vip_token');
 	const modal = document.getElementById('vipGatewayModal');
 	const dashboard = document.getElementById('vipDashboard');
-	if (!savedToken || !databaseVIP[savedToken]) {
+	const account = getVipAccount();
+	if (!savedToken || !account) {
 		setVipInputState('default');
 		if (modal) modal.classList.remove('hidden');
 		if (dashboard) dashboard.classList.add('hidden');
 		return;
 	}
-	const account = databaseVIP[savedToken];
-	const daysLeft = calculateDaysLeft(account.tanggalExpired);
+	const daysLeft = calculateDaysLeft(account.expires);
 	if (daysLeft < 0) {
 		showError("Masa aktif Akses Token kamu telah habis. Silakan minta ke Admin.");
 		localStorage.removeItem('vip_token');
@@ -862,32 +833,42 @@ function checkVIPAuth() {
 	const name = getExtractName(savedToken);
 	document.getElementById('vipUserName').innerText = name;
 	document.getElementById('vipDaysLeft').innerText = `${daysLeft} Hari Lagi`;
-	document.getElementById('vipAccountStatus').innerText = `Status: VIP Aktif (${account.tanggalExpired})`;
+	document.getElementById('vipAccountStatus').innerText = `Status: VIP Aktif (${account.expires})`;
 
 	updateDashboardLimitsUI();
+	if (sync) syncVip();
 }
 
 // Komentar: Memproses aktivitas masuk (login) pengguna menggunakan token akses VIP.
-function loginVIP() {
+async function loginVIP() {
 	const tokenInput = document.getElementById('tokenInput').value.trim().toUpperCase();
 	if (!tokenInput) return showError("Silakan masukan token terlebih dahulu!");
-	if (!databaseVIP[tokenInput]) return showError("Akses Token tidak terdaftar / salah!");
-	const daysLeft = calculateDaysLeft(databaseVIP[tokenInput].tanggalExpired);
-	if (daysLeft < 0) return showError("Akses Token ini sudah kedaluwarsa!");
-
-	localStorage.setItem('vip_token', tokenInput);
-	setVipInputState('valid');
-	AudioFX.playSuccess();
-	checkVIPAuth();
+	try {
+		const { status, data } = await vipRequest('login', { token: tokenInput });
+		if (status !== 200) return showError(data.error || 'Login gagal, coba lagi.');
+		localStorage.setItem('vip_token', tokenInput);
+		localStorage.setItem('vip_account', JSON.stringify(data));
+		setVipInputState('valid');
+		AudioFX.playSuccess();
+		checkVIPAuth(false);
+	} catch (e) {
+		showError('Tidak bisa terhubung ke server. Cek internet.');
+	}
 }
 
-// Komentar: Mengakhiri sesi akses VIP pengguna dan menghapus token dari perangkat.
-function logoutVIP() {
+// Komentar: Keluar sekaligus melepas slot perangkat ini di server.
+async function logoutVIP() {
+	try {
+		await vipRequest('logout');
+	} catch (e) {
+		console.warn('Logout server gagal:', e);
+	}
 	localStorage.removeItem('vip_token');
+	localStorage.removeItem('vip_account');
 	const inputEl = document.getElementById('tokenInput');
 	if (inputEl) inputEl.value = '';
 	setVipInputState('default');
-	checkVIPAuth();
+	checkVIPAuth(false);
 }
 
 // Komentar: Menampilkan pesan kesalahan atau peringatan pada proses tertentu.
