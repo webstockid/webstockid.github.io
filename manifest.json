@@ -9,10 +9,10 @@
 	],
 	"start_url": "screener_ok.html",
 	"scope": "/",
-	"display": "fullscreen",
+	"display": "standalone",
 	"display_override": [
-		"fullscreen",
-		"standalone"
+		"standalone",
+		"minimal-ui"
 	],
 	"orientation": "portrait",
 	"background_color": "#0b0f19",
