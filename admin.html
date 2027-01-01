@@ -11,10 +11,26 @@
 	<script>
 		tailwind.config = { theme: { extend: { colors: { accent: 'rgb(var(--ac) / <alpha-value>)', slate: { 200: 'rgb(var(--s200) / <alpha-value>)', 400: 'rgb(var(--s400) / <alpha-value>)', 500: 'rgb(var(--s500) / <alpha-value>)', 700: 'rgb(var(--s700) / <alpha-value>)', 800: 'rgb(var(--s800) / <alpha-value>)', 900: 'rgb(var(--s900) / <alpha-value>)', 950: 'rgb(var(--s950) / <alpha-value>)' } } } } };
 	</script>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&display=swap">
 	<style type="text/tailwindcss">
-		:root { color-scheme: dark; --bg: 11 15 25; --ac: 16 185 129; --s200: 226 232 240; --s400: 148 163 184; --s500: 100 116 139; --s700: 51 65 85; --s800: 30 41 59; --s900: 15 23 42; --s950: 2 6 23; }
+		:root { color-scheme: dark; --bg: 11 15 25; --ac: 110 190 160; --s200: 226 232 240; --s400: 148 163 184; --s500: 100 116 139; --s700: 51 65 85; --s800: 30 41 59; --s900: 15 23 42; --s950: 2 6 23; }
 		:root[data-theme="light"] { color-scheme: light; --bg: 248 250 252; --s200: 15 23 42; --s400: 71 85 105; --s500: 100 116 139; --s700: 203 213 225; --s800: 226 232 240; --s900: 255 255 255; --s950: 241 245 249; }
+		/* Semua ikon dan label mengikuti warna aksen */
+		i.fa-solid, i.fa-regular, form span.uppercase, #stats p.uppercase { color: rgb(var(--ac)) !important; }
+		/* Tombol gaya kaca (glassmorphism) */
+		button:not([data-switch]):not([data-accent]):not([data-cmd="copy"]):not(.dd li button) {
+			background: linear-gradient(135deg, rgb(var(--ac) / 0.2), rgb(var(--ac) / 0.06)) !important;
+			border: 1px solid rgb(var(--ac) / 0.35) !important;
+			color: rgb(var(--s200));
+			-webkit-backdrop-filter: blur(10px);
+			backdrop-filter: blur(10px);
+			box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+		}
+		.row-text { color: #fff; }
+		:root[data-theme="light"] .row-text { color: #0f172a; }
+		/* Wadah dengan dropdown terbuka diangkat ke atas bagian lain */
+		.anim { animation-fill-mode: backwards; }
+		form:has(.dd > ul:not([hidden])), section:has(.dd > ul:not([hidden])) { position: relative; z-index: 20; }
 		.no-anim * { animation: none !important; transition: none !important; }
 		[hidden] { display: none !important; }
 		.dd { @apply relative; }
@@ -85,7 +101,7 @@
 			<div id="loginInfo" class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs space-y-1"></div>
 			<div class="min-w-0 space-y-1"><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Jenis font</span><div id="font"></div></div>
 			<div class="grid grid-cols-2 gap-3"><div class="min-w-0 space-y-1"><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ukuran font</span><div id="size"></div></div><div class="min-w-0 space-y-1"><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ketebalan</span><div id="weight"></div></div></div>
-			<div class="min-w-0 space-y-1"><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Warna aksen</span><div class="flex gap-2"><button type="button" data-accent="16 185 129" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(16 185 129)" aria-label="Emerald"></button><button type="button" data-accent="59 130 246" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(59 130 246)" aria-label="Biru"></button><button type="button" data-accent="168 85 247" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(168 85 247)" aria-label="Ungu"></button><button type="button" data-accent="244 63 94" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(244 63 94)" aria-label="Rose"></button><button type="button" data-accent="245 158 11" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(245 158 11)" aria-label="Amber"></button><button type="button" data-accent="6 182 212" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(6 182 212)" aria-label="Cyan"></button></div></div>
+			<div class="min-w-0 space-y-1"><span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Warna aksen</span><div class="flex gap-2"><button type="button" data-accent="110 190 160" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(110 190 160)" aria-label="Emerald"></button><button type="button" data-accent="125 160 215" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(125 160 215)" aria-label="Biru"></button><button type="button" data-accent="165 145 210" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(165 145 210)" aria-label="Ungu"></button><button type="button" data-accent="210 135 150" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(210 135 150)" aria-label="Rose"></button><button type="button" data-accent="210 175 115" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(210 175 115)" aria-label="Amber"></button><button type="button" data-accent="115 185 200" class="h-7 w-7 rounded-full border-2 border-slate-700" style="background: rgb(115 185 200)" aria-label="Cyan"></button></div></div>
 			<div class="flex items-center justify-between text-xs"><span>Mode gelap</span><button type="button" data-switch="dark" class="h-6 w-11 rounded-full p-0.5 transition"><span class="block h-5 w-5 rounded-full bg-white transition"></span></button></div>
 			<div class="flex items-center justify-between text-xs"><span>Suara</span><button type="button" data-switch="sound" class="h-6 w-11 rounded-full p-0.5 transition"><span class="block h-5 w-5 rounded-full bg-white transition"></span></button></div>
 			<div class="flex items-center justify-between text-xs"><span>Getar</span><button type="button" data-switch="vibrate" class="h-6 w-11 rounded-full p-0.5 transition"><span class="block h-5 w-5 rounded-full bg-white transition"></span></button></div>
@@ -133,13 +149,16 @@
 		}
 
 		// Preferensi tampilan, tersimpan di perangkat ini
-		const DEFAULTS = { font: 'Inter', size: '14', weight: '400', accent: '16 185 129', dark: true, sound: true, vibrate: true, anim: true };
+		const DEFAULTS = { font: 'Inter', size: '14', weight: '400', accent: '110 190 160', dark: true, sound: true, vibrate: true, anim: true };
 		let prefs = { ...DEFAULTS };
 		try {
 			Object.assign(prefs, JSON.parse(localStorage.getItem('stockid_admin_prefs')));
 		} catch (e) {
 			// Preferensi rusak: pakai bawaan
 		}
+
+		// Warna lama yang tersimpan diganti warna bawaan yang baru
+		if (!document.querySelector(`[data-accent="${prefs.accent}"]`)) prefs.accent = DEFAULTS.accent;
 
 		// Efek suara (Web Audio) dan getar; getar tidak didukung iPhone
 		let audio;
@@ -196,7 +215,7 @@
 			applyPrefs();
 		}
 		const pickers = {
-			font: dropdown('font', ['Inter', 'Poppins', 'Quicksand', 'JetBrains Mono'].map(f => [f, f]), v => setPref('font', v)),
+			font: dropdown('font', ['Inter', 'Poppins', 'Quicksand', 'JetBrains Mono', 'Plus Jakarta Sans', 'Nunito'].map(f => [f, f]), v => setPref('font', v)),
 			size: dropdown('size', [['12', 'Kecil'], ['14', 'Normal'], ['16', 'Besar'], ['18', 'Sangat besar']], v => setPref('size', v)),
 			weight: dropdown('weight', [['400', 'Normal'], ['500', 'Sedang'], ['600', 'Tebal']], v => setPref('weight', v))
 		};
@@ -302,13 +321,8 @@
 		}
 
 		// Warna berdasarkan persentase sisa masa aktif (nama kelas lengkap agar terbaca Tailwind)
-		const TONES = [
-			[10, 'text-rose-400', 'bg-rose-500'],
-			[30, 'text-amber-400', 'bg-amber-500'],
-			[60, 'text-emerald-400', 'bg-emerald-500'],
-			[85, 'text-blue-400', 'bg-blue-500'],
-			[100, 'text-fuchsia-400', 'bg-fuchsia-500']
-		];
+		// Warna progres mengikuti warna aksen
+
 		const endOf = (date) => Date.parse(`${date}T23:59:59+07:00`);
 
 		function info(t) {
@@ -337,16 +351,19 @@
 			</details>`;
 		}
 
+		const avatarColor = (name) => `hsl(${[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 40% 45%)`;
+
 		function card(t, i, animate) {
 			const { left, percent, state } = info(t);
-			const [, text, bg] = TONES.find(x => percent <= x[0]);
+			const text = 'text-accent';
+			const bg = 'bg-accent';
 			const badge = state === 'cabut' ? 'DICABUT' : state === 'habis' ? 'KEDALUWARSA' : `${left} HARI LAGI`;
 			const tone = state === 'cabut' || state === 'habis' ? 'text-rose-400' : text;
-			const row = (icon, color, label, value) => `<p><i class="fa-solid ${icon} w-6 ${color}"></i>${label}: <span class="font-semibold ${color}">${value}</span></p>`;
+			const row = (icon, label, value) => `<p class="row-text"><i class="fa-solid ${icon} w-6"></i>${label}: <span class="font-semibold">${value}</span></p>`;
 			const button = (cmd, icon, name, cls = '') => `<button data-cmd="${cmd}" class="rounded-xl border border-slate-800 bg-slate-950/60 py-2 text-xs font-semibold transition active:scale-95 hover:border-accent ${cls}"><i class="fa-solid ${icon} mr-1"></i>${name}</button>`;
 			return `<article class="${animate ? 'anim' : ''} rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-3" data-token="${esc(t.token)}" style="animation-delay:${Math.min(i, 10) * 40}ms">
 				<div class="flex items-start gap-3">
-					<span class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-700 bg-slate-800 font-bold">${esc(t.token[0])}</span>
+					<span class="grid h-11 w-11 shrink-0 place-items-center rounded-full font-bold text-white" style="background: ${avatarColor(t.token)}">${esc(t.token[0])}</span>
 					<div class="min-w-0 flex-1">
 						<button data-cmd="copy" class="max-w-full break-all text-left font-bold">${esc(t.token)} <i class="fa-regular fa-copy text-blue-400"></i></button>
 						<p class="text-xs text-slate-500">${t.unlimited ? 'VIP Unlimited' : 'VIP 100x / hari'}</p>
@@ -354,10 +371,10 @@
 					<span class="shrink-0 rounded-lg border border-current px-2 py-1 text-[11px] font-bold ${tone}">${badge}</span>
 				</div>
 				<div class="space-y-2 border-t border-slate-800 pt-4 text-sm">
-					${row('fa-calendar-days', 'text-orange-400', 'Expired', esc(t.expires))}
-					${row('fa-hourglass-half', 'text-amber-400', 'Sisa Waktu', `<span data-end="${esc(t.expires)}">${countdown(t.expires)}</span>`)}
+					${row('fa-calendar-days', 'Expired', esc(t.expires))}
+					${row('fa-hourglass-half', 'Sisa Waktu', `<span data-end="${esc(t.expires)}">${countdown(t.expires)}</span>`)}
 					${row('fa-mobile-screen', 'text-accent', 'Perangkat', `${t.devices} / ${t.max_devices} HP`)}
-					${row('fa-layer-group', 'text-blue-400', 'Limit', t.unlimited ? 'Unlimited' : '100x per hari')}
+					${row('fa-layer-group', 'Limit', t.unlimited ? 'Unlimited' : '100x per hari')}
 				</div>
 				${quota(t)}
 				<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
