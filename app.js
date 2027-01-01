@@ -3636,6 +3636,14 @@ function renderAIScoreRing(score, tone = 'amber') {
 	const safeScore = Math.max(0, Math.min(5, Number(score) || 0));
 	ring.setAttribute('stroke', safeScore === 0 ? '#64748b' : (colors[tone] || colors.amber));
 	ring.setAttribute('stroke-dasharray', `${(safeScore / 5) * 100} 100`);
+
+	const dot = document.getElementById('aiScoreDot');
+	const shine = document.getElementById('aiScoreShine');
+	if (!dot || !shine) return;
+	dot.style.display = shine.style.display = safeScore > 0 ? '' : 'none';
+	dot.style.transform = `rotate(${safeScore * 72}deg)`;
+	dot.firstElementChild.style.setProperty('--ff-rgb', { emerald: '52,211,153', amber: '251,191,36', rose: '251,113,133' }[tone] || '251,191,36');
+	shine.style.setProperty('--ring-end', -Math.max(0, safeScore * 20 - 7));
 }
 
 // Komentar: Membuat tiga kartu penjelasan verdik (alasan, likuiditas & volume, volatilitas 20 hari) dengan ikon.
@@ -3785,10 +3793,11 @@ function buildAIActionBoardHtml({ actionLabel, actionColor, actionDesc, bandarSt
 				</span>
 				<span class="text-[10px] font-extrabold lg:text-[11px] ${bandarColor}">${bandarStatus}</span>
 			</div>
-			<div class="relative h-3 w-full overflow-hidden rounded-full border border-slate-700/80 bg-slate-950/40 p-0.5 shadow-inner">
-				<div id="bandarProgressBar" class="relative flex h-full items-center justify-end rounded-full bg-gradient-to-r ${bandarBarColor} transition-all duration-1000 ease-out" style="width: 0%">
-					<div class="mr-0.5 h-2 w-2 animate-ping rounded-full bg-white shadow-[0_0_10px_#ffffff]"></div>
+			<div class="relative">
+				<div class="h-3 w-full overflow-hidden rounded-full border border-slate-700/80 bg-slate-950/40 p-0.5 shadow-inner">
+					<div id="bandarProgressBar" class="bar-shine h-full rounded-full bg-gradient-to-r ${bandarBarColor} transition-all duration-1000 ease-out" style="width: 0%"></div>
 				</div>
+				<span id="bandarProgressBarDot" class="ff-marker bar-dot" style="--ff-pos:0%;--ff-rgb:${bandarBarColor.includes('rose') ? '251,113,133' : bandarBarColor.includes('cyan') ? '56,189,248' : bandarBarColor.includes('yellow') ? '251,191,36' : '52,211,153'}"></span>
 			</div>
 			<div class="mt-1.5 flex justify-between text-[9px] font-bold text-slate-400">
 				<span>Distribusi</span>
@@ -4080,6 +4089,7 @@ function showAISkeletonLoading() {
 
 	const progressBar = document.getElementById('tpProgressBar');
 	if (progressBar) progressBar.style.width = '0%';
+	document.getElementById('tpProgressBarDot')?.style.setProperty('--ff-pos', '0%');
 	const progressPercent = document.getElementById('tpProgressPercent');
 	if (progressPercent) progressPercent.innerText = 'Menghitung posisi teknikal...';
 }
@@ -4344,6 +4354,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 				const bandarBar = document.getElementById('bandarProgressBar');
 				if (bandarBar) {
 					bandarBar.style.width = `${bandarPct}%`;
+					document.getElementById('bandarProgressBarDot')?.style.setProperty('--ff-pos', `${bandarPct}%`);
 					bandarBar.classList.add('animate-pulse-glow');
 				}
 			}, 250);
@@ -4381,9 +4392,12 @@ function renderAISignalUI(ticker, stockData, isCached) {
 	let calculatedProgress = Math.max(0, Math.min(100, Math.round(rawProgress)));
 
 	const progressBar = document.getElementById('tpProgressBar');
+	const progressDot = document.getElementById('tpProgressBarDot');
 	progressBar.style.width = '0%';
+	progressDot?.style.setProperty('--ff-pos', '0%');
 	setTimeout(() => {
 		progressBar.style.width = `${calculatedProgress}%`;
+		progressDot?.style.setProperty('--ff-pos', `${calculatedProgress}%`);
 	}, 200);
 
 	document.getElementById('tpProgressPercent').innerText = `Posisi: ${calculatedProgress}% dari Rentang SL - TP2`;
