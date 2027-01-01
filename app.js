@@ -7642,7 +7642,7 @@ function buildForeignFlowCard(stock, rank, maxAbsFlow, index = 0) {
 					<div class="h-1.5 overflow-hidden rounded-full bg-slate-700">
 						<div class="ff-bar-fill h-full rounded-full ${theme.bar}" style="--ff-pos:${intensityPct}%"></div>
 					</div>
-					<span class="ff-dot dot-blink bg-white" style="--ff-pos:${intensityPct}%;--ff-rgb:255,255,255"></span>
+					<span class="ff-marker" style="--ff-pos:${intensityPct}%;--ff-rgb:${theme.rgb}"></span>
 				</div>
 			</div>
 			<div class="grid grid-cols-3 gap-2 text-center">
@@ -13000,12 +13000,12 @@ async function scanWhalesData() {
 								// Komentar: Skala indikator Whale (volume relatif & nilai transaksi) beserta labelnya.
 				const volX = Number(item.volRatio) || 0;
 				const valRp = Number(item.currentValuation) || 0;
-				const volLevel = volX >= 15 ? { label: 'Ekstrem', text: 'text-rose-400', bar: 'bg-rose-400' }
-					: volX >= 8 ? { label: 'Tinggi', text: 'text-amber-400', bar: 'bg-amber-400' }
-					: { label: 'Moderat', text: 'text-fuchsia-400', bar: 'bg-fuchsia-400' };
-				const valLevel = valRp >= 50e9 ? { label: 'Raksasa', text: 'text-rose-400', bar: 'bg-rose-400' }
-					: valRp >= 15e9 ? { label: 'Sangat Besar', text: 'text-amber-400', bar: 'bg-amber-400' }
-					: { label: 'Besar', text: 'text-violet-400', bar: 'bg-violet-400' };
+				const volLevel = volX >= 15 ? { label: 'Ekstrem', text: 'text-rose-400', bar: 'bg-rose-400', rgb: '251,113,133' }
+					: volX >= 8 ? { label: 'Tinggi', text: 'text-amber-400', bar: 'bg-amber-400', rgb: '251,191,36' }
+					: { label: 'Moderat', text: 'text-fuchsia-400', bar: 'bg-fuchsia-400', rgb: '232,121,249' };
+				const valLevel = valRp >= 50e9 ? { label: 'Raksasa', text: 'text-rose-400', bar: 'bg-rose-400', rgb: '251,113,133' }
+					: valRp >= 15e9 ? { label: 'Sangat Besar', text: 'text-amber-400', bar: 'bg-amber-400', rgb: '251,191,36' }
+					: { label: 'Besar', text: 'text-violet-400', bar: 'bg-violet-400', rgb: '167,139,250' };
 				const volPct = Math.max(6, Math.min(100, (volX / 20) * 100));
 				const valPct = Math.max(6, Math.min(100, (valRp / 60e9) * 100));
 
@@ -13037,7 +13037,7 @@ async function scanWhalesData() {
 									<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
 										<div class="ff-bar-fill bar-shine h-full rounded-full ${volLevel.bar}" style="--ff-pos:${volPct}%"></div>
 									</div>
-									<span class="ff-dot dot-blink bg-white" style="--ff-pos:${volPct}%;--ff-rgb:255,255,255"></span>
+									<span class="ff-marker" style="--ff-pos:${volPct}%;--ff-rgb:${volLevel.rgb}"></span>
 								</div>
 								<span class="mt-1 block text-right text-[10px] text-slate-300">${(item.currentLot || 0).toLocaleString('id-ID')} Lot</span>
 							</div>
@@ -13050,7 +13050,7 @@ async function scanWhalesData() {
 									<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
 										<div class="ff-bar-fill bar-shine h-full rounded-full ${valLevel.bar}" style="--ff-pos:${valPct}%"></div>
 									</div>
-									<span class="ff-dot dot-blink bg-white" style="--ff-pos:${valPct}%;--ff-rgb:255,255,255"></span>
+									<span class="ff-marker" style="--ff-pos:${valPct}%;--ff-rgb:${valLevel.rgb}"></span>
 								</div>
 								<span class="mt-1 block text-right text-[10px] text-slate-300">${formatValuationIDR(valRp)}</span>
 							</div>

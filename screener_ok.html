@@ -517,21 +517,6 @@
 				}
 			}
 
-			/* Titik putih berkedip di ujung bar */
-			.ff-dot.dot-blink {
-				animation: ffDotPulse 1.2s ease-in-out infinite, dotBlink 1.2s ease-in-out infinite;
-			}
-
-			.ff-animate .ff-dot.dot-blink {
-				animation: ffDotSlide 0.9s cubic-bezier(0.22, 1, 0.36, 1) both, ffDotPulse 1.2s ease-in-out 0.9s infinite, dotBlink 1.2s ease-in-out 0.9s infinite;
-			}
-
-			@keyframes dotBlink {
-				50% {
-					opacity: 0.35;
-				}
-			}
-
 			@keyframes ffBarWidth {
 				from {
 					width: 0;
