@@ -531,16 +531,53 @@
 			}
 
 			.ring-shine {
-				opacity: 0.7;
-				animation: ringShine 1.8s ease-in-out infinite;
+				opacity: 0;
+				filter: blur(0.8px);
+				animation: ringShine 3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 			}
 
 			@keyframes ringShine {
-				from {
+				0% {
 					stroke-dashoffset: 0;
+					opacity: 0;
 				}
-				to {
+				30%, 70% {
+					opacity: 0.35;
+				}
+				100% {
 					stroke-dashoffset: var(--ring-end);
+					opacity: 0;
+				}
+			}
+
+			/* Titik bulat berkedip di ujung isi bar (warna mengikuti --tip-rgb) */
+			:has(> .bar-tip) {
+				overflow: visible !important;
+			}
+
+			.bar-tip {
+				position: relative;
+			}
+
+			.bar-tip::before {
+				content: "";
+				position: absolute;
+				z-index: 1;
+				top: 50%;
+				right: 0;
+				width: 0.8125rem;
+				height: 0.8125rem;
+				border: 2px solid #0f172a;
+				border-radius: 9999px;
+				background: rgb(var(--tip-rgb));
+				transform: translate(50%, -50%);
+				animation: tipBlink 1.8s ease-in-out infinite;
+			}
+
+			@keyframes tipBlink {
+				50% {
+					box-shadow: 0 0 10px 3px rgba(var(--tip-rgb), 0.8);
+					opacity: 0.6;
 				}
 			}
 
@@ -1353,7 +1390,7 @@
 										<svg viewBox="0 0 36 36" class="h-full w-full -rotate-90" aria-hidden="true">
 											<circle cx="18" cy="18" r="15.5" fill="none" stroke="#94a3b8" stroke-opacity="0.15" stroke-width="3"></circle>
 											<circle id="aiScoreRing" cx="18" cy="18" r="15.5" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition: stroke-dasharray 0.9s ease, stroke 0.4s ease"></circle>
-											<circle id="aiScoreShine" class="ring-shine" cx="18" cy="18" r="15.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="7 93" style="display:none"></circle>
+											<circle id="aiScoreShine" class="ring-shine" cx="18" cy="18" r="15.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="14 86" style="display:none"></circle>
 										</svg>
 										<div id="aiScoreDot" class="pointer-events-none absolute inset-0 transition-transform duration-1000" style="display:none"><span class="ff-marker ring-dot"></span></div>
 										<span id="aiScoreBadge" class="absolute inset-0 flex items-center justify-center text-sm font-extrabold text-slate-200 lg:text-base">- / 5</span>
@@ -1708,7 +1745,7 @@
 							<span id="foreignFlowProgressPct">0%</span>
 						</div>
 						<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
-							<div id="foreignFlowProgressBar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+							<div id="foreignFlowProgressBar" class="bar-tip h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300" style="width: 0%; --tip-rgb: 34,211,238"></div>
 						</div>
 					</div>
 					<div id="foreignFlowSummary" class="hidden grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
@@ -1915,7 +1952,7 @@
 							</div>
 							<span id="warrantProgressPct" class="text-xs font-extrabold text-blue-400">0%</span>
 						</div>
-						<div class="fund-loadbar mt-3.5"><div id="warrantProgressBar" class="fund-loadbar__fill" style="width: 8%"></div></div>
+						<div class="fund-loadbar mt-3.5"><div id="warrantProgressBar" class="bar-tip fund-loadbar__fill" style="width: 8%; --tip-rgb: 96,165,250"></div></div>
 					</div>
 					<div id="warrantSummary" class="hidden grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
 					<div id="warrantFilterBar" class="hidden"></div>
@@ -1944,7 +1981,7 @@
 							</div>
 							<span id="journalWinRate" class="mt-2 block text-2xl font-extrabold text-emerald-400">0%</span>
 							<div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-								<div id="journalWinRateBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700" style="width: 0%"></div>
+								<div id="journalWinRateBar" class="bar-tip h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700" style="width: 0%; --tip-rgb: 45,212,191"></div>
 							</div>
 						</div>
 						<div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
@@ -3069,7 +3106,7 @@
 						<span id="swl-progress-pct" class="font-mono font-bold">0%</span>
 					</div>
 					<div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-						<div id="swl-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+						<div id="swl-progress-bar" class="bar-tip h-full rounded-full bg-emerald-500 transition-all duration-200" style="width: 0%; --tip-rgb: 52,211,153"></div>
 					</div>
 				</div>
 

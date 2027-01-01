@@ -3643,7 +3643,7 @@ function renderAIScoreRing(score, tone = 'amber') {
 	dot.style.display = shine.style.display = safeScore > 0 ? '' : 'none';
 	dot.style.transform = `rotate(${safeScore * 72}deg)`;
 	dot.firstElementChild.style.setProperty('--ff-rgb', { emerald: '52,211,153', amber: '251,191,36', rose: '251,113,133' }[tone] || '251,191,36');
-	shine.style.setProperty('--ring-end', -Math.max(0, safeScore * 20 - 7));
+	shine.style.setProperty('--ring-end', -Math.max(0, safeScore * 20 - 14));
 }
 
 // Komentar: Membuat tiga kartu penjelasan verdik (alasan, likuiditas & volume, volatilitas 20 hari) dengan ikon.
@@ -4025,7 +4025,7 @@ function buildAIConclusionHtml({ price, sup1, sup2, tp2, sl, rrrRatioVal }) {
 						<div class="ff-seg bg-rose-400" style="--ff-pos:${riskShare}%"></div>
 						<div class="ff-seg bg-emerald-400" style="--ff-pos:${100 - riskShare}%"></div>
 					</div>
-					<span class="ff-dot bg-slate-100" style="--ff-pos:${riskShare}%;--ff-rgb:103,232,249"></span>
+					<span class="ff-marker" style="--ff-pos:${riskShare}%;--ff-rgb:251,113,133"></span>
 				</div>
 				<div class="mt-1.5 flex justify-between text-[9px] font-bold">
 					<span class="text-rose-400">Risiko Rp ${formatAIPrice(risk)}</span>
@@ -4398,6 +4398,7 @@ function renderAISignalUI(ticker, stockData, isCached) {
 	setTimeout(() => {
 		progressBar.style.width = `${calculatedProgress}%`;
 		progressDot?.style.setProperty('--ff-pos', `${calculatedProgress}%`);
+		progressDot?.style.setProperty('--ff-rgb', calculatedProgress < 34 ? '251,113,133' : calculatedProgress < 67 ? '251,191,36' : '52,211,153');
 	}, 200);
 
 	document.getElementById('tpProgressPercent').innerText = `Posisi: ${calculatedProgress}% dari Rentang SL - TP2`;
@@ -5563,7 +5564,7 @@ function renderFundamentalLoader(ticker) {
 				</div>
 				<span id="fundamentalLoaderPercent" class="text-xs font-extrabold text-blue-400">0%</span>
 			</div>
-			<div class="fund-loadbar mt-4"><div id="fundamentalLoaderBar" class="fund-loadbar__fill" style="width: 8%"></div></div>
+			<div class="fund-loadbar mt-4"><div id="fundamentalLoaderBar" class="fund-loadbar__fill bar-tip" style="width: 8%;--tip-rgb:96,165,250"></div></div>
 			<ul id="fundamentalLoaderSteps" class="mt-4 space-y-2.5"></ul>
 		</div>
 		<div class="grid grid-cols-2 gap-3 md:grid-cols-4">${Array.from({ length: 8 }, () => '<div class="fund-shimmer h-20"></div>').join('')}</div>
@@ -7419,7 +7420,7 @@ function renderForeignFlowSummary(animate = false) {
 					<div class="ff-seg bg-emerald-400" style="--ff-pos:${stats.buyShare}%"></div>
 					<div class="ff-seg bg-rose-400" style="--ff-pos:${100 - stats.buyShare}%"></div>
 				</div>
-				<span class="ff-dot bg-slate-100" style="--ff-pos:${stats.buyShare}%;--ff-rgb:${netRgb}"></span>
+				<span class="ff-marker" style="--ff-pos:${stats.buyShare}%;--ff-rgb:52,211,153"></span>
 			</div>
 			<span class="mt-1.5 block text-[10px] text-slate-400">${isNetPositive ? 'Akumulasi' : 'Distribusi'} mendominasi (${Math.max(stats.buyShare, 100 - stats.buyShare).toFixed(0)}%)</span>
 		</div>
@@ -8315,9 +8316,7 @@ function renderFilteredValuation() {
 					<span class="font-extrabold ${stock.textClass}">${stock.positionPct.toFixed(1)}% dari Low</span>
 				</div>
 				<div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-slate-800 p-0.5 shadow-inner">
-					<div class="valuation-progress-fill valuation-bar-animated bg-gradient-to-r ${stock.barGradient} h-full rounded-full transition-all duration-1000 ease-out flex items-center justify-end" data-target-width="${Math.max(4, stock.positionPct).toFixed(1)}%" style="width: 0%;">
-						<div class="w-1.5 h-1.5 mr-0.5 bg-white rounded-full shadow-[0_0_8px_#ffffff] animate-ping relative z-10"></div>
-					</div>
+					<div class="bar-tip valuation-progress-fill valuation-bar-animated bg-gradient-to-r ${stock.barGradient} h-full rounded-full transition-all duration-1000 ease-out flex items-center justify-end" data-target-width="${Math.max(4, stock.positionPct).toFixed(1)}%" style="width: 0%; --tip-rgb: ${stock.barGradient.includes('emerald') ? '52,211,153' : stock.barGradient.includes('amber') ? '251,191,36' : '56,189,248'};"></div>
 				</div>
 				<div class="flex justify-between text-[10px] text-slate-300 pt-0.5">
 					<span>Low 52W: <strong class="text-slate-200">Rp ${stock.low52.toLocaleString('id-ID')}</strong></span>
@@ -9870,7 +9869,7 @@ function renderWarrantSummary(animate = false) {
 			<span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-scale-balanced text-violet-400"></i>Naik vs Turun</span>
 			<span class="mt-1 block text-base font-extrabold lg:text-lg"><span class="text-emerald-400">${up}</span> <span class="text-xs font-bold text-slate-500">/</span> <span class="text-rose-400">${down}</span></span>
 			<div class="mt-2 flex h-1.5 overflow-hidden rounded-full bg-slate-800" title="${up} naik, ${down} turun">
-				<div class="ff-seg bg-emerald-400" style="--ff-pos:${upShare}%"></div>
+				<div class="ff-seg bg-emerald-400 bar-tip" style="--ff-pos:${upShare}%;--tip-rgb:52,211,153"></div>
 				<div class="ff-seg bg-rose-400" style="--ff-pos:${100 - upShare}%"></div>
 			</div>
 		</div>
@@ -9990,7 +9989,7 @@ function buildWarrantCard(item, index, maxRatio) {
 					<div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
 						<div class="ff-bar-fill h-full rounded-full bg-blue-400" style="--ff-pos:${ratioPos}%"></div>
 					</div>
-					<span class="ff-dot bg-blue-400" style="--ff-pos:${ratioPos}%;--ff-rgb:96,165,250"></span>
+					<span class="ff-marker" style="--ff-pos:${ratioPos}%;--ff-rgb:96,165,250"></span>
 				</div>
 				<span class="mt-1 block text-right text-[9px] text-slate-400">Rasio harga waran terhadap induk</span>
 			</div>
@@ -11126,7 +11125,7 @@ function renderAllAlerts() {
 				<div class="grid grid-cols-2 gap-2 text-[11px]">${tiles}</div>
 				<div class="flex items-center gap-2">
 					<div class="h-1 flex-1 overflow-hidden rounded-full bg-slate-800">
-						<div class="h-full rounded-full bg-emerald-400 transition-all duration-700" style="width:${progressPct}%"></div>
+						<div class="bar-tip h-full rounded-full bg-emerald-400 transition-all duration-700" style="width:${progressPct}%;--tip-rgb:52,211,153"></div>
 					</div>
 					<span class="text-[9px] font-bold text-slate-400">${item.hitCount}/${item.total} tercapai</span>
 				</div>
@@ -12768,7 +12767,7 @@ async function loadIdxLeadingSectors(forceRefresh = false) {
 						<span class="text-xs font-extrabold ${colorOf(sector.avgChange)}">${fmtPct(sector.avgChange)}</span>
 					</div>
 					<div class="mb-2.5 h-1 overflow-hidden rounded-full bg-slate-800">
-						<div class="h-full rounded-full ${barColor} transition-all duration-700" style="width:${barWidth}%"></div>
+						<div class="bar-tip h-full rounded-full ${barColor} transition-all duration-700" style="width:${barWidth}%;--tip-rgb:${barColor.includes('emerald') ? '52,211,153' : '251,113,133'}"></div>
 					</div>
 					<div class="grid grid-cols-1 gap-1.5">${chips}</div>
 				</div>`;
