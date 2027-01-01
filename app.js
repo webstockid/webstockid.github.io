@@ -4266,11 +4266,11 @@ function renderAISignalUI(ticker, stockData, isCached) {
 			actionColor = "text-fuchsia-400 bg-fuchsia-500/10 border-fuchsia-500/30";
 			actionDesc = "Tren masih terjaga di atas garis MA20. Pertimbangkan untuk menahan posisi atau amankan profit.";
 		} else if (stockData.price > stockData.ma10 && stockData.changePct >= -2 && stockData.volRatio >= 2) {
-			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-wand-magic-sparkles text-[11px]'></i> ACCUMULATE</span>";
+			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-cart-plus text-[11px]'></i> ACCUMULATE</span>";
 			actionColor = "text-cyan-400 bg-cyan-500/10 border-cyan-500/30";
 			actionDesc = "Fase akumulasi atau koreksi wajar. Harga bertahan dekat area cicil MA10, cocok untuk cicil bertahap.";
 		} else if (stockData.price > stockData.ma5 && stockData.changePct >= -2 && stockData.volRatio >= 0.5) {
-			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-mug-hot text-[11px]'></i> WAIT & SEE</span>";
+			actionLabel = "<span class='inline-flex items-center gap-1'><i class='fa-solid fa-hourglass-half text-[11px]'></i> WAIT & SEE</span>";
 			actionColor = "text-amber-400 bg-amber-500/10 border-amber-500/30";
 			actionDesc = "Fase akumulasi atau koreksi wajar. Harga bertahan dekat area support MA5, pantau dulu.";
 		} else if (stockData.price < stockData.ma20 && stockData.changePct < -3) {
@@ -5722,7 +5722,7 @@ async function fetchRealtimeFundamentals(ticker, forceRefresh = false) {
 			const parent = getParentTicker(cleanTicker);
 			content.innerHTML = `
 				<div class="fund-fade space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 py-10 text-center">
-					<i class="fa-solid fa-ticket text-2xl text-slate-400"></i>
+					<i class="fa-solid fa-file-circle-xmark text-2xl text-slate-400"></i>
 					<p class="text-xs text-slate-300 lg:text-sm">Data fundamental tidak tersedia untuk waran. Gunakan emiten induknya.</p>
 					<button type="button" class="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-2 text-xs font-bold text-blue-400 transition hover:bg-blue-500 hover:text-slate-100" onclick="selectTickerFromRadar('${parent}')">Buka ${parent}</button>
 				</div>`;
@@ -7013,7 +7013,7 @@ function renderBSJPItems(dataList) {
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Pagi (TP1-TP2)</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-bullseye text-[11px] text-emerald-400"></i> Target Pagi (TP1-TP2)</span>
 						<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
@@ -8902,7 +8902,7 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Harga menembus area resistance 20 hari bursa'
 	},
 	volume_accumulation: {
-		icon: 'fa-solid fa-layer-group text-blue-400',
+		icon: 'fa-solid fa-cubes-stacked text-blue-400',
 		badge: 'AKUMULASI',
 		badgeClass: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
 		activeRowClass: 'bg-blue-500/10 text-blue-300',
@@ -8910,7 +8910,7 @@ const BACKTEST_STRATEGY_META = {
 		desc: 'Akumulasi volume bertahap di atas garis MA10'
 	},
 	curi_start: {
-		icon: 'fa-solid fa-user-secret text-fuchsia-400',
+		icon: 'fa-solid fa-fish-fins text-fuchsia-400',
 		badge: 'WHALE',
 		badgeClass: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30',
 		activeRowClass: 'bg-fuchsia-500/10 text-fuchsia-300',
@@ -12340,10 +12340,10 @@ const MACRO_GROUPS = [
 		locale: 'en-US',
 		items: [
 			{ id: 'GC=F', name: 'Emas', sub: 'Gold / oz', icon: 'fa-solid fa-coins', prefix: '$', decimals: 2 },
-			{ id: 'SI=F', name: 'Perak', sub: 'Silver / oz', icon: 'fa-solid fa-ring', prefix: '$', decimals: 2 },
+			{ id: 'SI=F', name: 'Perak', sub: 'Silver / oz', icon: 'fa-solid fa-coins', prefix: '$', decimals: 2 },
 			{ id: 'PL=F', name: 'Platinum', sub: 'Platinum / oz', icon: 'fa-solid fa-gem', prefix: '$', decimals: 2 },
 			{ id: 'PA=F', name: 'Paladium', sub: 'Palladium / oz', icon: 'fa-solid fa-gem', prefix: '$', decimals: 2 },
-			{ id: 'HG=F', name: 'Tembaga', sub: 'Copper / lb', icon: 'fa-solid fa-microchip', prefix: '$', decimals: 3 },
+			{ id: 'HG=F', name: 'Tembaga', sub: 'Copper / lb', icon: 'fa-solid fa-cubes-stacked', prefix: '$', decimals: 3 },
 			{ id: 'ALI=F', name: 'Aluminium', sub: 'Aluminum / ton', icon: 'fa-solid fa-cubes', prefix: '$', decimals: 2 },
 			{ id: 'CL=F', name: 'Minyak WTI', sub: 'Crude Oil / bbl', icon: 'fa-solid fa-droplet', prefix: '$', decimals: 2 },
 			{ id: 'BZ=F', name: 'Minyak Brent', sub: 'Brent Oil / bbl', icon: 'fa-solid fa-oil-can', prefix: '$', decimals: 2 },
@@ -12364,7 +12364,7 @@ const MACRO_GROUPS = [
 			{ id: 'ZS=F', name: 'Kedelai', sub: 'Soybean / US cent per bushel', icon: 'fa-solid fa-seedling', prefix: '', decimals: 2 },
 			{ id: 'ZL=F', name: 'Minyak Kedelai', sub: 'Soybean Oil / US cent per lb', icon: 'fa-solid fa-droplet', prefix: '', decimals: 2 },
 			{ id: 'ZM=F', name: 'Bungkil Kedelai', sub: 'Soybean Meal / short ton', icon: 'fa-solid fa-seedling', prefix: '$', decimals: 2 },
-			{ id: 'SB=F', name: 'Gula', sub: 'Sugar / US cent per lb', icon: 'fa-solid fa-cubes', prefix: '', decimals: 2 },
+			{ id: 'SB=F', name: 'Gula', sub: 'Sugar / US cent per lb', icon: 'fa-solid fa-cube', prefix: '', decimals: 2 },
 			{ id: 'KC=F', name: 'Kopi', sub: 'Coffee / US cent per lb', icon: 'fa-solid fa-mug-hot', prefix: '', decimals: 2 },
 			{ id: 'CC=F', name: 'Kakao', sub: 'Cocoa / ton', icon: 'fa-solid fa-cookie-bite', prefix: '$', decimals: 0 },
 			{ id: 'CT=F', name: 'Kapas', sub: 'Cotton / US cent per lb', icon: 'fa-solid fa-shirt', prefix: '', decimals: 2 },
@@ -12380,8 +12380,8 @@ const MACRO_GROUPS = [
 			{ id: 'BTC-USD', name: 'Bitcoin', sub: 'BTC', icon: 'fa-brands fa-bitcoin', prefix: '$', decimals: 0 },
 			{ id: 'ETH-USD', name: 'Ethereum', sub: 'ETH', icon: 'fa-brands fa-ethereum', prefix: '$', decimals: 2 },
 			{ id: 'BNB-USD', name: 'BNB', sub: 'Binance Coin', icon: 'fa-solid fa-cube', prefix: '$', decimals: 2 },
-			{ id: 'SOL-USD', name: 'Solana', sub: 'SOL', icon: 'fa-solid fa-sun', prefix: '$', decimals: 2 },
-			{ id: 'XRP-USD', name: 'XRP', sub: 'Ripple', icon: 'fa-solid fa-water', prefix: '$', decimals: 4 }
+			{ id: 'SOL-USD', name: 'Solana', sub: 'SOL', icon: 'fa-solid fa-coins', prefix: '$', decimals: 2 },
+			{ id: 'XRP-USD', name: 'XRP', sub: 'Ripple', icon: 'fa-solid fa-coins', prefix: '$', decimals: 4 }
 		]
 	},
 	{
@@ -12393,7 +12393,7 @@ const MACRO_GROUPS = [
 			{ id: '^JKSE', name: 'IHSG', sub: 'Indeks Saham Gabungan', icon: 'fa-solid fa-landmark', prefix: '', decimals: 2 },
 			{ id: '^VIX', name: 'VIX', sub: 'Indeks Ketakutan', icon: 'fa-solid fa-triangle-exclamation', prefix: '', decimals: 2 },
 			{ id: 'DX-Y.NYB', name: 'Indeks Dolar', sub: 'DXY', icon: 'fa-solid fa-dollar-sign', prefix: '', decimals: 2 },
-			{ id: '^FVX', name: 'US Treasury 5Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 },
+			{ id: '^FVX', name: 'US Treasury 5Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-landmark', prefix: '', suffix: '%', decimals: 3 },
 			{ id: '^TNX', name: 'US Treasury 10Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 },
 			{ id: '^TYX', name: 'US Treasury 30Y', sub: 'Yield obligasi AS', icon: 'fa-solid fa-scale-balanced', prefix: '', suffix: '%', decimals: 3 }
 		]
@@ -12443,7 +12443,7 @@ const MACRO_GROUPS = [
 		items: [
 			{ id: '^DJI', name: 'Dow Jones', sub: 'DJIA 30 emiten', icon: 'fa-solid fa-building-columns', prefix: '', decimals: 2 },
 			{ id: '^GSPC', name: 'S&P 500', sub: 'Wall Street', icon: 'fa-solid fa-building-columns', prefix: '', decimals: 2 },
-			{ id: '^IXIC', name: 'Nasdaq', sub: 'Nasdaq Composite', icon: 'fa-solid fa-microchip', prefix: '', decimals: 2 },
+			{ id: '^IXIC', name: 'Nasdaq', sub: 'Nasdaq Composite', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
 			{ id: '^RUT', name: 'Russell 2000', sub: 'Saham kapitalisasi kecil', icon: 'fa-solid fa-chart-line', prefix: '', decimals: 2 },
 			{ id: '^NYA', name: 'NYSE Composite', sub: 'Bursa New York', icon: 'fa-solid fa-city', prefix: '', decimals: 2 }
 		]
@@ -12678,7 +12678,7 @@ async function loadLiveMacro() {
 const IDX_LEADING_SECTORS = [
 	{ name: 'Perbankan', icon: 'fa-solid fa-building-columns', tickers: ['BBCA', 'BBRI', 'BMRI', 'BBNI', 'BRIS'] },
 	{ name: 'Energi & Batubara', icon: 'fa-solid fa-bolt', tickers: ['BYAN', 'ADRO', 'PTBA', 'ITMG', 'PGAS'] },
-	{ name: 'Tambang & Logam', icon: 'fa-solid fa-gem', tickers: ['AMMN', 'ANTM', 'MDKA', 'INCO', 'MBMA'] },
+	{ name: 'Tambang & Logam', icon: 'fa-solid fa-helmet-safety', tickers: ['AMMN', 'ANTM', 'MDKA', 'INCO', 'MBMA'] },
 	{ name: 'Konglomerasi & Energi Baru', icon: 'fa-solid fa-solar-panel', tickers: ['BREN', 'BRPT', 'TPIA', 'CUAN', 'DSSA'] },
 	{ name: 'Telekomunikasi', icon: 'fa-solid fa-tower-cell', tickers: ['TLKM', 'ISAT', 'EXCL', 'MTEL'] },
 	{ name: 'Konsumer Primer', icon: 'fa-solid fa-basket-shopping', tickers: ['ICBP', 'INDF', 'UNVR', 'MYOR', 'AMRT'] },
@@ -12995,7 +12995,7 @@ async function scanWhalesData() {
 		if (foundWhales.length === 0) {
 			container.innerHTML = `
 				<div class="text-center text-slate-300 text-xs py-8 lg:col-span-2 border border-slate-800 rounded-xl bg-slate-950/10">
-					<p><i class="fa-solid fa-water text-xl mx-auto mb-2 text-slate-500"></i></p>
+					<p><i class="fa-solid fa-fish-fins text-xl mx-auto mb-2 text-slate-500"></i></p>
 					Belum ada pergerakan Whale (Bandar) yang terdeteksi. Kondisi pasar saat ini cenderung sepi atau stabil. (Limit tidak dikurangi)
 				</div>
 			`;
@@ -13103,7 +13103,7 @@ async function scanWhalesData() {
 				clearInterval(whaleScanCooldownTimer);
 				btn.disabled = false;
 				btn.classList.remove('cursor-not-allowed', 'opacity-70');
-				btn.innerHTML = `<i class="fa-solid fa-satellite-dish text-sm"></i> Pindai Ulang Whales`;
+				btn.innerHTML = `<i class="fa-solid fa-fish-fins text-sm"></i> Pindai Ulang Whales`;
 			}
 		}, 1000);
 	}
@@ -13585,7 +13585,7 @@ function generateAIResponse(prompt) {
 			? 'Tren cukup solid, pertimbangkan <strong class="text-emerald-400">Buy on Breakout</strong> atau *Pullback*.'
 			: 'Tren cenderung tertekan, sebaiknya <strong class="text-amber-400">Wait & See</strong> atau *Buy on Support* dengan SL ketat.';
 		return `
-			<strong class="text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-microchip text-xs"></i> Ringkasan Teknis AI untuk $${targetTicker}:</strong>
+			<strong class="text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-brain text-xs"></i> Ringkasan Teknis AI untuk $${targetTicker}:</strong>
 			Harga terkini <strong class="text-slate-200">${formatRp(price)}</strong> (<span class="${data.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${data.changePct >= 0 ? '+' : ''}${data.changePct}%</span>).<br>
 			Secara umum, ruang pergerakan terdekat berada di antara support <strong class="text-amber-400">${formatRp(sup2)}</strong> dan resistance <strong class="text-cyan-400">${formatRp(res1)}</strong>.<br><br>
 			<span class="text-slate-200">💡 <b>Saran:</b> ${saran}</span>
@@ -13705,7 +13705,7 @@ const NOTIF_CATEGORY_META = {
 	},
 	whales: {
 		label: 'Hanya Whale Radar (Akumulasi Bandar)',
-		icon: 'fa-solid fa-satellite-dish',
+		icon: 'fa-solid fa-fish-fins',
 		iconClass: 'text-fuchsia-400',
 		activeOptionClass: 'bg-fuchsia-500/10 text-fuchsia-400',
 		badgeText: 'Whale Radar',
