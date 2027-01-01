@@ -565,9 +565,9 @@
 				z-index: 1;
 				top: 50%;
 				right: 0;
-				width: 0.8125rem;
-				height: 0.8125rem;
-				border: 2px solid #0f172a;
+				width: 0.625rem;
+				height: 0.625rem;
+				border: 1.5px solid #0f172a;
 				border-radius: 9999px;
 				background: rgb(var(--tip-rgb));
 				transform: translate(50%, -50%);
@@ -576,9 +576,34 @@
 
 			@keyframes tipBlink {
 				50% {
-					box-shadow: 0 0 10px 3px rgba(var(--tip-rgb), 0.8);
-					opacity: 0.6;
+					box-shadow: 0 0 8px 2px rgba(var(--tip-rgb), 0.8);
 				}
+			}
+
+			/* Bulatan slider Pengaturan: 14px agar pas disentuh */
+			input[type="range"].appearance-none::-webkit-slider-thumb {
+				-webkit-appearance: none;
+				width: 0.875rem;
+				height: 0.875rem;
+				border: 1.5px solid #0f172a;
+				border-radius: 9999px;
+				background: #10b981;
+			}
+
+			input[type="range"].appearance-none::-moz-range-thumb {
+				width: 0.875rem;
+				height: 0.875rem;
+				border: 1.5px solid #0f172a;
+				border-radius: 9999px;
+				background: #10b981;
+			}
+
+			#settingNotifSnooze::-webkit-slider-thumb {
+				background: #14b8a6;
+			}
+
+			#settingNotifSnooze::-moz-range-thumb {
+				background: #14b8a6;
 			}
 
 			@keyframes ffBarWidth {
@@ -659,9 +684,9 @@
 			}
 
 			.ff-marker {
-				width: 0.8125rem;
-				height: 0.8125rem;
-				border: 2px solid #0f172a;
+				width: 0.625rem;
+				height: 0.625rem;
+				border: 1.5px solid #0f172a;
 				background: rgb(var(--ff-rgb));
 			}
 
