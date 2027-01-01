@@ -3702,7 +3702,7 @@ function buildAIEvidenceHtml({ stockData, price, isCached, isVolSpike, isNetBuyA
 		// Grid 2x2: Harga, Volume, Valuasi, Avg Bandar
 		'<div class="col-span-full grid grid-cols-2 gap-2.5">',
 		buildAIEvidenceTile({
-			icon: 'fa-solid fa-circle-dollar-to-slot',
+			icon: 'fa-solid fa-tag',
 			iconClass: 'text-blue-400',
 			label: 'Harga',
 			valueHtml: `<span class="text-blue-400">Rp${price.toLocaleString('id-ID')}</span> <span class="text-[11px] font-bold ${changeClass}">(${change >= 0 ? '+' : ''}${change}%)</span>`,
@@ -6398,7 +6398,7 @@ function renderRadarItems(dataList) {
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
-						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> Avg Bandar</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-user-secret text-[11px] text-blue-400"></i> Avg Bandar</span>
 						<span class="font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
@@ -6408,7 +6408,7 @@ function renderRadarItems(dataList) {
 					</div>
 					<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 						<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Profit</span>
+						<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-bullseye text-[11px] text-emerald-400"></i> Target Profit</span>
 						<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 					</div>
 				</div>
@@ -6740,7 +6740,7 @@ async function runCustomScreener() {
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 							<div class="absolute left-0 top-0 bottom-0 w-1 bg-blue-500/50"></div>
-							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i> Avg Bandar</span>
+							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-user-secret text-[11px] text-blue-400"></i> Avg Bandar</span>
 							<span class="font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-rose-900/30 text-left relative overflow-hidden">
@@ -6750,7 +6750,7 @@ async function runCustomScreener() {
 						</div>
 						<div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-left relative overflow-hidden">
 							<div class="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500/50"></div>
-							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-circle-dollar-to-slot text-[11px] text-emerald-400"></i> Target Profit</span>
+							<span class="text-slate-300 block mb-1 flex items-center gap-1.5 font-medium uppercase tracking-wider text-[9px]"><i class="fa-solid fa-bullseye text-[11px] text-emerald-400"></i> Target Profit</span>
 							<span class="font-bold text-emerald-400">Rp ${tp1.toLocaleString('id-ID')} / ${tp2.toLocaleString('id-ID')}</span>
 						</div>
 					</div>
@@ -13075,7 +13075,7 @@ async function scanWhalesData() {
 								<span class="truncate text-xs font-bold text-amber-400">Rp ${entryAman.toLocaleString('id-ID')} - ${entryAgresif.toLocaleString('id-ID')}</span>
 							</div>
 							<div class="flex flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/40 p-2.5">
-								<span class="mb-1 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-wider text-slate-400"><i class="fa-solid fa-chart-simple text-[11px] text-blue-400"></i>AVG Bandar</span>
+								<span class="mb-1 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-wider text-slate-400"><i class="fa-solid fa-user-secret text-[11px] text-blue-400"></i>AVG Bandar</span>
 								<span class="truncate text-xs font-bold text-blue-400">Rp ${(item.bandarAvgPrice || item.ma20).toLocaleString('id-ID')}</span>
 							</div>
 						</div>

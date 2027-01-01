@@ -31,13 +31,15 @@
 		</style>
 
 		<!-- 1.2 Dependensi Eksternal (Tailwind CSS, HTML2Canvas, Fonts & Icons) -->
-		<!-- Komentar: Memuat framework Tailwind CSS, HTML2Canvas untuk ekspor kartu gambar, Google Fonts, ikon Font Awesome 6.7.2, dan favicon aplikasi. -->
+		<!-- Komentar: Memuat framework Tailwind CSS, HTML2Canvas untuk ekspor kartu gambar, Google Fonts, ikon Font Awesome 7.3.0, dan favicon aplikasi. -->
 		<script src="https://cdn.tailwindcss.com"></script>
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap">
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.0/css/all.min.css">
+		<!-- Font Awesome 7 memberi lebar tetap; "auto" menjaga posisi ikon seperti bawaan -->
+		<style>:root { --fa-width: auto; }</style>
 		<link rel="icon" type="image/x-icon" href="stockid_gambar/stockidscreener.jpeg">
 		<link rel="icon" type="image/png" href="stockid_gambar/stockidscreener.jpeg" sizes="60x60">
 		<link rel="apple-touch-icon" href="stockid_gambar/stockidscreener.jpeg" sizes="180x180">
@@ -1276,7 +1278,7 @@
 								<span class="app-tab-btn__label">Radar Saham</span>
 							</button>
 							<button id="tabBtn-bsjp" type="button" class="app-tab-btn" onclick="switchTab('bsjp')">
-								<span class="app-tab-btn__icon"><i class="fa-solid fa-sun"></i></span>
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-cloud-sun"></i></span>
 								<span class="app-tab-btn__label">BSJP Radar</span>
 							</button>
 							<button id="tabBtn-custom" type="button" class="app-tab-btn" onclick="switchTab('custom')">
@@ -1284,7 +1286,7 @@
 								<span class="app-tab-btn__label">Custom Radar</span>
 							</button>
 							<button id="tabBtn-foreign" type="button" class="app-tab-btn" onclick="switchTab('foreign')">
-								<span class="app-tab-btn__icon"><i class="fa-solid fa-globe"></i></span>
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
 								<span class="app-tab-btn__label">Asing Flow</span>
 							</button>
 							<button id="tabBtn-valuation" type="button" class="app-tab-btn" onclick="switchTab('valuation')">
@@ -1316,7 +1318,7 @@
 								<span class="app-tab-btn__label">Journal Trading</span>
 							</button>
 							<button id="tabBtn-paper" type="button" class="app-tab-btn" onclick="switchTab('paper')">
-								<span class="app-tab-btn__icon"><i class="fa-solid fa-gamepad"></i></span>
+								<span class="app-tab-btn__icon"><i class="fa-solid fa-money-bill-trend-up"></i></span>
 								<span class="app-tab-btn__label">Paper Trade</span>
 							</button>
 							<button id="tabBtn-news" type="button" class="app-tab-btn" onclick="switchTab('news')">
@@ -1726,7 +1728,7 @@
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
 							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
-								<i class="fa-solid fa-sun text-base text-blue-400"></i>
+								<i class="fa-solid fa-cloud-sun text-base text-blue-400"></i>
 								<span>Radar BSJP (Beli Sore Jual Pagi)</span>
 							</h3>
 							<p class="mt-1 text-xs text-slate-300">Memfilter saham dengan momentum akumulasi kuat di sore hari untuk bisa digunakan dalam metode Beli Sore Jual Pagi</p>
@@ -1747,7 +1749,7 @@
 					<div class="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg sm:flex-row sm:items-center">
 						<div>
 							<h3 class="flex items-center gap-2 text-base font-extrabold text-slate-200">
-								<i class="fa-solid fa-globe text-base text-blue-400"></i>
+								<i class="fa-solid fa-money-bill-transfer text-base text-blue-400"></i>
 								<span>Foreign Flow Radar</span>
 							</h3>
 							<p class="mt-1 text-xs text-slate-300">Pemantauan estimasi akumulasi dan distribusi dana asing berdasarkan turnover, posisi harga penutupan, dan lonjakan volume.</p>
@@ -5011,7 +5013,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 							<div class="space-y-1.5 rounded-xl border border-slate-800/90 bg-slate-900/70 p-3 transition-colors duration-200 hover:border-slate-700 hover:bg-slate-900">
 								<div class="flex items-center gap-2 text-[11px] font-bold text-slate-100">
 									<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-800 text-emerald-400/85">
-										<i class="fa-solid fa-sun fa-fw text-[11px]"></i>
+										<i class="fa-solid fa-cloud-sun fa-fw text-[11px]"></i>
 									</span>
 									<span>BSJP Radar (Beli Sore Jual Pagi)</span>
 								</div>
@@ -5055,7 +5057,7 @@ _Kriteria: Harga > MA5/10/20, ${preset.label}_`;
 							<div class="space-y-1.5 rounded-xl border border-slate-800/90 bg-slate-900/70 p-3 transition-colors duration-200 hover:border-slate-700 hover:bg-slate-900">
 								<div class="flex items-center gap-2 text-[11px] font-bold text-slate-100">
 									<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-slate-700/70 bg-slate-800 text-emerald-400/85">
-										<i class="fa-solid fa-gamepad fa-fw text-[11px]"></i>
+										<i class="fa-solid fa-money-bill-trend-up fa-fw text-[11px]"></i>
 									</span>
 									<span>Paper Trade &amp; Journal Kanban</span>
 								</div>
