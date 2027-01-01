@@ -542,6 +542,7 @@ async function handlePush(request, env, action, headers) {
 // ====================================================================
 const VIP_LIMITS = { search: 100, radar: 100, customRadar: 100, bsjpRadar: 100, whaleRadar: 100, peer: 100, foreignFlow: 100, valuation: 100, backtest: 100, warrant: 100, news: 100, fundamental: 100, insider: 100 };
 const DEFAULT_MAX_DEVICES = 2;
+const DEVICE_OPTIONS = [1, 3, 10, 20];
 let vipReady = false;
 
 const todayWib = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
@@ -598,7 +599,7 @@ async function handleVip(request, env, action, headers) {
 			}
 			const code = body.manual ? token : `SID-${randomHex(5).toUpperCase()}`;
 			if (await q('SELECT 1 FROM vip_tokens WHERE token = ?', code).first()) return json({ error: 'Token sudah ada' }, 409);
-			await q('INSERT INTO vip_tokens (token, expires, unlimited, max_devices, started) VALUES (?, ?, ?, ?, ?)', code, custom || addPeriod(todayWib()), body.unlimited ? 1 : 0, DEFAULT_MAX_DEVICES, todayWib()).run();
+			await q('INSERT INTO vip_tokens (token, expires, unlimited, max_devices, started) VALUES (?, ?, ?, ?, ?)', code, custom || addPeriod(todayWib()), body.unlimited ? 1 : 0, DEVICE_OPTIONS.includes(Number(body.devices)) ? Number(body.devices) : DEFAULT_MAX_DEVICES, todayWib()).run();
 		} else if (body.cmd === 'extend') {
 			const row = await q('SELECT expires, started FROM vip_tokens WHERE token = ?', token).first();
 			if (!row) return json({ error: 'Token tidak ditemukan' }, 404);
@@ -611,6 +612,9 @@ async function handleVip(request, env, action, headers) {
 			// Tolak format salah dan tanggal yang tidak ada (mis. 31 Februari)
 			if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== date) return json({ error: 'Tanggal tidak valid' }, 400);
 			await q('UPDATE vip_tokens SET started = CASE WHEN expires < ? THEN ? ELSE started END, expires = ? WHERE token = ?', todayWib(), todayWib(), date, token).run();
+		} else if (body.cmd === 'devices') {
+			if (!DEVICE_OPTIONS.includes(Number(body.devices))) return json({ error: 'Batas perangkat tidak valid' }, 400);
+			await q('UPDATE vip_tokens SET max_devices = ? WHERE token = ?', Number(body.devices), token).run();
 		} else if (body.cmd === 'limit') {
 			await q('UPDATE vip_tokens SET unlimited = 1 - unlimited WHERE token = ?', token).run();
 		} else if (body.cmd === 'toggle') {
@@ -621,7 +625,15 @@ async function handleVip(request, env, action, headers) {
 			await db.batch(['vip_tokens', 'vip_devices', 'vip_usage'].map(t => q(`DELETE FROM ${t} WHERE token = ?`, token)));
 		}
 		const { results } = await q('SELECT t.*, (SELECT COUNT(*) FROM vip_devices d WHERE d.token = t.token) AS devices FROM vip_tokens t ORDER BY expires DESC').all();
-		return json({ tokens: results || [] });
+		// Sisa kuota hari ini per fitur untuk setiap token
+		const { results: usage } = await q('SELECT token, feature, used FROM vip_usage WHERE day = ?', todayWib()).all();
+		const tokens = (results || []).map(t => ({ ...t, remaining: { ...VIP_LIMITS } }));
+		const byToken = new Map(tokens.map(t => [t.token, t]));
+		for (const u of usage || []) {
+			const item = byToken.get(u.token);
+			if (item && VIP_LIMITS[u.feature]) item.remaining[u.feature] = Math.max(0, VIP_LIMITS[u.feature] - u.used);
+		}
+		return json({ tokens });
 	}
 
 	const account = await q('SELECT * FROM vip_tokens WHERE token = ?', token).first();

@@ -44,6 +44,7 @@
 			<section class="anim rounded-3xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
 				<h2 class="font-bold"><i class="fa-solid fa-circle-plus mr-2 text-emerald-400"></i>Token baru</h2>
 				<div class="grid grid-cols-2 gap-3"><div id="mode"></div><div id="limit"></div></div>
+				<div id="devices"></div>
 				<input id="token" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0" placeholder="Ketik kode token" hidden>
 				<div class="grid grid-cols-2 gap-3">
 					<input id="amount" type="number" min="1" value="30" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0">
@@ -66,6 +67,7 @@
 		<div class="anim w-full max-w-sm rounded-3xl border border-slate-700 bg-slate-900 p-5 space-y-4">
 			<strong id="title" class="block break-words"></strong>
 			<div id="extra" class="grid grid-cols-2 gap-3"><input id="extAmount" type="number" min="1" value="1" class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm outline-none focus:border-emerald-500 w-full min-w-0"><div id="extUnit"></div></div>
+			<div id="mDevices"></div>
 			<div id="dates" class="grid grid-cols-3 gap-2"><div id="dDay"></div><div id="dMonth"></div><div id="dYear"></div></div>
 			<div class="grid grid-cols-2 gap-3"><button id="no" class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 font-semibold transition active:scale-95 hover:border-emerald-500">Batal</button><button id="yes" class="rounded-xl bg-emerald-500 px-3 py-3 font-bold text-slate-950 transition active:scale-95 w-full">Ya</button></div>
 		</div>
@@ -109,6 +111,37 @@
 			return { set, get value() { return value; } };
 		}
 
+		// Efek suara (Web Audio) dan getar; getar tidak didukung iPhone
+		let audio;
+		function feedback(freq = 520, length = 0.05, buzz = 15) {
+			try {
+				audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+				audio.resume();
+				const osc = audio.createOscillator();
+				const gain = audio.createGain();
+				osc.frequency.value = freq;
+				gain.gain.setValueAtTime(0.08, audio.currentTime);
+				gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
+				osc.connect(gain).connect(audio.destination);
+				osc.start();
+				osc.stop(audio.currentTime + length);
+			} catch (e) {
+				// Audio tidak tersedia: abaikan
+			}
+			if (buzz) navigator.vibrate?.(buzz);
+		}
+		// Tombol dan pilihan dropdown
+		document.addEventListener('click', (e) => {
+			const button = e.target.closest('button, summary');
+			if (button) feedback(button.closest('.dd') ? 660 : 520);
+		}, true);
+		document.addEventListener('focusin', (e) => { if (e.target.matches('input')) feedback(420, 0.04, 10); });
+		document.addEventListener('input', (e) => { if (e.target.matches('input')) feedback(900, 0.02, 5); });
+
+		const deviceOptions = [1, 3, 10, 20].map(n => [String(n), `${n} perangkat`]);
+		const devices = dropdown('devices', deviceOptions);
+		const mDevices = dropdown('mDevices', deviceOptions);
+
 		const units = [['day', 'Hari'], ['week', 'Minggu'], ['month', 'Bulan']];
 		const mode = dropdown('mode', [['acak', 'Kode acak'], ['manual', 'Buat manual']], v => { $('token').hidden = v !== 'manual'; });
 		const limit = dropdown('limit', [['normal', 'Normal 100x'], ['unlimited', 'Unlimited']]);
@@ -130,6 +163,7 @@
 
 		function toast(text) {
 			$('toast').textContent = text;
+			feedback(text === 'Berhasil' || text === 'Token disalin' ? 880 : 300, 0.1, 30);
 			$('toast').hidden = false;
 			clearTimeout(toast.timer);
 			toast.timer = setTimeout(() => { $('toast').hidden = true; }, 3000);
@@ -140,7 +174,9 @@
 			$('title').textContent = title;
 			$('extra').hidden = field !== 'extra';
 			$('dates').hidden = field !== 'dates';
+			$('mDevices').hidden = field !== 'devices';
 			$('modal').hidden = false;
+			feedback(760, 0.12, [20, 40, 20]);
 			return new Promise(resolve => {
 				const close = (answer) => { $('modal').hidden = true; resolve(answer); };
 				$('yes').onclick = () => close(true);
@@ -204,6 +240,17 @@
 			return `${Math.floor(s / 86400)}H ${Math.floor(s / 3600) % 24}J ${Math.floor(s / 60) % 60}M ${s % 60}D`;
 		}
 
+		// Rincian sisa kuota hari ini
+		function quota(t) {
+			if (t.unlimited) return '<p class="text-sm"><i class="fa-solid fa-gauge-high w-6 text-fuchsia-400"></i>Sisa hari ini: <span class="font-semibold text-fuchsia-400">Tanpa batas</span></p>';
+			const entries = Object.entries(t.remaining || {});
+			const left = entries.reduce((sum, [, n]) => sum + n, 0);
+			return `<details class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm">
+				<summary class="cursor-pointer"><i class="fa-solid fa-gauge-high w-6 text-cyan-400"></i>Sisa hari ini: <b class="text-cyan-400">${left} / ${entries.length * 100}</b></summary>
+				<div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">${entries.map(([name, n]) => `<div class="flex justify-between"><span class="text-slate-400">${esc(name)}</span><b class="${n ? '' : 'text-rose-400'}">${n}</b></div>`).join('')}</div>
+			</details>`;
+		}
+
 		function card(t, i, animate) {
 			const { left, percent, state } = info(t);
 			const [, text, bg] = TONES.find(x => percent <= x[0]);
@@ -226,6 +273,7 @@
 					${row('fa-mobile-screen', 'text-emerald-400', 'Perangkat', `${t.devices} / ${t.max_devices} HP`)}
 					${row('fa-layer-group', 'text-blue-400', 'Limit', t.unlimited ? 'Unlimited' : '100x per hari')}
 				</div>
+				${quota(t)}
 				<div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
 					<div class="mb-2 flex justify-between text-xs text-slate-400"><span>MASA AKTIF TOKEN${t.started ? '' : ' (PERKIRAAN)'}</span><b class="${text}">${percent}%</b></div>
 					<div class="h-2 overflow-hidden rounded-full bg-slate-800"><div class="fill h-full rounded-full ${bg}" style="width:${percent}%"></div></div>
@@ -236,6 +284,7 @@
 					${button('limit', 'fa-infinity', t.unlimited ? 'Jadi 100x' : 'Unlimited')}
 					${button('toggle', t.active ? 'fa-ban' : 'fa-circle-check', t.active ? 'Cabut' : 'Aktifkan')}
 					${button('reset', 'fa-rotate', 'Reset HP')}
+					${button('devices', 'fa-mobile-screen-button', 'Batas HP')}
 					${button('delete', 'fa-trash-can', 'Hapus', 'text-rose-400')}
 				</div>
 			</article>`;
@@ -271,6 +320,12 @@
 			const active = tokens.find(t => t.token === token)?.active;
 			const question = { delete: `Hapus token ${token}?`, reset: `Reset HP untuk ${token}?`, toggle: active ? `Cabut token ${token}?` : '' }[cmd];
 			if (question && !await ask(question)) return;
+			if (cmd === 'limit' && !tokens.find(t => t.token === token).unlimited && !await ask(`Ubah ${token} dari 100x menjadi Unlimited?`)) return;
+			if (cmd === 'devices') {
+				mDevices.set(String(tokens.find(t => t.token === token).max_devices));
+				if (await ask(`Batas perangkat ${token}`, 'devices')) run(cmd, { token, devices: mDevices.value });
+				return;
+			}
 			if (cmd === 'edit') {
 				const [year, month, day] = tokens.find(t => t.token === token).expires.split('-');
 				dYear.set(year);
@@ -297,7 +352,7 @@
 				if (!match) return toast('Isi tanggal dengan format DD-MM-YY');
 				date = `20${match[3]}-${match[2]}-${match[1]}`;
 			}
-			if (await run('add', { token: $('token').value, manual, date, amount: $('amount').value, unit: unit.value, unlimited: limit.value === 'unlimited' })) $('token').value = '';
+			if (await run('add', { token: $('token').value, manual, date, amount: $('amount').value, unit: unit.value, unlimited: limit.value === 'unlimited', devices: devices.value })) $('token').value = '';
 		};
 		// Tanda "-" disisipkan otomatis saat mengetik angka
 		$('date').oninput = () => {
