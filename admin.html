@@ -26,6 +26,7 @@
 			backdrop-filter: blur(10px);
 			box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 		}
+		header span.bg-accent i.fa-solid { color: #000 !important; }
 		.row-text { color: #fff; }
 		:root[data-theme="light"] .row-text { color: #0f172a; }
 		/* Wadah dengan dropdown terbuka diangkat ke atas bagian lain */
@@ -342,7 +343,7 @@
 
 		// Rincian sisa kuota hari ini
 		function quota(t) {
-			if (t.unlimited) return '<p class="text-sm"><i class="fa-solid fa-gauge-high w-6 text-fuchsia-400"></i>Sisa hari ini: <span class="font-semibold text-fuchsia-400">Tanpa batas</span></p>';
+			if (t.unlimited) return '<p class="text-sm"><i class="fa-solid fa-gauge-high w-6 text-accent"></i>Sisa hari ini: <span class="font-semibold text-accent">Tanpa batas</span></p>';
 			const entries = Object.entries(t.remaining || {});
 			const left = entries.reduce((sum, [, n]) => sum + n, 0);
 			return `<details class="rounded-2xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs">
@@ -373,7 +374,7 @@
 				<div class="space-y-2 border-t border-slate-800 pt-4 text-sm">
 					${row('fa-calendar-days', 'Expired', esc(t.expires))}
 					${row('fa-hourglass-half', 'Sisa Waktu', `<span data-end="${esc(t.expires)}">${countdown(t.expires)}</span>`)}
-					${row('fa-mobile-screen', 'text-accent', 'Perangkat', `${t.devices} / ${t.max_devices} HP`)}
+					${row('fa-mobile-screen', 'Perangkat', `${t.devices} / ${t.max_devices} HP`)}
 					${row('fa-layer-group', 'Limit', t.unlimited ? 'Unlimited' : '100x per hari')}
 				</div>
 				${quota(t)}
