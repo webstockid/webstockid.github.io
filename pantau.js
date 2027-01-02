@@ -18,18 +18,18 @@
 	}
 
 	const modal = document.createElement('div');
-	modal.className = 'fixed inset-0 z-[100] hidden items-end justify-center bg-black/70 sm:items-center sm:p-4';
-	modal.innerHTML = `<div class="w-full max-w-sm space-y-3 rounded-t-2xl border border-slate-700 bg-slate-900 p-4 text-slate-200 sm:rounded-2xl">
+	modal.className = 'fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 p-4';
+	modal.innerHTML = `<div class="max-h-[85vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 text-slate-200">
 		<div class="flex items-center justify-between">
-			<strong class="text-sm"><i class="fa-solid fa-thumbtack mr-2 text-emerald-400"></i>Pantau Watchlist</strong>
+			<strong class="text-base"><i class="fa-solid fa-thumbtack mr-2 text-emerald-400"></i>Pantau Watchlist</strong>
 			<button type="button" data-close class="px-2" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
 		</div>
 		<form class="flex gap-2">
-			<input class="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs uppercase outline-none focus:border-emerald-500" maxlength="8" placeholder="Kode saham, mis. BBCA" required>
-			<button class="rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950">Pantau</button>
+			<input class="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm uppercase outline-none focus:border-emerald-500" maxlength="8" placeholder="Kode saham, mis. BBCA" required>
+			<button class="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950">Pantau</button>
 		</form>
 		<ul class="space-y-2"></ul>
-		<p class="text-[11px] text-slate-400" data-info></p>
+		<p class="text-xs text-slate-400" data-info></p>
 	</div>`;
 	document.body.append(modal);
 	const list = modal.querySelector('ul');
@@ -40,7 +40,7 @@
 		info.textContent = `${items.length}/3 saham. Diperbarui sekitar tiap 5 menit saat jam bursa.`;
 		list.innerHTML = items.map(({ s, until }) => {
 			const snoozed = until > Date.now();
-			return `<li class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs">
+			return `<li class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm">
 				<b>${s}</b>
 				<span class="flex gap-3">
 					<button type="button" data-action="${snoozed ? 'resume' : 'snooze'}" data-symbol="${s}" class="text-amber-400">${snoozed ? 'Lanjutkan' : 'Tunda 1 jam'}</button>
@@ -81,13 +81,13 @@
 		if (await run({ action: 'add', symbol })) input.value = '';
 	};
 
-	// Tombol di menu Navigasi, tepat di bawah Watchlist
-	const anchor = document.querySelector('a[href$="/watchlist"]');
+	// Tombol bulat melayang di sisi kanan, tengah layar
 	const button = document.createElement('button');
 	button.type = 'button';
-	button.className = anchor ? `${anchor.className} w-full` : 'fixed bottom-24 left-3 z-50 rounded-full bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200';
-	button.innerHTML = '<span class="flex items-center gap-2.5"><i class="fa-solid fa-thumbtack w-4 text-center"></i><span>Pantau Watchlist</span></span>';
+	button.className = 'fixed right-3 top-1/2 z-50 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-emerald-500 text-lg text-slate-950 shadow-lg shadow-black/40 transition active:scale-95';
+	button.setAttribute('aria-label', 'Pantau Watchlist');
+	button.title = 'Pantau Watchlist';
+	button.innerHTML = '<i class="fa-solid fa-thumbtack"></i>';
 	button.onclick = () => toggle(true);
-	if (anchor) anchor.after(button);
-	else document.body.append(button);
+	document.body.append(button);
 })();
