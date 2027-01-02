@@ -97,6 +97,17 @@
 		}
 	}
 
+	// Kirim perintah ke server lalu gambar ulang daftar; pesan gagal tampil di modal
+	async function run(body) {
+		info.textContent = 'Memproses…';
+		try {
+			render(await call(body));
+			return true;
+		} catch (err) {
+			info.textContent = err.message;
+		}
+	}
+
 	const toggle = (open) => {
 		modal.classList.toggle('hidden', !open);
 		modal.classList.toggle('flex', open);
