@@ -413,7 +413,8 @@ async function ensurePushTables(env) {
 	if (pushTablesReady) return;
 	await env.STOCK_DB.batch([
 		env.STOCK_DB.prepare('CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, last_ts INTEGER NOT NULL)'),
-		env.STOCK_DB.prepare('CREATE TABLE IF NOT EXISTS whale_events (symbol TEXT, day INTEGER, ts INTEGER, price REAL, vol REAL, chg REAL, PRIMARY KEY (symbol, day))')
+		env.STOCK_DB.prepare('CREATE TABLE IF NOT EXISTS whale_events (symbol TEXT, day INTEGER, ts INTEGER, price REAL, vol REAL, chg REAL, PRIMARY KEY (symbol, day))'),
+		env.STOCK_DB.prepare('CREATE TABLE IF NOT EXISTS pantau (endpoint TEXT PRIMARY KEY, items TEXT NOT NULL, last_sent INTEGER NOT NULL)')
 	]);
 	pushTablesReady = true;
 }
@@ -474,8 +475,66 @@ function detectWhale(text, now) {
 	return vol > 2 && today.value > 3e9 && chg >= -2 && chg <= 3 ? { price, vol, chg, day: today.day } : null;
 }
 
+// ---- Pantauan Watchlist: disimpan per perangkat, dikirim ulang tiap 5 menit ----
+const PANTAU_INTERVAL = 5 * 60 * 1000;
+
+async function runPantauPush(env, used) {
+	const room = Math.min(PUSH_PER_RUN, 48 - used);
+	if (room <= 0) return 0;
+	const now = Date.now();
+	const { results } = await env.STOCK_DB.prepare('SELECT endpoint, items FROM pantau WHERE last_sent < ? ORDER BY last_sent LIMIT ?').bind(now - PANTAU_INTERVAL + 30000, room).all();
+	if (!results?.length) return 0;
+	const keys = await getVapidKeys(env);
+	let sent = 0;
+	for (const { endpoint, items } of results) {
+		await env.STOCK_DB.prepare('UPDATE pantau SET last_sent = ? WHERE endpoint = ?').bind(now, endpoint).run();
+		// Semua sedang ditunda: tidak perlu dikirim
+		if (JSON.parse(items).every(x => x.until > now)) continue;
+		try {
+			const res = await sendPush(endpoint, keys);
+			sent++;
+			if (res.status === 404 || res.status === 410) await env.STOCK_DB.prepare('DELETE FROM pantau WHERE endpoint = ?').bind(endpoint).run();
+		} catch (err) {
+			console.warn('Push pantauan gagal:', err.message);
+		}
+	}
+	return sent;
+}
+
+// POST ?push=pantau { endpoint, action?: add|remove|snooze|resume, symbol? }
+async function handlePantau(env, body, json) {
+	let url;
+	try {
+		url = new URL(body.endpoint);
+	} catch {
+		return json({ error: 'Data tidak valid' }, 400);
+	}
+	if (url.protocol !== 'https:' || !PUSH_HOSTS.test(url.hostname) || url.href.length > 1000) return json({ error: 'Endpoint ditolak' }, 400);
+	const row = await env.STOCK_DB.prepare('SELECT items FROM pantau WHERE endpoint = ?').bind(url.href).first();
+	let items = row ? JSON.parse(row.items) : [];
+	if (!body.action) return json({ items });
+
+	const symbol = String(body.symbol || '').toUpperCase();
+	if (!/^[A-Z]{4}(-W\d?)?$/.test(symbol)) return json({ error: 'Kode saham tidak valid' }, 400);
+	const item = items.find(x => x.s === symbol);
+	if (body.action === 'add' && !item) {
+		if (items.length >= 3) return json({ error: 'Maksimal 3 saham. Hapus salah satu dulu.' }, 400);
+		if (!row && (await env.STOCK_DB.prepare('SELECT COUNT(*) AS n FROM pantau').first()).n >= MAX_SUBSCRIBERS) return json({ error: 'Kuota pemantau penuh' }, 429);
+		items.push({ s: symbol, until: 0 });
+	} else if (body.action === 'remove') {
+		items = items.filter(x => x.s !== symbol);
+	} else if (item) {
+		item.until = body.action === 'snooze' ? Date.now() + 60 * 60 * 1000 : 0;
+	}
+
+	if (items.length === 0) await env.STOCK_DB.prepare('DELETE FROM pantau WHERE endpoint = ?').bind(url.href).run();
+	else await env.STOCK_DB.prepare('INSERT INTO pantau VALUES (?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET items = excluded.items').bind(url.href, JSON.stringify(items), Date.now()).run();
+	return json({ items });
+}
+
 async function runWhalePush(env, fresh, symbols, used) {
 	await ensurePushTables(env);
+	used += await runPantauPush(env, used);
 	const now = Date.now();
 	const inserts = [];
 	for (const symbol of symbols) {
@@ -516,9 +575,18 @@ async function handlePush(request, env, action, headers) {
 	if (!env.STOCK_DB) return json({ error: 'D1 belum terpasang' }, 500);
 	await ensurePushTables(env);
 
+	if (action === 'pantau' && request.method === 'POST') {
+		let body;
+		try {
+			body = await request.json();
+		} catch {
+			return json({ error: 'Data tidak valid' }, 400);
+		}
+		return handlePantau(env, body, json);
+	}
 	if (action === 'key') return json({ key: (await getVapidKeys(env)).pub });
 	if (action === 'events') {
-		const { results } = await env.STOCK_DB.prepare('SELECT symbol, price, vol, chg FROM whale_events WHERE ts > ? ORDER BY ts DESC LIMIT 5').bind(Date.now() - 15 * 60 * 1000).all();
+		const { results } = await env.STOCK_DB.prepare('SELECT symbol, price, vol, chg, ts FROM whale_events WHERE ts > ? ORDER BY ts DESC LIMIT 5').bind(Date.now() - 15 * 60 * 1000).all();
 		return json({ events: results || [] });
 	}
 	if (action === 'subscribe' && request.method === 'POST') {
@@ -795,7 +863,7 @@ export default {
 		// 2. Hanya izinkan metode GET
 		const pushAction = new URL(request.url).searchParams.get('push');
 		const vipAction = new URL(request.url).searchParams.get('vip');
-		if (request.method !== 'GET' && !(request.method === 'POST' && (pushAction === 'subscribe' || vipAction))) {
+		if (request.method !== 'GET' && !(request.method === 'POST' && (pushAction === 'subscribe' || pushAction === 'pantau' || vipAction))) {
 			return new Response(JSON.stringify({ error: 'Metode tidak diizinkan.' }), {
 				status: 405,
 				headers: { ...corsHeaders, 'Content-Type': 'application/json' }
