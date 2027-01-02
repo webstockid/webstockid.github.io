@@ -2,7 +2,7 @@
 // SERVICE WORKER - STOCK ID SCREENER (PWA, PUSH & APP BADGE)
 // ============================================================
 
-const CACHE_NAME = 'stockid-screener-v2.12';
+const CACHE_NAME = 'stockid-screener-v2.13';
 const DEFAULT_URL = 'screener_ok.html';
 const DEFAULT_ICON = 'stockid_gambar/192x192.png';
 const FALLBACK_ICON = 'stockid_gambar/512x512.png';

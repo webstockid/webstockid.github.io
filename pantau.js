@@ -19,17 +19,23 @@
 
 	const modal = document.createElement('div');
 	modal.className = 'fixed inset-0 z-[100] hidden items-center justify-center bg-black/70 p-4';
-	modal.innerHTML = `<div class="max-h-[85vh] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 text-slate-200">
-		<div class="flex items-center justify-between">
-			<strong class="text-base"><i class="fa-solid fa-thumbtack mr-2 text-emerald-400"></i>Pantau Watchlist</strong>
-			<button type="button" data-close class="px-2" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
-		</div>
-		<form class="flex gap-2">
-			<input class="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm uppercase outline-none focus:border-emerald-500" maxlength="8" placeholder="Kode saham, mis. BBCA" required>
-			<button class="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950">Pantau</button>
+	modal.setAttribute('role', 'dialog');
+	modal.setAttribute('aria-modal', 'true');
+	modal.setAttribute('aria-labelledby', 'pantauTitle');
+	modal.innerHTML = `<div class="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 text-slate-200 shadow-2xl">
+		<header class="flex items-start justify-between gap-3 px-5 pt-5">
+			<div>
+				<h2 id="pantauTitle" class="text-lg font-bold leading-tight">Pantau watchlist</h2>
+				<p class="mt-1 text-xs text-slate-400">Harga tiga saham pilihanmu di bilah notifikasi.</p>
+			</div>
+			<button type="button" data-close class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-800 focus-visible:ring-2 focus-visible:ring-emerald-400" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+		</header>
+		<form class="m-5 flex gap-2 rounded-2xl border border-slate-700 bg-slate-950 p-1.5 focus-within:border-emerald-500">
+			<input class="min-w-0 flex-1 bg-transparent px-3 text-base font-bold uppercase tracking-wide outline-none placeholder:text-xs placeholder:font-normal placeholder:normal-case placeholder:tracking-normal" maxlength="8" placeholder="Ketik kode saham, mis. BBCA" aria-label="Kode saham" autocomplete="off" required>
+			<button class="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 active:scale-95 disabled:opacity-40">Pantau</button>
 		</form>
-		<ul class="space-y-2"></ul>
-		<p class="text-xs text-slate-400" data-info></p>
+		<ul class="space-y-2 px-5"></ul>
+		<p class="px-5 py-4 text-xs text-slate-400" data-info role="status"></p>
 	</div>`;
 	document.body.append(modal);
 	navigator.serviceWorker?.addEventListener('message', (event) => {
@@ -41,27 +47,53 @@
 	const info = modal.querySelector('[data-info]');
 	const input = modal.querySelector('input');
 
-	function render(items) {
-		info.textContent = `${items.length}/3 saham. Diperbarui sekitar tiap 5 menit saat jam bursa.`;
-		list.innerHTML = items.map(({ s, until }) => {
-			const snoozed = until > Date.now();
-			return `<li class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm">
-				<b>${s}</b>
-				<span class="flex gap-3">
-					<button type="button" data-action="${snoozed ? 'resume' : 'snooze'}" data-symbol="${s}" class="text-amber-400">${snoozed ? 'Lanjutkan' : 'Tunda 1 jam'}</button>
-					<button type="button" data-action="remove" data-symbol="${s}" class="text-rose-400">Hapus</button>
-				</span>
-			</li>`;
-		}).join('');
+	const compact = (n) => new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+	const textButton = (action, symbol, label, color) => `<button type="button" data-action="${action}" data-symbol="${symbol}" class="rounded-lg px-2 py-1.5 font-semibold ${color} hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-emerald-400">${label}</button>`;
+	let current = [];
+
+	function row({ s, until }) {
+		const snoozed = until > Date.now();
+		const quote = getCachedStockData(s);
+		const up = (quote?.changePct || 0) >= 0;
+		const tone = !quote ? 'border-l-slate-600' : up ? 'border-l-emerald-400' : 'border-l-rose-400';
+		const price = quote
+			? `<p class="text-xl font-bold tabular-nums">${quote.price.toLocaleString('id-ID')}</p><p class="text-xs font-semibold tabular-nums ${up ? 'text-emerald-400' : 'text-rose-400'}">${up ? '▲' : '▼'} ${Math.abs(quote.changePct).toFixed(2)}%</p>`
+			: '<p class="text-xs text-slate-500">Memuat harga…</p>';
+		const figure = (label, value) => `<div><dt class="text-[11px] text-slate-500">${label}</dt><dd class="text-sm font-semibold tabular-nums">${value}</dd></div>`;
+		const status = snoozed ? `Ditunda sampai ${new Date(until).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : 'Notifikasi aktif';
+		return `<li class="rounded-2xl border border-l-4 border-slate-800 ${tone} bg-slate-950/60 p-3">
+			<div class="flex items-start justify-between gap-3">
+				<div>
+					<p class="text-xl font-bold tracking-wide">${s}</p>
+					<p class="text-xs ${snoozed ? 'text-amber-400' : 'text-slate-400'}">${status}</p>
+				</div>
+				<div class="text-right">${price}</div>
+			</div>
+			${quote ? `<dl class="mt-3 grid grid-cols-3 gap-2">${figure('Valuasi', compact(quote.currentValuation))}${figure('Volume (lot)', compact(quote.currentVolume / 100))}${figure('Rasio volume', `${quote.volRatio.toFixed(1)}x`)}</dl>` : ''}
+			<div class="mt-2 flex justify-end gap-1 text-xs">
+				${textButton(snoozed ? 'resume' : 'snooze', s, snoozed ? 'Lanjutkan' : 'Tunda 1 jam', 'text-amber-400')}
+				${textButton('remove', s, 'Hapus', 'text-rose-400')}
+			</div>
+		</li>`;
 	}
 
-	async function run(body) {
-		info.textContent = 'Memproses…';
+	function draw() {
+		const empty = '<li><button type="button" data-empty class="w-full rounded-2xl border border-dashed border-slate-700 py-4 text-xs text-slate-500 hover:border-emerald-500 hover:text-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400">Slot kosong, ketuk untuk menambah saham</button></li>';
+		list.innerHTML = current.map(row).join('') + empty.repeat(Math.max(0, 3 - current.length));
+		info.textContent = current.length ? `${current.length} dari 3 slot terpakai. Notifikasi diperbarui sekitar tiap 5 menit saat jam bursa.` : 'Belum ada saham yang dipantau.';
+		modal.querySelector('form button').disabled = current.length >= 3;
+	}
+
+	async function render(items) {
+		current = items;
+		draw();
+		const missing = items.map(x => x.s).filter(symbol => !getCachedStockData(symbol));
+		if (missing.length === 0) return;
 		try {
-			render(await call(body));
-			return true;
+			await fetchBatchRealtimeStockData(missing);
+			draw();
 		} catch (err) {
-			info.textContent = err.message;
+			console.warn('Harga pantauan gagal dimuat:', err);
 		}
 	}
 
@@ -73,6 +105,7 @@
 
 	modal.onclick = (e) => {
 		if (e.target === modal || e.target.closest('[data-close]')) return toggle(false);
+		if (e.target.closest('[data-empty]')) return input.focus();
 		const button = e.target.closest('[data-action]');
 		if (button) run({ action: button.dataset.action, symbol: button.dataset.symbol });
 	};
@@ -85,6 +118,10 @@
 		}
 		if (await run({ action: 'add', symbol })) input.value = '';
 	};
+
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape') toggle(false);
+	});
 
 	// Tombol bulat melayang di sisi kanan, tengah layar
 	const button = document.createElement('button');
