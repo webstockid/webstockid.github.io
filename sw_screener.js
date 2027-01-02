@@ -2,7 +2,7 @@
 // SERVICE WORKER - STOCK ID SCREENER (PWA, PUSH & APP BADGE)
 // ============================================================
 
-const CACHE_NAME = 'stockid-screener-v2.11';
+const CACHE_NAME = 'stockid-screener-v2.12';
 const DEFAULT_URL = 'screener_ok.html';
 const DEFAULT_ICON = 'stockid_gambar/192x192.png';
 const FALLBACK_ICON = 'stockid_gambar/512x512.png';
@@ -168,6 +168,16 @@ self.addEventListener('message', (event) => {
 	if (event.data?.type === 'PANTAU_REFRESH') event.waitUntil(showPantau());
 });
 
+// Pakai halaman yang sudah terbuka (tanpa memuat ulang); buka baru hanya bila tertutup
+async function openPantauTicker(symbol) {
+	const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+	const client = windows.find(w => w.url.includes('screener'));
+	if (!client) return clients.openWindow(`screener_ok.html?ticker=${symbol}`);
+	// Fokus harus didahulukan selagi izin dari ketukan notifikasi masih berlaku
+	await client.focus();
+	client.postMessage({ type: 'OPEN_TICKER', ticker: symbol });
+}
+
 // Didaftarkan lebih dulu agar notifikasi pantauan tidak ikut diproses handler lain
 self.addEventListener('notificationclick', (event) => {
 	if (!event.notification.tag.startsWith('pantau-')) return;
@@ -176,7 +186,7 @@ self.addEventListener('notificationclick', (event) => {
 	const { symbol } = event.notification.data;
 	event.waitUntil(event.action
 		? pantauCall({ action: event.action, symbol })
-		: Promise.all([clients.openWindow(`screener_ok.html?ticker=${symbol}`), showPantau()]));
+		: Promise.all([openPantauTicker(symbol), showPantau()]));
 });
 
 // Push tanpa isi dari server: ambil daftar Whale lalu tampilkan

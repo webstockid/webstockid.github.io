@@ -32,6 +32,11 @@
 		<p class="text-xs text-slate-400" data-info></p>
 	</div>`;
 	document.body.append(modal);
+	navigator.serviceWorker?.addEventListener('message', (event) => {
+		if (event.data?.type !== 'OPEN_TICKER') return;
+		modal.classList.add('hidden');
+		modal.classList.remove('flex');
+	});
 	const list = modal.querySelector('ul');
 	const info = modal.querySelector('[data-info]');
 	const input = modal.querySelector('input');
